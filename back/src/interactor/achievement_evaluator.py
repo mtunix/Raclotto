@@ -1,12 +1,12 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from back.src.entity.achievement import Achievement
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
-from back.src.interactor.facts import Fact, PanRated, PanRolled
+from back.src.interactor.facts import Fact, PanRolled
 
 Audience = Literal["actor", "pan_owner", "session_members", "last_pan_owner"]
 """Whom an evaluator judges when a fact arrives:
@@ -18,32 +18,33 @@ Audience = Literal["actor", "pan_owner", "session_members", "last_pan_owner"]
 """
 
 
-@dataclass
-class EvaluationContext:
-    """Context information for evaluating achievements."""
+@dataclass(frozen=True)
+class History:
+    """What achievements judge a subject by, in one session. Pans are oldest first."""
 
+    subject: User
     session: RaclottoSession
-    user_pans: list[Pan]  # All pans created by the user
-    session_pans: list[Pan]  # All pans in the current session
-    user_ratings_count: int  # Total number of ratings given by user
-    user_sessions_created: int  # Total number of sessions created by user
+    session_pans: Sequence[Pan] = ()
+    # The subject's pans in every session.
+    own_pans: Sequence[Pan] = ()
+    ratings_given: int = 0
+    sessions_created: int = 0
+    # Ids of the session's drawable fills and sauces (``Drawable``), whatever the subject's diet.
+    drawable_fills: frozenset[int] = frozenset()
+    drawable_sauces: frozenset[int] = frozenset()
 
-
-@dataclass
-class EvaluationResult:
-    """Result of an achievement evaluation."""
-
-    unlocked: bool
-    progress: float | None = None  # 0.0-1.0, None if not applicable
+    @property
+    def pans(self) -> list[Pan]:
+        """The subject's pans in the session."""
+        return [pan for pan in self.session_pans if pan.user_id == self.subject.id]
 
 
 class AchievementEvaluator(ABC):
-    """Decides one achievement for one user.
+    """Decides one achievement for one subject: how far they are, 1.0 meaning it is theirs.
 
-    Subclasses declare which facts they react to (``reacts_to``), whom they
-    judge (``audience``) and whether the achievement can be lost again
-    (``revocable``). Most evaluators only implement ``evaluate`` for the pan
-    named by the fact; evaluators for other facts override ``judge``.
+    Subclasses declare which facts they react to (``reacts_to``), whom they judge (``audience``) and
+    whether the achievement can be lost again (``revocable``). ``progress`` reads only the history,
+    which already includes the fact; an evaluator that needs the fact itself overrides ``judge``.
     """
 
     reacts_to: tuple[type[Fact], ...] = (PanRolled,)
@@ -52,22 +53,9 @@ class AchievementEvaluator(ABC):
     def audience(self, fact: Fact) -> Audience:
         return "actor"
 
-    def judge(
-        self,
-        fact: Fact,
-        subject: User,
-        achievement: Achievement,
-        context: EvaluationContext,
-    ) -> EvaluationResult:
-        if not isinstance(fact, (PanRolled, PanRated)):
-            raise NotImplementedError(
-                f"{type(self).__name__} reacts to {type(fact).__name__}, so it must implement judge()"
-            )
-        return self.evaluate(fact.pan, subject, context)
-
-    def evaluate(self, pan: Pan, user: User, context: EvaluationContext) -> EvaluationResult:
-        raise NotImplementedError(f"{type(self).__name__} must implement evaluate() or judge()")
+    def judge(self, fact: Fact, history: History) -> float:
+        return self.progress(history)
 
     @abstractmethod
-    def calculate_progress(self, user: User, achievement: Achievement, context: EvaluationContext) -> float | None:
-        """Current progress (0.0-1.0) without any new fact, or None if untracked."""
+    def progress(self, history: History) -> float:
+        """From 0.0 to 1.0; 1.0 unlocks the achievement."""

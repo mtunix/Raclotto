@@ -96,6 +96,10 @@ class PanRepository(BaseRepository[Pan]):
 
         return query.all()
 
+    def of_session(self, session_id: int) -> list[Pan]:
+        """Every pan in the session, oldest first."""
+        return db.session.query(Pan).filter_by(session_id=session_id).order_by(Pan.timestamp, Pan.id).all()
+
     def latest_of_user(self, session_id: int, user_id: int, limit: int) -> list[Pan]:
         """The user's newest pans in the session, newest first."""
         return (
