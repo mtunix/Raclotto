@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useAuthStore } from '../../../AuthSlice';
 import { ApiErrorCode, type PanDto } from '../../../api/generated/model';
 import { me, panPage } from '../../../lib/api/__fixtures__/backendResponses';
+import { type Change, onChange } from '../../../lib/api/changes';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderRoute } from '../../../testUtils';
@@ -17,21 +18,24 @@ const answered = (status: number, code: ApiErrorCode) =>
 
 let fake: FakeTransport;
 let previous: Transport;
-let onDeleted: ReturnType<typeof vi.fn<(panId: number) => void>>;
+let reported: Change[];
+let stopHearing: () => void;
 
 beforeEach(() => {
     fake = new FakeTransport().on('DELETE', path, undefined);
     previous = setTransport(fake);
-    onDeleted = vi.fn<(panId: number) => void>();
+    reported = [];
+    stopHearing = onChange((change) => reported.push(change));
     useAuthStore.setState({ user: me });
 });
 
 afterEach(() => {
+    stopHearing();
     setTransport(previous);
 });
 
 function renderMenu(pan: PanDto = own) {
-    renderRoute(<PanActionsMenu pan={pan} onDeleted={onDeleted} />);
+    renderRoute(<PanActionsMenu pan={pan} />);
 }
 
 async function openConfirm(): Promise<HTMLElement> {
@@ -77,7 +81,7 @@ it('sends nothing on Cancel, Enter or a click on the mask', async () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(deletes()).toEqual([]);
-    expect(onDeleted).not.toHaveBeenCalled();
+    expect(reported).toEqual([]);
 });
 
 it('deletes once on confirm, however often it is clicked, and reports the pan gone', async () => {
@@ -95,7 +99,7 @@ it('deletes once on confirm, however often it is clicked, and reports the pan go
 
     expect(await screen.findByText('history.panDeleted')).toBeInTheDocument();
     expect(deletes()).toHaveLength(1);
-    expect(onDeleted).toHaveBeenCalledWith(own.id);
+    expect(reported).toEqual([{ type: 'panDeleted', pan: own }]);
 });
 
 it("shows what the backend's error code says, and keeps the pan", async () => {
@@ -108,5 +112,5 @@ it("shows what the backend's error code says, and keeps the pan", async () => {
     fireEvent.click(button(dialog, 'history.deleteConfirm'));
 
     expect(await screen.findByText(`apiError.${ApiErrorCode.forbidden}`)).toBeInTheDocument();
-    expect(onDeleted).not.toHaveBeenCalled();
+    expect(reported).toEqual([]);
 });

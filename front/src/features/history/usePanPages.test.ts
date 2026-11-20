@@ -2,9 +2,9 @@ import { type ReactNode, createElement } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import type { PanDto, PanPageDto } from "../../api/generated/model";
-import { panPage } from "../../lib/api/__fixtures__/backendResponses";
+import { panPage, rollOutcome } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport, type RecordedRequest } from "../../lib/api/fakeTransport";
-import { mutatePanLists } from "../../lib/api/swrHooks";
+import { report } from "../../lib/api/changes";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { type PanFilter, usePanPages } from "./usePanPages";
 
@@ -37,7 +37,7 @@ afterEach(() => {
   setTransport(previous);
 });
 
-// The default cache, which `mutatePanLists` reaches; every test uses filters of its own.
+// The default cache, which `report` refreshes; every test uses filters of its own.
 function render(initial: PanFilter) {
   const wrapper = ({ children }: { children: ReactNode }) =>
     createElement(SWRConfig, { value: { dedupingInterval: 0 } }, children);
@@ -70,20 +70,20 @@ it("shows refetched pans of the newest page instead of the copies loaded before"
   await waitFor(() => expect(ids(result.current.pans)).toEqual([4, 3, 2, 1]));
 
   ratings.set(2, 5);
-  await act(() => mutatePanLists());
+  await act(() => report({ type: "panRolled", sessionKey: "elsewhere", outcome: rollOutcome }));
 
   await waitFor(() => expect(result.current.pans.find((p) => p.id === 2)?.rating).toBe(5));
   expect(ids(result.current.pans)).toEqual([4, 3, 2, 1]);
 });
 
-it("replaces a pan on an earlier page", async () => {
+it("swaps in a rated pan on an earlier page", async () => {
   fake.on("GET", "/pans", backend(4));
   const { result } = render({ session_key: "replace" });
   await waitFor(() => expect(ids(result.current.pans)).toEqual([4, 3]));
   act(() => result.current.loadMore());
   await waitFor(() => expect(ids(result.current.pans)).toEqual([4, 3, 2, 1]));
 
-  act(() => result.current.replacePan(pan(4, 3.5)));
+  await act(() => report({ type: "panRated", pan: pan(4, 3.5), raterId: null }));
 
   expect(result.current.pans.map((p) => p.rating)).toEqual([3.5, 0, 0, 0]);
 });
@@ -106,7 +106,7 @@ it("drops a deleted pan, and loads the next page without skipping the pan that m
   await waitFor(() => expect(ids(result.current.pans)).toEqual([6, 5, 4, 3]));
 
   stored.splice(stored.indexOf(5), 1);
-  act(() => result.current.removePan(5));
+  await act(() => report({ type: "panDeleted", pan: pan(5) }));
   expect(ids(result.current.pans)).toEqual([6, 4, 3]);
 
   act(() => result.current.loadMore());
@@ -115,12 +115,24 @@ it("drops a deleted pan, and loads the next page without skipping the pan that m
   expect(result.current.hasMore).toBe(false);
 });
 
+it("keeps its paging when a pan it never showed is deleted", async () => {
+  fake.on("GET", "/pans", backend(4));
+  const { result } = render({ session_key: "elsewhere-deleted" });
+  await waitFor(() => expect(ids(result.current.pans)).toEqual([4, 3]));
+
+  await act(() => report({ type: "panDeleted", pan: pan(99) }));
+  act(() => result.current.loadMore());
+
+  await waitFor(() => expect(ids(result.current.pans)).toEqual([4, 3, 2, 1]));
+  expect(fake.last("GET", "/pans")?.query).toMatchObject({ offset: 2 });
+});
+
 it("forgets deleted pans when the filter changes", async () => {
   fake.on("GET", "/pans", backend(3));
   const { result, rerender } = render({ session_key: "forget-before" });
   await waitFor(() => expect(ids(result.current.pans)).toEqual([3, 2]));
 
-  act(() => result.current.removePan(3));
+  await act(() => report({ type: "panDeleted", pan: pan(3) }));
   rerender({ session_key: "forget-after" });
 
   await waitFor(() => expect(fake.last("GET", "/pans")?.query).toMatchObject({ session_key: "forget-after" }));

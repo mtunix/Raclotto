@@ -9,7 +9,7 @@ import { PanActionsMenu } from "../../history/components/PanActionsMenu";
 const { Title, Text } = Typography;
 
 /** One of the user's pans, framed in their border; its author can delete it from its menu. */
-export function ProfilePanCard({ pan, onDeleted }: { pan: PanDto; onDeleted: (panId: number) => void }) {
+export function ProfilePanCard({ pan }: { pan: PanDto }) {
   const { t } = useTranslation();
   const language = useLanguage();
 
@@ -32,7 +32,7 @@ export function ProfilePanCard({ pan, onDeleted }: { pan: PanDto; onDeleted: (pa
               </Tag>
             </div>
           )}
-          <PanActionsMenu pan={pan} onDeleted={onDeleted} />
+          <PanActionsMenu pan={pan} />
         </div>
         <PanCardIngredients ingredients={pan.ingredients} />
       </Space>

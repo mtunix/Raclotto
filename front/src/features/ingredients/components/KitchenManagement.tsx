@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import {Segmented, Card, Row, Col, message, Button, Input, Space, Empty, Spin, Typography} from "antd";
 import {useTranslation} from "react-i18next";
 import {failureMessage} from "../../../lib/api/failedRequest";
-import {mutatePrepTypes, onErrorRetry} from "../../../lib/api/swrHooks";
+import { report } from "../../../lib/api/changes";
+import { onErrorRetry } from "../../../lib/api/swrHooks";
 import {useAppStore} from "../../../AppSlice";
 import {useListIngredients} from "../../../api/generated/endpoints/ingredients/ingredients";
 import {
@@ -97,7 +98,7 @@ export function KitchenManagement() {
         
         deletePreparationType(type.id).then(() => {
             message.success(t("ingredient.preparationTypeDeleted"));
-            void mutatePrepTypes(sessionKey);
+            void report({ type: "preparationTypesChanged", sessionKey });
         }).catch((error: unknown) => {
             console.error("Failed to delete prep type:", error);
             message.error(failureMessage(error, t, t("ingredient.deleteFailed")));
@@ -119,7 +120,7 @@ export function KitchenManagement() {
         createPreparationType({name: newPrepTypeName.trim()}, {session_key: sessionKey}).then(() => {
             setIsAddingPrepType(false);
             setNewPrepTypeName("");
-            void mutatePrepTypes(sessionKey);
+            void report({ type: "preparationTypesChanged", sessionKey });
         }).catch((error) => {
             console.error("Failed to add prep type:", error);
         });

@@ -1,19 +1,9 @@
-import { type ReactNode, createElement } from "react";
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { SWRConfig } from "swr";
-import { useGetIngredientOfTheHour } from "../../api/generated/endpoints/events/events";
-import { rollPan, useListPans } from "../../api/generated/endpoints/pans/pans";
-import { useGetUserProfile } from "../../api/generated/endpoints/users/users";
+import { rollPan } from "../../api/generated/endpoints/pans/pans";
 import type { MeDto, RollOutcomeDto } from "../../api/generated/model";
 import { useAppStore } from "../../AppSlice";
 import { useAuthStore } from "../../AuthSlice";
-import {
-    ingredientOfTheHour,
-    me,
-    panPage,
-    rollOutcome,
-    userProfile,
-} from "../../lib/api/__fixtures__/backendResponses";
+import { me, rollOutcome } from "../../lib/api/__fixtures__/backendResponses";
+import { type Change, onChange } from "../../lib/api/changes";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { applyRollOutcome } from "./applyRollOutcome";
@@ -99,64 +89,12 @@ it("does not notify when no XP was gained", () => {
     expect(useAppStore.getState().xpNotification.visible).toBe(false);
 });
 
-it("refetches every cached pan list", async () => {
-    fake.on("GET", "/pans", panPage);
-    const wrapper = ({ children }: { children: ReactNode }) =>
-        createElement(SWRConfig, { value: { dedupingInterval: 0 } }, children);
-    const session = renderHook(() => useListPans({ session_key: "s1", limit: 1, offset: 0 }), { wrapper });
-    const author = renderHook(() => useListPans({ user_id: [user.id], limit: 1, offset: 0 }), { wrapper });
-    await waitFor(() => expect(session.result.current.data).toEqual(panPage));
-    await waitFor(() => expect(author.result.current.data).toEqual(panPage));
-    const fetched = fake.requests.length;
+it("reports the roll", () => {
+    const heard: Change[] = [];
+    const stop = onChange((change) => heard.push(change));
 
-    act(() => {
-        applyRollOutcome(rollOutcome, "s1");
-    });
+    applyRollOutcome(rollOutcome, "s1");
+    stop();
 
-    await waitFor(() => expect(fake.requests.length).toBe(fetched + 2));
-    expect(fake.requests.slice(fetched).map((r) => r.query)).toEqual(
-        expect.arrayContaining([
-            { session_key: "s1", limit: 1, offset: 0 },
-            { user_id: [user.id], limit: 1, offset: 0 },
-        ]),
-    );
-});
-
-it("refetches the roller's profile", async () => {
-    fake.on("GET", `/users/${user.id}`, userProfile);
-    const wrapper = ({ children }: { children: ReactNode }) =>
-        createElement(SWRConfig, { value: { dedupingInterval: 0 } }, children);
-    const profile = renderHook(() => useGetUserProfile(user.id), { wrapper });
-    await waitFor(() => expect(profile.result.current.data).toEqual(userProfile));
-    const fetched = fake.requests.length;
-
-    act(() => {
-        applyRollOutcome(rollOutcome, "s1");
-    });
-
-    await waitFor(() => expect(fake.requests.length).toBeGreaterThanOrEqual(fetched + 1));
-    expect(fake.requests.slice(fetched).map((r) => r.path)).toEqual(
-        expect.arrayContaining([`/users/${user.id}`]),
-    );
-});
-
-it("refetches the ingredient of the hour when the roll picked a new one", async () => {
-    fake.on("GET", "/events/ingredient-of-the-hour", ingredientOfTheHour);
-    const wrapper = ({ children }: { children: ReactNode }) =>
-        createElement(SWRConfig, { value: { dedupingInterval: 0 } }, children);
-    const hour = renderHook(() => useGetIngredientOfTheHour({ session_key: "hour" }), { wrapper });
-    await waitFor(() => expect(hour.result.current.data).toEqual(ingredientOfTheHour));
-    const fetches = () => fake.requests.filter((r) => r.path === "/events/ingredient-of-the-hour").length;
-    const [event] = rollOutcome.events;
-
-    act(() => {
-        applyRollOutcome({ ...rollOutcome, events: [{ ...event, event_type: "pan_swap" }] }, "hour");
-    });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(fetches()).toBe(1);
-
-    act(() => {
-        applyRollOutcome({ ...rollOutcome, events: [{ ...event, event_type: "ingredient_of_the_hour" }] }, "hour");
-    });
-    await waitFor(() => expect(fetches()).toBe(2));
+    expect(heard).toEqual([{ type: "panRolled", sessionKey: "s1", outcome: rollOutcome }]);
 });

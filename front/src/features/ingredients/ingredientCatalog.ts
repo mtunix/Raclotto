@@ -14,7 +14,7 @@ import type {
   IngredientReimportDto,
   UpdateIngredientBody,
 } from "../../api/generated/model";
-import { mutateIngredientCatalog } from "../../lib/api/swrHooks";
+import { report } from "../../lib/api/changes";
 
 export type CategoryProblem = "none" | "several";
 
@@ -27,14 +27,11 @@ export function categoryProblem(flags: { meat: boolean; vegetarian: boolean; veg
 
 async function thenRefetch<T>(sessionKey: string, change: Promise<T>): Promise<T> {
   const result = await change;
-  void mutateIngredientCatalog(sessionKey);
+  void report({ type: "catalogChanged", sessionKey });
   return result;
 }
 
-/**
- * Every change to a session's ingredients. Each refetches the session's ingredient list and
- * available counts, which the change alters.
- */
+/** Every change to a session's ingredients, each reported as a catalog change. */
 export const ingredientCatalog = {
   create(sessionKey: string, body: CreateIngredientBody): Promise<IngredientDto> {
     return thenRefetch(sessionKey, createIngredient(body, { session_key: sessionKey }));
