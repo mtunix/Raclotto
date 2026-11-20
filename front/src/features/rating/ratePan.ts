@@ -2,22 +2,15 @@ import { useAuthStore } from "../../AuthSlice";
 import { getPan } from "../../api/generated/endpoints/pans/pans";
 import { createRating } from "../../api/generated/endpoints/ratings/ratings";
 import type { PanDto } from "../../api/generated/model";
-import { mutateAchievements, mutatePanLists, mutateUserProfile } from "../../lib/api/swrHooks";
+import { report } from "../../lib/api/changes";
 
 /**
- * Rate a pan as the signed-in user, or change the stars they gave it, and refresh what a rating
- * changes: the pan's average in every pan list, achievements, and the rater's and author's
- * profiles. Resolves to the pan with its new average.
+ * Rate a pan as the signed-in user, or change the stars they gave it, and report the rating with
+ * the pan's new average. Resolves to that pan.
  */
 export async function ratePan(panId: number, stars: number): Promise<PanDto> {
   await createRating({ pan_id: panId, rating: stars });
   const pan = await getPan(panId);
-  const rater = useAuthStore.getState().user;
-  void mutatePanLists();
-  void mutateAchievements();
-  void mutateUserProfile(pan.user_id);
-  if (rater && rater.id !== pan.user_id) {
-    void mutateUserProfile(rater.id);
-  }
+  void report({ type: "panRated", pan, raterId: useAuthStore.getState().user?.id ?? null });
   return pan;
 }

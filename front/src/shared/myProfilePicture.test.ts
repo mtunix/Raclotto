@@ -1,18 +1,7 @@
-import { type ReactNode, createElement } from "react";
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { SWRConfig } from "swr";
-import { useGetProfilePictureHistory } from "../api/generated/endpoints/images/images";
-import { useListPans } from "../api/generated/endpoints/pans/pans";
-import { useGetUserProfile } from "../api/generated/endpoints/users/users";
 import type { MeDto, ProfilePictureDto } from "../api/generated/model";
 import { useAuthStore } from "../AuthSlice";
-import {
-  generatedPicture,
-  me,
-  panPage,
-  pictureHistory,
-  userProfile,
-} from "../lib/api/__fixtures__/backendResponses";
+import { generatedPicture, me, pictureHistory } from "../lib/api/__fixtures__/backendResponses";
+import { type Change, onChange } from "../lib/api/changes";
 import { FakeTransport } from "../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../lib/api/transport";
 import { changeMyPicture, chooseCandidatePicture, generateMyPicture } from "./myProfilePicture";
@@ -21,42 +10,26 @@ const [current, older] = pictureHistory;
 
 let fake: FakeTransport;
 let previous: Transport;
-let stored: ProfilePictureDto[];
+let reported: Change[];
+let stopHearing: () => void;
 
 beforeEach(() => {
-  stored = pictureHistory;
   fake = new FakeTransport();
   previous = setTransport(fake);
   useAuthStore.setState({ user: me });
+  reported = [];
+  stopHearing = onChange((change) => reported.push(change));
 });
 
 afterEach(() => {
+  stopHearing();
   setTransport(previous);
 });
 
-const wrapper = ({ children }: { children: ReactNode }) =>
-  createElement(SWRConfig, { value: { dedupingInterval: 0 } }, children);
+it("choosing a candidate posts for the picture and reports it", async () => {
+  fake.on("POST", `/images/set-candidate-picture/${older.id}`, undefined);
 
-const historyFetches = (userId: number) =>
-  fake.requests.filter((r) => r.method === "GET" && r.path === `/images/profile-picture-history/${userId}`).length;
-
-/** A user's history as the picture manager loads it; each test uses a user id of its own. */
-async function renderHistory(userId: number) {
-  fake.on("GET", `/images/profile-picture-history/${userId}`, () => stored);
-  const { result } = renderHook(() => useGetProfilePictureHistory(userId), { wrapper });
-  await waitFor(() => expect(result.current.data).toEqual(pictureHistory));
-  return result;
-}
-
-it("choosing a candidate posts for the picture and refetches the history", async () => {
-  expect([current.is_candidate, older.is_candidate]).toEqual([true, false]);
-  fake.on("POST", `/images/set-candidate-picture/${older.id}`, () => {
-    stored = [{ ...current, is_candidate: false }, { ...older, is_candidate: true }];
-    return undefined;
-  });
-  const result = await renderHistory(1);
-
-  await act(() => chooseCandidatePicture(1, older.id));
+  await chooseCandidatePicture(1, older.id);
 
   expect(fake.last("POST", `/images/set-candidate-picture/${older.id}`)).toEqual({
     method: "POST",
@@ -64,23 +37,17 @@ it("choosing a candidate posts for the picture and refetches the history", async
     query: undefined,
     body: undefined,
   });
-  expect(historyFetches(1)).toBe(2);
-  expect(result.current.data?.map((p) => [p.id, p.is_candidate])).toEqual([
-    [current.id, false],
-    [older.id, true],
-  ]);
+  expect(reported).toEqual([{ type: "candidatePictureChosen", userId: 1 }]);
 });
 
-it("a refused choice refetches nothing", async () => {
+it("a refused choice reports nothing", async () => {
   fake.on("POST", `/images/set-candidate-picture/${older.id}`, () => {
     throw new Error("403");
   });
-  await renderHistory(2);
 
   await expect(chooseCandidatePicture(2, older.id)).rejects.toThrow("403");
 
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  expect(historyFetches(2)).toBe(1);
+  expect(reported).toEqual([]);
 });
 
 describe("changing the signed-in user's picture", () => {
@@ -125,29 +92,14 @@ describe("changing the signed-in user's picture", () => {
     expect(useAuthStore.getState().user).toEqual(after);
   });
 
-  it("refetches the user's profile and history, and the pan lists", async () => {
-    fake.on("GET", `/users/${me.id}`, userProfile).on("GET", "/pans", panPage);
-    const hooks = [
-      renderHook(() => useGetUserProfile(me.id), { wrapper }),
-      renderHook(() => useGetProfilePictureHistory(me.id), { wrapper }),
-      renderHook(() => useListPans({ user_id: [me.id], limit: 1, offset: 0 }), { wrapper }),
-    ];
-    for (const hook of hooks) {
-      await waitFor(() => expect(hook.result.current.data).toBeDefined());
-    }
-    const fetched = fake.requests.length;
+  it("reports the profile change", async () => {
+    await changeMyPicture(picture);
 
-    await act(() => changeMyPicture(picture));
-
-    expect(fake.requests.slice(fetched).map((r) => r.path)).toEqual(
-      expect.arrayContaining([`/users/${me.id}`, "/pans"]),
-    );
-    // Once to find the saved picture, once refetched.
-    expect(fake.requests.slice(fetched).filter((r) => r.path === `/images/profile-picture-history/${me.id}`)).toHaveLength(2);
+    expect(reported).toEqual([{ type: "profileChanged", userId: me.id }]);
   });
 });
 
-it("generating a picture refreshes the signed-in user from the backend", async () => {
+it("generating a picture refreshes the signed-in user from the backend and reports it", async () => {
   const after: MeDto = { ...me, profile_picture: `data:image/png;base64,${generatedPicture.image_base64}` };
   fake.on("POST", "/images/generate-profile-picture", generatedPicture).on("GET", "/auth/me", after);
 
@@ -155,4 +107,5 @@ it("generating a picture refreshes the signed-in user from the backend", async (
 
   expect(fake.last("POST", "/images/generate-profile-picture")?.body).toEqual({ level_id: 3 });
   expect(useAuthStore.getState().user).toEqual(after);
+  expect(reported).toEqual([{ type: "profileChanged", userId: me.id }]);
 });

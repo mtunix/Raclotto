@@ -52,7 +52,7 @@ export function HistoryView() {
     const screens = Grid.useBreakpoint();
     // antd's breakpoints are minimum widths: anything narrower than md (768px) is a phone.
     const isMobile = !screens.md;
-    const { pans, hasMore, loadMore, replacePan, removePan, isLoading: waiting } = usePanPages({
+    const { pans, hasMore, loadMore, isLoading: waiting } = usePanPages({
         session_key: sessionKey,
         user_id: filters.users,
         rating: filters.ratings,
@@ -70,7 +70,6 @@ export function HistoryView() {
     function onRating(id: number, rating: number) {
         if (!sessionKey) return;
         ratePan(id, rating)
-            .then(replacePan)
             .catch((error) => {
                 console.error("Failed to submit rating:", error);
             });
@@ -202,7 +201,7 @@ export function HistoryView() {
                                     </div>
                                 )}
                             </div>
-                            <PanActionsMenu pan={pan} onDeleted={removePan} />
+                            <PanActionsMenu pan={pan} />
                         </div>
                         <PanCardIngredients ingredients={pan.ingredients} />
                         <Button
@@ -243,7 +242,6 @@ export function HistoryView() {
                 onClose={handleCloneResultClose}
                 onRating={(rating) => {
                     cloneRoll.rate(rating)
-                        .then(replacePan)
                         .catch((error) => {
                             console.error("Failed to submit rating:", error);
                         });

@@ -1,0 +1,177 @@
+import { type ReactNode, createElement } from "react";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { mutate, SWRConfig } from "swr";
+import { useListAchievements } from "../../api/generated/endpoints/achievements/achievements";
+import {
+    useGetIngredientOfTheHour,
+    useListEventConfigs,
+    useListEvents,
+} from "../../api/generated/endpoints/events/events";
+import { useGetProfilePictureHistory } from "../../api/generated/endpoints/images/images";
+import { useGetAvailableCounts, useListIngredients } from "../../api/generated/endpoints/ingredients/ingredients";
+import { useGetPanFilterOptions, useListPans } from "../../api/generated/endpoints/pans/pans";
+import { useListPreparationTypes } from "../../api/generated/endpoints/preparation-type/preparation-type";
+import {
+    useGetSessionByKey,
+    useGetSessionRecap,
+    useListSessions,
+} from "../../api/generated/endpoints/sessions/sessions";
+import { useGetStats } from "../../api/generated/endpoints/stats/stats";
+import { useGetUserProfile, useGetUserStats } from "../../api/generated/endpoints/users/users";
+import { EventType, type PanDto } from "../../api/generated/model";
+import {
+    achievementStatuses,
+    availableCounts,
+    eventConfigs,
+    events,
+    ingredientOfTheHour,
+    ingredientsForUser,
+    panFilterOptions,
+    panPage,
+    pictureHistory,
+    prepTypes,
+    rollOutcome,
+    session,
+    sessionRecap,
+    sessions,
+    stats,
+    userProfile,
+    userStats,
+} from "./__fixtures__/backendResponses";
+import { type Change, onChange, report } from "./changes";
+import { FakeTransport } from "./fakeTransport";
+import { setTransport, type Transport } from "./transport";
+
+const key = "s1";
+const author = 7;
+const rater = 8;
+const pan: PanDto = { ...panPage.items[0], user_id: author };
+
+type Probe = [hook: () => { data: unknown }, path: string, response: unknown];
+
+const probe = (...args: Probe): Probe => args;
+
+// Every response a change could alter, as the views fetch it.
+const cached = {
+    pans: probe(() => useListPans({ session_key: key, limit: 1, offset: 0 }), "/pans", panPage),
+    filters: probe(() => useGetPanFilterOptions({ session_key: key }), "/pans/filters", panFilterOptions),
+    stats: probe(() => useGetStats({ session_key: key }), "/stats", stats),
+    recap: probe(() => useGetSessionRecap({ session_key: key }), "/sessions/recap", sessionRecap),
+    achievements: probe(() => useListAchievements(), "/achievements", achievementStatuses),
+    authorProfile: probe(() => useGetUserProfile(author), `/users/${author}`, userProfile),
+    authorStats: probe(() => useGetUserStats(author), `/users/${author}/stats`, userStats),
+    raterProfile: probe(() => useGetUserProfile(rater), `/users/${rater}`, userProfile),
+    raterStats: probe(() => useGetUserStats(rater), `/users/${rater}/stats`, userStats),
+    authorPictures: probe(
+        () => useGetProfilePictureHistory(author),
+        `/images/profile-picture-history/${author}`,
+        pictureHistory,
+    ),
+    ingredients: probe(() => useListIngredients({ session_key: key }), "/ingredients", ingredientsForUser),
+    counts: probe(() => useGetAvailableCounts({ session_key: key }), "/ingredients/available-counts", availableCounts),
+    prepTypes: probe(() => useListPreparationTypes({ session_key: key }), "/preparation_type", prepTypes),
+    eventConfigs: probe(() => useListEventConfigs({ session_key: key }), "/events/configs", eventConfigs),
+    events: probe(() => useListEvents({ session_key: key }), "/events", events),
+    ingredientOfTheHour: probe(
+        () => useGetIngredientOfTheHour({ session_key: key }),
+        "/events/ingredient-of-the-hour",
+        ingredientOfTheHour,
+    ),
+    session: probe(() => useGetSessionByKey({ session_key: key }), "/sessions/by-key", session),
+    sessions: probe(() => useListSessions(), "/sessions", sessions),
+};
+
+type Cached = keyof typeof cached;
+
+const rolled = { ...rollOutcome, pan: { ...rollOutcome.pan, user_id: author } };
+const [event] = rollOutcome.events;
+
+const table: [string, Change, Cached[]][] = [
+    [
+        "a roll without events",
+        { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [] } },
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap"],
+    ],
+    [
+        "a roll that picked the ingredient of the hour",
+        {
+            type: "panRolled",
+            sessionKey: key,
+            outcome: { ...rolled, events: [{ ...event, event_type: EventType.ingredient_of_the_hour }] },
+        },
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "events", "ingredientOfTheHour"],
+    ],
+    [
+        "a roll with another event",
+        { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [{ ...event, event_type: EventType.pan_swap }] } },
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "events"],
+    ],
+    [
+        "a rating",
+        { type: "panRated", pan, raterId: rater },
+        ["pans", "filters", "achievements", "stats", "recap", "authorProfile", "authorStats", "raterProfile", "raterStats"],
+    ],
+    [
+        "a deleted pan",
+        { type: "panDeleted", pan },
+        ["filters", "achievements", "stats", "recap", "authorProfile", "authorStats"],
+    ],
+    ["a profile change", { type: "profileChanged", userId: author }, ["pans", "filters", "authorProfile", "authorPictures"]],
+    ["a chosen candidate picture", { type: "candidatePictureChosen", userId: author }, ["authorPictures"]],
+    ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts"]],
+    ["a preparation type change", { type: "preparationTypesChanged", sessionKey: key }, ["prepTypes"]],
+    ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs"]],
+    ["a dismissed event", { type: "eventDismissed", sessionKey: key }, ["events"]],
+    ["a renamed session", { type: "sessionRenamed", sessionKey: key }, ["session", "sessions"]],
+];
+
+let fake: FakeTransport;
+let previous: Transport;
+
+// The app's own cache, which `report` refreshes.
+const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(SWRConfig, { value: { dedupingInterval: 0 } }, children);
+
+beforeEach(async () => {
+    await mutate(() => true, undefined, { revalidate: false });
+    fake = new FakeTransport();
+    previous = setTransport(fake);
+});
+
+afterEach(() => {
+    setTransport(previous);
+});
+
+/** Loads every cached response, then returns the paths fetched again since. */
+async function loadAll() {
+    for (const [, path, response] of Object.values(cached)) fake.on("GET", path, response);
+    for (const [hook] of Object.values(cached)) {
+        const { result } = renderHook(hook, { wrapper });
+        await waitFor(() => expect(result.current.data).toBeDefined());
+    }
+    const loaded = fake.requests.length;
+    return () => fake.requests.slice(loaded).map((r) => r.path);
+}
+
+it.each(table)("%s refetches exactly what it alters", async (_, change, alters) => {
+    const refetched = await loadAll();
+
+    await act(() => report(change));
+
+    const expected = alters.map((name) => cached[name][1]);
+    await waitFor(() => expect(refetched()).toEqual(expect.arrayContaining(expected)));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect([...refetched()].sort()).toEqual([...expected].sort());
+});
+
+it("tells every listener about each change until it unsubscribes", async () => {
+    const heard: Change[] = [];
+    const stop = onChange((change) => heard.push(change));
+    const deleted: Change = { type: "panDeleted", pan };
+
+    await report(deleted);
+    stop();
+    await report(deleted);
+
+    expect(heard).toEqual([deleted]);
+});

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { updateMe } from "../../../api/generated/endpoints/auth/auth";
 import type { MeDto } from "../../../api/generated/model";
 import { useAuthStore } from "../../../AuthSlice";
-import { mutatePanLists } from "../../../lib/api/swrHooks";
+import { report } from "../../../lib/api/changes";
 import { type DietPreferences, normalizeDiet } from "../../../model/diet";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 
@@ -69,8 +69,7 @@ export function useUserSettingsForm() {
         void updateMe({ ...profile, ...normalizeDiet(diet) })
             .then((updated) => {
                 setUser(updated);
-                // Pan cards show their author's border.
-                void mutatePanLists();
+                void report({ type: "profileChanged", userId: updated.id });
                 message.success(t("common.saved"));
             })
             .catch((e: unknown) => {

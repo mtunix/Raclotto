@@ -6,16 +6,11 @@ import {
   setCandidatePicture,
 } from "../api/generated/endpoints/images/images";
 import type { GeneratedPictureDto, MeDto } from "../api/generated/model";
-import {
-  mutatePanLists,
-  mutateProfilePictureHistory,
-  mutateUserProfile,
-} from "../lib/api/swrHooks";
+import { report } from "../lib/api/changes";
 
 /*
- * Every change to the signed-in user's profile picture. Each resolves once everything that shows
- * the picture has it: the user in the auth store, me, their profile and picture history, and the
- * pan lists with their avatar.
+ * Every change to the signed-in user's profile picture. Each resolves once the user in the auth store
+ * has it and everything else showing it is refetched.
  */
 
 /** Show `picture` (a data URL), or none for null; the saved picture is the one generation starts from. */
@@ -45,7 +40,7 @@ export async function generateMyPicture(levelId?: number): Promise<GeneratedPict
 /** Make one of the user's pictures the one their next generated picture starts from. */
 export async function chooseCandidatePicture(userId: number, pictureId: number): Promise<void> {
   await setCandidatePicture(pictureId);
-  await mutateProfilePictureHistory(userId);
+  await report({ type: "candidatePictureChosen", userId });
 }
 
 /** The change is made either way, so a failed refresh is only logged. */
@@ -53,11 +48,7 @@ async function refresh(me: Promise<MeDto>): Promise<void> {
   try {
     const user = await me;
     useAuthStore.getState().setUser(user);
-    await Promise.all([
-      mutateUserProfile(user.id),
-      mutateProfilePictureHistory(user.id),
-      mutatePanLists(),
-    ]);
+    await report({ type: "profileChanged", userId: user.id });
   } catch (error) {
     console.error("Failed to refresh the user's picture:", error);
   }

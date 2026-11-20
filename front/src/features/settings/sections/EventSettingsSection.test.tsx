@@ -4,7 +4,7 @@ import { useAuthStore } from '../../../AuthSlice';
 import type { EventConfigDto, SessionDto } from '../../../api/generated/model';
 import { eventConfig, eventConfigs, me, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
-import { mutateEventConfigs } from '../../../lib/api/swrHooks';
+import { report } from '../../../lib/api/changes';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderRoute } from '../../../testUtils';
 import { EventSettingsSection } from './EventSettingsSection';
@@ -168,7 +168,7 @@ describe('a session creator', () => {
 
         stored = [{ ...eventConfig, enabled: true, frequency_minutes: 45 }];
         await act(async () => {
-            await mutateEventConfigs(current.key);
+            await report({ type: 'eventConfigsChanged', sessionKey: current.key });
         });
 
         expect(toggle()).toBeChecked();

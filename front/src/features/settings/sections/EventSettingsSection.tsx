@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { Card, Switch, InputNumber, Space, message, Typography, Divider, Button, Alert } from "antd";
 import { saveEventConfig, useListEventConfigs } from "../../../api/generated/endpoints/events/events";
 import { useTranslation } from "react-i18next";
-import { mutateEventConfigs, onErrorRetry } from "../../../lib/api/swrHooks";
+import { report } from "../../../lib/api/changes";
+import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { EventType } from "../../../api/generated/model";
 import { useAppStore } from "../../../AppSlice";
 import { useAuthStore } from "../../../AuthSlice";
@@ -119,8 +120,7 @@ export function EventSettingsSection() {
             await Promise.all(updates);
             
             message.success(t("common.saved"));
-            // Invalidate cache to trigger refetch
-            void mutateEventConfigs(sessionKey);
+            void report({ type: "eventConfigsChanged", sessionKey });
             setInitialConfigs(localConfigs);
         } catch (error) {
             console.error("Failed to save event configs:", error);

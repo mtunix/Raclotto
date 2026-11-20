@@ -10,7 +10,8 @@ import {
 } from "../../../api/generated/endpoints/sessions/sessions";
 import { useAppStore } from "../../../AppSlice";
 import { useAuthStore } from "../../../AuthSlice";
-import { mutateSession, onErrorRetry } from "../../../lib/api/swrHooks";
+import { report } from "../../../lib/api/changes";
+import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { canManageSession } from "../../../model/permissions";
 import { copyToClipboard } from "../../../shared/copyToClipboard";
 import { INGREDIENT_PROMPT } from "../ingredientPrompt";
@@ -51,7 +52,7 @@ export function SessionSettingsSection() {
         void updateSession(session.id, { name: name.trim() })
             .then((renamed) => {
                 setSession(renamed);
-                void mutateSession(sessionKey);
+                void report({ type: "sessionRenamed", sessionKey });
                 message.success(t("common.saved"));
             })
             .catch((e: unknown) => {

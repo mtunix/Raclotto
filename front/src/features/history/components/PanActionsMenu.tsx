@@ -8,18 +8,12 @@ import { canDeletePan } from "../../../model/permissions";
 import { displayName } from "../../../shared/displayName";
 import { deleteOwnPan } from "../deleteOwnPan";
 
-interface PanActionsMenuProps {
-    pan: PanDto;
-    /** After the server deleted the pan, to drop it from the list showing it. */
-    onDeleted: (panId: number) => void;
-}
-
 /**
  * The "⋯" menu on a pan card, shown only to the pan's author. Deleting asks first: the dialog names
  * the pan, focuses Cancel, ignores the mask, and sends nothing until its danger button is clicked;
  * that button spins and ignores further clicks while the request runs.
  */
-export function PanActionsMenu({ pan, onDeleted }: PanActionsMenuProps) {
+export function PanActionsMenu({ pan }: { pan: PanDto }) {
     const { t } = useTranslation();
     const user = useAuthStore((state) => state.user);
     const [modal, contextHolder] = Modal.useModal();
@@ -39,7 +33,6 @@ export function PanActionsMenu({ pan, onDeleted }: PanActionsMenuProps) {
             onOk: () =>
                 deleteOwnPan(pan)
                     .then(() => {
-                        onDeleted(pan.id);
                         void message.success(t("history.panDeleted"));
                     })
                     .catch((error: unknown) => {

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useListPans } from "../../api/generated/endpoints/pans/pans";
 import type { ListPansParams, PanDto } from "../../api/generated/model";
+import { onChange } from "../../lib/api/changes";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 
 /** Whose pans (a session's, a user's or both), which of them and in what order; the server sorts and filters. */
@@ -10,8 +11,8 @@ export type PanFilter = Omit<ListPansParams, "session_key" | "limit" | "offset">
  * The pans matching `filter`, in its order (newest first by default), fetched a page at a time.
  *
  * `loadMore` appends the next page. Only the newest page is refetched when the pan lists are
- * invalidated, so `replacePan` swaps in a fresh copy of a pan on an earlier page, and `removePan`
- * drops a deleted one, asking for the next page that much earlier.
+ * invalidated, so the pages hear rated and deleted pans themselves: a rated pan is swapped in on
+ * whichever page shows it, and a deleted one dropped, asking for the next page that much earlier.
  */
 export function usePanPages(
   { session_key, user_id = [], rating = [], ingredient_count = [], sort, direction }: PanFilter,
@@ -64,17 +65,14 @@ export function usePanPages(
     }
   };
 
-  const replacePan = (fresh: PanDto) => {
-    setStored((previous) => {
-      const next = new Map<number, PanDto[]>();
-      previous.loaded.forEach((items, at) => next.set(at, items.map((pan) => (pan.id === fresh.id ? fresh : pan))));
-      return { ...previous, loaded: next };
-    });
-  };
-
-  const removePan = (gone: number) => {
-    setStored((previous) => ({ ...previous, removed: [...previous.removed, gone], shift: previous.shift + 1 }));
-  };
+  useEffect(
+    () =>
+      onChange((change) => {
+        if (change.type === "panRated") setStored((previous) => withFresh(previous, change.pan));
+        if (change.type === "panDeleted") setStored((previous) => without(previous, change.pan.id));
+      }),
+    [],
+  );
 
   // The current page is read from SWR directly: right after a reset it is cached but not yet in `loaded`.
   const shown = new Map(loaded);
@@ -84,8 +82,6 @@ export function usePanPages(
     pans: inPageOrder(shown).filter((pan) => !removed.includes(pan.id)),
     hasMore: page?.has_more ?? false,
     loadMore,
-    replacePan,
-    removePan,
     isLoading,
   };
 }
@@ -102,6 +98,20 @@ interface Pages {
 
 function startOver(filter: string): Pages {
   return { filter, offset: 0, loaded: new Map(), removed: [], shift: 0 };
+}
+
+function withFresh(pages: Pages, fresh: PanDto): Pages {
+  const next = new Map<number, PanDto[]>();
+  pages.loaded.forEach((items, at) => next.set(at, items.map((pan) => (pan.id === fresh.id ? fresh : pan))));
+  return { ...pages, loaded: next };
+}
+
+/** A pan these pages never showed moved none of theirs. */
+function without(pages: Pages, gone: number): Pages {
+  const shown = [...pages.loaded.values()].some((items) => items.some((pan) => pan.id === gone));
+  return shown && !pages.removed.includes(gone)
+    ? { ...pages, removed: [...pages.removed, gone], shift: pages.shift + 1 }
+    : pages;
 }
 
 function inPageOrder(pages: ReadonlyMap<number, PanDto[]>): PanDto[] {

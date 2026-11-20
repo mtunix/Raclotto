@@ -1,0 +1,134 @@
+import { mutate } from "swr";
+import { getListAchievementsKey } from "../../api/generated/endpoints/achievements/achievements";
+import {
+    getGetIngredientOfTheHourKey,
+    getListEventConfigsKey,
+    getListEventsKey,
+} from "../../api/generated/endpoints/events/events";
+import { getGetProfilePictureHistoryKey } from "../../api/generated/endpoints/images/images";
+import { getGetAvailableCountsKey, getListIngredientsKey } from "../../api/generated/endpoints/ingredients/ingredients";
+import { getGetPanFilterOptionsKey, getListPansKey } from "../../api/generated/endpoints/pans/pans";
+import { getListPreparationTypesKey } from "../../api/generated/endpoints/preparation-type/preparation-type";
+import {
+    getGetSessionByKeyKey,
+    getGetSessionRecapKey,
+    getListSessionsKey,
+} from "../../api/generated/endpoints/sessions/sessions";
+import { getGetStatsKey } from "../../api/generated/endpoints/stats/stats";
+import { getGetUserProfileKey, getGetUserStatsKey } from "../../api/generated/endpoints/users/users";
+import { EventType, type PanDto, type RollOutcomeDto } from "../../api/generated/model";
+
+/**
+ * Something the signed-in user changed. Callers report what happened; `report` knows which cached
+ * responses that alters and refetches them, and tells the mounted lists that keep pans of their own.
+ */
+export type Change =
+    | { type: "panRolled"; sessionKey: string; outcome: RollOutcomeDto }
+    /** `pan` as it is after the rating, with its new average. */
+    | { type: "panRated"; pan: PanDto; raterId: number | null }
+    | { type: "panDeleted"; pan: PanDto }
+    /** Their name, picture or card decoration, which their pans show too. */
+    | { type: "profileChanged"; userId: number }
+    | { type: "candidatePictureChosen"; userId: number }
+    | { type: "catalogChanged"; sessionKey: string }
+    | { type: "preparationTypesChanged"; sessionKey: string }
+    | { type: "eventConfigsChanged"; sessionKey: string }
+    | { type: "eventDismissed"; sessionKey: string }
+    | { type: "sessionRenamed"; sessionKey: string };
+
+type Listener = (change: Change) => void;
+
+const listeners = new Set<Listener>();
+
+/** Hear every change reported from now on; returns the unsubscribe. */
+export function onChange(listener: Listener): () => void {
+    listeners.add(listener);
+    return () => {
+        listeners.delete(listener);
+    };
+}
+
+/** Tells the listeners, then resolves once everything the change alters is refetched. */
+export async function report(change: Change): Promise<void> {
+    listeners.forEach((listener) => listener(change));
+    await Promise.all(refetches(change));
+}
+
+function refetches(change: Change): Promise<unknown>[] {
+    switch (change.type) {
+        case "panRolled": {
+            const { sessionKey, outcome } = change;
+            const roller = outcome.pan.user_id;
+            return [
+                panLists(),
+                swr(getGetAvailableCountsKey({ session_key: sessionKey })),
+                swr(getGetUserProfileKey(roller)),
+                swr(getGetUserStatsKey(roller)),
+                swr(getListAchievementsKey()),
+                sessionFigures(),
+                ...(outcome.events.length > 0 ? [swr(getListEventsKey({ session_key: sessionKey }))] : []),
+                ...(outcome.events.some((event) => event.event_type === EventType.ingredient_of_the_hour)
+                    ? [swr(getGetIngredientOfTheHourKey({ session_key: sessionKey }))]
+                    : []),
+            ];
+        }
+        case "panRated": {
+            const people = new Set([change.pan.user_id, ...(change.raterId === null ? [] : [change.raterId])]);
+            return [
+                panLists(),
+                swr(getListAchievementsKey()),
+                sessionFigures(),
+                ...[...people].flatMap((id) => [swr(getGetUserProfileKey(id)), swr(getGetUserStatsKey(id))]),
+            ];
+        }
+        case "panDeleted":
+            // Not the pan pages: refetching one would skip the pan that moves up into it. The mounted lists drop it themselves.
+            return [
+                byPath(getGetPanFilterOptionsKey({ session_key: "" })[0]),
+                swr(getListAchievementsKey()),
+                sessionFigures(),
+                swr(getGetUserProfileKey(change.pan.user_id)),
+                swr(getGetUserStatsKey(change.pan.user_id)),
+            ];
+        case "profileChanged":
+            return [
+                panLists(),
+                swr(getGetUserProfileKey(change.userId)),
+                swr(getGetProfilePictureHistoryKey(change.userId)),
+            ];
+        case "candidatePictureChosen":
+            return [swr(getGetProfilePictureHistoryKey(change.userId))];
+        case "catalogChanged":
+            return [
+                swr(getListIngredientsKey({ session_key: change.sessionKey })),
+                swr(getGetAvailableCountsKey({ session_key: change.sessionKey })),
+            ];
+        case "preparationTypesChanged":
+            return [swr(getListPreparationTypesKey({ session_key: change.sessionKey }))];
+        case "eventConfigsChanged":
+            return [swr(getListEventConfigsKey({ session_key: change.sessionKey }))];
+        case "eventDismissed":
+            return [swr(getListEventsKey({ session_key: change.sessionKey }))];
+        case "sessionRenamed":
+            return [swr(getGetSessionByKeyKey({ session_key: change.sessionKey })), byPath(getListSessionsKey()[0])];
+    }
+}
+
+function swr(key: readonly unknown[]): Promise<unknown> {
+    return mutate(key);
+}
+
+/** Every cached response of the endpoints at `paths`, whatever their parameters. */
+function byPath(...paths: unknown[]): Promise<unknown> {
+    return mutate((key) => Array.isArray(key) && paths.includes(key[0]));
+}
+
+/** Every page of every pan list, and the filter options of every session's pans. */
+function panLists(): Promise<unknown> {
+    return byPath(getListPansKey()[0], getGetPanFilterOptionsKey({ session_key: "" })[0]);
+}
+
+/** The dashboard's statistics and every session's recap. */
+function sessionFigures(): Promise<unknown> {
+    return byPath(getGetStatsKey()[0], getGetSessionRecapKey({ session_key: "" })[0]);
+}
