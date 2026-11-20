@@ -1,93 +1,16 @@
 from datetime import timedelta
 
-from back.src.entity.achievement import Achievement
-from back.src.entity.pan import Pan
-from back.src.entity.user import User
-from back.src.interactor.achievement_evaluator import AchievementEvaluator, EvaluationContext, EvaluationResult
+from back.src.interactor.achievement_evaluator import AchievementEvaluator, History
 
 
 class GarbageCollectorEvaluator(AchievementEvaluator):
-    """
-    Evaluator for "Garbage Collector" achievement.
-    Description: "Esse eine Pfanne nach einer 3-stündigen Pause"
-    (Eat a pan after a 3-hour break)
-
-    This achievement is session-specific. It checks if the user has eaten
-    a pan at least 3 hours after their last pan in the current session.
-    """
+    """ "Garbage Collector": a pan at least three hours after the user's previous one in the session."""
 
     REQUIRED_HOURS = 3
 
-    def _get_previous_pan_in_session(self, user: User, current_pan: Pan, session_pans: list[Pan]) -> Pan | None:
-        """Get the user's previous pan in the session (excluding the current pan)."""
-        # Filter to only this user's pans in the session, excluding the current pan
-        user_pans = [pan for pan in session_pans if pan.user_id == user.id and pan.id != current_pan.id]
-
-        if not user_pans:
-            return None
-
-        # Sort by timestamp descending to get the most recent previous pan
-        user_pans.sort(key=lambda p: p.timestamp, reverse=True)
-
-        return user_pans[0] if user_pans else None
-
-    def evaluate(self, pan: Pan, user: User, context: EvaluationContext) -> EvaluationResult:
-        """
-        Check if the user has eaten a pan at least 3 hours after their last pan
-        in the current session.
-        """
-        # Get the user's previous pan in this session
-        previous_pan = self._get_previous_pan_in_session(user, pan, context.session_pans)
-
-        # If this is the user's first pan in the session, they can't have the achievement
-        if previous_pan is None:
-            return EvaluationResult(unlocked=False, progress=0.0)
-
-        # Calculate the time difference
-        time_diff = pan.timestamp - previous_pan.timestamp
-
-        # Check if at least 3 hours have passed
-        required_delta = timedelta(hours=self.REQUIRED_HOURS)
-        unlocked = time_diff >= required_delta
-
-        # Calculate progress: how close to 3 hours (capped at 1.0)
-        if time_diff.total_seconds() > 0:
-            progress = min(1.0, time_diff.total_seconds() / required_delta.total_seconds())
-        else:
-            progress = 0.0
-
-        return EvaluationResult(unlocked=unlocked, progress=progress)
-
-    def calculate_progress(self, user: User, achievement: Achievement, context: EvaluationContext) -> float | None:
-        """
-        Calculate progress based on the time since the user's last pan in the session.
-        Progress is 1.0 if 3+ hours have passed, otherwise it's the ratio of elapsed time to 3 hours.
-        """
-        # Check if user has already unlocked this achievement
-        if achievement in user.achievements:
-            return 1.0
-
-        # Get the user's pans in the session
-        user_pans = [pan for pan in context.session_pans if pan.user_id == user.id]
-
-        # Need at least 2 pans to have a time difference
-        if len(user_pans) < 2:
+    def progress(self, history: History) -> float:
+        pans = history.pans
+        if len(pans) < 2:
             return 0.0
-
-        # Sort by timestamp to get the most recent two pans
-        user_pans.sort(key=lambda p: p.timestamp, reverse=True)
-
-        latest_pan = user_pans[0]
-        previous_pan = user_pans[1]
-
-        # Calculate the time difference
-        time_diff = latest_pan.timestamp - previous_pan.timestamp
-
-        # Calculate progress
-        required_delta = timedelta(hours=self.REQUIRED_HOURS)
-        if time_diff.total_seconds() > 0:
-            progress = min(1.0, time_diff.total_seconds() / required_delta.total_seconds())
-        else:
-            progress = 0.0
-
-        return progress
+        gap = pans[-1].timestamp - pans[-2].timestamp
+        return max(0.0, min(1.0, gap / timedelta(hours=self.REQUIRED_HOURS)))

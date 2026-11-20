@@ -427,11 +427,11 @@ class TestExportAndImport(IngredientApiTest):
 class BrokenOnCatalog(AchievementEvaluator):
     reacts_to = (IngredientAdded, CatalogChanged)
 
-    def judge(self, fact, subject, achievement, context):
+    def judge(self, fact, history):
         raise RuntimeError("boom")
 
-    def calculate_progress(self, user, achievement, context):
-        return None
+    def progress(self, history):
+        return 0.0
 
 
 class TestChangesWhoseAchievementsFail(IngredientApiTest):

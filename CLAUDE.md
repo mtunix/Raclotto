@@ -68,7 +68,9 @@ The deep modules in `interactor/` and what they own:
 - **`achievements.py` — `Achievements.record(fact) -> AchievementChanges`**: routes report
   what happened (the facts in `facts.py`: `PanRolled`, `PanRated`, `PanDeleted`,
   `IngredientAdded`, `CatalogChanged`, `SessionOpened`, `SessionClosed`, `SessionDeleted`); evaluators declare `reacts_to`, `audience`
-  and `revocable`, and are registered by the achievement's `key` (`AchievementKey`), which also names its texts in the
+  and `revocable`, state one `progress(history)` rule (1.0 unlocks) over the `History` that `record` builds
+  (the subject's pans, the session's, drawable fills and sauces), never querying the database themselves,
+  and are registered by the achievement's `key` (`AchievementKey`), which also names its texts in the
   frontend. Never special-case an achievement by key or title outside its evaluator. `record` flushes;
   the request commits it together with the change the fact reports.
 - **`events.py` — `Events.record(fact) -> list[Event]`**: session events (pan swap) from the same

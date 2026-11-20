@@ -4,24 +4,24 @@
     changes.unlocked_for(user.id)  # -> [Achievement, ...]
 
 Which evaluators react to which fact, whom they judge, whether an
-achievement can be lost again, how progress is stored and how evaluation
-context is built all live behind ``record``. ``record`` flushes; the endpoint
+achievement can be lost again, how progress is stored and the history each
+subject is judged by all live behind ``record``. ``record`` flushes; the endpoint
 commits the request's transaction (ADR 0008).
 """
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from back.src.driver.database import db
 from back.src.entity.achievement import Achievement
+from back.src.entity.ingredient import IngredientType
+from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
-from back.src.interactor.achievement_evaluator import (
-    AchievementEvaluator,
-    Audience,
-    EvaluationContext,
-)
+from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audience, History
 from back.src.interactor.achievement_registry import get_registry
+from back.src.interactor.drawable import Drawable
 from back.src.interactor.facts import (
     CatalogChanged,
     Fact,
@@ -95,7 +95,7 @@ class Achievements:
         db.session.expire_all()
 
         changes = AchievementChanges()
-        contexts: dict[int, EvaluationContext] = {}
+        histories: dict[int, History] = {}
 
         for achievement in self._achievements.all():
             evaluator = self._evaluator(achievement)
@@ -107,20 +107,17 @@ class Achievements:
                 if held and not evaluator.revocable:
                     continue
 
-                if subject.id not in contexts:
-                    contexts[subject.id] = self._context(subject, self._judged_in(subject, fact))
-                result = evaluator.judge(fact, subject, achievement, contexts[subject.id])
+                if subject.id not in histories:
+                    histories[subject.id] = self._history(subject, self._judged_in(subject, fact))
+                progress = min(1.0, evaluator.judge(fact, histories[subject.id]))
 
-                if result.unlocked and not held:
+                if progress >= 1.0 and not held:
                     subject.achievements.append(achievement)
-                    self._progress.create_or_update(subject.id, achievement.id, 1.0)
                     changes.unlocked.append((subject.id, achievement))
-                    continue
-                if not result.unlocked and held:
+                elif progress < 1.0 and held:
                     subject.achievements.remove(achievement)
                     changes.revoked.append((subject.id, achievement))
-                if result.progress is not None:
-                    self._progress.create_or_update(subject.id, achievement.id, result.progress)
+                self._progress.create_or_update(subject.id, achievement.id, progress)
 
         db.session.flush()
         return changes
@@ -129,16 +126,15 @@ class Achievements:
         """Every achievement with the user's unlocked flag and progress. Read-only."""
         held = {a.id for a in user.achievements}
         session = self._latest_session(user)
-        context = self._context(user, session) if session else None
+        history = self._history(user, session) if session else None
 
         statuses = []
         for achievement in self._achievements.all():
             stored = self._progress.by_user_and_achievement(user.id, achievement.id)
-            progress = stored.progress_value if stored else None
-            if progress is None and context is not None:
-                evaluator = self._evaluator(achievement)
-                if evaluator is not None:
-                    progress = evaluator.calculate_progress(user, achievement, context)
+            progress = 1.0 if achievement.id in held else stored.progress_value if stored else None
+            evaluator = self._evaluator(achievement)
+            if progress is None and history is not None and evaluator is not None:
+                progress = evaluator.progress(history)
             statuses.append(AchievementStatus(achievement, achievement.id in held, progress))
         return statuses
 
@@ -164,10 +160,8 @@ class Achievements:
                 ids.add(fact.actor.id)
             return [u for u in (self._users.by_id(i) for i in sorted(ids)) if u]
         if audience == "last_pan_owner":
-            pans = self._pans.by_session(fact.session.key)
-            if not pans:
-                return []
-            owner = self._users.by_id(max(pans, key=lambda p: p.timestamp).user_id)
+            last = self._pans.of_session(fact.session.id)[-1:]
+            owner = self._users.by_id(last[0].user_id) if last else None
             return [owner] if owner else []
         raise ValueError(f"Unknown audience {audience!r}")
 
@@ -177,13 +171,17 @@ class Achievements:
             return self._latest_session(user) or fact.session
         return fact.session
 
-    def _context(self, user: User, session: RaclottoSession) -> EvaluationContext:
-        return EvaluationContext(
+    def _history(self, user: User, session: RaclottoSession) -> History:
+        pool = Drawable(session)
+        return History(
+            subject=user,
             session=session,
-            user_pans=self._pans.by_user(user.id),
-            session_pans=self._pans.by_session(session.key),
-            user_ratings_count=self._ratings.count_by_user(user.id),
-            user_sessions_created=len(self._sessions.by_creator(user.id)),
+            session_pans=self._pans.of_session(session.id),
+            own_pans=sorted(self._pans.by_user(user.id), key=_oldest_first),
+            ratings_given=self._ratings.count_by_user(user.id),
+            sessions_created=len(self._sessions.by_creator(user.id)),
+            drawable_fills=frozenset(i.id for i in pool.of_type(IngredientType.FILL)),
+            drawable_sauces=frozenset(i.id for i in pool.of_type(IngredientType.SAUCE)),
         )
 
     def _latest_session(self, user: User) -> RaclottoSession | None:
@@ -191,3 +189,7 @@ class Achievements:
         if latest:
             return self._sessions.by_id(latest[0].session_id)
         return user.sessions[-1] if user.sessions else None
+
+
+def _oldest_first(pan: Pan) -> tuple[datetime, int]:
+    return pan.timestamp, pan.id

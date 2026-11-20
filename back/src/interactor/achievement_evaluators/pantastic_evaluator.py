@@ -1,101 +1,26 @@
-from back.src.entity.achievement import Achievement
 from back.src.entity.pan import Pan
-from back.src.entity.user import User
-from back.src.interactor.achievement_evaluator import (
-    AchievementEvaluator,
-    Audience,
-    EvaluationContext,
-    EvaluationResult,
-)
+from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audience, History
 from back.src.interactor.facts import Fact, PanRated
+
+MINIMUM_RATERS = 2
+
+
+def rated_pans(history: History) -> list[Pan]:
+    """The session's pans that enough people have rated to compete for best or worst."""
+    return [pan for pan in history.session_pans if len({r.user_id for r in pan.ratings}) >= MINIMUM_RATERS]
 
 
 class PantasticEvaluator(AchievementEvaluator):
-    """
-    Evaluator for "Pantastic" achievement.
-    Description: "Erstelle die best bewerteste Pfanne eines Raclottos (mindestens 2 Bewertungen)"
-    (Create the best rated pan of a raclotto session, must have at least 2 ratings)
-
-    This achievement is session-specific. It checks if the user has created
-    the best rated pan in the current session, and the pan must have been
-    rated by at least 2 different people.
-    """
-
-    MINIMUM_RATINGS_COUNT = 2
+    """ "Pantastic": the session's best rated pan among those rated by two people or more; ties share it."""
 
     reacts_to = (PanRated,)
 
     def audience(self, fact: Fact) -> Audience:
         return "pan_owner"
 
-    def _get_unique_rating_users(self, pan: Pan) -> set[int]:
-        if not pan.ratings:
-            return set()
-        return {rating.user_id for rating in pan.ratings}
-
-    def _is_best_rated_pan(self, pan: Pan, session_pans: list[Pan]) -> bool:
-        """
-        Check if this pan is the best rated pan in the session.
-        Only considers pans that have at least MINIMUM_RATINGS_COUNT ratings.
-        """
-        # Get pan's average rating
-        pan_rating = pan.rating if pan.rating else 0.0
-
-        # Check all other pans in the session
-        for other_pan in session_pans:
-            if other_pan.id == pan.id:
-                continue
-
-            # Only consider pans with at least MINIMUM_RATINGS_COUNT ratings
-            other_rating_users = self._get_unique_rating_users(other_pan)
-            if len(other_rating_users) < self.MINIMUM_RATINGS_COUNT:
-                continue
-
-            # Get other pan's average rating
-            other_rating = other_pan.rating if other_pan.rating else 0.0
-
-            # If any other pan has a higher or equal rating, this pan is not the best
-            if other_rating > pan_rating:
-                return False
-
-        # This pan has the highest (or tied for highest) rating among pans with enough ratings
-        return True
-
-    def evaluate(self, pan: Pan, user: User, context: EvaluationContext) -> EvaluationResult:
-        """
-        Check if the user has created the best rated pan in the session.
-        The pan must have been rated by at least 2 different people.
-        """
-        # Check if pan has at least MINIMUM_RATINGS_COUNT ratings from different users
-        rating_users = self._get_unique_rating_users(pan)
-
-        if len(rating_users) < self.MINIMUM_RATINGS_COUNT:
-            return EvaluationResult(unlocked=False, progress=0.0)
-
-        # Check if this pan is the best rated in the session
-        unlocked = self._is_best_rated_pan(pan, context.session_pans)
-
-        # Progress is binary: either 0.0 or 1.0
-        progress = 1.0 if unlocked else 0.0
-
-        return EvaluationResult(unlocked=unlocked, progress=progress)
-
-    def calculate_progress(self, user: User, achievement: Achievement, context: EvaluationContext) -> float | None:
-        # Check if user has already unlocked this achievement
-        if achievement in user.achievements:
-            return 1.0
-
-        # Check if user has created the best rated pan in the session
-        user_pans_in_session = [pan for pan in context.session_pans if pan.user_id == user.id]
-
-        for pan in user_pans_in_session:
-            # Check if pan has at least MINIMUM_RATINGS_COUNT ratings
-            rating_users = self._get_unique_rating_users(pan)
-            if len(rating_users) < self.MINIMUM_RATINGS_COUNT:
-                continue
-
-            # Check if this pan is the best rated
-            if self._is_best_rated_pan(pan, context.session_pans):
-                return 1.0
-
-        return 0.0
+    def progress(self, history: History) -> float:
+        pans = rated_pans(history)
+        if not pans:
+            return 0.0
+        best = max(pan.rating for pan in pans)
+        return 1.0 if any(pan.user_id == history.subject.id and pan.rating == best for pan in pans) else 0.0

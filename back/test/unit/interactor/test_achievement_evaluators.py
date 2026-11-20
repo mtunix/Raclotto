@@ -1,13 +1,12 @@
 import unittest
 from datetime import datetime, timedelta
 
-from back.src.entity.achievement import Achievement
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
-from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audience, EvaluationContext
+from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audience, History
 from back.src.interactor.achievement_evaluators.biotonne_evaluator import BiotonneEvaluator
 from back.src.interactor.achievement_evaluators.double_kill_evaluator import DoubleKillEvaluator
 from back.src.interactor.achievement_evaluators.first_blood_evaluator import FirstBloodEvaluator
@@ -17,6 +16,7 @@ from back.src.interactor.achievement_evaluators.japan_evaluator import JapanEval
 from back.src.interactor.achievement_evaluators.king_of_the_grill_evaluator import KingOfTheGrillEvaluator
 from back.src.interactor.achievement_evaluators.king_of_the_sauce_evaluator import KingOfTheSauceEvaluator
 from back.src.interactor.achievement_evaluators.last_pan_standing_evaluator import LastPanStandingEvaluator
+from back.src.interactor.achievement_evaluators.local_guide_evaluator import LocalGuideEvaluator
 from back.src.interactor.achievement_evaluators.local_host_evaluator import LocalHostEvaluator
 from back.src.interactor.achievement_evaluators.pandler_evaluator import PandlerEvaluator
 from back.src.interactor.achievement_evaluators.pantastic_evaluator import PantasticEvaluator
@@ -37,32 +37,47 @@ from back.src.interactor.facts import (
     SessionDeleted,
     SessionOpened,
 )
-from back.src.repository.pan_repository import PanRepository
 
 NOON = datetime(2026, 11, 20, 12)
 ANA = User(id=1, name="ana")
 BEN = User(id=2, name="ben")
-ACHIEVEMENT = Achievement(id=1, title="any")
 SESSION = RaclottoSession(id=1, key="session")
+FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
 
 _ids = iter(range(1, 10_000))
 
 
-def ingredient(type_: IngredientType = IngredientType.FILL, id_: int | None = None, **flags: bool) -> Ingredient:
-    return Ingredient(id=id_ or next(_ids), name="x", type=type_, **flags)
+def ingredient(type_: IngredientType = FILL, **flags: bool) -> Ingredient:
+    return Ingredient(id=next(_ids), name="x", type=type_, **flags)
 
 
 def pan(user: User, *ingredients: Ingredient, at: datetime = NOON, session_id: int = 1) -> Pan:
     return Pan(id=next(_ids), user_id=user.id, session_id=session_id, timestamp=at, ingredients=list(ingredients))
 
 
-def context(*session_pans: Pan, user_pans: tuple[Pan, ...] = (), sessions_created: int = 0) -> EvaluationContext:
-    return EvaluationContext(
+def history(
+    *session_pans: Pan,
+    of: User = ANA,
+    own_pans: tuple[Pan, ...] = (),
+    ratings_given: int = 0,
+    sessions_created: int = 0,
+    fills: tuple[Ingredient, ...] = (),
+    sauces: tuple[Ingredient, ...] = (),
+) -> History:
+    """A history as ``Achievements`` builds it: pans oldest first."""
+
+    def oldest_first(pans):
+        return sorted(pans, key=lambda p: (p.timestamp, p.id))
+
+    return History(
+        subject=of,
         session=SESSION,
-        user_pans=list(user_pans),
-        session_pans=list(session_pans),
-        user_ratings_count=0,
-        user_sessions_created=sessions_created,
+        session_pans=oldest_first(session_pans),
+        own_pans=oldest_first(own_pans),
+        ratings_given=ratings_given,
+        sessions_created=sessions_created,
+        drawable_fills=frozenset(i.id for i in fills),
+        drawable_sauces=frozenset(i.id for i in sauces),
     )
 
 
@@ -71,361 +86,247 @@ def rated(p: Pan, *stars: float) -> Pan:
     return p
 
 
-def unlocked_for(user_id: int) -> User:
-    user = User(id=user_id, name=f"u{user_id}")
-    user.achievements.append(ACHIEVEMENT)
-    return user
+def later(minutes: float = 0, hours: float = 0) -> datetime:
+    return NOON + timedelta(minutes=minutes, hours=hours)
 
 
 class TestVanilla(unittest.TestCase):
-    evaluator = VanillaEvaluator()
+    progress = VanillaEvaluator().progress
 
-    def test_one_fill_unlocks_whatever_the_sauces(self):
-        single = pan(ANA, ingredient(), ingredient(IngredientType.SAUCE))
-        double = pan(ANA, ingredient(), ingredient())
+    def test_a_pan_with_one_fill_whatever_the_sauces(self):
+        self.assertEqual(self.progress(history(pan(ANA, ingredient(), ingredient(SAUCE)))), 1.0)
+        self.assertEqual(self.progress(history(pan(ANA, ingredient(), ingredient()))), 0.0)
 
-        self.assertTrue(self.evaluator.evaluate(single, ANA, context(single)).unlocked)
-        self.assertFalse(self.evaluator.evaluate(double, ANA, context(double)).unlocked)
-
-    def test_progress_looks_at_the_users_pans_in_the_session(self):
+    def test_only_the_users_pans_count(self):
         bens_single = pan(BEN, ingredient())
-        anas_double = pan(ANA, ingredient(), ingredient())
 
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(bens_single, anas_double)), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(BEN, ACHIEVEMENT, context(bens_single, anas_double)), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+        self.assertEqual(self.progress(history(bens_single)), 0.0)
+        self.assertEqual(self.progress(history(bens_single, of=BEN)), 1.0)
 
 
 class TestJapan(unittest.TestCase):
-    evaluator = JapanEvaluator()
+    progress = JapanEvaluator().progress
 
-    def test_only_fish_fills_unlock(self):
-        fish = pan(ANA, ingredient(fish=True), ingredient(IngredientType.SAUCE, vegan=True))
-        mixed = pan(ANA, ingredient(fish=True), ingredient(meat=True))
-        sauce_only = pan(ANA, ingredient(IngredientType.SAUCE, fish=True))
-
-        self.assertTrue(self.evaluator.evaluate(fish, ANA, context()).unlocked)
-        self.assertFalse(self.evaluator.evaluate(mixed, ANA, context()).unlocked)
-        self.assertFalse(self.evaluator.evaluate(sauce_only, ANA, context()).unlocked)
-        self.assertFalse(self.evaluator.evaluate(pan(ANA), ANA, context()).unlocked)
-
-    def test_progress_looks_at_the_users_pans_in_the_session(self):
-        fish = pan(BEN, ingredient(fish=True))
-
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(fish)), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(BEN, ACHIEVEMENT, context(fish)), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+    def test_a_pan_whose_fills_are_all_fish(self):
+        cases = {
+            "fish, any sauce": (pan(ANA, ingredient(fish=True), ingredient(SAUCE, vegan=True)), 1.0),
+            "fish and meat": (pan(ANA, ingredient(fish=True), ingredient(meat=True)), 0.0),
+            "fishy sauce only": (pan(ANA, ingredient(SAUCE, fish=True)), 0.0),
+            "empty": (pan(ANA), 0.0),
+            "someone else's": (pan(BEN, ingredient(fish=True)), 0.0),
+        }
+        for name, (p, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.progress(history(p)), expected)
 
 
 class TestGarbageCollector(unittest.TestCase):
-    evaluator = GarbageCollectorEvaluator()
+    progress = GarbageCollectorEvaluator().progress
 
-    def test_three_hours_after_the_users_last_pan_unlocks(self):
-        first = pan(ANA, at=NOON)
-        bens = pan(BEN, at=NOON + timedelta(hours=2))
-        late = pan(ANA, at=NOON + timedelta(hours=3))
-        early = pan(ANA, at=NOON + timedelta(hours=1, minutes=30))
+    def test_three_hours_after_the_users_previous_pan(self):
+        first, bens = pan(ANA, at=NOON), pan(BEN, at=later(hours=2))
 
-        self.assertTrue(self.evaluator.evaluate(late, ANA, context(first, bens, late)).unlocked)
-        result = self.evaluator.evaluate(early, ANA, context(first, bens, early))
-        self.assertEqual((result.unlocked, result.progress), (False, 0.5))
+        self.assertEqual(self.progress(history(first, bens, pan(ANA, at=later(hours=3)))), 1.0)
+        self.assertEqual(self.progress(history(first, bens, pan(ANA, at=later(hours=1.5)))), 0.5)
 
-    def test_the_first_pan_does_not_count(self):
-        first = pan(ANA)
+    def test_only_the_latest_gap_counts(self):
+        pans = (pan(ANA, at=NOON), pan(ANA, at=later(hours=4)), pan(ANA, at=later(hours=5)))
 
-        self.assertEqual(self.evaluator.evaluate(first, ANA, context(first)).progress, 0.0)
+        self.assertAlmostEqual(self.progress(history(*pans)), 1 / 3)
 
-    def test_progress_is_the_last_gap_against_three_hours(self):
-        pans = (pan(ANA, at=NOON), pan(ANA, at=NOON + timedelta(hours=1)), pan(ANA, at=NOON + timedelta(hours=2)))
-
-        self.assertAlmostEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(*pans)) or 0, 1 / 3)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(pans[0])), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+    def test_the_first_pan_or_one_at_the_same_moment_makes_none(self):
+        self.assertEqual(self.progress(history(pan(ANA))), 0.0)
+        self.assertEqual(self.progress(history(pan(ANA), pan(ANA))), 0.0)
 
 
 class TestDoubleKill(unittest.TestCase):
-    evaluator = DoubleKillEvaluator()
+    progress = DoubleKillEvaluator().progress
 
-    def test_the_same_ingredients_as_the_users_last_pan_unlock(self):
+    def test_the_users_two_latest_pans_have_the_same_ingredients(self):
         potato, cheese = ingredient(), ingredient()
         first = pan(ANA, potato, cheese, at=NOON)
-        bens = pan(BEN, ingredient(), at=NOON + timedelta(minutes=5))
-        same = pan(ANA, cheese, potato, at=NOON + timedelta(minutes=10))
-        other = pan(ANA, potato, at=NOON + timedelta(minutes=10))
+        bens = pan(BEN, ingredient(), at=later(5))
 
-        self.assertTrue(self.evaluator.evaluate(same, ANA, context(first, bens, same)).unlocked)
-        self.assertFalse(self.evaluator.evaluate(other, ANA, context(first, bens, other)).unlocked)
-        self.assertFalse(self.evaluator.evaluate(first, ANA, context(first)).unlocked)
+        self.assertEqual(self.progress(history(first, bens, pan(ANA, cheese, potato, at=later(10)))), 1.0)
+        self.assertEqual(self.progress(history(first, bens, pan(ANA, potato, at=later(10)))), 0.0)
+        self.assertEqual(self.progress(history(first)), 0.0)
 
-    def test_progress_compares_the_users_two_latest_pans(self):
+    def test_an_older_pair_does_not_count(self):
         potato = ingredient()
-        older = pan(ANA, ingredient(), at=NOON)
-        twin_a = pan(ANA, potato, at=NOON + timedelta(minutes=1))
-        twin_b = pan(ANA, potato, at=NOON + timedelta(minutes=2))
+        twins = (pan(ANA, potato, at=NOON), pan(ANA, potato, at=later(1)))
 
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(older, twin_a, twin_b)), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(older, twin_a)), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(older)), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+        self.assertEqual(self.progress(history(*twins, pan(ANA, ingredient(), at=later(2)))), 0.0)
 
 
 class TestKingOfTheGrill(unittest.TestCase):
-    evaluator = KingOfTheGrillEvaluator()
+    progress = KingOfTheGrillEvaluator().progress
 
-    def test_the_most_pans_in_the_session_unlock_ties_included(self):
-        pans = context(pan(ANA), pan(ANA), pan(BEN))
-        tied = context(pan(ANA), pan(BEN))
+    def test_the_users_pans_against_the_most_anyone_has_ties_included(self):
+        pans = (pan(ANA), pan(ANA), pan(BEN))
 
-        for fact in (rolled(), deleted()):
-            with self.subTest(type(fact).__name__):
-                self.assertTrue(self.evaluator.judge(fact, ANA, ACHIEVEMENT, pans).unlocked)
-                result = self.evaluator.judge(fact, BEN, ACHIEVEMENT, pans)
-                self.assertEqual((result.unlocked, result.progress), (False, 0.5))
-                self.assertTrue(self.evaluator.judge(fact, BEN, ACHIEVEMENT, tied).unlocked)
-                self.assertFalse(self.evaluator.judge(fact, ANA, ACHIEVEMENT, context()).unlocked)
-
-    def test_progress_is_the_users_pans_against_the_most(self):
-        pans = context(pan(ANA), pan(ANA), pan(ANA), pan(ANA), pan(BEN))
-
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, pans), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(BEN.id), ACHIEVEMENT, pans), 0.25)
-        self.assertEqual(self.evaluator.calculate_progress(BEN, ACHIEVEMENT, context()), 0.0)
-
-
-class FakePans(PanRepository):
-    def __init__(self, *pans: Pan):
-        self.pans = list(pans)
-
-    def by_user(self, user_id: int, limit: int | None = None, offset: int = 0) -> list[Pan]:
-        return [p for p in self.pans if p.user_id == user_id]
-
-    def by_session(self, session_key: str, limit: int | None = None, offset: int = 0) -> list[Pan]:
-        return list(self.pans)
+        self.assertEqual(self.progress(history(*pans)), 1.0)
+        self.assertEqual(self.progress(history(*pans, of=BEN)), 0.5)
+        self.assertEqual(self.progress(history(pan(ANA), pan(BEN), of=BEN)), 1.0)
+        self.assertEqual(self.progress(history()), 0.0)
 
 
 class TestPandler(unittest.TestCase):
-    def evaluator(self, *pans: Pan) -> PandlerEvaluator:
-        return PandlerEvaluator(pans=FakePans(*pans))
+    progress = PandlerEvaluator().progress
 
-    def test_two_sessions_within_a_day_unlock(self):
-        evaluator = self.evaluator(
+    def test_the_first_pans_of_two_sessions_within_a_day(self):
+        anas = (pan(ANA, session_id=1, at=NOON), pan(ANA, session_id=2, at=later(hours=23)))
+        bens = (pan(BEN, session_id=1, at=NOON), pan(BEN, session_id=2, at=later(hours=25)))
+
+        self.assertEqual(self.progress(history(own_pans=anas)), 1.0)
+        self.assertEqual(self.progress(history(own_pans=bens, of=BEN)), 0.0)
+
+    def test_a_later_pan_of_a_session_does_not_count(self):
+        pans = (
             pan(ANA, session_id=1, at=NOON),
-            pan(ANA, session_id=1, at=NOON + timedelta(hours=30)),
-            pan(ANA, session_id=2, at=NOON + timedelta(hours=23)),
-            pan(BEN, session_id=1, at=NOON),
-            pan(BEN, session_id=2, at=NOON + timedelta(hours=25)),
+            pan(ANA, session_id=1, at=later(hours=40)),
+            pan(ANA, session_id=2, at=later(hours=41)),
         )
 
-        self.assertTrue(evaluator.evaluate(pan(ANA), ANA, context()).unlocked)
-        self.assertFalse(evaluator.evaluate(pan(BEN), BEN, context()).unlocked)
-        self.assertEqual(evaluator.calculate_progress(ANA, ACHIEVEMENT, context()), 1.0)
-        self.assertEqual(evaluator.calculate_progress(BEN, ACHIEVEMENT, context()), 0.0)
-
-    def test_the_earliest_pan_of_each_session_counts(self):
-        evaluator = self.evaluator(
-            pan(ANA, session_id=1, at=NOON),
-            pan(ANA, session_id=1, at=NOON + timedelta(hours=40)),
-            pan(ANA, session_id=2, at=NOON + timedelta(hours=41)),
-        )
-
-        self.assertFalse(evaluator.evaluate(pan(ANA), ANA, context()).unlocked)
+        self.assertEqual(self.progress(history(own_pans=pans)), 0.0)
 
     def test_one_session_is_not_enough(self):
-        evaluator = self.evaluator(pan(ANA, session_id=1), pan(ANA, session_id=1))
-
-        self.assertFalse(evaluator.evaluate(pan(ANA), ANA, context()).unlocked)
-        self.assertEqual(evaluator.calculate_progress(ANA, ACHIEVEMENT, context()), 0.0)
-        self.assertEqual(evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+        self.assertEqual(self.progress(history(own_pans=(pan(ANA), pan(ANA)))), 0.0)
 
 
 class TestLocalHost(unittest.TestCase):
-    evaluator = LocalHostEvaluator()
+    progress = LocalHostEvaluator().progress
 
-    def test_one_created_session_unlocks(self):
-        for fact in (SessionOpened(SESSION, ANA), rolled()):
-            with self.subTest(type(fact).__name__):
-                one, three, none = (
-                    self.evaluator.judge(fact, ANA, ACHIEVEMENT, context(sessions_created=n)) for n in (1, 3, 0)
-                )
-                self.assertTrue(one.unlocked)
-                self.assertEqual(three.progress, 1.0)
-                self.assertEqual((none.unlocked, none.progress), (False, 0.0))
+    def test_one_created_session(self):
+        for created, expected in ((0, 0.0), (1, 1.0), (3, 1.0)):
+            with self.subTest(created=created):
+                self.assertEqual(self.progress(history(sessions_created=created)), expected)
 
-    def test_progress_counts_the_created_sessions(self):
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context()), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(sessions_created=2)), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+
+class TestLocalGuide(unittest.TestCase):
+    progress = LocalGuideEvaluator().progress
+
+    def test_ten_ratings(self):
+        for given, expected in ((0, 0.0), (4, 0.4), (10, 1.0), (12, 1.0)):
+            with self.subTest(given=given):
+                self.assertEqual(self.progress(history(ratings_given=given)), expected)
 
 
 class TestFirstBlood(unittest.TestCase):
-    evaluator = FirstBloodEvaluator()
+    progress = FirstBloodEvaluator().progress
 
-    def test_the_first_pan_of_the_session_unlocks(self):
-        first = pan(ANA)
-
-        self.assertTrue(self.evaluator.evaluate(first, ANA, context(first)).unlocked)
-        self.assertTrue(self.evaluator.evaluate(first, ANA, context()).unlocked)
-
-    def test_a_pan_after_anyone_elses_does_not(self):
+    def test_the_sessions_first_pan_pans_at_the_same_moment_included(self):
         bens = pan(BEN, at=NOON)
-        later = pan(ANA, at=NOON + timedelta(seconds=1))
-        same_time = pan(ANA, at=NOON)
 
-        self.assertFalse(self.evaluator.evaluate(later, ANA, context(bens, later)).unlocked)
-        self.assertTrue(self.evaluator.evaluate(same_time, ANA, context(bens, same_time)).unlocked)
+        self.assertEqual(self.progress(history(pan(ANA))), 1.0)
+        self.assertEqual(self.progress(history(bens, pan(ANA, at=later(minutes=0.1)))), 0.0)
+        self.assertEqual(self.progress(history(bens, pan(ANA, at=NOON))), 1.0)
+        self.assertEqual(self.progress(history()), 0.0)
 
-    def test_progress_is_only_the_unlock(self):
-        first = pan(ANA)
 
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(first)), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+class TestGottaEatEmAll(unittest.TestCase):
+    progress = GottaEatEmAllEvaluator().progress
+    potato, onion, aioli = ingredient(), ingredient(), ingredient(SAUCE)
+
+    def test_the_drawable_fills_the_user_has_had(self):
+        pans = (pan(ANA, self.potato, self.aioli), pan(BEN, self.onion))
+
+        self.assertEqual(self.progress(history(*pans, fills=(self.potato, self.onion))), 0.5)
+        self.assertEqual(self.progress(history(*pans, fills=(self.potato,))), 1.0)
+        self.assertEqual(self.progress(history(*pans)), 0.0)
+
+
+class TestKingOfTheSauce(unittest.TestCase):
+    progress = KingOfTheSauceEvaluator().progress
+    aioli, mayo, potato = ingredient(SAUCE), ingredient(SAUCE), ingredient()
+
+    def test_the_drawable_sauces_the_user_has_had(self):
+        pans = (pan(ANA, self.aioli, self.potato), pan(BEN, self.mayo))
+
+        self.assertEqual(self.progress(history(*pans, sauces=(self.aioli, self.mayo))), 0.5)
+        self.assertEqual(self.progress(history(*pans, sauces=(self.aioli,))), 1.0)
+        self.assertEqual(self.progress(history(*pans)), 0.0)
 
 
 class TestBiotonne(unittest.TestCase):
-    evaluator = BiotonneEvaluator()
+    progress = BiotonneEvaluator().progress
 
-    def test_five_vegan_pans_of_the_user_unlock(self):
-        vegan = [pan(ANA, ingredient(vegan=True), ingredient(IngredientType.SAUCE, vegan=True)) for _ in range(4)]
-        vegetarian = pan(ANA, ingredient(vegan=True), ingredient(vegetarian=True))
-        others = (vegetarian, pan(ANA), pan(BEN, ingredient(vegan=True)))
+    def test_five_pans_with_nothing_but_vegan_ingredients(self):
+        vegan = [pan(ANA, ingredient(vegan=True), ingredient(SAUCE, vegan=True)) for _ in range(5)]
+        others = (
+            pan(ANA, ingredient(vegan=True), ingredient(vegetarian=True)),
+            pan(ANA),
+            pan(BEN, ingredient(vegan=True)),
+        )
 
-        result = self.evaluator.evaluate(vegan[0], ANA, context(*vegan, *others))
-        self.assertEqual((result.unlocked, result.progress), (False, 0.8))
-        fifth = pan(ANA, ingredient(vegan=True))
-        self.assertTrue(self.evaluator.evaluate(fifth, ANA, context(*vegan, *others, fifth)).unlocked)
-
-    def test_progress_counts_the_vegan_pans(self):
-        vegan = [pan(ANA, ingredient(vegan=True)) for _ in range(6)]
-
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(*vegan[:2])), 0.4)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(*vegan)), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+        self.assertEqual(self.progress(history(*vegan[:4], *others)), 0.8)
+        self.assertEqual(self.progress(history(*vegan, *others)), 1.0)
 
 
 class TestSteakholder(unittest.TestCase):
-    evaluator = SteakholderEvaluator()
+    progress = SteakholderEvaluator().progress
 
-    def test_five_pans_with_meat_of_the_user_unlock(self):
-        meaty = [pan(ANA, ingredient(meat=True), ingredient(vegan=True)) for _ in range(4)]
+    def test_five_pans_with_meat(self):
+        meaty = [pan(ANA, ingredient(meat=True), ingredient(vegan=True)) for _ in range(5)]
         others = (pan(ANA, ingredient(fish=True)), pan(ANA), pan(BEN, ingredient(meat=True)))
 
-        result = self.evaluator.evaluate(meaty[0], ANA, context(*meaty, *others))
-        self.assertEqual((result.unlocked, result.progress), (False, 0.8))
-        fifth = pan(ANA, ingredient(meat=True))
-        self.assertTrue(self.evaluator.evaluate(fifth, ANA, context(*meaty, *others, fifth)).unlocked)
-
-    def test_progress_counts_the_pans_with_meat(self):
-        meaty = [pan(ANA, ingredient(meat=True)) for _ in range(6)]
-
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(*meaty[:2])), 0.4)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(*meaty)), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+        self.assertEqual(self.progress(history(*meaty[:4], *others)), 0.8)
+        self.assertEqual(self.progress(history(*meaty, *others)), 1.0)
 
 
 class TestStackOverflow(unittest.TestCase):
-    evaluator = StackOverflowEvaluator()
+    progress = StackOverflowEvaluator().progress
 
-    def test_more_than_ten_ingredients_unlock(self):
-        self.assertTrue(self.evaluator.evaluate(pan(ANA, *(ingredient() for _ in range(11))), ANA, context()).unlocked)
-        self.assertFalse(self.evaluator.evaluate(pan(ANA, *(ingredient() for _ in range(10))), ANA, context()).unlocked)
-
-    def test_progress_looks_at_all_the_users_pans(self):
-        big = pan(ANA, *(ingredient() for _ in range(11)))
+    def test_a_pan_in_any_session_with_more_than_ten_ingredients(self):
+        big = pan(ANA, *(ingredient() for _ in range(11)), session_id=2)
         small = pan(ANA, *(ingredient() for _ in range(10)))
 
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(user_pans=(small, big))), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(user_pans=(small,))), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
+        self.assertEqual(self.progress(history(own_pans=(small, big))), 1.0)
+        self.assertEqual(self.progress(history(own_pans=(small,))), 0.0)
 
 
 class TestLastPanStanding(unittest.TestCase):
-    evaluator = LastPanStandingEvaluator()
-    closed = SessionClosed(SESSION)
+    progress = LastPanStandingEvaluator().progress
 
-    def test_the_owner_of_the_latest_pan_unlocks_when_the_session_closes(self):
-        pans = context(pan(ANA, at=NOON + timedelta(hours=1)), pan(BEN, at=NOON))
+    def test_owning_the_sessions_latest_pan(self):
+        pans = (pan(ANA, at=later(hours=1)), pan(BEN, at=NOON))
 
-        self.assertTrue(self.evaluator.judge(self.closed, ANA, ACHIEVEMENT, pans).unlocked)
-        result = self.evaluator.judge(self.closed, BEN, ACHIEVEMENT, pans)
-        self.assertEqual((result.unlocked, result.progress), (False, 0.0))
-        self.assertFalse(self.evaluator.judge(self.closed, ANA, ACHIEVEMENT, context()).unlocked)
-
-    def test_progress_is_owning_the_latest_pan(self):
-        pans = context(pan(ANA, at=NOON), pan(BEN, at=NOON + timedelta(hours=1)))
-
-        self.assertEqual(self.evaluator.calculate_progress(BEN, ACHIEVEMENT, pans), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, pans), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, pans), 1.0)
+        self.assertEqual(self.progress(history(*pans)), 1.0)
+        self.assertEqual(self.progress(history(*pans, of=BEN)), 0.0)
+        self.assertEqual(self.progress(history()), 0.0)
 
 
 class TestPantastic(unittest.TestCase):
-    evaluator = PantasticEvaluator()
+    progress = PantasticEvaluator().progress
 
-    def test_the_best_pan_with_two_ratings_unlocks_ties_included(self):
+    def test_the_best_pan_rated_by_two_or_more_ties_included(self):
         best = rated(pan(ANA), 5, 4)
         tied = rated(pan(BEN), 4.5, 4.5)
         worse = rated(pan(BEN), 4, 4)
         better_but_once = rated(pan(BEN), 5)
 
-        self.assertTrue(self.evaluator.evaluate(best, ANA, context(best, tied, worse, better_but_once)).unlocked)
-        self.assertTrue(self.evaluator.evaluate(tied, BEN, context(best, tied, worse)).unlocked)
-        result = self.evaluator.evaluate(worse, BEN, context(best, worse))
-        self.assertEqual((result.unlocked, result.progress), (False, 0.0))
+        self.assertEqual(self.progress(history(best, tied, worse, better_but_once)), 1.0)
+        self.assertEqual(self.progress(history(best, tied, worse, of=BEN)), 1.0)
+        self.assertEqual(self.progress(history(best, worse, of=BEN)), 0.0)
 
     def test_one_rating_is_not_enough(self):
-        once = rated(pan(ANA), 5)
-
-        self.assertFalse(self.evaluator.evaluate(once, ANA, context(once)).unlocked)
-
-    def test_progress_looks_at_the_users_pans_in_the_session(self):
-        anas = rated(pan(ANA), 3, 3)
-        bens = rated(pan(BEN), 5, 5)
-        pans = context(rated(pan(ANA), 5), anas, bens)
-
-        self.assertEqual(self.evaluator.calculate_progress(BEN, ACHIEVEMENT, pans), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, pans), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, pans), 1.0)
+        self.assertEqual(self.progress(history(rated(pan(ANA), 5))), 0.0)
 
 
 class TestSurvivalOfTheFittest(unittest.TestCase):
-    evaluator = SurvivalOfTheFittestEvaluator()
+    progress = SurvivalOfTheFittestEvaluator().progress
 
-    def test_the_worst_pan_with_two_ratings_unlocks_ties_included(self):
+    def test_the_worst_pan_rated_by_two_or_more_ties_included(self):
         worst = rated(pan(ANA), 1, 2)
         tied = rated(pan(BEN), 1.5, 1.5)
         better = rated(pan(BEN), 4, 4)
         worse_but_once = rated(pan(BEN), 0.5)
 
-        self.assertTrue(self.evaluator.evaluate(worst, ANA, context(worst, tied, better, worse_but_once)).unlocked)
-        self.assertTrue(self.evaluator.evaluate(tied, BEN, context(worst, tied, better)).unlocked)
-        result = self.evaluator.evaluate(better, BEN, context(worst, better))
-        self.assertEqual((result.unlocked, result.progress), (False, 0.0))
+        self.assertEqual(self.progress(history(worst, tied, better, worse_but_once)), 1.0)
+        self.assertEqual(self.progress(history(worst, tied, better, of=BEN)), 1.0)
+        self.assertEqual(self.progress(history(worst, better, of=BEN)), 0.0)
 
     def test_one_rating_is_not_enough(self):
-        once = rated(pan(ANA), 1)
-
-        self.assertFalse(self.evaluator.evaluate(once, ANA, context(once)).unlocked)
-
-    def test_progress_looks_at_the_users_pans_in_the_session(self):
-        anas = rated(pan(ANA), 3, 3)
-        bens = rated(pan(BEN), 1, 1)
-        pans = context(rated(pan(ANA), 0.5), anas, bens)
-
-        self.assertEqual(self.evaluator.calculate_progress(BEN, ACHIEVEMENT, pans), 1.0)
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, pans), 0.0)
-        self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, pans), 1.0)
-
-
-class TestGarbageCollectorEdges(unittest.TestCase):
-    evaluator = GarbageCollectorEvaluator()
-
-    def test_a_pan_no_later_than_the_previous_makes_no_progress(self):
-        first = pan(ANA, at=NOON)
-        same_time = pan(ANA, at=NOON)
-
-        result = self.evaluator.evaluate(same_time, ANA, context(first, same_time))
-        self.assertEqual((result.unlocked, result.progress), (False, 0.0))
-        self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(first, same_time)), 0.0)
+        self.assertEqual(self.progress(history(rated(pan(ANA), 1))), 0.0)
 
 
 def rolled() -> PanRolled:
