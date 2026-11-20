@@ -1,7 +1,6 @@
 import { type ReactNode, createElement } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
-import { useGetMe } from "../api/generated/endpoints/auth/auth";
 import { useGetProfilePictureHistory } from "../api/generated/endpoints/images/images";
 import { useListPans } from "../api/generated/endpoints/pans/pans";
 import { useGetUserProfile } from "../api/generated/endpoints/users/users";
@@ -126,10 +125,9 @@ describe("changing the signed-in user's picture", () => {
     expect(useAuthStore.getState().user).toEqual(after);
   });
 
-  it("refetches the user, their profile and history, and the pan lists", async () => {
-    fake.on("GET", "/auth/me", after).on("GET", `/users/${me.id}`, userProfile).on("GET", "/pans", panPage);
+  it("refetches the user's profile and history, and the pan lists", async () => {
+    fake.on("GET", `/users/${me.id}`, userProfile).on("GET", "/pans", panPage);
     const hooks = [
-      renderHook(() => useGetMe(), { wrapper }),
       renderHook(() => useGetUserProfile(me.id), { wrapper }),
       renderHook(() => useGetProfilePictureHistory(me.id), { wrapper }),
       renderHook(() => useListPans({ user_id: [me.id], limit: 1, offset: 0 }), { wrapper }),
@@ -142,7 +140,7 @@ describe("changing the signed-in user's picture", () => {
     await act(() => changeMyPicture(picture));
 
     expect(fake.requests.slice(fetched).map((r) => r.path)).toEqual(
-      expect.arrayContaining(["/auth/me", `/users/${me.id}`, "/pans"]),
+      expect.arrayContaining([`/users/${me.id}`, "/pans"]),
     );
     // Once to find the saved picture, once refetched.
     expect(fake.requests.slice(fetched).filter((r) => r.path === `/images/profile-picture-history/${me.id}`)).toHaveLength(2);

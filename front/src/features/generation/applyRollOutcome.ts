@@ -6,7 +6,6 @@ import {
   mutateAvailableCounts,
   mutateEvents,
   mutateIngredientOfTheHour,
-  mutateMe,
   mutatePanLists,
   mutateUserProfile,
 } from "../../lib/api/swrHooks";
@@ -44,7 +43,6 @@ export function applyRollOutcome(outcome: RollOutcomeDto, sessionKey: string): L
   void mutateAvailableCounts(sessionKey);
   if (user) {
     void mutateUserProfile(user.id);
-    void mutateMe();
   }
   if (achievements.length > 0) void mutateAchievements();
   if (events.length > 0) void mutateEvents(sessionKey);

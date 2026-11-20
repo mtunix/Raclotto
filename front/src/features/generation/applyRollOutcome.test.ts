@@ -1,7 +1,6 @@
 import { type ReactNode, createElement } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
-import { useGetMe } from "../../api/generated/endpoints/auth/auth";
 import { useGetIngredientOfTheHour } from "../../api/generated/endpoints/events/events";
 import { rollPan, useListPans } from "../../api/generated/endpoints/pans/pans";
 import { useGetUserProfile } from "../../api/generated/endpoints/users/users";
@@ -123,14 +122,11 @@ it("refetches every cached pan list", async () => {
     );
 });
 
-it("refetches the signed-in user and their profile", async () => {
-    fake.on("GET", "/auth/me", me);
+it("refetches the roller's profile", async () => {
     fake.on("GET", `/users/${user.id}`, userProfile);
     const wrapper = ({ children }: { children: ReactNode }) =>
         createElement(SWRConfig, { value: { dedupingInterval: 0 } }, children);
-    const signedIn = renderHook(() => useGetMe(), { wrapper });
     const profile = renderHook(() => useGetUserProfile(user.id), { wrapper });
-    await waitFor(() => expect(signedIn.result.current.data).toEqual(me));
     await waitFor(() => expect(profile.result.current.data).toEqual(userProfile));
     const fetched = fake.requests.length;
 
@@ -138,9 +134,9 @@ it("refetches the signed-in user and their profile", async () => {
         applyRollOutcome(rollOutcome, "s1");
     });
 
-    await waitFor(() => expect(fake.requests.length).toBeGreaterThanOrEqual(fetched + 2));
+    await waitFor(() => expect(fake.requests.length).toBeGreaterThanOrEqual(fetched + 1));
     expect(fake.requests.slice(fetched).map((r) => r.path)).toEqual(
-        expect.arrayContaining(["/auth/me", `/users/${user.id}`]),
+        expect.arrayContaining([`/users/${user.id}`]),
     );
 });
 

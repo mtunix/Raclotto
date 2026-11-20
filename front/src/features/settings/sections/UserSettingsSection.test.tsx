@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useAuthStore } from '../../../AuthSlice';
 import type { LevelDto, MeDto } from '../../../api/generated/model';
 import { me } from '../../../lib/api/__fixtures__/backendResponses';
@@ -13,7 +13,7 @@ let previous: Transport;
 beforeEach(() => {
     fake = new FakeTransport();
     previous = setTransport(fake);
-    useAuthStore.setState({ user: me });
+    useAuthStore.setState({ user: me, userLoadFailed: false });
 });
 
 afterEach(() => {
@@ -29,24 +29,25 @@ const saveButton = () => screen.getByRole('button', { name: 'common.save' });
 const glowSwitch = () => within(field('settings.glowEffect')).getByRole('switch');
 
 async function renderSection(user: MeDto = me) {
-    fake.on('GET', '/auth/me', user);
+    useAuthStore.setState({ user });
     renderRoute(<UserSettingsSection />);
     await waitFor(() => expect(nameInput()).toHaveValue(user.name));
 }
 
-it('shows a loading state until the user is loaded, with the password form already there', () => {
-    fake.on('GET', '/auth/me', () => new Promise(() => {}));
+it('shows a loading state until the user is loaded, with the password form already there', async () => {
+    useAuthStore.setState({ user: null });
     renderRoute(<UserSettingsSection />);
 
     expect(screen.getByText('common.loading')).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('common.enterName')).not.toBeInTheDocument();
     expect(screen.getByLabelText('settings.currentPassword')).toBeInTheDocument();
+
+    act(() => useAuthStore.setState({ user: me }));
+    await waitFor(() => expect(nameInput()).toHaveValue(me.name));
 });
 
 it('says so when the user cannot be loaded', async () => {
-    fake.on('GET', '/auth/me', () => {
-        throw Object.assign(new Error('Not Found'), { status: 404 });
-    });
+    useAuthStore.setState({ user: null, userLoadFailed: true });
     renderRoute(<UserSettingsSection />);
 
     expect(await screen.findByText('settings.loadFailed')).toBeInTheDocument();

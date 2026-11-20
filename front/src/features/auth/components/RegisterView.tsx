@@ -1,17 +1,11 @@
 import { useState, useEffect } from "react";
 import { Form, Input, Button, Card, Alert } from "antd";
 import { useLocation, useNavigate } from "react-router";
-import {
-  lookupInvite,
-  register,
-  updateMe,
-} from "../../../api/generated/endpoints/auth/auth";
-import { useAuthStore } from "../../../AuthSlice";
+import { lookupInvite, register } from "../../../api/generated/endpoints/auth/auth";
+import { signInNewAccount } from "../../../AuthSlice";
 import { useTranslation } from "react-i18next";
 import { TagChipGroup } from "../../../shared/TagChipGroup";
 import { ProfilePictureManager } from "../../../shared/ProfilePictureManager";
-import { mutateMe } from "../../../lib/api/swrHooks";
-import { normalizeDiet } from "../../../model/diet";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
 import "./auth.css";
@@ -20,8 +14,6 @@ export function RegisterView() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const signIn = useAuthStore((state) => state.login);
-  const setUser = useAuthStore((state) => state.setUser);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
@@ -106,19 +98,7 @@ export function RegisterView() {
       password: values.password,
       ...(profilePicture ? { profile_picture: profilePicture } : {}),
     })
-      .then(async ({ token, user }) => {
-        signIn(token, user);
-        // Registration takes no diet; the new user's preferences are saved right after
-        await updateMe(normalizeDiet(tagValues))
-          .then((updated) => {
-            setUser(updated);
-            void mutateMe();
-          })
-          .catch((e: unknown) => {
-            console.error("Failed to save dietary preferences:", e);
-          });
-        void navigate("/");
-      })
+      .then((result) => signInNewAccount(result, tagValues).then(() => navigate("/")))
       .catch((err: unknown) => {
         console.error("Failed to register:", err);
         setError(t("auth.registrationFailed"));

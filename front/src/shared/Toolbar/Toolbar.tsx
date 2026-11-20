@@ -94,7 +94,6 @@ export function Toolbar(props: ToolbarProps) {
 
   function handleLogout() {
     logout();
-    clearSession();
     void navigate("/login");
   }
 

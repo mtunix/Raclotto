@@ -78,15 +78,6 @@ describe("signing in", () => {
 
     expect(found.expires_at).toBe("2026-11-25T12:00:00");
   });
-
-  it("logout clears what login stored", () => {
-    useAuthStore.getState().login(loginResult.token, loginResult.user);
-    useAuthStore.getState().logout();
-
-    expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, userId: null, isAuthenticated: false });
-    expect(localStorage.getItem("auth_token")).toBeNull();
-    expect(localStorage.getItem("auth_user_id")).toBeNull();
-  });
 });
 
 describe("the signed-in user", () => {

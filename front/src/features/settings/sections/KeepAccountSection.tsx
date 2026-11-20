@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { claimAccount } from "../../../api/generated/endpoints/auth/auth";
 import { useAuthStore } from "../../../AuthSlice";
 import { failureMessage, MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
-import { mutateMe } from "../../../lib/api/swrHooks";
 import "../SettingsView.css";
 
 interface KeepAccountForm {
@@ -27,7 +26,6 @@ export function KeepAccountSection() {
         void claimAccount({ password, ...(email ? { email } : {}) })
             .then((me) => {
                 setUser(me);
-                void mutateMe();
                 message.success(t("guest.kept"));
             })
             .catch((e: unknown) => {

@@ -7,7 +7,6 @@ import {
 } from "../api/generated/endpoints/images/images";
 import type { GeneratedPictureDto, MeDto } from "../api/generated/model";
 import {
-  mutateMe,
   mutatePanLists,
   mutateProfilePictureHistory,
   mutateUserProfile,
@@ -55,7 +54,6 @@ async function refresh(me: Promise<MeDto>): Promise<void> {
     const user = await me;
     useAuthStore.getState().setUser(user);
     await Promise.all([
-      mutateMe(),
       mutateUserProfile(user.id),
       mutateProfilePictureHistory(user.id),
       mutatePanLists(),
