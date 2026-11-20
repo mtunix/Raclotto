@@ -92,6 +92,10 @@ The deep modules in `interactor/` and what they own:
   pan joins too; the first join time stays, achievements count it), rename, close (reports
   `SessionClosed`), reactivate and delete (with everything in it; reports `SessionDeleted`). Who may is
   `Permissions`'s question, not this module's.
+- **`drawable.py` — `Drawable(session)`**: the one rule for which of a session's ingredients a roll
+  may draw (available, named, and for a user what `Diet` allows), and their counts. Rolls, the
+  ingredient of the hour and the achievements that ask for every fill or sauce read it; never
+  filter ingredients for drawing anywhere else.
 - **`ingredient_of_the_hour.py` — `IngredientOfTheHour`**: the session's current pick, read from
   its latest `ingredient_of_the_hour` event (which `Events` fires); `PanRoll` adds it, `Levels`
   pays its bonus.

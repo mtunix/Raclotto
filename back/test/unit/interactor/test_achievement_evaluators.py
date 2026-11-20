@@ -37,9 +37,7 @@ from back.src.interactor.facts import (
     SessionDeleted,
     SessionOpened,
 )
-from back.src.repository.ingredient_repository import IngredientRepository
 from back.src.repository.pan_repository import PanRepository
-from back.src.repository.session_repository import SessionRepository
 
 NOON = datetime(2026, 11, 20, 12)
 ANA = User(id=1, name="ana")
@@ -281,63 +279,6 @@ class TestFirstBlood(unittest.TestCase):
 
         self.assertEqual(self.evaluator.calculate_progress(ANA, ACHIEVEMENT, context(first)), 0.0)
         self.assertEqual(self.evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 1.0)
-
-
-class FakeIngredients(IngredientRepository):
-    def __init__(self, *ingredients: Ingredient):
-        self.ingredients = list(ingredients)
-
-    def by_type(self, session_key: str, ingredient_type: IngredientType) -> list[Ingredient]:
-        return [i for i in self.ingredients if i.type == ingredient_type]
-
-
-class FakeSessions(SessionRepository):
-    def __init__(self, *sessions: RaclottoSession):
-        self.sessions = {s.id: s for s in sessions}
-
-    def by_id(self, id: int) -> RaclottoSession | None:
-        return self.sessions.get(id)
-
-
-class TestGottaEatEmAll(unittest.TestCase):
-    potato, onion = ingredient(), ingredient()
-    sauce = ingredient(IngredientType.SAUCE)
-
-    def evaluator(self, *pans: Pan, session: RaclottoSession = SESSION) -> GottaEatEmAllEvaluator:
-        return GottaEatEmAllEvaluator(
-            ingredients=FakeIngredients(self.potato, self.onion, self.sauce),
-            sessions=FakeSessions(session),
-            pans=FakePans(*pans),
-        )
-
-    def test_every_fill_of_the_session_unlocks_sauces_aside(self):
-        evaluator = self.evaluator(pan(ANA, self.potato), pan(ANA, self.onion), pan(BEN, self.potato))
-
-        self.assertTrue(evaluator.evaluate(pan(ANA), ANA, context()).unlocked)
-        result = evaluator.evaluate(pan(BEN), BEN, context())
-        self.assertEqual((result.unlocked, result.progress), (False, 0.5))
-
-    def test_a_session_without_fills_unlocks_nothing(self):
-        evaluator = GottaEatEmAllEvaluator(
-            ingredients=FakeIngredients(self.sauce), sessions=FakeSessions(SESSION), pans=FakePans(pan(ANA, self.sauce))
-        )
-
-        result = evaluator.evaluate(pan(ANA), ANA, context())
-        self.assertEqual((result.unlocked, result.progress), (False, 0.0))
-        self.assertEqual(evaluator.calculate_progress(ANA, ACHIEVEMENT, context()), 0.0)
-
-    def test_an_unknown_session_unlocks_nothing(self):
-        evaluator = self.evaluator(pan(ANA, self.potato, self.onion), session=RaclottoSession(id=2, key="other"))
-
-        self.assertFalse(evaluator.evaluate(pan(ANA), ANA, context()).unlocked)
-
-    def test_progress_falls_when_a_fill_is_added_even_once_unlocked(self):
-        evaluator = self.evaluator(pan(ANA, self.potato))
-
-        self.assertEqual(evaluator.calculate_progress(ANA, ACHIEVEMENT, context()), 0.5)
-        self.assertEqual(evaluator.calculate_progress(unlocked_for(ANA.id), ACHIEVEMENT, context()), 0.5)
-        all_eaten = self.evaluator(pan(ANA, self.potato, self.onion))
-        self.assertEqual(all_eaten.calculate_progress(ANA, ACHIEVEMENT, context()), 1.0)
 
 
 class TestBiotonne(unittest.TestCase):

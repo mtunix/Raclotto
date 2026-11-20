@@ -1,0 +1,44 @@
+"""Drawable ingredients: the one rule for which ingredients of a session a roll may draw.
+
+    pool = Drawable(session)
+    pool.of_type(IngredientType.FILL)              # available and named, by id
+    pool.of_type(IngredientType.FILL, diet)        # ... and allowed by the diet
+    pool.counts(diet)                              # {type: (allowed by the diet, all)}
+
+Rolls, the counts a roll view shows, the ingredient of the hour and the achievements that ask a user
+to eat everything all read this pool, so they agree on what "everything" is. The diet's part is
+``Diet``'s rule. Read-only.
+"""
+
+from sqlalchemy import ColumnElement, and_, case, func, select
+
+from back.src.driver.database import db
+from back.src.entity.ingredient import Ingredient, IngredientType
+from back.src.entity.raclotto_session import RaclottoSession
+from back.src.interactor.diet import Diet
+
+
+def _drawable() -> ColumnElement[bool]:
+    return and_(Ingredient.available.is_(True), Ingredient.name.is_not(None), Ingredient.name != "")
+
+
+class Drawable:
+    def __init__(self, session: RaclottoSession) -> None:
+        self._session = session
+
+    def of_type(self, ingredient_type: IngredientType, diet: Diet | None = None) -> list[Ingredient]:
+        query = db.session.query(Ingredient).filter(
+            Ingredient.session_id == self._session.id, Ingredient.type == ingredient_type, _drawable()
+        )
+        if diet is not None:
+            query = query.filter(diet.ingredient_filter())
+        return query.order_by(Ingredient.id).all()
+
+    def counts(self, diet: Diet) -> dict[IngredientType, tuple[int, int]]:
+        """Per type, how many the diet allows and how many there are; a type without any is missing."""
+        rows = db.session.execute(
+            select(Ingredient.type, func.sum(case((diet.ingredient_filter(), 1), else_=0)), func.count())
+            .where(Ingredient.session_id == self._session.id, _drawable())
+            .group_by(Ingredient.type)
+        )
+        return {kind: (allowed, total) for kind, allowed, total in rows}
