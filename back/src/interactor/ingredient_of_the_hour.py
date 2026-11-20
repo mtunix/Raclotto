@@ -16,6 +16,7 @@ from datetime import datetime
 from back.src.driver.database import db
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.raclotto_session import RaclottoSession
+from back.src.interactor.drawable import Drawable
 from back.src.repository.event_repository import EventRepository
 
 EVENT_TYPE = "ingredient_of_the_hour"
@@ -42,14 +43,6 @@ class IngredientOfTheHour:
 
     @staticmethod
     def candidates(session: RaclottoSession, current: Pick | None) -> list[Ingredient]:
-        """The session's available, named fills, without the current pick."""
-        query = db.session.query(Ingredient).filter(
-            Ingredient.session_id == session.id,
-            Ingredient.type == IngredientType.FILL,
-            Ingredient.available.is_(True),
-            Ingredient.name.is_not(None),
-            Ingredient.name != "",
-        )
-        if current is not None:
-            query = query.filter(Ingredient.id != current.ingredient.id)
-        return query.order_by(Ingredient.id).all()
+        """The session's drawable fills, without the current pick."""
+        fills = Drawable(session).of_type(IngredientType.FILL)
+        return [fill for fill in fills if current is None or fill.id != current.ingredient.id]

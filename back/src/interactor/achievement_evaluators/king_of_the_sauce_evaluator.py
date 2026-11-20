@@ -1,5 +1,6 @@
 from back.src.entity.achievement import Achievement
 from back.src.entity.ingredient import IngredientType
+from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievement_evaluator import (
     AchievementEvaluator,
@@ -7,14 +8,14 @@ from back.src.interactor.achievement_evaluator import (
     EvaluationContext,
     EvaluationResult,
 )
+from back.src.interactor.drawable import Drawable
 from back.src.interactor.facts import CatalogChanged, Fact, IngredientAdded, PanDeleted, PanRolled, SessionDeleted
-from back.src.repository.ingredient_repository import IngredientRepository
 from back.src.repository.pan_repository import PanRepository
 
 
 class KingOfTheSauceEvaluator(AchievementEvaluator):
     """
-    "King of the Sauce": the user has had a pan with every available sauce of the fact's session.
+    "King of the Sauce": the user has had a pan with every drawable sauce of the fact's session.
 
     Lost again when new sauces appear, so catalog changes re-judge every member of the session, when
     its author deletes the only pan with a sauce, or when the session is deleted.
@@ -24,7 +25,6 @@ class KingOfTheSauceEvaluator(AchievementEvaluator):
     revocable = True
 
     def __init__(self) -> None:
-        self.ingredient_repository = IngredientRepository()
         self.pan_repository = PanRepository()
 
     def audience(self, fact: Fact) -> Audience:
@@ -44,15 +44,15 @@ class KingOfTheSauceEvaluator(AchievementEvaluator):
         return self._progress(user, context)
 
     def _progress(self, user: User, context: EvaluationContext) -> float:
-        all_sauces = self._available_sauces(context.session.id)
+        all_sauces = self._available_sauces(context.session)
         if not all_sauces:
             return 0.0
         used = self._sauces_used(user, context.session.id)
         return len(used & all_sauces) / len(all_sauces)
 
-    def _available_sauces(self, session_id: int) -> set[int]:
-        sauces = self.ingredient_repository.by_session_ids([session_id], IngredientType.SAUCE)
-        return {s.id for s in sauces if s.available}
+    @staticmethod
+    def _available_sauces(session: RaclottoSession) -> set[int]:
+        return {sauce.id for sauce in Drawable(session).of_type(IngredientType.SAUCE)}
 
     def _sauces_used(self, user: User, session_id: int) -> set[int]:
         return {

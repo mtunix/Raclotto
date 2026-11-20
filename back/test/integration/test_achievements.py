@@ -10,6 +10,7 @@ from back.src.interactor.achievements import (
     CatalogChanged,
     IngredientAdded,
     PanRated,
+    PanRolled,
     SessionClosed,
 )
 from back.src.interactor.pan_roll import PanRoll, RollOptions
@@ -158,3 +159,37 @@ class TestSeededAchievements(AppTest):
 
         self.assertEqual(response.status_code, 200, response.json)
         self.assertEqual([a["value"] for a in response.json if a["key"] is None], [10])
+
+
+class TestGottaEatEmAll(AppTest):
+    def setUp(self):
+        super().setUp()
+        self.ana = self.make_user("ana")
+        self.session = self.make_session("s1")
+        self.potato = self.make_ingredient(self.session, "Potato")
+        self.onion = self.make_ingredient(self.session, "Onion")
+        self.aioli = self.make_ingredient(self.session, "Aioli", SAUCE, vegetarian=True)
+        self.achievements = Achievements()
+
+    def judge(self, *ingredients):
+        pan = self.make_pan(self.ana, self.session, ingredients)
+        self.achievements.record(PanRolled(pan=pan, user=self.ana, session=self.session))
+        return held(self.ana)
+
+    def test_every_fill_of_the_session_unlocks_sauces_aside(self):
+        self.assertNotIn("Gotta eat'em all!", self.judge(self.potato, self.aioli))
+        self.assertIn("Gotta eat'em all!", self.judge(self.onion))
+
+    def test_a_fill_made_unavailable_no_longer_stands_in_the_way(self):
+        self.onion.available = False
+
+        self.assertIn("Gotta eat'em all!", self.judge(self.potato))
+
+    def test_a_session_without_fills_unlocks_nothing(self):
+        session = self.make_session("sauces")
+        sauce = self.make_ingredient(session, "Mayo", SAUCE, vegetarian=True)
+        pan = self.make_pan(self.ana, session, [sauce])
+
+        self.achievements.record(PanRolled(pan=pan, user=self.ana, session=session))
+
+        self.assertNotIn("Gotta eat'em all!", held(self.ana))

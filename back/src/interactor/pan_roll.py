@@ -30,11 +30,11 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievements import Achievements, PanRolled
 from back.src.interactor.diet import Diet
+from back.src.interactor.drawable import Drawable
 from back.src.interactor.events import Events
 from back.src.interactor.ingredient_of_the_hour import IngredientOfTheHour, Pick
 from back.src.interactor.levels import Levels, Reward
 from back.src.interactor.sessions import Sessions
-from back.src.repository.ingredient_repository import IngredientRepository
 from back.src.repository.pan_repository import PanRepository
 from back.src.repository.preparation_type_repository import PreparationTypeRepository
 from back.src.repository.session_repository import SessionRepository
@@ -144,7 +144,6 @@ class PanRoll:
         self._achievements = achievements or Achievements()
         self._events = events or Events()
         self._sessions = SessionRepository()
-        self._ingredients = IngredientRepository()
         self._pans = PanRepository()
         self._ingredient_of_the_hour = IngredientOfTheHour()
         self._prep_types = PreparationTypeRepository()
@@ -197,8 +196,9 @@ class PanRoll:
             return self._picked(session, options.ingredient_ids)
 
         diet = Diet.of(user)
-        fills = self._ingredients.filter_by_preferences(session.key, diet, IngredientType.FILL)
-        sauces = self._ingredients.filter_by_preferences(session.key, diet, IngredientType.SAUCE)
+        pool = Drawable(session)
+        fills = pool.of_type(IngredientType.FILL, diet)
+        sauces = pool.of_type(IngredientType.SAUCE, diet)
 
         if options.total_columns is not None:
             if options.total_columns < 1:

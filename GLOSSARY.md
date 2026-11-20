@@ -74,6 +74,12 @@ catalog and in its pans. Refilling makes it available again.
 Code: `available`, `deleteIngredient`, `refillIngredient`. UI: "Unavailable", "Mark unavailable",
 "Make available again".
 
+**Drawable**:
+An ingredient a roll may draw: available and named. For a user, also one their diet allows. The
+counts a roll view shows, the ingredient of the hour and the "eat every …" achievements use the
+same pool.
+Code: `Drawable` (`of_type`, `counts`).
+
 **Ingredient type**:
 Fill or sauce; every ingredient is one of the two, and a roll draws each type separately.
 Code: `IngredientType.FILL` / `IngredientType.SAUCE`.

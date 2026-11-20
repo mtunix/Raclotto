@@ -17,8 +17,10 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievements import Achievements
 from back.src.interactor.diet import Diet
+from back.src.interactor.drawable import Drawable
 from back.src.interactor.facts import CatalogChanged, IngredientAdded
 from back.src.repository.ingredient_repository import IngredientRepository
+from back.src.repository.session_repository import SessionRepository
 
 Fields = dict[str, Any]
 
@@ -67,6 +69,7 @@ class IngredientCatalog:
     def __init__(self, achievements: Achievements | None = None):
         self._achievements = achievements or Achievements()
         self._ingredients = IngredientRepository()
+        self._sessions = SessionRepository()
 
     def add(self, user: User, session: RaclottoSession, fields: Fields) -> Ingredient:
         ingredient = self._ingredients.create({**fields, "session": session})
@@ -88,7 +91,8 @@ class IngredientCatalog:
 
     def available_counts(self, session_key: str, diet: Diet) -> AvailableCounts:
         """Zero for a session that does not exist."""
-        counts = self._ingredients.count_available(session_key, diet)
+        session = self._sessions.by_key(session_key)
+        counts = Drawable(session).counts(diet) if session else {}
         fills = counts.get(IngredientType.FILL, (0, 0))
         sauces = counts.get(IngredientType.SAUCE, (0, 0))
         return AvailableCounts(fills=fills[0], sauces=sauces[0], total_fills=fills[1], total_sauces=sauces[1])
