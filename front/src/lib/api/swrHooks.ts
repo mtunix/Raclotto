@@ -1,6 +1,5 @@
 import { mutate as swrMutate } from "swr";
 import { getListAchievementsKey } from "../../api/generated/endpoints/achievements/achievements";
-import { getGetMeKey } from "../../api/generated/endpoints/auth/auth";
 import {
     getGetIngredientOfTheHourKey,
     getListEventConfigsKey,
@@ -50,10 +49,6 @@ export function mutateIngredientCatalog(sessionKey: string) {
 
 export function mutatePrepTypes(sessionKey: string) {
     return swrMutate(getListPreparationTypesKey({ session_key: sessionKey }));
-}
-
-export function mutateMe() {
-    return swrMutate(getGetMeKey());
 }
 
 export function mutateSession(sessionKey: string) {

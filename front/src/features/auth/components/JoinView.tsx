@@ -2,13 +2,11 @@ import { useEffect, useState } from "react";
 import { Alert, Button, Card, Form, Input, Typography } from "antd";
 import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
-import { joinAsGuest, lookupJoinCode, updateMe } from "../../../api/generated/endpoints/auth/auth";
+import { joinAsGuest, lookupJoinCode } from "../../../api/generated/endpoints/auth/auth";
 import type { JoinLookupDto } from "../../../api/generated/model";
 import { useAppStore } from "../../../AppSlice";
-import { useAuthStore } from "../../../AuthSlice";
+import { signInNewAccount, useAuthStore } from "../../../AuthSlice";
 import { failedStatus, failureMessage } from "../../../lib/api/failedRequest";
-import { mutateMe } from "../../../lib/api/swrHooks";
-import { normalizeDiet } from "../../../model/diet";
 import { SpinnerContainer } from "../../../shared/Spinner/Spinner";
 import { TagChipGroup } from "../../../shared/TagChipGroup";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
@@ -33,8 +31,6 @@ export function JoinView() {
   const navigate = useNavigate();
   const { code = "" } = useParams<{ code: string }>();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const signIn = useAuthStore((state) => state.login);
-  const setUser = useAuthStore((state) => state.setUser);
   const setSession = useAppStore((state) => state.setSession);
   const { prefs, setChecked } = useDietPreferences();
   const [lookup, setLookup] = useState<Lookup>({ state: "loading" });
@@ -65,19 +61,9 @@ export function JoinView() {
     setJoining(true);
     setError(null);
     void joinAsGuest({ join_code: code, name: name.trim() })
-      .then(async ({ token, user, session }) => {
-        signIn(token, user);
-        setSession(session);
-        // Joining takes no diet; the guest's is saved right after, as registering does.
-        await updateMe(normalizeDiet(prefs))
-          .then((updated) => {
-            setUser(updated);
-            void mutateMe();
-          })
-          .catch((e: unknown) => {
-            console.error("Failed to save dietary preferences:", e);
-          });
-        void navigate(`/${session.id}/generate`);
+      .then((result) => {
+        setSession(result.session);
+        return signInNewAccount(result, prefs).then(() => navigate(`/${result.session.id}/generate`));
       })
       .catch((e: unknown) => {
         setError(

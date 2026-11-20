@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { updateMe } from "../../api/generated/endpoints/auth/auth";
 import { useGetIngredientOfTheHour } from "../../api/generated/endpoints/events/events";
 import { useAuthStore } from "../../AuthSlice";
-import { mutateMe, onErrorRetry } from "../../lib/api/swrHooks";
+import { onErrorRetry } from "../../lib/api/swrHooks";
 import { formatNumber, formatTime, useLanguage } from "../../lib/language";
 import { displayName } from "../displayName";
 import "./IngredientOfTheHourCard.css";
@@ -27,10 +27,7 @@ function AlwaysAddSwitch() {
     function onChange(checked: boolean) {
         setSaving(true);
         void updateMe({ add_ingredient_of_the_hour: checked })
-            .then((me) => {
-                setUser(me);
-                void mutateMe();
-            })
+            .then(setUser)
             .catch((e: unknown) => {
                 console.error("Failed to save the ingredient of the hour choice:", e);
                 message.error(t("common.saveFailed"));

@@ -1,18 +1,29 @@
+import { mutate } from "swr";
 import { create } from "zustand";
-import { getMe } from "./api/generated/endpoints/auth/auth";
+import { getMe, updateMe } from "./api/generated/endpoints/auth/auth";
 import type { MeDto } from "./api/generated/model";
+import { useAppStore } from "./AppSlice";
 import { setAuthHooks } from "./lib/api/transport";
+import { type DietPreferences, normalizeDiet } from "./model/diet";
 
+/**
+ * The signed-in user. `user` is the app's one copy of them: every response that returns the user
+ * goes through `setUser`, and nothing else caches `/auth/me`.
+ */
 interface AuthState {
   token: string | null;
   user: MeDto | null;
   userId: number | null;
   isAuthenticated: boolean;
   isLoadingUser: boolean;
+  /** `fetchUser` failed; the user stays unknown until it succeeds. */
+  userLoadFailed: boolean;
   setToken: (token: string | null) => void;
-  setUser: (user: MeDto | null) => void;
+  /** Take the user as a response returned them. */
+  setUser: (user: MeDto) => void;
   /** Sign in with what login/register returned; only the token and user id are persisted. */
   login: (token: string, user: MeDto) => void;
+  /** Forget the user, their current session and every response cached for them, so the next user on the device sees none of it. */
   logout: () => void;
   fetchUser: () => Promise<void>;
 }
@@ -59,6 +70,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   userId: initialUserId,
   isAuthenticated: !!initialToken,
   isLoadingUser: false,
+  userLoadFailed: false,
 
   setToken: (token: string | null) => {
     set({ token, isAuthenticated: !!token });
@@ -66,18 +78,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     saveAuthToStorage(token, state.userId);
   },
 
-  setUser: (user: MeDto | null) => {
-    set({ user });
+  setUser: (user: MeDto) => {
+    set({ user, userLoadFailed: false });
   },
 
   login: (token: string, user: MeDto) => {
-    set({ token, userId: user.id, isAuthenticated: true, user });
+    set({ token, userId: user.id, isAuthenticated: true, user, userLoadFailed: false });
     saveAuthToStorage(token, user.id);
   },
 
   logout: () => {
-    set({ token: null, user: null, userId: null, isAuthenticated: false });
+    set({ token: null, user: null, userId: null, isAuthenticated: false, userLoadFailed: false });
     saveAuthToStorage(null, null);
+    useAppStore.getState().clearSession();
+    void mutate(() => true, undefined, { revalidate: false });
   },
 
   fetchUser: async () => {
@@ -89,16 +103,30 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     try {
-      set({ isLoadingUser: true });
+      set({ isLoadingUser: true, userLoadFailed: false });
       const userData = await getMe();
       set({ user: userData, isLoadingUser: false });
     } catch (error) {
       console.error("Failed to fetch user data:", error);
-      set({ isLoadingUser: false });
       // On auth error, logout is handled by the transport
+      set({ isLoadingUser: false, userLoadFailed: true });
     }
   },
 }));
+
+/**
+ * Sign in a user whose account was just created (registered, or joined as a guest) and save the
+ * diet they chose, which creating an account doesn't take. A diet that fails to save is only logged.
+ */
+export function signInNewAccount({ token, user }: { token: string; user: MeDto }, diet: DietPreferences): Promise<void> {
+  const { login, setUser } = useAuthStore.getState();
+  login(token, user);
+  return updateMe(normalizeDiet(diet))
+    .then(setUser)
+    .catch((error: unknown) => {
+      console.error("Failed to save dietary preferences:", error);
+    });
+}
 
 setAuthHooks({
   token: () => useAuthStore.getState().token,
