@@ -493,7 +493,10 @@
     "candidatePictureSetFailed": "Fehler beim Einstellen als Generierungskandidat",
     "regeneratePicture": "Bild neu generieren",
     "regenerating": "Generiere...",
-    "generationUnavailable": "Bildgenerierung ist auf diesem Server nicht eingerichtet."
+    "generationUnavailable": "Bildgenerierung ist auf diesem Server nicht eingerichtet.",
+    "generationForKeptAccounts": "Behalte dein Konto, um Bilder zu generieren.",
+    "generationForbidden": "Nur behaltene Konten können Bilder generieren, und nur für erreichte Level.",
+    "tooManyGenerations": "Das waren alle Bilder für diese Stunde. Bitte versuche es später erneut."
   },
   "error": {
     "no_response": {

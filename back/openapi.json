@@ -4332,6 +4332,26 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -4358,7 +4378,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Generate an image from a prompt and save it as the signed-in user's profile picture.",
+        "summary": "Generate an image from a prompt and save it as the signed-in user's profile picture; not for guests.",
         "tags": [
           "images"
         ]
@@ -4408,6 +4428,26 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "500": {
             "content": {
               "application/json": {
@@ -4434,7 +4474,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Generate the signed-in user's next profile picture from their candidate picture and a level.",
+        "summary": "Generate the signed-in user's next profile picture from their candidate picture and a level they reached.",
         "tags": [
           "images"
         ]
@@ -4470,7 +4510,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Whether pictures can be generated, so clients offer generation only then.",
+        "summary": "Whether the signed-in user can generate pictures, so clients offer generation only then.",
         "tags": [
           "images"
         ]

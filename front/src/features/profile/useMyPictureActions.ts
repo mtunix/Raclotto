@@ -3,6 +3,7 @@ import { message } from "antd";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../AuthSlice";
 import { failureMessage } from "../../lib/api/failedRequest";
+import { generationFailureMessage } from "../../shared/imageGeneration";
 import { changeMyPicture, generateMyPicture } from "../../shared/myProfilePicture";
 
 /** Changing or regenerating the picture on the signed-in user's own profile; does nothing on anyone else's. */
@@ -40,7 +41,7 @@ export function useMyPictureActions(isOwnProfile: boolean, levelId: number | und
       })
       .catch((error: unknown) => {
         console.error("Failed to regenerate profile picture:", error);
-        message.error(failureMessage(error, t, t("profile.regenerateFailed")));
+        message.error(generationFailureMessage(error, t, t("profile.regenerateFailed")));
       })
       .finally(() => setGenerating(false));
   }

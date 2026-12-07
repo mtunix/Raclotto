@@ -1,7 +1,12 @@
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
+from math import ceil
 
-from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
+from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, ErrorSpec, found
+from back.src.api.guard import guarded, permissions
 from back.src.auth.middleware import get_current_user, require_auth
+from back.src.auth.throttle import generation_limit
 from back.src.dto.profile_picture import (
     GeneratedPictureDto,
     GenerateImageBody,
@@ -10,6 +15,7 @@ from back.src.dto.profile_picture import (
     ProfilePictureDto,
 )
 from back.src.entity.profile_picture_history import ProfilePictureHistory
+from back.src.entity.user import User
 from back.src.interactor.profile_pictures import MIME_TYPE, PictureError, ProfilePictures, base64_of
 from back.src.repository.profile_picture_history_repository import ProfilePictureHistoryRepository
 from back.src.repository.user_repository import UserRepository
@@ -26,6 +32,7 @@ _PROMPT_ERRORS = {
 _PROMPT_FAILED = ErrorSpec(
     ApiErrorCode.image_generation_failed, 500, "Image generation failed", "Image generation failed. Please try again."
 )
+_NOT_REACHED = ErrorSpec(ApiErrorCode.forbidden, 403, "Forbidden")
 _LEVEL_FAILED = ErrorSpec(
     ApiErrorCode.image_generation_failed,
     500,
@@ -36,6 +43,28 @@ _CANDIDATE_ERRORS = {
     PictureError.NOT_FOUND: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Picture not found"),
     PictureError.NOT_YOURS: ErrorSpec(ApiErrorCode.forbidden, 403, "Forbidden"),
 }
+
+
+@contextmanager
+def _generation(user: User) -> Iterator[None]:
+    """One generation by ``user``: refused for a guest and past their limit, counted only if it succeeds."""
+    with guarded():
+        permissions().generate_picture()
+    limit = generation_limit()
+    key = str(user.id)
+    wait = limit.take(key)
+    if wait is not None:
+        raise ApiError(
+            ApiErrorCode.too_many_requests,
+            status=429,
+            title="Too many pictures",
+            detail=f"Too many pictures generated; try again in {ceil(wait.total_seconds() / 60)} minutes",
+        )
+    try:
+        yield
+    except BaseException:
+        limit.give_back(key)
+        raise
 
 
 def _generated(entry: ProfilePictureHistory) -> GeneratedPictureDto:
@@ -60,8 +89,8 @@ class ImageApi(BaseApi):
     @BaseApi.endpoint("/generation", ["GET"], response=ImageGenerationDto, operation_id="getImageGeneration")
     @require_auth
     def get_image_generation(self) -> ImageGenerationDto:
-        """Whether pictures can be generated, so clients offer generation only then."""
-        return ImageGenerationDto(available=self.pictures.available)
+        """Whether the signed-in user can generate pictures, so clients offer generation only then."""
+        return ImageGenerationDto(available=self.pictures.available and permissions().may_generate_picture())
 
     @BaseApi.endpoint(
         "/profile-picture-history/<int:user_id>",
@@ -83,15 +112,17 @@ class ImageApi(BaseApi):
         body=GenerateImageBody,
         response=GeneratedPictureDto,
         operation_id="generateImage",
-        errors=(500, 503),
+        errors=(403, 429, 500, 503),
     )
     @require_auth
     def generate_banana_image(self, body: GenerateImageBody) -> GeneratedPictureDto:
-        """Generate an image from a prompt and save it as the signed-in user's profile picture."""
-        try:
-            picture = self.pictures.generate_from_prompt(get_current_user(), body.prompt)
-        except PictureError as e:
-            raise _PROMPT_ERRORS.get(e.kind, _PROMPT_FAILED).error(e.detail) from e
+        """Generate an image from a prompt and save it as the signed-in user's profile picture; not for guests."""
+        user = get_current_user()
+        with _generation(user):
+            try:
+                picture = self.pictures.generate_from_prompt(user, body.prompt)
+            except PictureError as e:
+                raise _PROMPT_ERRORS.get(e.kind, _PROMPT_FAILED).error(e.detail) from e
         return _generated(picture)
 
     @BaseApi.endpoint(
@@ -100,18 +131,22 @@ class ImageApi(BaseApi):
         body=GenerateProfilePictureBody,
         response=GeneratedPictureDto,
         operation_id="generateProfilePicture",
-        errors=(500, 503),
+        errors=(403, 429, 500, 503),
     )
     @require_auth
     def generate_profile_picture(self, body: GenerateProfilePictureBody) -> GeneratedPictureDto:
-        """Generate the signed-in user's next profile picture from their candidate picture and a level."""
-        try:
-            picture = self.pictures.generate_for_level(get_current_user(), body.level_id)
-        except PictureError as e:
-            if e.kind == PictureError.UNAVAILABLE:
-                raise _UNAVAILABLE.error(e.detail) from e
-            logger.error("Profile picture generation failed: %s", e.detail)
-            raise _LEVEL_FAILED.error() from e
+        """Generate the signed-in user's next profile picture from their candidate picture and a level they reached."""
+        user = get_current_user()
+        with _generation(user):
+            try:
+                picture = self.pictures.generate_for_level(user, body.level_id)
+            except PictureError as e:
+                if e.kind == PictureError.UNAVAILABLE:
+                    raise _UNAVAILABLE.error(e.detail) from e
+                if e.kind == PictureError.NOT_REACHED:
+                    raise _NOT_REACHED.error(e.detail) from e
+                logger.error("Profile picture generation failed: %s", e.detail)
+                raise _LEVEL_FAILED.error() from e
         return _generated(picture)
 
     @BaseApi.endpoint(

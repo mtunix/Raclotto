@@ -6,11 +6,13 @@ from flask import Flask
 from back.src.api.base_api import BaseApi, TypedEndpoint, init_api_rules
 from back.src.api.openapi import build_openapi
 from back.src.auth.middleware import require_auth
+from back.src.auth.throttle import GenerationLimit
 from back.src.driver.database import db
 from back.src.dto.base import RequestDto, ResponseDto
 from back.src.entity.preparation_type import PreparationType
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
+from back.src.repository.level_repository import LevelRepository
 from back.src.repository.preparation_type_repository import PreparationTypeRepository
 from back.test.support import AppTest, get_app
 
@@ -280,10 +282,15 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
         try:
             unavailable = self.call("POST", "/images/generate-profile-picture", self.ana, body={})
             set_image_generator(_NoImage())
+            above = LevelRepository().all_ordered()[1].id
+            limit = self.app.extensions["generation_limit"] = GenerationLimit(max_generations=1)
+            limit.take(str(self.ben.id))
             self.assert_answers(
                 "generateProfilePicture",
                 self.call("POST", "/images/generate-profile-picture", body={}),
                 self.call("POST", "/images/generate-profile-picture", self.ana, body={"level_id": "first"}),
+                self.call("POST", "/images/generate-profile-picture", self.ana, body={"level_id": above}),
+                self.call("POST", "/images/generate-profile-picture", self.ben, body={}),
                 unavailable,
                 self.call("POST", "/images/generate-profile-picture", self.ana, body={}),
             )

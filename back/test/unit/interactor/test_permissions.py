@@ -50,6 +50,16 @@ class PermissionsTest(unittest.TestCase):
         with self.assertRaises(Forbidden):
             Permissions(ANA).change_admin(ANA)
 
+    def test_a_guest_generates_no_pictures_until_they_keep_their_account(self):
+        guest = User(id=4, name="gus", is_admin=False, password=None)
+
+        self.assertFalse(Permissions(guest).may_generate_picture())
+        with self.assertRaises(Forbidden):
+            Permissions(guest).generate_picture()
+        for user in (User(id=5, name="dan", is_admin=False, password="x"), User(id=6, is_admin=True, password="x")):
+            self.assertTrue(Permissions(user).may_generate_picture())
+            Permissions(user).generate_picture()
+
     def test_the_checks_raise_what_the_answers_refuse(self):
         with self.assertRaises(Forbidden):
             Permissions(BEN).manage_admins()

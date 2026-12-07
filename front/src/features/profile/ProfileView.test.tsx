@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import type { ProfilePictureDto } from "../../api/generated/model";
+import { ApiErrorCode, type ProfilePictureDto } from "../../api/generated/model";
 import { useAuthStore } from "../../AuthSlice";
 import {
     generatedPicture,
@@ -108,6 +108,32 @@ it("offers no regenerating when the server can't generate pictures, and says why
     expect(await screen.findByText("image.generationUnavailable")).toBeInTheDocument();
     expect(screen.getByText("image.regeneratePicture").closest("button")).toBeDisabled();
     expect(fake.last("POST", "/images/generate-profile-picture")).toBeUndefined();
+});
+
+it("tells a guest that a kept account generates pictures", async () => {
+    useAuthStore.setState({ user: { ...me, is_guest: true } });
+    fake.on("GET", "/images/generation", imageGenerationUnavailable);
+    renderRoutes([{ path: "/profile/:userId?", element: <ProfileView /> }], "/profile");
+
+    expect(await screen.findByText("image.generationForKeptAccounts")).toBeInTheDocument();
+    expect(screen.queryByText("image.generationUnavailable")).not.toBeInTheDocument();
+    expect(screen.getByText("image.regeneratePicture").closest("button")).toBeDisabled();
+});
+
+it("says when the hour's pictures are used up", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fake.on("POST", "/images/generate-profile-picture", () => {
+        throw Object.assign(new Error("Request failed with status code 429"), {
+            response: { status: 429, data: { errors: [{ code: ApiErrorCode.too_many_requests }] } },
+        });
+    });
+    renderRoutes([{ path: "/profile/:userId?", element: <ProfileView /> }], "/profile");
+
+    const regenerate = (await screen.findByText("image.regeneratePicture")).closest("button") as HTMLElement;
+    await waitFor(() => expect(regenerate).toBeEnabled());
+    fireEvent.click(regenerate);
+
+    expect(await screen.findByText("image.tooManyGenerations")).toBeInTheDocument();
 });
 
 it("lets the user delete one of their pans from their profile", async () => {

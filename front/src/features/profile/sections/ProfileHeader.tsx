@@ -1,7 +1,9 @@
 import { Button, Card, Col, Row, Space, Typography } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
+import { useAuthStore } from "../../../AuthSlice";
 import type { UserProfileDto } from "../../../api/generated/model";
+import { canGeneratePicture } from "../../../model/permissions";
 import { useImageGeneration } from "../../../shared/imageGeneration";
 import { ProfilePictureManager } from "../../../shared/ProfilePictureManager";
 import { useMyPictureActions } from "../useMyPictureActions";
@@ -23,6 +25,7 @@ export function ProfileHeader({ profile, userId, isOwnProfile, email }: ProfileH
   const { t } = useTranslation();
   const { changing, generating, change, regenerate } = useMyPictureActions(isOwnProfile, profile.level?.id);
   const canGenerate = useImageGeneration();
+  const mayGenerate = useAuthStore((state) => canGeneratePicture(state.user));
 
   return (
     <Card className="mb-24">
@@ -57,7 +60,7 @@ export function ProfileHeader({ profile, userId, isOwnProfile, email }: ProfileH
             )}
             {isOwnProfile && !canGenerate && (
               <Text type="secondary" className="profile-level-label">
-                {t("image.generationUnavailable")}
+                {mayGenerate ? t("image.generationUnavailable") : t("image.generationForKeptAccounts")}
               </Text>
             )}
           </Space>

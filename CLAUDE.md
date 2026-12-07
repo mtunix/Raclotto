@@ -27,7 +27,7 @@ patterns from its neighbours.
 | Spec | `api/openapi.py` | Builds `back/openapi.json` from the endpoint declarations. |
 | Migrations | `driver/migrations.py`, `back/migrations/` | Alembic; the app migrates its database at startup (below). |
 | Frontend serving | `driver/app.py` (`App.serve`) | Files of the frontend build in `static/`; any other non-API path gets `index.html` for the browser router. |
-| Auth | `auth/` | JWT (carries the user's `token_version`), the `@require_auth` guard, the in-memory login throttle (5 failures per address and account per 15 min; wrong invite tokens per address). |
+| Auth | `auth/` | JWT (carries the user's `token_version`), the `@require_auth` guard, the in-memory login throttle (5 failures per address and account per 15 min; wrong invite tokens per address) and generation limit (5 pictures per user per hour, both endpoints). |
 
 Schema changes ship with an Alembic revision (`venv/bin/alembic revision -m "..."`; render it with
 `--autogenerate` against a database at head via `RACLOTTO_DATABASE_URL`). At startup `migrate()`
@@ -88,9 +88,11 @@ The deep modules in `interactor/` and what they own:
 - **`permissions.py` — `Permissions(user)`**: who may change what. A session is its creator's to
   rename, close, reactivate, delete and configure events for; a pan its author's; the global event
   configs and default preparation types an admin's. Admins may do all of it except delete someone
-  else's pan (only its author may, since its ratings go with it), and grant or revoke admin for anyone but themselves, so the last admin can't be lost. Rolling,
-  rating and a session's ingredients are open to everyone signed in; a session's join code only to its
-  members and admins (`SessionDto.of(session, viewer)` asks). Never check ownership in a route.
+  else's pan (only its author may, since its ratings go with it), and grant or revoke admin for
+  anyone but themselves, so the last admin can't be lost. A guest generates no pictures until they
+  keep their account. Rolling, rating and a session's ingredients are open to everyone signed in; a
+  session's join code only to its members and admins (`SessionDto.of(session, viewer)` asks). Never
+  check ownership in a route.
 - **`sessions.py` — `Sessions`**: a session's lifecycle: create (its creator joins), join (a first
   pan joins too; the first join time stays, achievements count it), rename, close (reports
   `SessionClosed`), reactivate and delete (with everything in it; reports `SessionDeleted`). Who may is
@@ -119,7 +121,7 @@ The deep modules in `interactor/` and what they own:
   default one, and delete a session's own; the defaults stay.
 - **`ingredient_catalog.py`, `profile_pictures.py`, `user_stats.py`**: ingredient changes and
   imports (with their achievement facts), pictures added or generated (behind the `ImageGenerator`
-  seam) and the candidate generation starts from, profile statistics. Routes map their errors to
+  seam; only for a level the user reached) and the candidate generation starts from, profile statistics. Routes map their errors to
   `ApiError`.
 
 ### Frontend (`front/src/`)

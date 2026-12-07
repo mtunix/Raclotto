@@ -6,6 +6,7 @@
     Permissions(user).delete_pan(pan)
     Permissions(user).change_global()           # global event configs, default preparation types
     Permissions(user).invite()                  # issue an invite
+    Permissions(user).generate_picture()        # generate a picture with the image model
     Permissions(user).manage_admins()           # see who is an admin
     Permissions(user).change_admin(other)       # grant or revoke admin
 
@@ -14,8 +15,8 @@ someone else's pan, which takes its ratings with it. A session without a creator
 managed by admins. A session's join code lets anyone join it as a guest, so only its members (its
 creator joins as they create it) and admins see it. An admin grants and revokes admin for anyone
 but themselves, so whoever revokes stays an admin and the last admin can't be lost. A guest may not
-invite anyone until they claim their account. Everything else, rolling, rating and a session's
-ingredients and preparation types, is open to every signed-in user.
+invite anyone or generate pictures until they claim their account. Everything else, rolling, rating
+and a session's ingredients and preparation types, is open to every signed-in user.
 Each check raises ``Forbidden``; the ``may_*`` twins answer without raising.
 """
 
@@ -52,6 +53,9 @@ class Permissions:
     def may_invite(self) -> bool:
         return self._user.password is not None
 
+    def may_generate_picture(self) -> bool:
+        return self._user.password is not None
+
     def may_manage_admins(self) -> bool:
         return self._user.is_admin
 
@@ -77,6 +81,10 @@ class Permissions:
     def invite(self) -> None:
         if not self.may_invite():
             raise Forbidden("A guest may invite no one until they keep their account")
+
+    def generate_picture(self) -> None:
+        if not self.may_generate_picture():
+            raise Forbidden("A guest may generate no pictures until they keep their account")
 
     def manage_admins(self) -> None:
         if not self.may_manage_admins():

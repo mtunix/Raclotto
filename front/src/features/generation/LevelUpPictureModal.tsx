@@ -12,6 +12,7 @@ import {
 } from "antd";
 import { useTranslation } from "react-i18next";
 import type { GeneratedPictureDto } from "../../api/generated/model";
+import { generationFailureMessage } from "../../shared/imageGeneration";
 import { generateMyPicture } from "../../shared/myProfilePicture";
 import styles from "./GenerateView/GenerateView.module.css";
 import "./LevelUpPictureModal.css";
@@ -51,11 +52,9 @@ export function LevelUpPictureModal({
       .then((picture) => {
         if (!cancelled) setNewProfilePicture(picture);
       })
-      .catch((error) => {
+      .catch((error: unknown) => {
         console.error("Error generating profile picture:", error);
-        message.error(
-          t("image.profilePictureError"),
-        );
+        message.error(generationFailureMessage(error, t, t("image.profilePictureError")));
         if (!cancelled) onClose();
       });
     return () => {

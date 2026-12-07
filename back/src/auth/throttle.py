@@ -1,5 +1,6 @@
-"""Login throttle: after too many failed sign-ins for one account from one address, refuse more for a while.
+"""Throttles: what one key did within a sliding window, and how long it waits once it did too much.
 
+The login throttle refuses more sign-ins after too many failed ones for one account from one address.
 Invite tokens share it: wrong tokens count per address alone (``invite|<address>``).
 
     throttle = LoginThrottle()
@@ -7,7 +8,15 @@ Invite tokens share it: wrong tokens count per address alone (``invite|<address>
     throttle.failed(key)        # after a wrong password
     throttle.succeeded(key)     # after a right one: the failures are forgotten
 
-The failures live in memory, which fits the single waitress process; a restart forgets them.
+The generation limit allows each user a few generated pictures per rolling hour, all endpoints together.
+A generation takes its place when it starts, in the same step as the check, so concurrent requests
+can't overshoot the limit; one that fails gives its place back, so only pictures made count.
+
+    limit = GenerationLimit()
+    limit.take(key)             # None, and the generation counts; or how long until one may start
+    limit.give_back(key)        # the generation failed
+
+Both live in memory, which fits the single waitress process; a restart forgets them.
 """
 
 from collections.abc import Callable
@@ -18,11 +27,79 @@ from flask import current_app
 
 MAX_FAILURES = 5
 WINDOW = timedelta(minutes=15)
-# Past this many keys, a failure first drops the keys whose failures are all outside the window.
+MAX_GENERATIONS = 5
+GENERATION_WINDOW = timedelta(hours=1)
+# Past this many keys, a record first drops the keys whose records are all outside the window.
 SWEEP_ABOVE = 10_000
 
 
-class LoginThrottle:
+class SlidingWindow:
+    """What each key did within the last ``window``; at ``limit`` times, it waits until the oldest leaves it."""
+
+    def __init__(self, limit: int, window: timedelta, clock: Callable[[], datetime], sweep_above: int):
+        self._limit = limit
+        self._sweep_above = sweep_above
+        self._window = window
+        self._clock = clock
+        self._records: dict[str, list[datetime]] = {}
+        self._lock = Lock()
+
+    def retry_after(self, key: str) -> timedelta | None:
+        with self._lock:
+            return self._wait(key)
+
+    def record(self, key: str) -> None:
+        with self._lock:
+            self._record(key)
+
+    def take(self, key: str) -> timedelta | None:
+        """Records unless ``key`` has to wait, and returns the wait."""
+        with self._lock:
+            wait = self._wait(key)
+            if wait is None:
+                self._record(key)
+            return wait
+
+    def give_back(self, key: str) -> None:
+        """Drops the latest record of ``key``."""
+        with self._lock:
+            records = self._records.get(key, [])
+            if len(records) > 1:
+                records.pop()
+            else:
+                self._records.pop(key, None)
+
+    def forget(self, key: str) -> None:
+        with self._lock:
+            self._records.pop(key, None)
+
+    def tracked(self) -> int:
+        """How many keys have records."""
+        return len(self._records)
+
+    def _wait(self, key: str) -> timedelta | None:
+        recent = self._recent(key)
+        if len(recent) < self._limit:
+            return None
+        return recent[0] + self._window - self._clock()
+
+    def _record(self, key: str) -> None:
+        if len(self._records) > self._sweep_above:
+            for stale in list(self._records):
+                self._recent(stale)
+        self._records[key] = [*self._recent(key), self._clock()]
+
+    def _recent(self, key: str) -> list[datetime]:
+        since = self._clock() - self._window
+        recent = [at for at in self._records.get(key, []) if at > since]
+        if recent:
+            self._records[key] = recent
+        else:
+            self._records.pop(key, None)
+        return recent
+
+
+class LoginThrottle(SlidingWindow):
     def __init__(
         self,
         max_failures: int = MAX_FAILURES,
@@ -30,46 +107,33 @@ class LoginThrottle:
         clock: Callable[[], datetime] = datetime.now,
         sweep_above: int = SWEEP_ABOVE,
     ):
-        self._max_failures = max_failures
-        self._sweep_above = sweep_above
-        self._window = window
-        self._clock = clock
-        self._failures: dict[str, list[datetime]] = {}
-        self._lock = Lock()
-
-    def retry_after(self, key: str) -> timedelta | None:
-        with self._lock:
-            recent = self._recent(key)
-            if len(recent) < self._max_failures:
-                return None
-            return recent[0] + self._window - self._clock()
+        super().__init__(max_failures, window, clock, sweep_above)
 
     def failed(self, key: str) -> None:
-        with self._lock:
-            if len(self._failures) > self._sweep_above:
-                for stale in list(self._failures):
-                    self._recent(stale)
-            self._failures[key] = [*self._recent(key), self._clock()]
-
-    def tracked(self) -> int:
-        """How many keys have failures on record."""
-        return len(self._failures)
+        self.record(key)
 
     def succeeded(self, key: str) -> None:
-        with self._lock:
-            self._failures.pop(key, None)
+        self.forget(key)
 
-    def _recent(self, key: str) -> list[datetime]:
-        since = self._clock() - self._window
-        recent = [at for at in self._failures.get(key, []) if at > since]
-        if recent:
-            self._failures[key] = recent
-        else:
-            self._failures.pop(key, None)
-        return recent
+
+class GenerationLimit(SlidingWindow):
+    def __init__(
+        self,
+        max_generations: int = MAX_GENERATIONS,
+        window: timedelta = GENERATION_WINDOW,
+        clock: Callable[[], datetime] = datetime.now,
+        sweep_above: int = SWEEP_ABOVE,
+    ):
+        super().__init__(max_generations, window, clock, sweep_above)
 
 
 def login_throttle() -> LoginThrottle:
     """The current app's throttle, made on first use."""
     throttle: LoginThrottle = current_app.extensions.setdefault("login_throttle", LoginThrottle())
     return throttle
+
+
+def generation_limit() -> GenerationLimit:
+    """The current app's generation limit, made on first use; apart from the login throttle."""
+    limit: GenerationLimit = current_app.extensions.setdefault("generation_limit", GenerationLimit())
+    return limit
