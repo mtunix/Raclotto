@@ -163,12 +163,46 @@ class TestPanRoll(AppTest):
         self.assertTrue(outcome.pan.rolled_cheese)
         self.assertIn(outcome.pan.cheese_level, range(10))
 
-    def test_hand_picked_pan_only_takes_ingredients_from_its_session(self):
-        other = self.make_session("s2")
-        foreign = self.make_ingredient(other, "Foreign", FILL)
-        outcome = self.roll.roll(self.user, "s1", RollOptions(ingredient_ids=[self.pork.id, foreign.id], name="Mine"))
-        self.assertEqual([i.name for i in outcome.pan.ingredients], ["Pork"])
+    def test_hand_picked_pan_may_override_the_diet(self):
+        outcome = self.roll.roll(
+            self.user, "s1", RollOptions(ingredient_ids=[self.salmon.id, self.aioli.id], name="Mine")
+        )
+
+        self.assertEqual([i.name for i in outcome.pan.ingredients], ["Salmon", "Aioli"])
         self.assertEqual(outcome.pan.name, "Mine")
+
+    def test_hand_picked_pan_counts_a_repeated_id_once(self):
+        outcome = self.roll.roll(
+            self.user, "s1", RollOptions(ingredient_ids=[self.pork.id, self.pork.id, self.aioli.id])
+        )
+
+        self.assertEqual([i.name for i in outcome.pan.ingredients], ["Pork", "Aioli"])
+
+    def test_hand_pick_of_an_undrawable_ingredient_is_refused_and_writes_nothing(self):
+        unavailable = self.make_ingredient(self.session, "Leek", FILL, available=False)
+        unnamed = self.make_ingredient(self.session, "", FILL)
+        nameless = self.make_ingredient(self.session, "Nameless", FILL)
+        nameless.name = None
+        foreign = self.make_ingredient(self.make_session("s2"), "Foreign", FILL)
+        db.session.commit()
+
+        for case, ingredient_id in (
+            ("unavailable", unavailable.id),
+            ("empty name", unnamed.id),
+            ("no name", nameless.id),
+            ("unknown", 9999),
+            ("other session's", foreign.id),
+        ):
+            with self.subTest(case), self.recorded_writes() as writes:
+                with self.assertRaises(RollError) as raised:
+                    self.roll.roll(self.user, "s1", RollOptions(ingredient_ids=[self.pork.id, ingredient_id]))
+
+                self.assertEqual(raised.exception.kind, RollError.INGREDIENT_NOT_DRAWABLE)
+                self.assertEqual(writes, [])
+                self.assertEqual(db.session.query(Pan).count(), 0)
+                self.assertEqual(db.session.query(user_sessions).filter_by(user_id=self.user.id).count(), 0)
+                db.session.refresh(self.user)
+                self.assertEqual(self.user.experience_points, 0)
 
     def test_what_the_user_just_had_comes_up_less(self):
         session = self.make_session("s2")
@@ -331,7 +365,7 @@ class TestRollRoutes(AppTest):
     def test_roll_errors_map_to_http_errors(self):
         missing = self.roll("/pans/generate", {}, session_key="nope")
         empty = self.roll("/pans/generate", {"num_fill": 0, "num_sauce": 0})
-        foreign = self.roll("/pans", {"ingredients": [999]})
+        foreign = self.roll("/pans", {"ingredients": [self.pork.id, 999]})
         no_key = self.call("POST", "/pans/generate", self.user, body={})
 
         self.assertEqual(missing.status_code, 404)
@@ -339,6 +373,7 @@ class TestRollRoutes(AppTest):
         self.assertEqual(empty.status_code, 400)
         self.assertEqual(empty.json["errors"][0]["title"], "Invalid ingredient selection")
         self.assertEqual(foreign.status_code, 400)
+        self.assertEqual(foreign.json["errors"][0]["code"], "api_error_code.incorrect_parameters")
         self.assertEqual(no_key.status_code, 400)
         self.assertEqual(no_key.json["errors"][0]["source"], {"pointer": "/query/session_key"})
 
