@@ -1,5 +1,6 @@
 import { getMe, login } from "../../api/generated/endpoints/auth/auth";
 import { useAuthStore } from "../../AuthSlice";
+import { issuedAt, refreshIfStale } from "../../tokenRefresh";
 import { loginResult } from "./__fixtures__/backendResponses";
 import { axiosTransport, setTransport, type Transport, UnauthorizedError } from "./transport";
 
@@ -39,6 +40,18 @@ it("a 401 from a generated call signs the user out", async () => {
       headers: expect.objectContaining({ Authorization: `Bearer ${loginResult.token}` }),
     }),
   );
+  expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, isAuthenticated: false });
+  expect(localStorage.getItem("auth_token")).toBeNull();
+});
+
+it("a 401 from the token refresh signs the user out, and the refresh fails quietly", async () => {
+  useAuthStore.getState().login(loginResult.token, loginResult.user);
+  request.mockRejectedValueOnce(unauthorized);
+  const twoDaysLater = (issuedAt(loginResult.token) ?? 0) + 2 * 24 * 60 * 60 * 1000;
+
+  await expect(refreshIfStale(twoDaysLater)).resolves.toBeUndefined();
+
+  expect(request).toHaveBeenCalledWith(expect.objectContaining({ method: "POST", url: "/api/auth/refresh" }));
   expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, isAuthenticated: false });
   expect(localStorage.getItem("auth_token")).toBeNull();
 });
