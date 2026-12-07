@@ -7,6 +7,7 @@ from back.src.entity.user import User
 from back.src.interactor.achievements import AchievementChanges, Achievements
 from back.src.interactor.facts import Fact, PanRated
 from back.src.interactor.pan_ratings import PanRatings, RatingNotFound
+from back.src.interactor.sessions import ClosedSessionError, Sessions
 from back.test.support import AppTest
 
 
@@ -105,6 +106,37 @@ class TestPanRatings(AppTest):
 
         self.assertEqual(self.stored(), [(self.ben.id, self.pan.id, self.session.id, 2)])
         self.assertEqual(len(self.achievements.facts), 1)
+
+    def test_a_closed_session_takes_no_rating_until_it_is_reactivated(self):
+        rating = self.rate(self.ben, 3)
+        Sessions().close(self.session, self.ana)
+        db.session.commit()
+        self.achievements.facts.clear()
+
+        for case, change in (
+            ("rate", lambda: self.ratings.rate(self.ana, self.pan, 4)),
+            ("rate again", lambda: self.ratings.rate(self.ben, self.pan, 5)),
+            ("change", lambda: self.ratings.change(self.ben, rating.id, 5)),
+            ("withdraw", lambda: self.ratings.withdraw(self.ben, rating.id)),
+        ):
+            with self.subTest(case), self.recorded_writes() as writes:
+                with self.assertRaises(ClosedSessionError):
+                    change()
+
+                self.assertEqual(writes, [])
+        self.assertEqual(self.achievements.facts, [])
+
+        Sessions().reactivate(self.session)
+        self.rate(self.ana, 4)
+        self.ratings.change(self.ben, rating.id, 5)
+        db.session.commit()
+        self.assertEqual(
+            self.stored(),
+            [(self.ben.id, self.pan.id, self.session.id, 5), (self.ana.id, self.pan.id, self.session.id, 4)],
+        )
+        self.ratings.withdraw(self.ben, rating.id)
+        db.session.commit()
+        self.assertEqual(self.stored(), [(self.ana.id, self.pan.id, self.session.id, 4)])
 
     def test_a_rating_is_left_for_the_caller_to_commit(self):
         with self.assertRaises(RuntimeError):

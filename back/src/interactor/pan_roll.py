@@ -8,7 +8,8 @@ the ingredient of the hour, preparation type and cheese rolls, session
 membership, achievements, events, XP and level. Sampling makes what the
 user got in their last pans in the session less likely (``RECENT_WEIGHTS``),
 and a generated name's adjective is unique within the session while the
-word list lasts. ``roll`` flushes but never commits: the request's
+word list lasts. A closed session refuses the roll before anything is written
+(``RollError.SESSION_CLOSED``). ``roll`` flushes but never commits: the request's
 transaction holds all of it, so a failure anywhere, building the response
 included, leaves nothing behind. Randomness comes from an injectable
 ``random.Random`` so tests can seed it.
@@ -34,7 +35,7 @@ from back.src.interactor.drawable import Drawable
 from back.src.interactor.events import Events
 from back.src.interactor.ingredient_of_the_hour import IngredientOfTheHour, Pick
 from back.src.interactor.levels import Levels, Reward
-from back.src.interactor.sessions import Sessions
+from back.src.interactor.sessions import ClosedSessionError, Sessions, refuse_if_closed
 from back.src.repository.pan_repository import PanRepository
 from back.src.repository.preparation_type_repository import PreparationTypeRepository
 from back.src.repository.session_repository import SessionRepository
@@ -64,6 +65,7 @@ class RollError(Exception):
     """The roll could not happen. ``kind`` says why."""
 
     SESSION_NOT_FOUND = "session_not_found"
+    SESSION_CLOSED = "session_closed"
     PREPARATION_TYPE_NOT_FOUND = "preparation_type_not_found"
     PREPARATION_TYPE_NOT_IN_SESSION = "preparation_type_not_in_session"
     NO_INGREDIENTS = "no_ingredients"
@@ -156,6 +158,10 @@ class PanRoll:
         session = self._sessions.by_key(session_key)
         if not session:
             raise RollError(RollError.SESSION_NOT_FOUND, "The specified session does not exist")
+        try:
+            refuse_if_closed(session)
+        except ClosedSessionError as e:
+            raise RollError(RollError.SESSION_CLOSED, str(e)) from e
 
         pick = self._ingredient_of_the_hour.current(session)
         ingredients = self._choose_ingredients(user, session, options, pick)

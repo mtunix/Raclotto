@@ -27,6 +27,7 @@ from werkzeug.datastructures import MultiDict
 
 from ..driver.database import db
 from ..dto.base import ApiErrorCode as ApiErrorCode  # routes raise ApiError with it from here
+from ..interactor.sessions import ClosedSessionError
 from .naming import un_camel_case
 
 ERROR_FIELDS = ("id_", "status", "code", "title", "detail", "source")
@@ -338,6 +339,19 @@ def catch_integrity_errors[**P, R](func: Callable[P, R]) -> Callable[P, R]:
     return wrapper
 
 
+def catch_closed_sessions[**P, R](func: Callable[P, R]) -> Callable[P, R]:
+    """Answer 409 when a change reaches a closed session; declare 409 in the endpoint's `errors=`."""
+
+    @wraps(func)
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        try:
+            return func(*args, **kwargs)
+        except ClosedSessionError as e:
+            raise ApiError(ApiErrorCode.session_closed, status=409, title="Session closed", detail=str(e)) from e
+
+    return wrapper
+
+
 def catch_processing_exceptions[**P, R](func: Callable[P, R]) -> Callable[P, R]:
     """Decorator to catch processing exceptions."""
 
@@ -381,6 +395,7 @@ class BaseApi(View):
         meth = self.typed_wrapper(endpoint, typed_endpoint(endpoint))
         meth = one_transaction(self.session, commit=request.method != "GET")(meth)
         meth = catch_integrity_errors(meth)
+        meth = catch_closed_sessions(meth)
         meth = catch_processing_exceptions(meth)
 
         return meth(self, **kwargs)

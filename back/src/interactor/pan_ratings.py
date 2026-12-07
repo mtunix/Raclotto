@@ -7,7 +7,8 @@
 A rater has one rating per pan, and only the rater can change or withdraw it: anyone else's
 rating is reported as missing. Every rating that changes a pan's stars reports ``PanRated``
 in the same transaction; withdrawing reports nothing, since no achievement can be lost
-through ratings. Changes are flushed; the endpoint commits the request's transaction (ADR 0008).
+through ratings. A closed session's ratings stay as they are (``ClosedSessionError``), checked after
+the rating is found. Changes are flushed; the endpoint commits the request's transaction (ADR 0008).
 """
 
 from back.src.driver.database import db
@@ -16,6 +17,7 @@ from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.interactor.achievements import Achievements
 from back.src.interactor.facts import PanRated
+from back.src.interactor.sessions import refuse_if_closed
 from back.src.repository.rating_repository import RatingRepository
 
 
@@ -30,6 +32,7 @@ class PanRatings:
 
     def rate(self, rater: User, pan: Pan, stars: float) -> Rating:
         """The rater's rating of ``pan``, created or changed to ``stars``."""
+        refuse_if_closed(pan.session)
         rating = self._ratings.by_user_and_pan(rater.id, pan.id)
         if rating is None:
             rating = Rating(rating=stars, user_id=rater.id, pan_id=pan.id, session_id=pan.session_id)
@@ -52,6 +55,7 @@ class PanRatings:
         rating = self._ratings.by_id(rating_id)
         if rating is None or rating.user_id != rater.id:
             raise RatingNotFound(rating_id)
+        refuse_if_closed(rating.session)
         return rating
 
     def _restar(self, rater: User, rating: Rating, stars: float) -> None:

@@ -7,6 +7,7 @@ from back.src.entity.invite_token import InviteToken
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User, user_sessions
 from back.src.interactor.accounts import AccountError, Accounts
+from back.src.interactor.sessions import ClosedSessionError
 from back.src.repository.level_repository import LevelRepository
 from back.test.support import AppTest
 
@@ -150,7 +151,8 @@ class GuestJoinTest(AccountsTest):
         db.session.flush()
 
         self.assertEqual(self.accounts.joinable_session(self.session.join_code), self.session)
-        self.refused(AccountError.CLOSED_SESSION, self.accounts.join_as_guest, self.session.join_code, "ben", None)
+        with self.assertRaises(ClosedSessionError):
+            self.accounts.join_as_guest(self.session.join_code, "ben", None)
         self.assertEqual(self.users_named("ben"), 0)
 
     def test_an_unknown_code_and_a_taken_name_are_refused(self):

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Tabs } from "antd";
+import { message, Tabs } from "antd";
 import { BanditView } from "../BanditView";
 import { rollPan } from "../../../api/generated/endpoints/pans/pans";
 import { useListIngredients } from "../../../api/generated/endpoints/ingredients/ingredients";
+import { failureMessage } from "../../../lib/api/failedRequest";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "../../../AppSlice";
@@ -34,8 +35,9 @@ export function GenerateView() {
   const availableIngredients = ingredients.filter((i) => i.available && i.applicable !== false);
 
   function onRating(rating: number) {
-    panRoll.rate(rating).catch((error) => {
+    panRoll.rate(rating).catch((error: unknown) => {
       console.error("Failed to submit rating:", error);
+      message.error(failureMessage(error, t, t("common.rateFailed")));
     });
   }
 
@@ -57,9 +59,10 @@ export function GenerateView() {
         { animated: true },
       )
       .then(counts.follow)
-      .catch((error) => {
+      .catch((error: unknown) => {
         console.error("Failed to generate pan:", error);
         animation.cancel();
+        message.error(failureMessage(error, t, t("generate.rollFailed")));
       });
   }
 

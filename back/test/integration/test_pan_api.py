@@ -300,6 +300,21 @@ class TestPanApi(AppTest):
         self.assertEqual(db.session.get_one(Pan, pan.id).name, "pan")
         self.assertEqual(self.call("PATCH", f"/pans/{pan.id}", root, body={"name": "Root's"}).status_code, 200)
 
+    def test_a_closed_sessions_pan_answers_409(self):
+        pan = self.make_pan(self.ana, self.s1, [self.potato])
+        self.s1.active = False
+        db.session.commit()
+
+        responses = [
+            self.call("PATCH", f"/pans/{pan.id}", self.ana, body={"name": "Mine"}),
+            self.call("DELETE", f"/pans/{pan.id}", self.ana),
+        ]
+
+        self.assertEqual(
+            [(r.status_code, r.json["errors"][0]["code"]) for r in responses],
+            [(409, "api_error_code.session_closed")] * 2,
+        )
+
     def test_pan_routes_require_auth(self):
         pan = self.make_pan(self.ana, self.s1, [self.potato])
         for method, path, body in (

@@ -23,6 +23,7 @@ export const ApiErrorCode = {
   invalid_token: 'api_error_code.invalid_token',
   forbidden: 'api_error_code.forbidden',
   conflict: 'api_error_code.conflict',
+  session_closed: 'api_error_code.session_closed',
   too_many_requests: 'api_error_code.too_many_requests',
   image_generation_unavailable: 'api_error_code.image_generation_unavailable',
   image_generation_failed: 'api_error_code.image_generation_failed',

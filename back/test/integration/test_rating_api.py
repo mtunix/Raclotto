@@ -126,6 +126,23 @@ class TestRatingApi(AppTest):
                     (error["code"], error["title"]), ("api_error_code.resource_not_found", "Rating not found")
                 )
 
+    def test_a_closed_sessions_ratings_answer_409(self):
+        rating_id = self.rate(self.ben, 2).json["id"]
+        self.s1.active = False
+        db.session.commit()
+
+        responses = [
+            self.rate(self.ana, 4),
+            self.call("PATCH", f"/ratings/{rating_id}", self.ben, body={"rating": 4}),
+            self.call("DELETE", f"/ratings/{rating_id}", self.ben),
+        ]
+
+        self.assertEqual(
+            [(r.status_code, r.json["errors"][0]["code"]) for r in responses],
+            [(409, "api_error_code.session_closed")] * 3,
+        )
+        self.assertEqual(self.stored(), [(self.ben.id, self.pan.id, self.s1.id, 2)])
+
     def test_rating_routes_require_auth(self):
         for method, path, body in (
             ("GET", "/ratings", None),

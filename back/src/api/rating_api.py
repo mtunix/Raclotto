@@ -28,7 +28,7 @@ class RatingApi(BaseApi):
         return [RatingDto.model_validate(rating) for rating in ratings]
 
     @BaseApi.endpoint(
-        "", ["POST"], body=CreateRatingBody, response=RatingDto, operation_id="createRating", errors=(404,)
+        "", ["POST"], body=CreateRatingBody, response=RatingDto, operation_id="createRating", errors=(404, 409)
     )
     @require_auth
     def create_rating(self, body: CreateRatingBody) -> RatingDto:
@@ -49,7 +49,7 @@ class RatingApi(BaseApi):
         body=UpdateRatingBody,
         response=RatingDto,
         operation_id="updateRating",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def update_rating(self, rating_id: int, body: UpdateRatingBody) -> RatingDto:
@@ -60,7 +60,7 @@ class RatingApi(BaseApi):
             raise not_found("Rating") from e
         return RatingDto.model_validate(rating)
 
-    @BaseApi.endpoint("/<int:rating_id>", ["DELETE"], status=204, operation_id="deleteRating", errors=(404,))
+    @BaseApi.endpoint("/<int:rating_id>", ["DELETE"], status=204, operation_id="deleteRating", errors=(404, 409))
     @require_auth
     def delete_rating(self, rating_id: int) -> None:
         """Withdraw a rating the signed-in user gave."""

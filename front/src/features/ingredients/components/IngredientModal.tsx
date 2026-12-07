@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { IngredientType } from "../../../api/generated/model";
 import type { IngredientForUserDto, UpdateIngredientBody } from "../../../api/generated/model";
 import { useAppStore } from "../../../AppSlice";
+import { failureMessage } from "../../../lib/api/failedRequest";
 import { ingredientCatalog } from "../ingredientCatalog";
 import { ALLERGENS, CATEGORIES, isAllergen, isCategory, useIngredientDraft } from "../ingredientDraft";
 import { ExclusiveTagChipGroup, TagChipGroup } from "../../../shared/TagChipGroup";
@@ -92,7 +93,7 @@ export function IngredientModal(props: IngredientModalProps) {
             .then(() => props.onCancel())
             .catch((error: unknown) => {
                 console.error(`Failed to ${props.mode} ingredient:`, error);
-                message.error(props.mode === 'edit' ? t("ingredient.updateFailed") : t("ingredient.addFailed"));
+                message.error(failureMessage(error, t, props.mode === 'edit' ? t("ingredient.updateFailed") : t("ingredient.addFailed")));
             })
             .finally(() => setLoading(false));
     };

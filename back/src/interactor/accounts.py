@@ -14,8 +14,8 @@
 
 An invite is usable by whoever has its link until it is used or expires. Only its creator can
 revoke it, until it is used. A session's join code makes anyone a guest member of that session
-while it is active: an account without a password, so it can't sign in again until its owner
-claims it by setting one. A new user starts at the lowest level, and their
+while it is active (``refuse_if_closed``): an account without a password, so it can't sign in
+again until its owner claims it by setting one. A new user starts at the lowest level, and their
 first picture is the one generation starts from. A profile change keeps the diet normalized and
 puts a new picture into the history. The endpoint commits the request's transaction (ADR 0008).
 Changing the password bumps the user's token version, which signs out every other device.
@@ -31,7 +31,7 @@ from back.src.entity.user import User
 from back.src.interactor.diet import Diet
 from back.src.interactor.levels import Levels
 from back.src.interactor.profile_pictures import ProfilePictures
-from back.src.interactor.sessions import Sessions
+from back.src.interactor.sessions import Sessions, refuse_if_closed
 from back.src.repository.invite_token_repository import InviteTokenRepository
 from back.src.repository.session_repository import SessionRepository
 from back.src.repository.user_repository import UserRepository
@@ -44,7 +44,6 @@ class AccountError(Exception):
     # Used or expired.
     SPENT_INVITE = "spent_invite"
     UNKNOWN_JOIN_CODE = "unknown_join_code"
-    CLOSED_SESSION = "closed_session"
     # Claiming an account that has a password already.
     NOT_A_GUEST = "not_a_guest"
     TAKEN = "taken"
@@ -104,8 +103,7 @@ class Accounts:
     def join_as_guest(self, join_code: str, name: str, picture: str | None) -> tuple[User, RaclottoSession]:
         """A new guest, already a member of the active session ``join_code`` opens."""
         session = self.joinable_session(join_code)
-        if not session.active:
-            raise AccountError(AccountError.CLOSED_SESSION)
+        refuse_if_closed(session)
         user = self.create_user(name, None, None)
         if picture:
             self._pictures.add(user, picture)

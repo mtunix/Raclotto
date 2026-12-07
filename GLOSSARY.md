@@ -24,7 +24,10 @@ _Avoid_: owner, host
 
 **Active / closed**:
 A session is active until it is closed; a closed session is inactive and can be reactivated.
-Code: `active`, `closeSession`, `reactivateSession`. Closing reports `SessionClosed`.
+Until then it takes no new guests, rolls, ratings, pan changes, ingredient changes or preparation
+types (409 `session_closed`); renaming, reactivating and deleting it, its event configs and
+dismissing its events stay open.
+Code: `active`, `closeSession`, `reactivateSession`, `refuse_if_closed`. Closing reports `SessionClosed`.
 UI: "End Session", "Evening Over", "(Inactive)"; reactivating is offered as "Join & Reactivate"
 to whoever may manage the session, everyone else sees only its recap.
 _Avoid_: ended, archived, deleted (deleting is separate and removes the session with everything in it)

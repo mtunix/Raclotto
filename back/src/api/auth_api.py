@@ -68,9 +68,6 @@ _UNKNOWN_JOIN_CODE = ErrorSpec(
 )
 _JOIN_ERRORS = {
     AccountError.UNKNOWN_JOIN_CODE: _UNKNOWN_JOIN_CODE,
-    AccountError.CLOSED_SESSION: ErrorSpec(
-        ApiErrorCode.conflict, 409, "Session closed", "The session is closed and takes no new guests"
-    ),
     AccountError.TAKEN: _REGISTRATION_ERRORS[AccountError.TAKEN],
 }
 _CLAIM_ERRORS = {

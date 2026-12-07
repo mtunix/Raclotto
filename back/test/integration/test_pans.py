@@ -9,6 +9,7 @@ from back.src.interactor.achievements import AchievementChanges, Achievements
 from back.src.interactor.facts import Fact, PanDeleted
 from back.src.interactor.pan_roll import PanRoll, RollOptions
 from back.src.interactor.pans import Pans
+from back.src.interactor.sessions import ClosedSessionError, Sessions
 from back.test.support import AppTest
 
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
@@ -59,6 +60,30 @@ class PansTest(AppTest):
         db.session.expire_all()
 
         self.assertEqual(db.session.get_one(Pan, pan.id).name, "Lunch")
+
+    def test_a_closed_sessions_pans_stay_as_they_are_until_it_is_reactivated(self):
+        pan = self.make_pan(self.ana, self.session, [self.potato])
+        Sessions().close(self.session, self.ana)
+        db.session.commit()
+        self.achievements.facts.clear()
+
+        for case, change in (
+            ("rename", lambda: self.pans.rename(pan, "Lunch")),
+            ("delete", lambda: self.pans.delete(pan)),
+        ):
+            with self.subTest(case), self.recorded_writes() as writes:
+                with self.assertRaises(ClosedSessionError):
+                    change()
+
+                self.assertEqual(writes, [])
+        self.assertEqual(self.achievements.facts, [])
+
+        Sessions().reactivate(self.session)
+        self.pans.rename(pan, "Lunch")
+        db.session.commit()
+        self.assertEqual(pan.name, "Lunch")
+        self.delete(pan)
+        self.assertEqual(db.session.query(Pan).count(), 0)
 
     def test_delete_reports_the_pan_its_author_and_session(self):
         pan = self.make_pan(self.ana, self.session, [self.potato])

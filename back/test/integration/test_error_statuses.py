@@ -136,6 +136,12 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
         self.session = self.make_session("s1", creator=self.ana)
         self.potato = self.make_ingredient(self.session, "Potato")
 
+    def closed_session(self):
+        session = self.make_session("closed", creator=self.ana)
+        session.active = False
+        db.session.commit()
+        return session
+
     def assert_answers(self, operation_id: str, *responses):
         self.assertEqual({r.status_code for r in responses}, self.declared[operation_id], operation_id)
 
@@ -182,6 +188,7 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
         )
 
     def test_roll_pan(self):
+        self.closed_session()
         self.assert_answers(
             "rollPan",
             self.call("POST", "/pans/generate", body={}, query={"session_key": "s1"}),
@@ -189,15 +196,18 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
                 "POST", "/pans/generate", self.ana, body={"num_fill": 0, "num_sauce": 0}, query={"session_key": "s1"}
             ),
             self.call("POST", "/pans/generate", self.ana, body={}, query={"session_key": "nope"}),
+            self.call("POST", "/pans/generate", self.ana, body={}, query={"session_key": "closed"}),
         )
 
     def test_delete_pan(self):
         pan = self.make_pan(self.ana, self.session, [self.potato])
+        closed = self.make_pan(self.ana, self.closed_session(), [self.potato])
         self.assert_answers(
             "deletePan",
             self.call("DELETE", f"/pans/{pan.id}"),
             self.call("DELETE", "/pans/999", self.ana),
             self.call("DELETE", f"/pans/{pan.id}", self.root),
+            self.call("DELETE", f"/pans/{closed.id}", self.ana),
         )
 
     def test_close_session(self):
@@ -220,14 +230,17 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
 
     def test_delete_ingredient(self):
         self.make_session("s2")
+        closed = self.make_ingredient(self.closed_session(), "Leek")
         self.assert_answers(
             "deleteIngredient",
             self.call("DELETE", f"/ingredients/{self.potato.id}"),
             self.call("DELETE", f"/ingredients/{self.potato.id}", self.ana, query={"session_key": "s2"}),
             self.call("DELETE", "/ingredients/999", self.ana),
+            self.call("DELETE", f"/ingredients/{closed.id}", self.ana),
         )
 
     def test_reimport_ingredients(self):
+        self.closed_session()
         query = {"session_key": "s1"}
         self.assert_answers(
             "reimportIngredients",
@@ -241,18 +254,23 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
                 query=query,
                 body={"ingredients": [{"id": 999, "name": "x", "type": 1, "vegan": True}]},
             ),
+            self.call(
+                "POST", "/ingredients/reimport", self.ana, body={"ingredients": []}, query={"session_key": "closed"}
+            ),
         )
 
     def test_delete_preparation_type(self):
         default = PreparationTypeRepository().defaults()[0]
         own = PreparationType(name="Grilled", session_id=self.session.id)
-        db.session.add(own)
+        closed = PreparationType(name="Smoked", session_id=self.closed_session().id)
+        db.session.add_all([own, closed])
         db.session.commit()
         self.assert_answers(
             "deletePreparationType",
             self.call("DELETE", f"/preparation_type/{own.id}"),
             self.call("DELETE", f"/preparation_type/{default.id}", self.ana),
             self.call("DELETE", "/preparation_type/999", self.ana),
+            self.call("DELETE", f"/preparation_type/{closed.id}", self.ana),
         )
 
     def test_list_events(self):

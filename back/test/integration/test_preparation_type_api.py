@@ -79,6 +79,20 @@ class TestPreparationTypeApi(AppTest):
         self.assertNotIn("Grilled", self.names())
         self.assertEqual(self.call("DELETE", f"/preparation_type/{self.grilled.id}", self.ana).status_code, 404)
 
+    def test_a_closed_sessions_types_answer_409(self):
+        self.s1.active = False
+        db.session.commit()
+
+        responses = [
+            self.call("POST", "/preparation_type", self.ana, body={"name": "Smoked"}, query={"session_key": "s1"}),
+            self.call("DELETE", f"/preparation_type/{self.grilled.id}", self.ana),
+        ]
+
+        self.assertEqual(
+            [(r.status_code, r.json["errors"][0]["code"]) for r in responses],
+            [(409, "api_error_code.session_closed")] * 2,
+        )
+
     def test_default_types_cannot_be_deleted(self):
         default = PreparationTypeRepository().defaults()[0]
 

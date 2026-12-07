@@ -54,16 +54,18 @@ export function KitchenManagement() {
 
     const onDelete = (ingredient: IngredientForUserDto) => {
         if (sessionKey) {
-            ingredientCatalog.remove(sessionKey, ingredient.id).catch((error) => {
+            ingredientCatalog.remove(sessionKey, ingredient.id).catch((error: unknown) => {
                 console.error("Failed to delete ingredient:", error);
+                message.error(failureMessage(error, t, t("ingredient.updateFailed")));
             });
         }
     };
 
     const onRefill = (ingredient: IngredientForUserDto) => {
         if (sessionKey) {
-            ingredientCatalog.refill(sessionKey, ingredient.id).catch((error) => {
+            ingredientCatalog.refill(sessionKey, ingredient.id).catch((error: unknown) => {
                 console.error("Failed to refill ingredient:", error);
+                message.error(failureMessage(error, t, t("ingredient.updateFailed")));
             });
         }
     };
@@ -121,8 +123,9 @@ export function KitchenManagement() {
             setIsAddingPrepType(false);
             setNewPrepTypeName("");
             void report({ type: "preparationTypesChanged", sessionKey });
-        }).catch((error) => {
+        }).catch((error: unknown) => {
             console.error("Failed to add prep type:", error);
+            message.error(failureMessage(error, t, t("ingredient.preparationTypeAddFailed")));
         });
     };
 

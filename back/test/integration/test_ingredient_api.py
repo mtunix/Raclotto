@@ -248,6 +248,25 @@ class TestChangeIngredient(IngredientApiTest):
         self.assertEqual(self.pointers(self.call("POST", "/ingredients/refill", self.ana, body={})), ["/body/id"])
         self.assertEqual(self.call("POST", "/ingredients/refill", self.ana, body={"id": 999}).status_code, 404)
 
+    def test_a_closed_sessions_ingredients_answer_409(self):
+        self.session.active = False
+        db.session.commit()
+        query = {"session_key": "s1"}
+
+        responses = [
+            self.call("POST", "/ingredients", self.ana, body=self.fields("Corn"), query=query),
+            self.update({"spicy": 2}),
+            self.call("DELETE", f"/ingredients/{self.leek.id}", self.ana),
+            self.call("POST", "/ingredients/refill", self.ana, body={"id": self.leek.id}),
+            self.call("POST", "/ingredients/import", self.ana, body={"ingredients": []}, query=query),
+            self.call("POST", "/ingredients/reimport", self.ana, body={"ingredients": []}, query=query),
+        ]
+
+        self.assertEqual(
+            [(r.status_code, r.json["errors"][0]["code"]) for r in responses],
+            [(409, "api_error_code.session_closed")] * 6,
+        )
+
 
 class TestExportAndImport(IngredientApiTest):
     def old_catalog(self):

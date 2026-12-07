@@ -3,6 +3,7 @@ import { message } from "antd";
 import { useTranslation } from "react-i18next";
 import { rollBanditPan } from "../../../api/generated/endpoints/pans/pans";
 import type { IngredientDto, PanDto } from "../../../api/generated/model";
+import { failureMessage } from "../../../lib/api/failedRequest";
 import { useRollSession } from "../rollSession";
 import { useBanditReels } from "./useBanditReels";
 
@@ -42,7 +43,7 @@ export function useBanditSpin(sessionKey: string, items: IngredientDto[], option
             );
         } catch (error) {
             console.error("Failed to generate bandit pan:", error);
-            message.error(t("generate.banditError"));
+            message.error(failureMessage(error, t, t("generate.banditError")));
             return;
         }
 
@@ -57,8 +58,9 @@ export function useBanditSpin(sessionKey: string, items: IngredientDto[], option
 
     function rate(stars: number) {
         setRating(stars);
-        panRoll.rate(stars).catch((error) => {
+        panRoll.rate(stars).catch((error: unknown) => {
             console.error("Failed to rate pan:", error);
+            message.error(failureMessage(error, t, t("common.rateFailed")));
         });
     }
 

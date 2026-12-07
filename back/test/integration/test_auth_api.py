@@ -395,7 +395,7 @@ class TestGuestJoin(AuthTest):
             [
                 (400, "api_error_code.incorrect_parameters"),
                 (400, "api_error_code.invalid_token"),
-                (409, "api_error_code.conflict"),
+                (409, "api_error_code.session_closed"),
             ],
         )
 

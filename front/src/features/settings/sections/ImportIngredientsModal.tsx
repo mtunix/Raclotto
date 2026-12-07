@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { Button, Card, Input, message, Modal, Radio, Space } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ImportedIngredient } from "../../../api/generated/model";
+import { failureMessage } from "../../../lib/api/failedRequest";
 import { categoryProblem, ingredientCatalog } from "../../ingredients/ingredientCatalog";
 import { isIngredientType, stageExportFile, type StagedIngredient, toImported } from "../ingredientImport";
 import { type StagedFieldChange, StagedIngredientCard } from "./StagedIngredientCard";
@@ -89,9 +90,7 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
             .catch((e: unknown) => {
                 console.error(`Failed to ${mode} ingredients:`, e);
                 message.error(
-                    mode === "import"
-                        ? t("settings.importFailed")
-                        : t("settings.reimportFailed"),
+                    failureMessage(e, t, mode === "import" ? t("settings.importFailed") : t("settings.reimportFailed")),
                 );
             })
             .finally(() => setSubmitting(false));
