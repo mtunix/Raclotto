@@ -103,13 +103,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     try {
       set({ isLoadingUser: true, userLoadFailed: false });
       const userData = await getMe();
-      // Signed out, or in as someone else, while the request ran.
-      if (get().token !== token) {
+      // Signed out, or in as someone else, while the request ran; a refreshed token is still them.
+      const current = get();
+      if (!current.token || (current.user && current.user.id !== userData.id)) {
         set({ isLoadingUser: false });
         return;
       }
       set({ user: userData, userId: userData.id, isLoadingUser: false });
-      saveAuthToStorage(token, userData.id);
+      saveAuthToStorage(current.token, userData.id);
     } catch (error) {
       console.error("Failed to fetch user data:", error);
       // On auth error, logout is handled by the transport

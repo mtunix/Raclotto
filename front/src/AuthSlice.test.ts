@@ -76,6 +76,39 @@ describe("loading the user", () => {
     expect(localStorage.getItem("auth_token")).toBeNull();
     expect(localStorage.getItem("auth_user_id")).toBeNull();
   });
+
+  it("keeps the user it loads when their token was refreshed meanwhile", async () => {
+    let answer: (user: MeDto) => void = () => {};
+    fake.on("GET", "/auth/me", () => new Promise<MeDto>((resolve) => (answer = resolve)));
+    useAuthStore.setState({ token: loginResult.token, userId: null, isAuthenticated: true });
+
+    const loading = useAuthStore.getState().fetchUser();
+    await waitFor(() => expect(fake.requests).toHaveLength(1));
+    useAuthStore.getState().setToken("the-fresh-token");
+    answer(loginResult.user);
+    await loading;
+
+    expect(useAuthStore.getState()).toMatchObject({ token: "the-fresh-token", user: loginResult.user });
+    expect(localStorage.getItem("auth_token")).toBe("the-fresh-token");
+    expect(localStorage.getItem("auth_user_id")).toBe(String(loginResult.user.id));
+  });
+
+  it("doesn't take the user it loads over someone who signed in while it ran", async () => {
+    const someoneElse = { ...loginResult.user, id: loginResult.user.id + 1, name: "Someone else" };
+    let answer: (user: MeDto) => void = () => {};
+    fake.on("GET", "/auth/me", () => new Promise<MeDto>((resolve) => (answer = resolve)));
+    useAuthStore.setState({ token: loginResult.token, userId: null, isAuthenticated: true });
+
+    const loading = useAuthStore.getState().fetchUser();
+    await waitFor(() => expect(fake.requests).toHaveLength(1));
+    useAuthStore.getState().logout();
+    useAuthStore.getState().login("someone-elses-token", someoneElse);
+    answer(loginResult.user);
+    await loading;
+
+    expect(useAuthStore.getState()).toMatchObject({ token: "someone-elses-token", user: someoneElse, userId: someoneElse.id });
+    expect(localStorage.getItem("auth_user_id")).toBe(String(someoneElse.id));
+  });
 });
 
 describe("signing in a new account", () => {

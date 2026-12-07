@@ -7,8 +7,10 @@ import {RouterProvider} from "react-router/dom";
 import {RaclottoRouter} from "./Router";
 import { AntdLocale } from './AntdLocale';
 import { AppTheme, ThemeProvider } from './AppTheme';
+import { keepTokenFresh } from './tokenRefresh';
 
 followUserLanguage();
+keepTokenFresh();
 // message and the other static methods render outside the tree, so they get the theme and locale here.
 ConfigProvider.config({
   holderRender: (children) => (
