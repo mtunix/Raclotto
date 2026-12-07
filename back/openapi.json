@@ -2317,8 +2317,15 @@
             "type": "integer"
           },
           "join_code": {
-            "title": "Join Code",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Join Code"
           },
           "key": {
             "title": "Key",

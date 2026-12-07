@@ -89,7 +89,8 @@ The deep modules in `interactor/` and what they own:
   rename, close, reactivate, delete and configure events for; a pan its author's; the global event
   configs and default preparation types an admin's. Admins may do all of it except delete someone
   else's pan (only its author may, since its ratings go with it), and grant or revoke admin for anyone but themselves, so the last admin can't be lost. Rolling,
-  rating and a session's ingredients are open to everyone signed in. Never check ownership in a route.
+  rating and a session's ingredients are open to everyone signed in; a session's join code only to its
+  members and admins (`SessionDto.of(session, viewer)` asks). Never check ownership in a route.
 - **`sessions.py` — `Sessions`**: a session's lifecycle: create (its creator joins), join (a first
   pan joins too; the first join time stays, achievements count it), rename, close (reports
   `SessionClosed`), reactivate and delete (with everything in it; reports `SessionDeleted`). Who may is

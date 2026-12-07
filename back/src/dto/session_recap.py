@@ -7,6 +7,7 @@ from back.src.dto.session import SessionDto
 from back.src.dto.stats import IngredientUsageDto
 from back.src.dto.user import UserSummaryDto
 from back.src.entity.pan import Pan
+from back.src.entity.user import User
 from back.src.interactor.session_recap import Participant, Recap
 
 
@@ -54,14 +55,14 @@ class SessionRecapDto(ResponseDto):
     participants: list[ParticipantRecapDto]
 
     @classmethod
-    def of(cls, recap: Recap) -> SessionRecapDto:
+    def of(cls, recap: Recap, viewer: User) -> SessionRecapDto:
         def pan(pan: Pan | None) -> PanDto | None:
             return PanDto.of(pan, recap.authors.get(pan.user_id)) if pan is not None else None
 
         boldest = pan(recap.boldest_pan)
         favorite = recap.favorite_ingredient
         return cls(
-            session=SessionDto.model_validate(recap.session),
+            session=SessionDto.of(recap.session, viewer),
             pan_count=recap.pan_count,
             rating_count=recap.rating_count,
             last_pan_at=recap.last_pan_at,

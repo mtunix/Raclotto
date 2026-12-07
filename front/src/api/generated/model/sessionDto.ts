@@ -9,7 +9,7 @@ export interface SessionDto {
   active: boolean;
   created_by_user_id: number | null;
   id: number;
-  join_code: string;
+  join_code: string | null;
   key: string;
   name: string;
   timestamp: string;

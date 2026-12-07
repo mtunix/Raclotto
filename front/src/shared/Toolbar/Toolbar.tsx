@@ -142,7 +142,7 @@ export function Toolbar(props: ToolbarProps) {
                 <Button type="default" icon={<ReadOutlined />} onClick={() => navigate("/rules")} size="small">
                   {t("rules.title")}
                 </Button>
-                {session && <JoinLinkButton session={session} />}
+                {session?.join_code && <JoinLinkButton joinCode={session.join_code} active={session.active} />}
               </Space>
             </Flex>
             <Avatar
@@ -185,7 +185,7 @@ export function Toolbar(props: ToolbarProps) {
             <Button type="default" icon={<ReadOutlined />} onClick={() => navigate("/rules")} size="small">
               {t("rules.title")}
             </Button>
-            {session && <JoinLinkButton session={session} />}
+            {session?.join_code && <JoinLinkButton joinCode={session.join_code} active={session.active} />}
           </Space>
         </Flex>
         <Avatar

@@ -38,20 +38,22 @@ class SessionApi(BaseApi):
     @require_auth
     def create_session(self, body: CreateSessionBody) -> SessionDto:
         """Create a session; its creator joins it."""
-        return SessionDto.model_validate(Sessions().create(get_current_user(), body.name))
+        creator = get_current_user()
+        return SessionDto.of(Sessions().create(creator, body.name), creator)
 
     @BaseApi.endpoint("", ["GET"], query=ListSessionsQuery, response=list[SessionDto], operation_id="listSessions")
     @require_auth
     def list_sessions(self, query: ListSessionsQuery) -> list[SessionDto]:
         """List the active sessions, or every session."""
         sessions = self.repository.all_sessions() if query.include_inactive else self.repository.active_sessions()
-        return [SessionDto.model_validate(session) for session in sessions]
+        viewer = get_current_user()
+        return [SessionDto.of(session, viewer) for session in sessions]
 
     @BaseApi.endpoint("/<int:session_id>", ["GET"], response=SessionDto, operation_id="getSession", errors=(404,))
     @require_auth
     def get_session(self, session_id: int) -> SessionDto:
         """Get a session by id."""
-        return SessionDto.model_validate(self._session(session_id))
+        return SessionDto.of(self._session(session_id), get_current_user())
 
     @BaseApi.endpoint(
         "/by-key", ["GET"], query=SessionKeyQuery, response=SessionDto, operation_id="getSessionByKey", errors=(404,)
@@ -59,7 +61,7 @@ class SessionApi(BaseApi):
     @require_auth
     def get_session_by_key(self, query: SessionKeyQuery) -> SessionDto:
         """Get a session by its key."""
-        return SessionDto.model_validate(found(self.repository.by_key(query.session_key), "Session"))
+        return SessionDto.of(found(self.repository.by_key(query.session_key), "Session"), get_current_user())
 
     @BaseApi.endpoint(
         "/recap",
@@ -73,7 +75,7 @@ class SessionApi(BaseApi):
     def get_recap(self, query: SessionKeyQuery) -> SessionRecapDto:
         """Sum up a session: best, worst and boldest pan, favorite ingredient, and each participant."""
         session = found(self.repository.by_key(query.session_key), "Session")
-        return SessionRecapDto.of(SessionRecaps().of(session))
+        return SessionRecapDto.of(SessionRecaps().of(session), get_current_user())
 
     @BaseApi.endpoint(
         "/<int:session_id>",
@@ -88,7 +90,7 @@ class SessionApi(BaseApi):
         """Rename a session."""
         session = self._managed(self.repository.by_id(session_id))
         Sessions().rename(session, body.name)
-        return SessionDto.model_validate(session)
+        return SessionDto.of(session, get_current_user())
 
     @BaseApi.endpoint("/<int:session_id>", ["DELETE"], status=204, operation_id="deleteSession", errors=(403, 404))
     @require_auth
@@ -104,7 +106,7 @@ class SessionApi(BaseApi):
         """Close a session; achievements that wait for the end are judged."""
         session = self._managed(self.repository.by_key(body.key))
         Sessions().close(session, get_current_user())
-        return SessionDto.model_validate(session)
+        return SessionDto.of(session, get_current_user())
 
     @BaseApi.endpoint(
         "/reactivate",
@@ -119,4 +121,4 @@ class SessionApi(BaseApi):
         """Reopen a closed session."""
         session = self._managed(self.repository.by_key(body.key))
         Sessions().reactivate(session)
-        return SessionDto.model_validate(session)
+        return SessionDto.of(session, get_current_user())

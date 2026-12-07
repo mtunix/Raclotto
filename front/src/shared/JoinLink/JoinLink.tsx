@@ -2,21 +2,23 @@ import { useState } from "react";
 import { Button, Flex, Modal, QRCode, Typography } from "antd";
 import { CopyOutlined, QrcodeOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import type { SessionDto } from "../../api/generated/model";
 import { copyToClipboard } from "../copyToClipboard";
 import "./JoinLink.css";
 
-type Joinable = Pick<SessionDto, "join_code" | "active">;
+/** A session's join code, which only its members and admins receive, and whether it takes guests now. */
+interface Joinable {
+    joinCode: string;
+    active: boolean;
+}
 
-export const joinLink = (session: Pick<SessionDto, "join_code">) =>
-    `${window.location.origin}/join/${encodeURIComponent(session.join_code)}`;
+export const joinLink = (joinCode: string) => `${window.location.origin}/join/${encodeURIComponent(joinCode)}`;
 
 /** The session's join link as a QR code to scan at the table, and as text to copy. */
-export function JoinQr({ session, size = 200 }: { session: Joinable; size?: number }) {
+export function JoinQr({ joinCode, active, size = 200 }: Joinable & { size?: number }) {
     const { t } = useTranslation();
-    const link = joinLink(session);
+    const link = joinLink(joinCode);
 
-    if (!session.active) {
+    if (!active) {
         return <Typography.Text type="secondary">{t("join.closedSession")}</Typography.Text>;
     }
     return (
@@ -39,7 +41,7 @@ export function JoinQr({ session, size = 200 }: { session: Joinable; size?: numb
     );
 }
 
-export function JoinLinkButton({ session }: { session: Joinable }) {
+export function JoinLinkButton({ joinCode, active }: Joinable) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
 
@@ -56,7 +58,7 @@ export function JoinLinkButton({ session }: { session: Joinable }) {
             </Button>
             <Modal open={open} onCancel={() => setOpen(false)} footer={null} title={t("join.inviteToTable")} centered>
                 <Typography.Paragraph type="secondary">{t("join.scanToJoin")}</Typography.Paragraph>
-                <JoinQr session={session} size={240} />
+                <JoinQr joinCode={joinCode} active={active} size={240} />
             </Modal>
         </>
     );

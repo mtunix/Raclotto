@@ -3,6 +3,7 @@ from datetime import datetime
 
 from back.src.driver.database import db
 from back.src.entity.raclotto_session import RaclottoSession
+from back.src.entity.user import user_sessions
 from back.src.repository.base_repository import BaseRepository
 
 
@@ -17,6 +18,14 @@ class SessionRepository(BaseRepository[RaclottoSession]):
 
     def by_join_code(self, join_code: str) -> RaclottoSession | None:
         return db.session.query(RaclottoSession).filter_by(join_code=join_code).first()
+
+    def is_member(self, user_id: int, session_id: int) -> bool:
+        membership = (
+            db.session.query(user_sessions)
+            .filter(user_sessions.c.user_id == user_id, user_sessions.c.session_id == session_id)
+            .first()
+        )
+        return membership is not None
 
     def active_sessions(self) -> list[RaclottoSession]:
         return db.session.query(RaclottoSession).filter_by(active=True).all()

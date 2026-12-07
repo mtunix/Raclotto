@@ -16,6 +16,7 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.rating import Rating
 from back.src.entity.user import User, user_sessions
 from back.src.interactor.levels import Levels
+from back.src.interactor.sessions import Sessions
 from back.test.support import AppTest
 
 
@@ -110,6 +111,71 @@ class TestReadSessions(SessionApiTest):
         self.assertEqual(self.pointers(self.call("GET", "/sessions/by-key", self.ana)), ["/query/session_key"])
 
 
+class TestJoinCode(SessionApiTest):
+    """A session's join code goes only to its members and admins; everyone else reads null."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = self.make_user("root", is_admin=True)
+        self.session = Sessions().create(self.ana, "Friday")
+        db.session.commit()
+
+    def carried(self, method: str, path: str, user: User, **kwargs) -> dict:
+        response = self.call(method, path, user, **kwargs)
+        self.assertEqual(response.status_code, 200, response.json)
+        return response.json
+
+    def read(self, user: User) -> dict[str, str | None]:
+        by_key = {"session_key": self.session.key}
+        return {
+            "list": self.carried("GET", "/sessions", user)[0]["join_code"],
+            "get": self.carried("GET", f"/sessions/{self.session.id}", user)["join_code"],
+            "by key": self.carried("GET", "/sessions/by-key", user, query=by_key)["join_code"],
+            "recap": self.carried("GET", "/sessions/recap", user, query=by_key)["session"]["join_code"],
+        }
+
+    def changed(self, user: User) -> dict[str, str | None]:
+        key = {"key": self.session.key}
+        return {
+            "rename": self.carried("PATCH", f"/sessions/{self.session.id}", user, body={"name": "Friday"})["join_code"],
+            "close": self.carried("POST", "/sessions/close", user, body=key)["join_code"],
+            "reactivate": self.carried("POST", "/sessions/reactivate", user, body=key)["join_code"],
+        }
+
+    def test_its_creator_and_an_admin_get_the_code_in_every_response(self):
+        for user in (self.ana, self.root):
+            with self.subTest(user=user.name):
+                codes = self.read(user) | self.changed(user)
+                self.assertEqual(set(codes.values()), {self.session.join_code}, codes)
+
+    def test_a_member_gets_the_code_and_a_non_member_null(self):
+        self.assertEqual(set(self.read(self.ben).values()), {None})
+
+        Sessions().join(self.ben, self.session)
+        db.session.commit()
+
+        self.assertEqual(set(self.read(self.ben).values()), {self.session.join_code})
+
+    def test_creating_a_session_returns_its_code(self):
+        created = self.carried("POST", "/sessions", self.ben, body={"name": "Saturday"})
+
+        self.assertEqual(created["join_code"], self.stored(created["id"]).join_code)
+
+    def test_a_guest_gets_only_their_own_sessions_code_in_the_list(self):
+        other = Sessions().create(self.ben, "Saturday")
+        db.session.commit()
+        joined = self.call("POST", "/auth/join", body={"join_code": other.join_code, "name": "eve"})
+        guest = db.session.get_one(User, joined.json["user"]["id"])
+
+        listed = self.carried("GET", "/sessions", guest, query={"include_inactive": "true"})
+
+        self.assertEqual(joined.json["session"]["join_code"], other.join_code)
+        self.assertEqual(
+            {session["id"]: session["join_code"] for session in listed},
+            {self.session.id: None, other.id: other.join_code},
+        )
+
+
 class TestSessionRecap(SessionApiTest):
     def test_the_recap_as_json(self):
         session = self.make_session("s1", creator=self.ana)
@@ -127,7 +193,7 @@ class TestSessionRecap(SessionApiTest):
         recap = SessionRecapDto.model_validate(response.json)
         db.session.expire_all()
         bold_dto, xp = PanDto.of(bold, self.ben), Levels().xp_for(bold)
-        self.assertEqual(recap.session, SessionDto.model_validate(session))
+        self.assertEqual(recap.session, SessionDto.of(session, self.ana))
         self.assertEqual((recap.pan_count, recap.rating_count), (2, 2))
         self.assertEqual(response.json["last_pan_at"], bold.timestamp.isoformat())
         self.assertEqual((recap.best_pan, recap.worst_pan), (bold_dto, PanDto.of(plain, self.ana)))

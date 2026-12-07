@@ -47,8 +47,10 @@ can issue one.
 Code: `InviteToken`, `InviteDto`, `Accounts.invite` / `register` / `revoke`. UI: "Invite link".
 
 **Join link**:
-A session's link, shown as a QR code, that lets anyone join it as a guest while it is active.
-Code: `RaclottoSession.join_code`, `Accounts.join_as_guest`, `/join/:code`. UI: "Invite to the table".
+A session's link, shown as a QR code, that lets anyone join it as a guest while it is active. Only
+the session's members and admins see it.
+Code: `RaclottoSession.join_code`, `SessionDto.join_code` (null for anyone else),
+`Permissions.may_share_join_link`, `Accounts.join_as_guest`, `/join/:code`. UI: "Invite to the table".
 _Avoid_: invite (that is for an account)
 
 **Guest**:

@@ -41,19 +41,10 @@ class Sessions:
 
     def join(self, user: User, session: RaclottoSession) -> None:
         """Make ``user`` a member of ``session``; a member stays one, with the time they first joined."""
-        if not self._is_member(user, session):
+        if not self._sessions.is_member(user.id, session.id):
             db.session.execute(
                 user_sessions.insert().values(user_id=user.id, session_id=session.id, joined_at=self._clock())
             )
-
-    @staticmethod
-    def _is_member(user: User, session: RaclottoSession) -> bool:
-        membership = (
-            db.session.query(user_sessions)
-            .filter(user_sessions.c.user_id == user.id, user_sessions.c.session_id == session.id)
-            .first()
-        )
-        return membership is not None
 
     def rename(self, session: RaclottoSession, name: str) -> None:
         session.name = name

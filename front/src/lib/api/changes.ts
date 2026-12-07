@@ -66,6 +66,8 @@ function refetches(change: Change): Promise<unknown>[] {
                 swr(getGetUserStatsKey(roller)),
                 swr(getListAchievementsKey()),
                 sessionFigures(),
+                // A first pan makes the roller a member, who sees the session's join code from then on.
+                ...theSession(sessionKey),
                 ...(outcome.events.length > 0 ? [swr(getListEventsKey({ session_key: sessionKey }))] : []),
                 ...(outcome.events.some((event) => event.event_type === EventType.ingredient_of_the_hour)
                     ? [swr(getGetIngredientOfTheHourKey({ session_key: sessionKey }))]
@@ -110,7 +112,7 @@ function refetches(change: Change): Promise<unknown>[] {
         case "eventDismissed":
             return [swr(getListEventsKey({ session_key: change.sessionKey }))];
         case "sessionRenamed":
-            return [swr(getGetSessionByKeyKey({ session_key: change.sessionKey })), byPath(getListSessionsKey()[0])];
+            return theSession(change.sessionKey);
     }
 }
 
@@ -126,6 +128,11 @@ function byPath(...paths: unknown[]): Promise<unknown> {
 /** Every page of every pan list, and the filter options of every session's pans. */
 function panLists(): Promise<unknown> {
     return byPath(getListPansKey()[0], getGetPanFilterOptionsKey({ session_key: "" })[0]);
+}
+
+/** The session as the signed-in user sees it, alone and in every session list. */
+function theSession(sessionKey: string): Promise<unknown>[] {
+    return [swr(getGetSessionByKeyKey({ session_key: sessionKey })), byPath(getListSessionsKey()[0])];
 }
 
 /** The dashboard's statistics and every session's recap. */

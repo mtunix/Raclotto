@@ -394,6 +394,32 @@ class OrphanCleanupTest(unittest.TestCase):
             upgrade(self.path, "head")
 
 
+class JoinCodesTest(unittest.TestCase):
+    def test_every_session_gets_a_new_unique_join_code(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / "raclotto.db"
+        old_database(
+            path,
+            "INSERT INTO session (id, key, name, timestamp, active) VALUES "
+            "(1, 's1', 's1', '2025-12-24', 1), (2, 's2', 's2', '2025-12-24', 0), (3, 's3', 's3', '2025-12-24', 1)",
+        )
+        upgrade(path, "9a4d2b7c1e35")
+        with sqlite3.connect(path) as connection:
+            exposed = dict(connection.execute("SELECT id, join_code FROM session").fetchall())
+        connection.close()
+
+        upgrade(path, "head")
+
+        with sqlite3.connect(path) as connection:
+            codes = dict(connection.execute("SELECT id, join_code FROM session").fetchall())
+        connection.close()
+        self.assertEqual(codes.keys(), exposed.keys())
+        self.assertFalse(set(codes.values()) & set(exposed.values()), (codes, exposed))
+        self.assertEqual(len(set(codes.values())), len(codes))
+        self.assertTrue(all(len(code) == len(exposed[1]) for code in codes.values()), codes)
+
+
 class ForeignKeysTest(unittest.TestCase):
     """The app migrates with foreign keys off, refuses a result that violates one, then enforces them."""
 
