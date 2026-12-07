@@ -38,3 +38,26 @@ it('shows the page to someone signed in and fetches them after a reload', async 
     expect(screen.getByText('sessions')).toBeInTheDocument();
     await waitFor(() => expect(useAuthStore.getState().user).toEqual(me));
 });
+
+it('fetches someone signed in whose user id was never stored, and keeps the id', async () => {
+    useAuthStore.setState({ token: 'token', user: null, userId: null, isAuthenticated: true, isLoadingUser: false });
+    renderRoutes(routes, '/');
+
+    await waitFor(() => expect(useAuthStore.getState()).toMatchObject({ user: me, userId: me.id }));
+    expect(fake.last('GET', '/auth/me')).toBeDefined();
+    expect(localStorage.getItem('auth_user_id')).toBe(String(me.id));
+});
+
+it('asks for the user only once when they can\'t be loaded', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fake.on('GET', '/auth/me', () => {
+        throw new Error('offline');
+    });
+    useAuthStore.setState({ token: 'token', user: null, userId: null, isAuthenticated: true, isLoadingUser: false });
+    renderRoutes(routes, '/');
+
+    await waitFor(() => expect(useAuthStore.getState().userLoadFailed).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(fake.requests.filter((request) => request.path === '/auth/me')).toHaveLength(1);
+    expect(screen.getByText('sessions')).toBeInTheDocument();
+});
