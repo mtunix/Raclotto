@@ -3,7 +3,7 @@ import { Button, Space, message } from "antd";
 import { CameraOutlined, UploadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { Camera } from "./useCamera";
-import { pictureFileProblem, readAsDataUrl } from "./pictureFile";
+import { PICTURE_TYPES, pictureFileProblem, pictureProblem, readAsDataUrl } from "./pictureFile";
 import "./ProfilePictureManager.css";
 
 
@@ -26,25 +26,25 @@ export function PictureSource({ camera, onPicked, disabled }: PictureSourceProps
     onPicked(picture);
   }
 
+  function refuse(problem: string | null): boolean {
+    if (problem) message.error(t(problem));
+    return problem !== null;
+  }
+
   function onFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    if (!file) return;
-    const problem = pictureFileProblem(file);
-    if (problem) {
-      message.error(t(problem));
-      return;
-    }
+    if (!file || refuse(pictureFileProblem(file))) return;
     readAsDataUrl(file).then(pick, (error: unknown) => console.error("Failed to read the picture:", error));
   }
 
   function takePicture() {
     const picture = capture();
-    if (picture) pick(picture);
+    if (picture && !refuse(pictureProblem(picture))) pick(picture);
   }
 
   return (
     <div className="stack-8 full-width">
-      <input ref={fileInputRef} type="file" accept="image/*" onChange={onFile} hidden />
+      <input ref={fileInputRef} type="file" accept={PICTURE_TYPES.join(",")} onChange={onFile} hidden />
       <Button icon={<UploadOutlined />} disabled={disabled} onClick={() => fileInputRef.current?.click()} block>
         {t("auth.selectImage")}
       </Button>

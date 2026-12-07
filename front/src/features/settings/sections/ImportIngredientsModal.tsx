@@ -6,6 +6,7 @@ import { failureMessage } from "../../../lib/api/failedRequest";
 import { categoryProblem, ingredientCatalog } from "../../ingredients/ingredientCatalog";
 import { isIngredientType, stageExportFile, type StagedIngredient, toImported } from "../ingredientImport";
 import { type StagedFieldChange, StagedIngredientCard } from "./StagedIngredientCard";
+import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
 
 type ImportMode = "import" | "reimport";
@@ -29,6 +30,8 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
         const problems: Record<string, string> = {};
         if (!ingredient.name.trim()) {
             problems.name = t("settings.validationError.nameRequired");
+        } else if (ingredient.name.length > MAX_NAME_LENGTH) {
+            problems.name = t("settings.validationError.nameTooLong", { max: MAX_NAME_LENGTH });
         }
         if (!isIngredientType(ingredient.type)) {
             problems.type = t("settings.validationError.typeRequired");

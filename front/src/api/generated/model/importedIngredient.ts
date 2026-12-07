@@ -19,7 +19,10 @@ export interface ImportedIngredient {
   id?: number | null;
   lactose?: boolean;
   meat?: boolean;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
   name: string;
   session_id?: number | null;
   /**

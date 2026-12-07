@@ -11,7 +11,10 @@
 export interface JoinBody {
   /** @minLength 1 */
   join_code: string;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
   name: string;
   profile_picture?: string | null;
 }

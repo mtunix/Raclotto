@@ -25,6 +25,7 @@ export const ApiErrorCode = {
   conflict: 'api_error_code.conflict',
   session_closed: 'api_error_code.session_closed',
   too_many_requests: 'api_error_code.too_many_requests',
+  request_too_large: 'api_error_code.request_too_large',
   image_generation_unavailable: 'api_error_code.image_generation_unavailable',
   image_generation_failed: 'api_error_code.image_generation_failed',
   internal_error: 'api_error_code.internal_error',

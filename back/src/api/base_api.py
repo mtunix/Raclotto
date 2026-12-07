@@ -24,6 +24,7 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import scoped_session
 from werkzeug.datastructures import MultiDict
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from ..driver.database import db
 from ..dto.base import ApiErrorCode as ApiErrorCode  # routes raise ApiError with it from here
@@ -186,7 +187,7 @@ class TypedEndpoint:
             )
 
     def parse_request(self) -> dict[str, BaseModel]:
-        """The `query=` / `body=` kwargs for the handler; raises ApiValidationError."""
+        """The `query=` / `body=` kwargs for the handler; raises ApiValidationError, or ApiError 413 (`_body`)."""
         parsed: dict[str, BaseModel] = {}
         issues: list[ApiError] = []
         if self.query is not None:
@@ -196,7 +197,7 @@ class TypedEndpoint:
                 issues += _validation_issues(e, "query", "Invalid query parameter")
         if self.body is not None:
             try:
-                parsed["body"] = self.body.model_validate_json(request.get_data())
+                parsed["body"] = self.body.model_validate_json(_body())
             except ValidationError as e:
                 issues += _validation_issues(e, "body", "Invalid request body")
         if issues:
@@ -266,6 +267,23 @@ def _query_input(model: type[BaseModel], args: MultiDict[str, str]) -> dict[str,
         values = args.getlist(key)
         result[key] = values if field is not None and _accepts_many(field.annotation) else values[0]
     return result
+
+
+def _body() -> bytes:
+    """The request body; raises ApiError 413 past `MAX_CONTENT_LENGTH`, whether or not it has a Content-Length."""
+    try:
+        data = request.get_data()
+        if request.content_length is None and len(data) == request.max_content_length:
+            # Werkzeug cuts a body without Content-Length off at the limit; reading on refuses it.
+            request.stream.read(1)
+        return data
+    except RequestEntityTooLarge as e:
+        raise ApiError(
+            ApiErrorCode.request_too_large,
+            status=413,
+            title="Content Too Large",
+            detail=f"The request body may be at most {request.max_content_length} bytes",
+        ) from e
 
 
 def _json_pointer(location: str, loc: tuple[int | str, ...]) -> str:
@@ -409,7 +427,7 @@ class BaseApi(View):
             typed.check_media_types()
             try:
                 dtos = typed.parse_request()
-            except ApiValidationError:
+            except ApiError:
                 # A request without valid credentials gets 401, not a report on its body.
                 guard = getattr(func, AUTH_GUARD, None)
                 if guard is not None:

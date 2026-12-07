@@ -5,6 +5,7 @@ import { TagChipGroup } from "../../../shared/TagChipGroup";
 import { ChangePasswordSection } from "./ChangePasswordSection";
 import { KeepAccountSection } from "./KeepAccountSection";
 import { useUserSettingsForm } from "./useUserSettingsForm";
+import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
 
 const { Text } = Typography;
@@ -59,6 +60,7 @@ export function UserSettingsSection() {
                             value={profile.name}
                             onChange={(e) => change("name", e.target.value)}
                             placeholder={t("common.enterName")}
+                            maxLength={MAX_NAME_LENGTH}
                             disabled={saving}
                         />
                     </Form.Item>
@@ -90,9 +92,12 @@ export function UserSettingsSection() {
                     >
                         <div className="settings-block">
                             <ColorPicker
-                                value={profile.color}
-                                onChangeComplete={(color) => change("color", color.toHexString())}
+                                // The backend takes #rrggbb; a translucent color stored before it checked, or typed with its
+                                // alpha, loses the alpha antd appends.
+                                value={profile.color.slice(0, 7)}
+                                onChangeComplete={(color) => change("color", color.toHexString().slice(0, 7))}
                                 disabled={saving}
+                                disabledAlpha
                                 showText
                                 format="hex"
                                 className="settings-block"

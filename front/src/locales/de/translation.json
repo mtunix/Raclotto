@@ -211,7 +211,8 @@
       "nameRequired": "Name ist erforderlich",
       "typeRequired": "Typ muss FILL (1) oder SAUCE (2) sein",
       "dietaryRequired": "Eines von Fleisch, vegetarisch, vegan oder Fisch muss wahr sein",
-      "categoryConflict": "Nur eines von Fleisch, vegetarisch, vegan oder Fisch kann wahr sein"
+      "categoryConflict": "Nur eines von Fleisch, vegetarisch, vegan oder Fisch kann wahr sein",
+      "nameTooLong": "Der Name darf höchstens {{max}} Zeichen lang sein"
     },
     "eventSettings": "Ereignis-Einstellungen",
     "eventSettingsDescription": "Konfigurieren Sie die Ereignishäufigkeit und aktivieren/deaktivieren Sie Ereignisse für diese Session.",
@@ -347,8 +348,8 @@
     "selectImage": "Bild auswählen",
     "takePhoto": "Foto aufnehmen",
     "capture": "Aufnehmen",
-    "invalidImageType": "Bitte wählen Sie eine gültige Bilddatei aus",
-    "imageTooLarge": "Die Bildgröße muss weniger als 2MB betragen",
+    "invalidImageType": "Bitte wählen Sie ein PNG-, JPEG- oder WebP-Bild aus",
+    "imageTooLarge": "Das Bild darf höchstens 2 MB groß sein",
     "cameraError": "Kamera konnte nicht aufgerufen werden",
     "cameraNotSupported": "Kamera wird auf diesem Gerät oder Browser nicht unterstützt",
     "cameraPermissionDenied": "Kameraberechtigung verweigert. Bitte erlauben Sie Kamerazugriff in Ihren Browsereinstellungen.",
@@ -734,6 +735,7 @@
       "conflict": "Das kollidiert mit Bestehendem, etwa einem schon vergebenen Namen.",
       "session_closed": "Diese Session ist beendet. Bis sie wieder geöffnet wird, lässt sich darin nichts ändern.",
       "too_many_requests": "Zu viele Versuche. Bitte warten Sie ein paar Minuten.",
+      "request_too_large": "Das ist zu groß zum Senden.",
       "image_generation_unavailable": "Dieser Server kann keine Bilder erzeugen.",
       "image_generation_failed": "Das Bild konnte nicht erzeugt werden. Bitte versuchen Sie es erneut.",
       "internal_error": "Auf dem Server ist etwas schiefgelaufen."

@@ -24,7 +24,10 @@ export interface UpdateMeBody {
   lactose?: boolean;
   language?: UpdateMeBodyLanguage;
   meat?: boolean;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
   name?: string;
   profile_picture?: string | null;
   vegan?: boolean;

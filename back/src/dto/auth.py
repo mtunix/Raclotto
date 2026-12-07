@@ -1,8 +1,8 @@
 from pydantic import Field
 
-from back.src.dto.base import RequestDto, ResponseDto
+from back.src.dto.base import Name, RequestDto, ResponseDto
 from back.src.dto.session import SessionDto
-from back.src.dto.user import MeDto
+from back.src.dto.user import MeDto, UploadedPicture
 
 MIN_PASSWORD_LENGTH = 8
 
@@ -17,9 +17,9 @@ class RegisterBody(RequestDto):
 
     token: str = Field(min_length=1)
     email: str | None = None
-    name: str = Field(min_length=1)
+    name: Name
     password: str = Field(min_length=MIN_PASSWORD_LENGTH)
-    profile_picture: str | None = None
+    profile_picture: UploadedPicture | None = None
 
 
 class ChangePasswordBody(RequestDto):
@@ -40,8 +40,8 @@ class JoinBody(RequestDto):
     """Join a session as a guest: a name is all it takes."""
 
     join_code: str = Field(min_length=1)
-    name: str = Field(min_length=1)
-    profile_picture: str | None = None
+    name: Name
+    profile_picture: UploadedPicture | None = None
 
 
 class JoinLookupDto(ResponseDto):

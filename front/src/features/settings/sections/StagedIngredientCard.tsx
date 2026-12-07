@@ -2,6 +2,7 @@ import { Card, Checkbox, Col, Form, Input, Row, Select, Slider, Space, Switch } 
 import { useTranslation } from "react-i18next";
 import { IngredientType } from "../../../api/generated/model";
 import type { StagedIngredient } from "../ingredientImport";
+import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
 
 export type StagedFieldChange = <K extends keyof StagedIngredient>(
@@ -47,6 +48,7 @@ export function StagedIngredientCard({ ingredient, index, onChange, errors }: St
                                 value={ingredient.name}
                                 onChange={(e) => onChange(index, "name", e.target.value)}
                                 placeholder={t("ingredient.ingredientName")}
+                                maxLength={MAX_NAME_LENGTH}
                             />
                         </Form.Item>
                     </Col>

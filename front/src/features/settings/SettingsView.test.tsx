@@ -80,7 +80,6 @@ describe('user settings', () => {
             vegan: true,
             fish: me.fish,
             gluten: me.gluten,
-            language: me.language,
         });
         await waitFor(() => expect(button('common.save')).toBeDisabled());
     });
@@ -184,6 +183,22 @@ describe('session settings', () => {
         expect(request?.query).toEqual({ session_key: session.key });
         expect((request?.body as { ingredients: { name: string }[] }).ingredients.map((i) => i.name))
             .toEqual(ingredientExport.ingredients.map((i) => i.name));
+    });
+
+    it('imports nothing while a pasted name is longer than the backend takes', async () => {
+        await renderSettings();
+        await openTab('settings.sessionSettings');
+
+        fireEvent.click(button('settings.import', screen.getByRole('tabpanel')));
+        const dialog = await screen.findByRole('dialog');
+        const [first, ...rest] = ingredientExport.ingredients;
+        fireEvent.change(within(dialog).getByPlaceholderText('settings.pasteJsonHere'), {
+            target: { value: JSON.stringify({ ingredients: [{ ...first, name: 'x'.repeat(101) }, ...rest] }) },
+        });
+
+        expect(await within(dialog).findByText('settings.validationError.nameTooLong')).toBeInTheDocument();
+        expect(within(dialog).getAllByPlaceholderText('ingredient.ingredientName')[0]).toHaveAttribute('maxlength', '100');
+        expect(button('settings.import', dialog)).toBeDisabled();
     });
 });
 

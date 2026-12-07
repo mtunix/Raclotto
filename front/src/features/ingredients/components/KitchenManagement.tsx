@@ -23,6 +23,7 @@ import {AddIngredientModal} from "./AddIngredientModal";
 import {EditIngredientModal} from "./EditIngredientModal";
 import {ConfirmDeleteButton} from "../../../shared/ConfirmDeleteButton";
 import {ItemList, ItemRow} from "../../../shared/ItemList/ItemList";
+import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../../../shared/MainScreen/MainScreen.css";
 import "./KitchenManagement.css";
 
@@ -178,6 +179,7 @@ export function KitchenManagement() {
                                     <Input
                                         size="large"
                                         placeholder={t("ingredient.preparationTypeName")}
+                                        maxLength={MAX_NAME_LENGTH}
                                         value={newPrepTypeName}
                                         onChange={(e) => setNewPrepTypeName(e.target.value)}
                                         onPressEnter={onPrepTypeAdd}

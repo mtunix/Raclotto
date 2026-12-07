@@ -23,7 +23,12 @@ def create_app(environ: Mapping[str, str]) -> App:
 def serve(app: App, serve_with: Callable[..., None] = waitress.serve) -> None:
     # waitress logs "Serving on ..." at INFO; the root logger it sets up shows WARNING and up.
     logging.getLogger("waitress").setLevel(logging.INFO)
-    options: dict[str, object] = {"host": app.config["HOST"], "port": app.config["PORT"]}
+    options: dict[str, object] = {
+        "host": app.config["HOST"],
+        "port": app.config["PORT"],
+        # Waitress buffers a body before the app sees it; with room above the app's limit, the app answers its JSON 413.
+        "max_request_body_size": 2 * app.config["MAX_CONTENT_LENGTH"],
+    }
     if app.config["TRUSTED_PROXY"]:
         options.update(trusted_proxy=app.config["TRUSTED_PROXY"], trusted_proxy_headers=PROXY_HEADERS)
     app.logger.info("Raclotto %s", current())

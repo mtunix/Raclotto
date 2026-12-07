@@ -3,7 +3,7 @@ from typing import Self
 from pydantic import Field, model_validator
 from pydantic_core import PydanticCustomError
 
-from back.src.dto.base import RequestDto, ResponseDto, omittable
+from back.src.dto.base import Name, RequestDto, ResponseDto, omittable
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.interactor.diet import CATEGORIES, Diet
 from back.src.interactor.ingredient_category import category_problem
@@ -80,7 +80,7 @@ def _check_category(meat: bool, vegetarian: bool, vegan: bool, fish: bool) -> No
 class _EditableIngredient(RequestDto):
     """The fields a user sets on an ingredient; it belongs to exactly one category."""
 
-    name: str = Field(min_length=1)
+    name: Name
     type: IngredientType
     meat: bool = False
     vegetarian: bool = False
@@ -120,7 +120,7 @@ class ImportIngredientsBody(RequestDto):
 class UpdateIngredientBody(RequestDto):
     """Omitted fields are left unchanged; null is not a value any field takes."""
 
-    name: str = omittable(min_length=1)
+    name: Name = omittable()
     type: IngredientType = omittable()
     # The category changes as a whole: give all four flags or none.
     meat: bool = omittable()

@@ -177,6 +177,7 @@ describe('preparation types', () => {
 
         fireEvent.click(buttonWith('ingredient.addPreparationType'));
         const name = screen.getByPlaceholderText('ingredient.preparationTypeName');
+        expect(name).toHaveAttribute('maxlength', '100');
         fireEvent.change(name, { target: { value: '   ' } });
         expect(buttonWith('common.save')).toBeDisabled();
         fireEvent.change(name, { target: { value: ` ${prepType.name} ` } });

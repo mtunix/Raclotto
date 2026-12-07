@@ -8,6 +8,7 @@ import { failureMessage } from "../../../lib/api/failedRequest";
 import { ingredientCatalog } from "../ingredientCatalog";
 import { ALLERGENS, CATEGORIES, isAllergen, isCategory, useIngredientDraft } from "../ingredientDraft";
 import { ExclusiveTagChipGroup, TagChipGroup } from "../../../shared/TagChipGroup";
+import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./IngredientModal.css";
 
 interface IngredientModalProps {
@@ -133,6 +134,7 @@ export function IngredientModal(props: IngredientModalProps) {
                             value={draft.name}
                             onChange={(e) => change({ name: e.target.value })}
                             placeholder={t("common.enterName")}
+                            maxLength={MAX_NAME_LENGTH}
                             className="ingredient-modal-name"
                         />
                     </Checked>

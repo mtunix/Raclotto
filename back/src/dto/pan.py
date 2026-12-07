@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import Field
 
 from back.src.dto.achievement import AchievementDto
-from back.src.dto.base import RequestDto, ResponseDto
+from back.src.dto.base import MAX_NAME_LENGTH, Name, RequestDto, ResponseDto
 from back.src.dto.event import EventDto
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.level import LevelDto
@@ -136,7 +136,7 @@ class CreatePanBody(RequestDto):
 
     ingredients: list[int] = Field(min_length=1)
     # Empty or missing: a random name.
-    name: str | None = None
+    name: str | None = Field(default=None, max_length=MAX_NAME_LENGTH)
 
 
 class ListPansQuery(RequestDto):
@@ -172,4 +172,4 @@ class PanFilterOptionsDto(ResponseDto):
 
 
 class UpdatePanBody(RequestDto):
-    name: str = Field(min_length=1)
+    name: Name

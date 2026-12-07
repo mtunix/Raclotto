@@ -6,6 +6,9 @@
  */
 
 export interface UpdateSessionBody {
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
   name: string;
 }

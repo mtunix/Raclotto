@@ -47,6 +47,7 @@ async function submit({ token = 'invite-token', email = 'carl@example.com', pass
 it('registers with an invite token, saves the diet picked and signs the new user in', async () => {
     renderRoutes(routes, '/register');
 
+    expect(field('auth.name')).toHaveAttribute('maxlength', '100');
     fireEvent.click(screen.getByText('tags.fish'));
     await submit();
 

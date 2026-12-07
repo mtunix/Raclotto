@@ -1,9 +1,11 @@
-from typing import Any, Literal, TypeIs, get_args
+import base64
+import binascii
+from typing import Annotated, Any, Literal, TypeIs, get_args
 
-from pydantic import model_validator
+from pydantic import AfterValidator, StringConstraints, model_validator
 
 from back.src.dto.achievement import AchievementDto
-from back.src.dto.base import RequestDto, ResponseDto, omittable
+from back.src.dto.base import Name, RequestDto, ResponseDto, omittable
 from back.src.dto.level import LevelDto
 from back.src.entity.level import Level
 from back.src.entity.user import User
@@ -21,6 +23,28 @@ LANGUAGES: tuple[str, ...] = get_args(Language)
 DEFAULT_COLOR = "#1890ff"
 DEFAULT_BORDER_STYLE: BorderStyle = "solid"
 DEFAULT_LANGUAGE: Language = "de"
+
+MAX_PICTURE_BYTES = 2 * 1024 * 1024
+
+Color = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
+
+
+def _within_picture_limit(picture: str) -> str:
+    try:
+        decoded = base64.b64decode(picture.partition(",")[2], validate=True)
+    except binascii.Error as e:
+        raise ValueError(f"The picture is not valid base64: {e}") from e
+    if len(decoded) > MAX_PICTURE_BYTES:
+        raise ValueError(f"The picture may be at most {MAX_PICTURE_BYTES} bytes")
+    return picture
+
+
+# A picture a user uploads; the ones the server generates are stored without passing through it.
+UploadedPicture = Annotated[
+    str,
+    StringConstraints(pattern=r"^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$"),
+    AfterValidator(_within_picture_limit),
+]
 
 
 def _is_language(value: str) -> TypeIs[Language]:
@@ -152,7 +176,7 @@ class MeDto(_UserCard):
 class UpdateMeBody(RequestDto):
     """Omitted fields are left unchanged; null is only a value where the type says so."""
 
-    name: str = omittable(min_length=1)
+    name: Name = omittable()
     meat: bool = omittable()
     vegetarian: bool = omittable()
     vegan: bool = omittable()
@@ -162,10 +186,10 @@ class UpdateMeBody(RequestDto):
     lactose: bool = omittable()
     gluten: bool = omittable()
     # Null shows the default color.
-    color: str | None = None
+    color: Color | None = None
     language: Language = omittable()
     # Null removes the picture.
-    profile_picture: str | None = None
+    profile_picture: UploadedPicture | None = None
     border_style: BorderStyle = omittable()
     border_texture: BorderTexture | None = None
     glow_effect: bool = omittable()

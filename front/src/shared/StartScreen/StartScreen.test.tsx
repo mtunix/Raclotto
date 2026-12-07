@@ -139,7 +139,9 @@ describe('SessionSelector', () => {
         renderRoute(<SessionSelector />);
         await screen.findByText(session.name);
 
-        fireEvent.change(screen.getByPlaceholderText('session.sessionNamePlaceholder'), { target: { value: '   ' } });
+        const name = screen.getByPlaceholderText('session.sessionNamePlaceholder');
+        expect(name).toHaveAttribute('maxlength', '100');
+        fireEvent.change(name, { target: { value: '   ' } });
 
         expect(screen.getByText('common.create').closest('button')).toBeDisabled();
     });

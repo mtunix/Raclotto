@@ -1,6 +1,4 @@
-from pydantic import Field
-
-from back.src.dto.base import RequestDto, ResponseDto
+from back.src.dto.base import Name, RequestDto, ResponseDto
 
 
 class PrepTypeDto(ResponseDto):
@@ -11,4 +9,4 @@ class PrepTypeDto(ResponseDto):
 
 
 class CreatePrepTypeBody(RequestDto):
-    name: str = Field(min_length=1)
+    name: Name

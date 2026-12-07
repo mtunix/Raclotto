@@ -16,7 +16,10 @@ export interface UpdateIngredientBody {
   histamine?: boolean;
   lactose?: boolean;
   meat?: boolean;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
   name?: string;
   /**
      * @minimum 0
