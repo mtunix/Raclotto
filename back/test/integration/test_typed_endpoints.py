@@ -1,7 +1,12 @@
+import io
+import json
 import unittest
 from typing import Any
 
 from pydantic import BaseModel, TypeAdapter
+from werkzeug.datastructures import Headers
+from werkzeug.test import EnvironBuilder
+from werkzeug.wrappers import Request
 
 from back.src.api.base_api import BaseApi, TypedEndpoint
 from back.src.dto.base import ApiErrorDto, ErrorResponseDto
@@ -19,7 +24,7 @@ class TypedEndpointTest(AppTest):
         self.user = self.make_user("alice")
 
     def assert_errors(self, response, status: int) -> list:
-        self.assertEqual(response.status_code, status, response.get_data(as_text=True))
+        self.assertEqual(response.status_code, status, response.get_data(as_text=True)[:500])
         body = ErrorResponseDto.model_validate(response.json)
         self.assertEqual(set(response.json), set(ErrorResponseDto.model_fields))
         for error in response.json["errors"]:
@@ -153,6 +158,50 @@ class TypedEndpointTest(AppTest):
                     headers={"Content-Type": content_type},
                 )
                 self.assert_errors(response, 415)
+
+    def body_of(self, size: int) -> bytes:
+        """A valid ProbeBody of exactly `size` bytes."""
+        empty = len(json.dumps({"name": "", "count": 1}))
+        return json.dumps({"name": "x" * (size - empty), "count": 1}).encode()
+
+    def test_a_body_over_the_limit_is_413(self):
+        limit = self.app.config["MAX_CONTENT_LENGTH"]
+        self.assertEqual(limit, 5 * 1024 * 1024)
+        headers = {"Content-Type": "application/json", "Accept": "application/json"}
+
+        at_limit = self.client.post("/api/probe/echo", data=self.body_of(limit), headers=headers)
+        over_limit = self.client.post("/api/probe/echo", data=self.body_of(6 * 1024 * 1024), headers=headers)
+
+        self.assertEqual(at_limit.status_code, 201, at_limit.get_data(as_text=True)[:200])
+        [error] = self.assert_errors(over_limit, 413)
+        self.assertEqual(error.code, "api_error_code.request_too_large")
+
+    def post_chunked(self, body: bytes):
+        environ = EnvironBuilder(
+            "/api/probe/echo",
+            method="POST",
+            input_stream=io.BytesIO(body),
+            headers=Headers({"Content-Type": "application/json", "Transfer-Encoding": "chunked"}),
+        ).get_environ()
+        del environ["CONTENT_LENGTH"]
+        # What waitress and Werkzeug's server set for a body they read to its end without a Content-Length.
+        environ["wsgi.input_terminated"] = True
+        return self.client.open(Request(environ))
+
+    def test_a_chunked_body_over_the_limit_is_413(self):
+        under_limit = self.post_chunked(self.body_of(4 * 1024 * 1024))
+        over_limit = self.post_chunked(self.body_of(6 * 1024 * 1024))
+
+        self.assertEqual(under_limit.status_code, 201, under_limit.get_data(as_text=True)[:200])
+        [error] = self.assert_errors(over_limit, 413)
+        self.assertEqual(error.code, "api_error_code.request_too_large")
+
+    def test_unauthenticated_body_over_the_limit_gets_401(self):
+        response = self.client.post(
+            "/api/probe/secure", data=self.body_of(6 * 1024 * 1024), headers={"Content-Type": "application/json"}
+        )
+
+        self.assert_errors(response, 401)
 
 
 class TypedEndpointDeclarationTest(unittest.TestCase):

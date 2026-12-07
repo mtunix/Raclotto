@@ -8,6 +8,7 @@ import { TagChipGroup } from "../../../shared/TagChipGroup";
 import { ProfilePictureManager } from "../../../shared/ProfilePictureManager";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
+import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./auth.css";
 
 export function RegisterView() {
@@ -154,7 +155,7 @@ export function RegisterView() {
             rules={[{ required: true, message: t("auth.nameRequired") }]}
             className="mb-24"
           >
-            <Input size="large" placeholder={t("auth.namePlaceholder")} />
+            <Input size="large" placeholder={t("auth.namePlaceholder")} maxLength={MAX_NAME_LENGTH} />
           </Form.Item>
 
           <Form.Item

@@ -11,6 +11,7 @@ from back.src.repository.level_repository import LevelRepository
 from back.test.support import AppTest
 
 PASSWORD = "secret"
+PICTURE = "data:image/png;base64,iVBORw0KGgo="
 
 
 class AuthTest(AppTest):
@@ -183,7 +184,7 @@ class TestUpdateMe(AuthTest):
         self.assertEqual(self.call("PATCH", "/auth/me", body={"border_style": "ridge"}).status_code, 401)
 
     def test_a_rejected_update_writes_no_picture(self):
-        response = self.update({"profile_picture": "/pics/new.png", "border_style": "ridge"})
+        response = self.update({"profile_picture": PICTURE, "border_style": "ridge"})
 
         self.assertEqual(response.status_code, 400)
         self.assertEqual(db.session.query(ProfilePictureHistory).count(), 0)
@@ -191,7 +192,7 @@ class TestUpdateMe(AuthTest):
     def test_a_taken_name_changes_nothing(self):
         self.make_user("ben")
 
-        response = self.update({"name": "ben", "profile_picture": "/pics/new.png", "color": "#000000"})
+        response = self.update({"name": "ben", "profile_picture": PICTURE, "color": "#000000"})
 
         self.assertEqual(response.status_code, 409, response.json)
         [error] = response.json["errors"]
@@ -265,14 +266,14 @@ class TestRegister(AuthTest):
     def test_register_signs_the_new_user_in(self):
         invite = self.make_invite(self.ana)
 
-        response = self.register(invite, profile_picture="/pics/ben.png")
+        response = self.register(invite, profile_picture=PICTURE)
 
         self.assertEqual(response.status_code, 200, response.json)
         result = AuthResultDto.model_validate(response.json)
         self.assertEqual(set(response.json["user"]), set(MeDto.model_fields))
         self.assertEqual(
             (result.user.name, result.user.email, result.user.profile_picture),
-            ("ben", "ben@example.com", "/pics/ben.png"),
+            ("ben", "ben@example.com", PICTURE),
         )
         assert result.user.level is not None and result.user.next_level is not None
         self.assertEqual((result.user.level.id, result.user.next_level.id), (self.levels[0].id, self.levels[1].id))
@@ -373,12 +374,12 @@ class TestGuestJoin(AuthTest):
         self.assertEqual(self.call("GET", "/auth/join/nope").status_code, 400)
 
     def test_a_guest_joins_with_a_name_and_is_signed_in_as_a_member(self):
-        response = self.join(profile_picture="/pics/ben.png")
+        response = self.join(profile_picture=PICTURE)
 
         self.assertEqual(response.status_code, 200, response.json)
         result = JoinResultDto.model_validate(response.json)
         self.assertEqual((result.session.id, result.user.name, result.user.is_guest), (self.session.id, "ben", True))
-        self.assertEqual(result.user.profile_picture, "/pics/ben.png")
+        self.assertEqual(result.user.profile_picture, PICTURE)
         self.assertEqual(self.me_with(result.token).json["is_guest"], True)
         db.session.expire_all()
         members = db.session.query(user_sessions.c.user_id).filter_by(session_id=self.session.id).all()

@@ -42,8 +42,10 @@ Every endpoint is typed: `BaseApi.endpoint(route, methods, query=, body=, respon
 - The handler gets `query=` / `body=` as validated DTOs (path params as plain kwargs) and returns the
   response DTO; returning anything else is a 500.
 - `errors=` lists every error status the handler and its callees raise; 400 (invalid DTO) and 401
-  (`@require_auth`) are implied. A permission check runs inside `with guarded():` (`api/guard.py`),
-  which turns `Forbidden` into a 403; a `ClosedSessionError` from any module answers 409 `session_closed`.
+  (`@require_auth`) are implied, as is 413 for a body over `MAX_CONTENT_LENGTH` (5 MB, `driver/config.py`;
+  not listed in the spec, like 406/415; waitress refuses past twice that before buffering it). A permission
+  check runs inside `with guarded():` (`api/guard.py`), which turns `Forbidden` into a 403; a
+  `ClosedSessionError` from any module answers 409 `session_closed`.
 - One transaction per request: the machinery commits after the handler returns (a GET's rolls
   back) and rolls back if it raises; handlers and modules flush, never commit, except
   `commit_before_slow_work()` (`driver/database.py`) ahead of slow work.
@@ -342,6 +344,10 @@ an ordering that matters, a deliberate deviation. Never restate *what* the line 
   Memoize by hand only where identity matters (an effect's dependency, a value compared by identity).
 - **Domain behaviour goes in `interactor/`,** not in route handlers. A route that grows
   business logic is a module waiting to be extracted.
+- **Request limits:** a name a user gives (user, session, pan, ingredient, preparation type) is `Name`
+  (`dto/base.py`, 100 characters) in request DTOs only, so stored longer names still answer; colors are
+  `Color` and uploaded pictures `UploadedPicture` (`dto/user.py`). The frontend's name inputs take
+  `maxLength={MAX_NAME_LENGTH}` (`model/limits.ts`).
 - **Ingredient categories** (meat/vegetarian/vegan/fish) are mutually exclusive on an
   ingredient; on a user they are a hierarchy. `Diet` is the only translation between the two.
 - **Responses** are the DTO as plain JSON, snake_case fields, int ids, ISO datetimes. Lists are

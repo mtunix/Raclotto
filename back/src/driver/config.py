@@ -22,6 +22,8 @@ class RaclottoConfig(Config):
     TRUSTED_PROXY: str | None = None
     # None: no log file.
     LOG_FILE: str | None = None
+    # Flask refuses a larger request body, chunked ones included, with a 413.
+    MAX_CONTENT_LENGTH = 5 * 1024 * 1024
 
 
 class ConfigInMemory(RaclottoConfig):

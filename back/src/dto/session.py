@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import Field
 
-from back.src.dto.base import RequestDto, ResponseDto
+from back.src.dto.base import Name, RequestDto, ResponseDto
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.permissions import Permissions
@@ -48,11 +48,11 @@ class ListSessionsQuery(RequestDto):
 
 
 class CreateSessionBody(RequestDto):
-    name: str = Field(min_length=1)
+    name: Name
 
 
 class UpdateSessionBody(RequestDto):
-    name: str = Field(min_length=1)
+    name: Name
 
 
 class SessionKeyBody(RequestDto):

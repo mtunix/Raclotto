@@ -14,6 +14,7 @@ import {useNavigate} from "react-router";
 import {useTranslation} from "react-i18next";
 import {useAuthStore} from "../../AuthSlice";
 import {canManageSession} from "../../model/permissions";
+import { MAX_NAME_LENGTH } from "../../model/limits";
 import "./StartScreen.css";
 
 export function JoinSession() {
@@ -186,6 +187,7 @@ export function SessionSelector() {
                                 <Input
                                     type="text"
                                     placeholder={t("session.sessionNamePlaceholder")}
+                                    maxLength={MAX_NAME_LENGTH}
                                     value={sessionName}
                                     onChange={onNameChanged}
                                     disabled={isCreating}

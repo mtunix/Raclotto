@@ -181,6 +181,12 @@ describe('adding', () => {
         expect(radio('ingredient.fill')).toBeChecked();
     });
 
+    it('takes a name of at most 100 characters', () => {
+        renderAdd();
+
+        expect(nameField()).toHaveAttribute('maxlength', '100');
+    });
+
     it('sends nothing without a name', async () => {
         renderAdd();
 

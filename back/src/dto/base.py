@@ -1,9 +1,15 @@
 """Base classes for the request and response DTOs, and the error body every endpoint shares."""
 
 from enum import StrEnum
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+MAX_NAME_LENGTH = 100
+
+# A name a user gives a user, session, pan, ingredient or preparation type. Only requests are held to
+# it: responses return whatever is stored, older and longer names included.
+Name = Annotated[str, StringConstraints(min_length=1, max_length=MAX_NAME_LENGTH)]
 
 
 class ResponseDto(BaseModel):
@@ -43,6 +49,7 @@ class ApiErrorCode(StrEnum):
     conflict = "api_error_code.conflict"
     session_closed = "api_error_code.session_closed"
     too_many_requests = "api_error_code.too_many_requests"
+    request_too_large = "api_error_code.request_too_large"
     image_generation_unavailable = "api_error_code.image_generation_unavailable"
     image_generation_failed = "api_error_code.image_generation_failed"
     internal_error = "api_error_code.internal_error"

@@ -17,6 +17,7 @@ import { copyToClipboard } from "../../../shared/copyToClipboard";
 import { INGREDIENT_PROMPT } from "../ingredientPrompt";
 import { ExportIngredientsButton } from "./ExportIngredientsButton";
 import { ImportIngredientsModal } from "./ImportIngredientsModal";
+import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
 
 /** The current session: its name, its ingredient catalog as a file, its recap and its end. */
@@ -105,6 +106,7 @@ export function SessionSettingsSection() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder={t("common.enterName")}
+                        maxLength={MAX_NAME_LENGTH}
                         onPressEnter={saveName}
                         disabled={!canManage || savingName}
                     />

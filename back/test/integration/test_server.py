@@ -248,12 +248,20 @@ class TestServe(ServerTest):
         return [kwargs for _, kwargs in calls]
 
     def test_production_serves_on_loopback_port_8081_by_default(self):
-        self.assertEqual(self.serve(main), [{"host": "127.0.0.1", "port": 8081}])
+        [served] = self.serve(main)
+
+        self.assertEqual((served["host"], served["port"]), ("127.0.0.1", 8081))
+
+    def test_waitress_buffers_bodies_up_to_twice_what_the_app_takes(self):
+        [served] = self.serve(main)
+
+        self.assertEqual(served["max_request_body_size"], 2 * RaclottoConfig.MAX_CONTENT_LENGTH)
+        Adjustments(**served)
 
     def test_production_serves_on_the_host_and_port_from_the_environment(self):
         served = self.serve(main, RACLOTTO_HOST="0.0.0.0", RACLOTTO_PORT="9000")
 
-        self.assertEqual(served, [{"host": "0.0.0.0", "port": 9000}])
+        self.assertEqual([(s["host"], s["port"]) for s in served], [("0.0.0.0", 9000)])
 
     def test_production_believes_forwarded_headers_only_from_the_configured_proxy(self):
         [served] = self.serve(main, RACLOTTO_TRUSTED_PROXY="*")

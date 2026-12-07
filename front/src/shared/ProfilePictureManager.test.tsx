@@ -112,6 +112,29 @@ describe("on the user's own profile", () => {
     expect(within(dialog).queryByText("auth.removePhoto")).not.toBeInTheDocument();
   });
 
+  it.each([
+    ["an SVG", new File(["<svg/>"], "me.svg", { type: "image/svg+xml" }), "auth.invalidImageType"],
+    ["a GIF", new File(["gif"], "me.gif", { type: "image/gif" }), "auth.invalidImageType"],
+    ["a picture over 2 MB", new File([new Uint8Array(2 * 1024 * 1024 + 1)], "me.png", { type: "image/png" }), "auth.imageTooLarge"],
+  ])("refuses %s before sending it", async (_, file, problem) => {
+    const onPictureChange = vi.fn();
+    renderRoute(<ProfilePictureManager currentPicture={null} onPictureChange={onPictureChange} userId={1} />);
+    const dialog = await openDialog();
+
+    pickFile(file);
+
+    expect(await screen.findByText(problem)).toBeInTheDocument();
+    expect(within(dialog).queryByText("auth.removePhoto")).not.toBeInTheDocument();
+    expect(onPictureChange).not.toHaveBeenCalled();
+  });
+
+  it("offers only the picture types the server takes", async () => {
+    renderRoute(<ProfilePictureManager currentPicture={null} onPictureChange={vi.fn()} userId={1} />);
+    await openDialog();
+
+    expect(document.querySelector('input[type="file"]')).toHaveAttribute("accept", "image/png,image/jpeg,image/webp");
+  });
+
   it("makes an older picture the generation candidate", async () => {
     let stored = pictureHistory;
     fake

@@ -128,7 +128,13 @@ describe('card decorations', () => {
     });
 });
 
-it('saves the whole profile with the diet as the backend keeps it, and signs the user in as the result', async () => {
+it('limits the name to what the backend takes', async () => {
+    await renderSection();
+
+    expect(nameInput()).toHaveAttribute('maxlength', '100');
+});
+
+it('saves what changed in the profile with the diet as the backend keeps it, and signs the user in as the result', async () => {
     const saved: MeDto = { ...me, name: 'Grace', meat: false };
     fake.on('PATCH', '/auth/me', saved);
     await renderSection();
@@ -140,11 +146,6 @@ it('saves the whole profile with the diet as the backend keeps it, and signs the
     expect(await screen.findByText('common.saved')).toBeInTheDocument();
     expect(fake.last('PATCH', '/auth/me')?.body).toEqual({
         name: 'Grace',
-        color: me.color,
-        language: me.language,
-        border_style: me.border_style,
-        border_texture: me.border_texture,
-        glow_effect: me.glow_effect,
         meat: false,
         vegetarian: true,
         vegan: true,
@@ -156,6 +157,19 @@ it('saves the whole profile with the diet as the backend keeps it, and signs the
     });
     expect(useAuthStore.getState().user).toEqual(saved);
     await waitFor(() => expect(saveButton()).toBeDisabled());
+});
+
+it('leaves a color stored before the backend checked colors out of the save', async () => {
+    const legacy = atLevel(7, { color: '#1890ff80', glow_effect: false });
+    fake.on('PATCH', '/auth/me', { ...legacy, glow_effect: true });
+    await renderSection(legacy);
+
+    fireEvent.click(glowSwitch());
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByText('common.saved')).toBeInTheDocument();
+    expect(fake.last('PATCH', '/auth/me')?.body).not.toHaveProperty('color');
+    expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ glow_effect: true });
 });
 
 it('keeps the changes when saving fails', async () => {

@@ -10,7 +10,10 @@
  */
 export interface RegisterBody {
   email?: string | null;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
   name: string;
   /** @minLength 8 */
   password: string;

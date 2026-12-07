@@ -35,7 +35,9 @@ const open = () => renderRoutes(routes, `/join/${encodeURIComponent(CODE)}`);
 it('joins as a guest with a name and the diet picked, then opens the session', async () => {
     open();
 
-    fireEvent.change(await screen.findByLabelText('auth.name'), { target: { value: ' Eve ' } });
+    const name = await screen.findByLabelText('auth.name');
+    expect(name).toHaveAttribute('maxlength', '100');
+    fireEvent.change(name, { target: { value: ' Eve ' } });
     fireEvent.click(screen.getByText('tags.fish'));
     fireEvent.click(screen.getByRole('button', { name: 'join.join' }));
 

@@ -29,6 +29,15 @@ function same<T extends object>(a: T, b: T): boolean {
     return (Object.keys(a) as (keyof T)[]).every((key) => a[key] === b[key]);
 }
 
+/** The fields of `edited` that differ from `saved`. */
+function changed<T extends object>(edited: T, saved: T): Partial<T> {
+    const result: Partial<T> = {};
+    for (const key of Object.keys(edited) as (keyof T)[]) {
+        if (edited[key] !== saved[key]) result[key] = edited[key];
+    }
+    return result;
+}
+
 /** The signed-in user's settings as a form: edited locally, saved in one PATCH once something changed. */
 export function useUserSettingsForm() {
     const { t } = useTranslation();
@@ -63,10 +72,11 @@ export function useUserSettingsForm() {
     }
 
     function save() {
-        if (!dirty || saving || !profile) return;
+        if (!dirty || saving || !profile || !saved) return;
         setSaving(true);
+        // Unchanged fields stay out: a name or color stored before the backend's limits would refuse the save.
         // The backend stores the diet with its hierarchy applied; send what it will keep.
-        void updateMe({ ...profile, ...normalizeDiet(diet) })
+        void updateMe({ ...changed(profile, saved.profile), ...normalizeDiet(diet) })
             .then((updated) => {
                 setUser(updated);
                 void report({ type: "profileChanged", userId: updated.id });

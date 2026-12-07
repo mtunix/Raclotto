@@ -49,6 +49,7 @@ describe('the creator', () => {
     it('may save a new name only when it differs and is not blank', async () => {
         await renderSection();
         expect(saveButton()).toBeDisabled();
+        expect(nameInput()).toHaveAttribute('maxlength', '100');
 
         fireEvent.change(nameInput(), { target: { value: '   ' } });
         expect(saveButton()).toBeDisabled();

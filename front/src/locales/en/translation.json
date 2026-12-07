@@ -211,7 +211,8 @@
       "nameRequired": "Name is required",
       "typeRequired": "Type must be FILL (1) or SAUCE (2)",
       "dietaryRequired": "One of meat, vegetarian, vegan or fish must be true",
-      "categoryConflict": "Only one of meat, vegetarian, vegan or fish can be true"
+      "categoryConflict": "Only one of meat, vegetarian, vegan or fish can be true",
+      "nameTooLong": "Name may be at most {{max}} characters"
     },
     "eventSettings": "Event Settings",
     "eventSettingsDescription": "Configure event frequency and enable/disable events for this session.",
@@ -347,8 +348,8 @@
     "selectImage": "Select Image",
     "takePhoto": "Take Photo",
     "capture": "Capture",
-    "invalidImageType": "Please select a valid image file",
-    "imageTooLarge": "Image size must be less than 2MB",
+    "invalidImageType": "Please select a PNG, JPEG or WebP picture",
+    "imageTooLarge": "The picture may be at most 2 MB",
     "cameraError": "Failed to access camera",
     "cameraNotSupported": "Camera is not supported on this device or browser",
     "cameraPermissionDenied": "Camera permission denied. Please allow camera access in your browser settings.",
@@ -734,6 +735,7 @@
       "conflict": "That clashes with what already exists, such as a name that is taken.",
       "session_closed": "This session has ended. Nothing in it can change until it is reopened.",
       "too_many_requests": "Too many attempts. Please wait a few minutes.",
+      "request_too_large": "That is too large to send.",
       "image_generation_unavailable": "This server can't generate pictures.",
       "image_generation_failed": "The picture could not be generated. Please try again.",
       "internal_error": "Something went wrong on the server."

@@ -10,6 +10,7 @@ import { failedStatus, failureMessage } from "../../../lib/api/failedRequest";
 import { SpinnerContainer } from "../../../shared/Spinner/Spinner";
 import { TagChipGroup } from "../../../shared/TagChipGroup";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
+import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./auth.css";
 
 const DIET_OPTIONS = [
@@ -119,7 +120,7 @@ export function JoinView() {
             rules={[{ required: true, whitespace: true, message: t("auth.nameRequired") }]}
             className="mb-24"
           >
-            <Input size="large" placeholder={t("auth.namePlaceholder")} />
+            <Input size="large" placeholder={t("auth.namePlaceholder")} maxLength={MAX_NAME_LENGTH} />
           </Form.Item>
           <Form.Item label={t("settings.allOkToSnack")} className="mb-24">
             <TagChipGroup options={DIET_OPTIONS} values={prefs} onChange={setChecked} disabled={joining} />
