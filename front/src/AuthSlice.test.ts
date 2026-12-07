@@ -2,7 +2,7 @@ import { type ReactNode, createElement } from "react";
 import { renderHook, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { useListAchievements } from "./api/generated/endpoints/achievements/achievements";
-import type { AchievementStatusDto } from "./api/generated/model";
+import type { AchievementStatusDto, MeDto } from "./api/generated/model";
 import { useAppStore } from "./AppSlice";
 import { signInNewAccount, useAuthStore } from "./AuthSlice";
 import { achievementStatuses, loginResult, session } from "./lib/api/__fixtures__/backendResponses";
@@ -40,6 +40,42 @@ it("remembers that the user couldn't be loaded until they are", async () => {
   fake.on("GET", "/auth/me", loginResult.user);
   await useAuthStore.getState().fetchUser();
   expect(useAuthStore.getState()).toMatchObject({ user: loginResult.user, userLoadFailed: false });
+});
+
+describe("loading the user", () => {
+  it("needs only a stored token, and keeps the user id it learns", async () => {
+    fake.on("GET", "/auth/me", loginResult.user);
+    useAuthStore.setState({ token: loginResult.token, userId: null, isAuthenticated: true });
+
+    await useAuthStore.getState().fetchUser();
+
+    expect(useAuthStore.getState()).toMatchObject({ user: loginResult.user, userId: loginResult.user.id });
+    expect(localStorage.getItem("auth_token")).toBe(loginResult.token);
+    expect(localStorage.getItem("auth_user_id")).toBe(String(loginResult.user.id));
+  });
+
+  it("asks nothing without a token", async () => {
+    await useAuthStore.getState().fetchUser();
+
+    expect(fake.requests).toEqual([]);
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it("doesn't sign back in a user who signed out while they loaded", async () => {
+    let answer: (user: MeDto) => void = () => {};
+    fake.on("GET", "/auth/me", () => new Promise<MeDto>((resolve) => (answer = resolve)));
+    useAuthStore.setState({ token: loginResult.token, userId: null, isAuthenticated: true });
+
+    const loading = useAuthStore.getState().fetchUser();
+    await waitFor(() => expect(fake.requests).toHaveLength(1));
+    useAuthStore.getState().logout();
+    answer(loginResult.user);
+    await loading;
+
+    expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, userId: null, isLoadingUser: false });
+    expect(localStorage.getItem("auth_token")).toBeNull();
+    expect(localStorage.getItem("auth_user_id")).toBeNull();
+  });
 });
 
 describe("signing in a new account", () => {
