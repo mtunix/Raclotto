@@ -156,9 +156,11 @@ of each when both exist and there are two or more columns.
 Code: `total_columns`, `split_columns`, `rollBanditPan`. UI: "Bandit", "Pull the Lever!".
 
 **Hand-picked pan**:
-A pan made from chosen ingredient ids of the session, without the diet or availability filter.
-The app uses it to clone a pan from the history.
-Code: `ingredient_ids`, `createPan`. UI: "I want this too", "Clone Pan".
+A pan made from chosen ingredients of the session, each of them drawable (available and named);
+the diet doesn't apply, and one that isn't drawable refuses the whole pan. The app uses it to
+clone a pan from the history. Rolling is the game and hand-picking a convenience, so it earns no
+XP; achievements still count it like a rolled pan.
+Code: `ingredient_ids`, `Pan.hand_picked`, `createPan`. UI: "I want this too", "Clone Pan".
 
 **Preparation type**:
 How a pan is cooked. Default types belong to no session and are an admin's to change; a session
@@ -183,7 +185,7 @@ _Avoid_: score, review
 Experience points a pan earns its author when rolled: 10 plus 5 to 13 per ingredient (more per
 ingredient the fuller the pan), times the highest combination bonus (wildcard with spicy ×1.7,
 wildcard ×1.5, spicy with sweet ×1.25), times ×1.1 for a rolled preparation type and ×1.2 for
-rolled cheese.
+rolled cheese. A hand-picked pan earns none.
 Code: `User.experience_points`, `Levels.xp_for`. UI: "Experience Points".
 _Avoid_: points (those are achievement points)
 

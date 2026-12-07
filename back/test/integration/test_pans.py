@@ -70,7 +70,9 @@ class PansTest(AppTest):
         self.assertEqual(self.achievements.facts, [PanDeleted(pan_id=pan_id, author=self.ana, session=self.session)])
 
     def test_the_author_keeps_the_xp_the_pan_earned(self):
-        pan = self.roll_pan(self.ana)
+        # Rolled: a hand-picked pan earns none.
+        pan = self.roll.roll(self.ana, "s1", RollOptions(num_fill=1, num_sauce=1)).pan
+        db.session.commit()
         db.session.refresh(self.ana)
         earned, level = self.ana.experience_points, self.ana.level_id
         self.assertGreater(earned, 0)

@@ -68,6 +68,26 @@ class TestLevels(AppTest):
         self.assertTrue(reward.leveled_up)
         self.assertEqual((self.user.experience_points, self.user.level_id), (110, reward.level.id))
 
+    def test_a_hand_picked_pan_earns_nothing_however_full_or_bold(self):
+        pan = self.pan(10, {"wildcard": True}, {"spicy": 3}, rolled_preparation_type=True, rolled_cheese=True)
+        pan.ingredient_of_the_hour = True
+        pan.hand_picked = True
+
+        self.assertEqual(Levels().xp_for(pan), 0)
+
+    def test_awarding_a_hand_picked_pan_leaves_xp_and_level_as_they_were(self):
+        self.user.experience_points = 95
+        db.session.commit()
+        level_id = self.user.level_id
+        pan = self.pan(10, {"wildcard": True})
+        pan.hand_picked = True
+
+        reward = Levels().award(self.user, pan)
+
+        self.assertEqual((reward.xp_before, reward.xp_after, reward.xp_gained), (95, 95, 0))
+        self.assertFalse(reward.leveled_up)
+        self.assertEqual((self.user.experience_points, self.user.level_id), (95, level_id))
+
     def test_new_users_start_at_the_lowest_level(self):
         self.assertEqual(Levels().starting(), LevelRepository().all_ordered()[0])
 

@@ -46,7 +46,8 @@ class RollOptions:
 
     * ``num_fill`` / ``num_sauce``: classic roll with fixed counts
     * ``total_columns``: bandit roll, the fill/sauce split is random
-    * ``ingredient_ids``: a hand-picked pan, every one drawable; the diet doesn't apply
+    * ``ingredient_ids``: a hand-picked pan, every one drawable; the diet doesn't apply, and it
+      earns no XP
     """
 
     num_fill: int | None = None
@@ -158,7 +159,8 @@ class PanRoll:
 
         pick = self._ingredient_of_the_hour.current(session)
         ingredients = self._choose_ingredients(user, session, options, pick)
-        with_pick = pick is not None and options.ingredient_ids is None and pick.ingredient in ingredients
+        hand_picked = options.ingredient_ids is not None
+        with_pick = pick is not None and not hand_picked and pick.ingredient in ingredients
         prep_type_id, rolled_prep_type = self._preparation_type(session, options)
         cheese_level = self._rng.randint(0, 9) if options.roll_cheese else None
 
@@ -167,6 +169,7 @@ class PanRoll:
             name=options.name or self._name_pan(self._pans.names_in_session(session.id)),
             ingredients=ingredients,
             ingredient_of_the_hour=with_pick,
+            hand_picked=hand_picked,
             user_id=user.id,
             session_id=session.id,
             preparation_type_id=prep_type_id,

@@ -133,6 +133,13 @@ class _Recorder(AppTest):
         dashboard = self.ok(self.call("GET", "/stats", ana, query=query))
         ingredient_of_the_hour = self.ok(self.call("GET", "/events/ingredient-of-the-hour", ana, query=query))
         recap = self.ok(self.call("GET", "/sessions/recap", ben, query=query))
+        # After the lists above, so the copy shows up in none of them.
+        ingredient_ids = [i["id"] for i in roll["pan"]["ingredients"]]
+        clone = self.ok(
+            self.call(
+                "POST", "/pans", ana, body={"name": roll["pan"]["name"], "ingredients": ingredient_ids}, query=query
+            )
+        )
         previous = set_image_generator(_FixedImage())
         try:
             image_generation = self.ok(self.call("GET", "/images/generation", ana))
@@ -164,6 +171,7 @@ class _Recorder(AppTest):
         claimed_me = self.ok(self.call("POST", "/auth/claim", eve, body={"password": "eve-secret"}))
 
         assert roll["reward"]["leveled_up"] and roll["events"] and roll["achievements"], roll
+        assert clone["reward"]["xp_gained"] == 0 and not clone["reward"]["leveled_up"], clone
         assert {a["unlocked"] for a in achievements} == {True, False}, achievements
         assert any(a["progress"] is not None for a in achievements), achievements
         assert leaderboard[0]["name"] == "Ada" and leaderboard[0]["total_points"] > 0, leaderboard
@@ -188,6 +196,7 @@ class _Recorder(AppTest):
         assert [u["is_admin"] for u in users] == [False, False, False, True] and granted["is_admin"], users
         return {
             "rollOutcome": ("RollOutcomeDto", roll),
+            "handPickedOutcome": ("RollOutcomeDto", clone),
             "rating": ("RatingDto", rating),
             "panPage": ("PanPageDto", page),
             "panFilterOptions": ("PanFilterOptionsDto", filter_options),

@@ -4,7 +4,7 @@ import i18n from '../../../i18n';
 import { useAppStore } from '../../../AppSlice';
 import { useAuthStore } from '../../../AuthSlice';
 import type { PanDto, PanPageDto, SessionDto } from '../../../api/generated/model';
-import { generatedPicture, imageGeneration, me, panFilterOptions, panPage, rating, rollOutcome, session } from '../../../lib/api/__fixtures__/backendResponses';
+import { handPickedOutcome, imageGeneration, me, panFilterOptions, panPage, rating, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { currentPath, renderRoutes, setViewportWidth, settle } from '../../../testUtils';
@@ -119,9 +119,9 @@ it('rates a pan and shows its fresh average', async () => {
     expect(fake.last('GET', `/pans/${newest.id}`)).toBeDefined();
 });
 
-it('rolls a copy of a pan after asking, and applies the reward', async () => {
+it('rolls a copy of a pan after asking, which earns no XP', async () => {
     fake.on('GET', '/pans', { ...panPage, has_more: false })
-        .on('POST', '/pans', rollOutcome);
+        .on('POST', '/pans', handPickedOutcome);
     const current = renderHistory();
     const card = await screen.findByText(newest.name as string).then(() => cardOf(newest.name as string));
 
@@ -133,26 +133,27 @@ it('rolls a copy of a pan after asking, and applies the reward', async () => {
     const request = fake.last('POST', '/pans');
     expect(request?.query).toEqual({ session_key: current.key });
     expect(request?.body).toEqual({ name: newest.name, ingredients: newest.ingredients.map((i) => i.id) });
-    await waitFor(() => expect(useAuthStore.getState().user?.experience_points).toBe(rollOutcome.reward.xp_after));
-    expect(useAppStore.getState().xpNotification).toMatchObject({ visible: true, reward: rollOutcome.reward });
+    expect(await screen.findByText('history.panCloned')).toBeInTheDocument();
+    expect(useAuthStore.getState().user?.experience_points).toBe(me.experience_points);
+    expect(useAppStore.getState().xpNotification.visible).toBe(false);
 });
 
-it("shows the copy, and offers the level-up picture once it closes", async () => {
+it("shows the copy without a level-up, and offers no picture once it closes", async () => {
     fake.on('GET', '/pans', { ...panPage, has_more: false })
-        .on('POST', '/pans', rollOutcome)
-        .on('POST', '/images/generate-profile-picture', generatedPicture)
-        .on('GET', '/auth/me', me);
+        .on('POST', '/pans', handPickedOutcome);
     renderHistory();
     const card = await screen.findByText(newest.name as string).then(() => cardOf(newest.name as string));
     fireEvent.click(within(card).getByText('history.iWantThisToo'));
     const confirm = await screen.findByRole('dialog');
     fireEvent.click(within(confirm).getByText('OK'));
 
-    const result = await screen.findByText(/level.leveledUp/);
-    fireEvent.click(within(result.closest('.ant-modal') as HTMLElement).getByText('common.close'));
+    const result = (await screen.findByText('common.close')).closest('.ant-modal') as HTMLElement;
+    expect(within(result).getByText(handPickedOutcome.pan.name as string)).toBeInTheDocument();
+    expect(within(result).queryByText(/level.leveledUp/)).not.toBeInTheDocument();
+    fireEvent.click(within(result).getByText('common.close'));
 
-    await waitFor(() => expect(fake.last('POST', '/images/generate-profile-picture')?.body)
-        .toEqual({ level_id: rollOutcome.reward.level?.id }));
+    await settle();
+    expect(fake.last('POST', '/images/generate-profile-picture')).toBeUndefined();
 });
 
 it("lets the author delete their own pan after confirming, and drops it from the list", async () => {

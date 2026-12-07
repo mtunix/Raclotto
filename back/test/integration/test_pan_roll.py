@@ -102,6 +102,7 @@ class TestPanRoll(AppTest):
         outcome = self.roll.roll(self.user, "s1", RollOptions(num_fill=1, num_sauce=1))
 
         db.session.refresh(self.user)
+        self.assertFalse(outcome.pan.hand_picked)
         self.assertGreater(outcome.reward.xp_gained, 0)
         self.assertEqual(outcome.reward.xp_before, 0)
         self.assertEqual(outcome.reward.xp_after, self.user.experience_points)
@@ -151,6 +152,7 @@ class TestPanRoll(AppTest):
         for columns in (1, 2, 3, 4):
             outcome = self.roll.roll(self.user, "s1", RollOptions(total_columns=columns))
             self.assertEqual(len(outcome.pan.ingredients), min(columns, 3))
+            self.assertFalse(outcome.pan.hand_picked)
 
     def test_rolled_preparation_type_and_cheese_are_recorded(self):
         outcome = self.roll.roll(
@@ -170,6 +172,21 @@ class TestPanRoll(AppTest):
 
         self.assertEqual([i.name for i in outcome.pan.ingredients], ["Salmon", "Aioli"])
         self.assertEqual(outcome.pan.name, "Mine")
+
+    def test_hand_picked_pan_earns_no_xp_but_counts_for_achievements(self):
+        ben = self.make_user("ben", experience_points=95, meat=True)
+        truffle = self.make_ingredient(self.session, "Truffle", FILL, wildcard=True, spicy=3)
+        picked = [self.pork.id, self.salmon.id, self.potato.id, truffle.id, self.aioli.id]
+
+        outcome = self.roll.roll(ben, "s1", RollOptions(ingredient_ids=picked, roll_cheese=True))
+
+        self.assertTrue(outcome.pan.hand_picked)
+        reward = outcome.reward
+        self.assertEqual((reward.xp_before, reward.xp_after, reward.xp_gained), (95, 95, 0))
+        self.assertFalse(reward.leveled_up)
+        db.session.refresh(ben)
+        self.assertEqual(ben.experience_points, 95)
+        self.assertIn("First Blood!", [a.title for a in outcome.achievements])
 
     def test_hand_picked_pan_counts_a_repeated_id_once(self):
         outcome = self.roll.roll(
