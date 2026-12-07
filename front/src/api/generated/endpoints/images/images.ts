@@ -33,7 +33,7 @@ import type { ErrorType } from '../../../../lib/api/orvalMutator';
 
 
  /**
- * @summary Generate an image from a prompt and save it as the signed-in user's profile picture.
+ * @summary Generate an image from a prompt and save it as the signed-in user's profile picture; not for guests.
  */
 export const generateImage = (
     generateImageBody: GenerateImageBody,
@@ -58,7 +58,7 @@ export const getGenerateImageMutationKey = () => [`/images/generate-banana`] as 
 export type GenerateImageMutationResult = NonNullable<Awaited<ReturnType<typeof generateImage>>>
 
 /**
- * @summary Generate an image from a prompt and save it as the signed-in user's profile picture.
+ * @summary Generate an image from a prompt and save it as the signed-in user's profile picture; not for guests.
  */
 export const useGenerateImage = <TError = ErrorType<ErrorResponseDto>>(
    options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof generateImage>>, TError, Key, GenerateImageBody, Awaited<ReturnType<typeof generateImage>>> & { swrKey?: string }, }
@@ -77,7 +77,7 @@ export const useGenerateImage = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Generate the signed-in user's next profile picture from their candidate picture and a level.
+ * @summary Generate the signed-in user's next profile picture from their candidate picture and a level they reached.
  */
 export const generateProfilePicture = (
     generateProfilePictureBody: GenerateProfilePictureBody,
@@ -102,7 +102,7 @@ export const getGenerateProfilePictureMutationKey = () => [`/images/generate-pro
 export type GenerateProfilePictureMutationResult = NonNullable<Awaited<ReturnType<typeof generateProfilePicture>>>
 
 /**
- * @summary Generate the signed-in user's next profile picture from their candidate picture and a level.
+ * @summary Generate the signed-in user's next profile picture from their candidate picture and a level they reached.
  */
 export const useGenerateProfilePicture = <TError = ErrorType<ErrorResponseDto>>(
    options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof generateProfilePicture>>, TError, Key, GenerateProfilePictureBody, Awaited<ReturnType<typeof generateProfilePicture>>> & { swrKey?: string }, }
@@ -121,7 +121,7 @@ export const useGenerateProfilePicture = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Whether pictures can be generated, so clients offer generation only then.
+ * @summary Whether the signed-in user can generate pictures, so clients offer generation only then.
  */
 export const getImageGeneration = (
 
@@ -139,7 +139,7 @@ export const getGetImageGenerationKey = () => [`/images/generation`] as const;
 export type GetImageGenerationQueryResult = NonNullable<Awaited<ReturnType<typeof getImageGeneration>>>
 
 /**
- * @summary Whether pictures can be generated, so clients offer generation only then.
+ * @summary Whether the signed-in user can generate pictures, so clients offer generation only then.
  */
 export const useGetImageGeneration = <TError = ErrorType<ErrorResponseDto>>(
    options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof getImageGeneration>>, TError> & { swrKey?: Key, enabled?: boolean },  }

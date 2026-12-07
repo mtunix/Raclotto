@@ -20,6 +20,11 @@ export function canInvite(user: MeDto | null): boolean {
   return user !== null && !user.is_guest;
 }
 
+/** Generate pictures: guests can't until they keep their account. */
+export function canGeneratePicture(user: MeDto | null): boolean {
+  return user !== null && !user.is_guest;
+}
+
 export function canManageAdmins(user: MeDto | null): boolean {
   return user?.is_admin ?? false;
 }

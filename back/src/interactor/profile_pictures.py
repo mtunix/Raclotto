@@ -1,7 +1,7 @@
 """Profile pictures: add or generate a user's next picture and choose the one generation starts from.
 
     picture = ProfilePictures().add(user, uploaded_or_none)
-    picture = ProfilePictures().generate_for_level(user, level_id)
+    picture = ProfilePictures().generate_for_level(user, level_id)   # a level the user has reached
 
 Behind it: the image model (Gemini, unless ``set_image_generator`` replaced it),
 the level prompt, the candidate picture sent along as a reference and the new
@@ -15,8 +15,10 @@ import os
 from typing import Any, Protocol
 
 from back.src.driver.database import commit_before_slow_work
+from back.src.entity.level import Level
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User
+from back.src.interactor.levels import Levels
 from back.src.repository.level_repository import LevelRepository
 from back.src.repository.profile_picture_history_repository import ProfilePictureHistoryRepository
 
@@ -105,6 +107,7 @@ class PictureError(Exception):
     FAILED = "failed"
     NO_IMAGE = "no_image"
     UNKNOWN_LEVEL = "unknown_level"
+    NOT_REACHED = "not_reached"
     NOT_FOUND = "not_found"
     NOT_YOURS = "not_yours"
 
@@ -130,14 +133,14 @@ class ProfilePictures:
         return self._add(user, picture, user.level_id)
 
     def generate_for_level(self, user: User, level_id: int | None = None) -> ProfilePictureHistory:
-        """The user's candidate picture redrawn for a level, theirs by default, added to their history."""
+        """The user's candidate picture redrawn for a level they reached, theirs by default, added to their history."""
         generator = self._available_generator()
-        level_id = level_id if level_id is not None else user.level_id
-        contents: list[Any] = [self._prompt(user, level_id)]
+        level = self._reached(user, level_id if level_id is not None else user.level_id)
+        contents: list[Any] = [self._prompt(user, level)]
         reference = self._history.get_candidate_by_user_id(user.id)
         if reference is not None and reference.profile_picture:
             contents.append({"inline_data": {"mime_type": MIME_TYPE, "data": base64_of(reference.profile_picture)}})
-        return self._save(user, self._generate(generator, contents), level_id)
+        return self._save(user, self._generate(generator, contents), level.id)
 
     def generate_from_prompt(self, user: User, prompt: str) -> ProfilePictureHistory:
         """A picture drawn from ``prompt`` alone, added to the user's history."""
@@ -181,12 +184,19 @@ class ProfilePictures:
         is_candidate = not self._history.has_marked_candidate(user.id)
         return self._history.add_profile_picture(user.id, picture, level_id, is_candidate)
 
-    def _prompt(self, user: User, level_id: int | None) -> str:
-        levels = self._levels.all_ordered()
-        total = len(levels)
-        rank, level = next(((rank, level) for rank, level in enumerate(levels, 1) if level.id == level_id), (0, None))
+    def _reached(self, user: User, level_id: int | None) -> Level:
+        level = self._levels.by_id(level_id) if level_id is not None else None
         if level is None:
             raise PictureError(PictureError.UNKNOWN_LEVEL, f"Level {level_id} does not exist")
+        current = Levels().progress_of(user).level
+        if current is None or level.required_experience > current.required_experience:
+            raise PictureError(PictureError.NOT_REACHED, f"Level {level_id} is above the user's")
+        return level
+
+    def _prompt(self, user: User, level: Level) -> str:
+        levels = self._levels.all_ordered()
+        total = len(levels)
+        rank = next(rank for rank, other in enumerate(levels, 1) if other.id == level.id)
         label = level.label_de if user.language.lower() == "de" else level.label_en
         return (
             f"adjust the picture to show the original person which has now achieved the rank {label} which "

@@ -427,8 +427,11 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
                 ("/events/configs/{config_id}", "patch"): ("updateEventConfig", [200, 400, 401, 403, 404]),
                 ("/images/generation", "get"): ("getImageGeneration", [200, 401]),
                 ("/images/profile-picture-history/{user_id}", "get"): ("getProfilePictureHistory", [200, 401, 404]),
-                ("/images/generate-banana", "post"): ("generateImage", [200, 400, 401, 500, 503]),
-                ("/images/generate-profile-picture", "post"): ("generateProfilePicture", [200, 400, 401, 500, 503]),
+                ("/images/generate-banana", "post"): ("generateImage", [200, 400, 401, 403, 429, 500, 503]),
+                ("/images/generate-profile-picture", "post"): (
+                    "generateProfilePicture",
+                    [200, 400, 401, 403, 429, 500, 503],
+                ),
                 ("/images/set-candidate-picture/{picture_id}", "post"): ("setCandidatePicture", [204, 401, 403, 404]),
                 ("/stats", "get"): ("getStats", [200, 400, 401]),
             },

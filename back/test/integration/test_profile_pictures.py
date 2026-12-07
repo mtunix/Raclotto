@@ -66,7 +66,7 @@ class ProfilePicturesTest(AppTest):
         self.fake = FakeImageGenerator()
         self.pictures = ProfilePictures(self.fake)
         self.levels = LevelRepository().all_ordered()
-        self.ana = self.make_user("ana", experience_points=self.levels[1].required_experience)
+        self.ana = self.make_user("ana", experience_points=self.levels[2].required_experience)
         self.ben = self.make_user("ben")
 
     def history(self, user: User) -> list[ProfilePictureHistory]:
@@ -104,6 +104,17 @@ class ProfilePicturesTest(AppTest):
         self.assertEqual(len(self.fake.calls[0]), 1)
         self.assertTrue(picture.is_candidate)
 
+    def test_only_a_level_the_user_reached_is_drawn(self):
+        for level in (self.levels[0], self.levels[2]):
+            self.assertEqual(self.pictures.generate_for_level(self.ana, level.id).level_id, level.id)
+
+        with self.assertRaises(PictureError) as raised:
+            self.pictures.generate_for_level(self.ana, self.levels[3].id)
+
+        self.assertEqual(raised.exception.kind, PictureError.NOT_REACHED)
+        self.assertEqual(len(self.fake.calls), 2)
+        self.assertEqual(len(self.history(self.ana)), 2)
+
     def test_the_prompt_names_the_levels_rank_among_all_levels(self):
         self.pictures.generate_for_level(self.ana, self.levels[2].id)
 
@@ -119,6 +130,7 @@ class ProfilePicturesTest(AppTest):
         db.session.add(squeezed_in)
         db.session.commit()
 
+        # Reached by experience, though its id is above the user's level's.
         self.pictures.generate_for_level(self.ana, squeezed_in.id)
         self.pictures.generate_for_level(self.ana, self.levels[2].id)
 

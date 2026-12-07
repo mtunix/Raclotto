@@ -3,6 +3,7 @@ import { Alert, Button, Card, Form, Input, Typography, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { claimAccount } from "../../../api/generated/endpoints/auth/auth";
 import { useAuthStore } from "../../../AuthSlice";
+import { report } from "../../../lib/api/changes";
 import { failureMessage, MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
 import "../SettingsView.css";
 
@@ -27,6 +28,7 @@ export function KeepAccountSection() {
             .then((me) => {
                 setUser(me);
                 message.success(t("guest.kept"));
+                return report({ type: "accountClaimed" });
             })
             .catch((e: unknown) => {
                 setError(failureMessage(e, t, t("common.saveFailed")));

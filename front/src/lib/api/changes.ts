@@ -5,7 +5,10 @@ import {
     getListEventConfigsKey,
     getListEventsKey,
 } from "../../api/generated/endpoints/events/events";
-import { getGetProfilePictureHistoryKey } from "../../api/generated/endpoints/images/images";
+import {
+    getGetImageGenerationKey,
+    getGetProfilePictureHistoryKey,
+} from "../../api/generated/endpoints/images/images";
 import { getGetAvailableCountsKey, getListIngredientsKey } from "../../api/generated/endpoints/ingredients/ingredients";
 import { getGetPanFilterOptionsKey, getListPansKey } from "../../api/generated/endpoints/pans/pans";
 import { getListPreparationTypesKey } from "../../api/generated/endpoints/preparation-type/preparation-type";
@@ -34,7 +37,9 @@ export type Change =
     | { type: "preparationTypesChanged"; sessionKey: string }
     | { type: "eventConfigsChanged"; sessionKey: string }
     | { type: "eventDismissed"; sessionKey: string }
-    | { type: "sessionRenamed"; sessionKey: string };
+    | { type: "sessionRenamed"; sessionKey: string }
+    /** A guest set a password; generating pictures is theirs now. */
+    | { type: "accountClaimed" };
 
 type Listener = (change: Change) => void;
 
@@ -113,6 +118,8 @@ function refetches(change: Change): Promise<unknown>[] {
             return [swr(getListEventsKey({ session_key: change.sessionKey }))];
         case "sessionRenamed":
             return theSession(change.sessionKey);
+        case "accountClaimed":
+            return [swr(getGetImageGenerationKey())];
     }
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useAuthStore } from '../../AuthSlice';
-import type { GeneratedPictureDto } from '../../api/generated/model';
+import { ApiErrorCode, type GeneratedPictureDto } from '../../api/generated/model';
 import { generatedPicture, me } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
@@ -181,4 +181,18 @@ it('says the picture failed and closes', async () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(spinnerShown()).toBe(false));
     expect(generations()).toHaveLength(1);
+});
+
+it('says a level not reached yet is refused, and closes', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fake.on('POST', GENERATE, () => {
+        throw Object.assign(new Error('Request failed with status code 403'), {
+            response: { status: 403, data: { errors: [{ code: ApiErrorCode.forbidden }] } },
+        });
+    });
+    const onClose = vi.fn();
+    renderRoute(<Harness onClose={onClose} />);
+
+    expect(await screen.findByText('image.generationForbidden')).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
 });

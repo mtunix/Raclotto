@@ -1,5 +1,9 @@
+from datetime import timedelta
+
 from pydantic import TypeAdapter
 
+from back.src.auth.throttle import GenerationLimit
+from back.src.driver.database import db
 from back.src.dto.profile_picture import GeneratedPictureDto, ProfilePictureDto
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
 from back.src.repository.level_repository import LevelRepository
@@ -18,7 +22,7 @@ class ImageApiTest(AppTest):
         self.fake = FakeImageGenerator()
         self.previous = set_image_generator(self.fake)
         self.levels = LevelRepository().all_ordered()
-        self.ana = self.make_user("ana", experience_points=self.levels[1].required_experience)
+        self.ana = self.make_user("ana", experience_points=self.levels[2].required_experience)
         self.ben = self.make_user("ben")
 
     def tearDown(self):
@@ -29,6 +33,12 @@ class ImageApiTest(AppTest):
         response = self.call("GET", f"/images/profile-picture-history/{user.id}", self.ben)
         self.assertEqual(response.status_code, 200, response.json)
         return TypeAdapter(list[ProfilePictureDto]).validate_python(response.json)
+
+    def guest(self):
+        guest = self.make_user("gus")
+        guest.password = None
+        db.session.commit()
+        return guest
 
     def without_api_key(self):
         set_image_generator(GeminiImageGenerator(api_key=None))
@@ -173,3 +183,47 @@ class ImageApiTest(AppTest):
             self.call("POST", "/images/set-candidate-picture/999", self.ana), 404, "api_error_code.resource_not_found"
         )
         self.assertEqual(self.call("POST", f"/images/set-candidate-picture/{picture.id}").status_code, 401)
+
+    def test_a_guest_generates_nothing_and_is_offered_no_generation(self):
+        guest = self.guest()
+
+        for path, body in (("/images/generate-profile-picture", {}), ("/images/generate-banana", {"prompt": "x"})):
+            with self.subTest(path=path):
+                self.assert_error(self.call("POST", path, guest, body=body), 403, "api_error_code.forbidden")
+        response = self.call("GET", "/images/generation", guest)
+        self.assertEqual((response.status_code, response.json), (200, {"available": False}))
+        self.assertEqual(self.fake.calls, [])
+
+    def test_a_level_above_the_users_is_forbidden(self):
+        response = self.call("POST", "/images/generate-profile-picture", self.ana, body={"level_id": self.levels[3].id})
+
+        self.assert_error(response, 403, "api_error_code.forbidden")
+        self.assertEqual(self.fake.calls, [])
+
+    def test_both_endpoints_count_toward_one_limit_per_user(self):
+        self.app.extensions["generation_limit"] = GenerationLimit(max_generations=3, window=timedelta(hours=1))
+        for path, body in (
+            ("/images/generate-profile-picture", {}),
+            ("/images/generate-banana", {"prompt": "x"}),
+            ("/images/generate-profile-picture", {}),
+        ):
+            self.assertEqual(self.call("POST", path, self.ana, body=body).status_code, 200)
+
+        response = self.call("POST", "/images/generate-banana", self.ana, body={"prompt": "x"})
+
+        self.assert_error(response, 429, "api_error_code.too_many_requests")
+        self.assertIn("try again in 60 minutes", response.json["errors"][0]["detail"])
+        self.assertEqual(len(self.fake.calls), 3)
+        self.assertEqual(self.call("POST", "/images/generate-banana", self.ben, body={"prompt": "x"}).status_code, 200)
+
+    def test_a_refused_or_failed_generation_leaves_the_limit_alone(self):
+        self.app.extensions["generation_limit"] = GenerationLimit(max_generations=1, window=timedelta(hours=1))
+        set_image_generator(FakeImageGenerator(image=None))
+        failed = self.call("POST", "/images/generate-banana", self.ana, body={"prompt": "x"})
+        set_image_generator(self.fake)
+        refused = self.call("POST", "/images/generate-profile-picture", self.ana, body={"level_id": self.levels[3].id})
+        self.assertEqual((failed.status_code, refused.status_code), (500, 403))
+
+        response = self.call("POST", "/images/generate-banana", self.ana, body={"prompt": "x"})
+
+        self.assertEqual(response.status_code, 200, response.json)

@@ -7,7 +7,7 @@ import {
     useListEventConfigs,
     useListEvents,
 } from "../../api/generated/endpoints/events/events";
-import { useGetProfilePictureHistory } from "../../api/generated/endpoints/images/images";
+import { useGetImageGeneration, useGetProfilePictureHistory } from "../../api/generated/endpoints/images/images";
 import { useGetAvailableCounts, useListIngredients } from "../../api/generated/endpoints/ingredients/ingredients";
 import { useGetPanFilterOptions, useListPans } from "../../api/generated/endpoints/pans/pans";
 import { useListPreparationTypes } from "../../api/generated/endpoints/preparation-type/preparation-type";
@@ -24,6 +24,7 @@ import {
     availableCounts,
     eventConfigs,
     events,
+    imageGeneration,
     ingredientOfTheHour,
     ingredientsForUser,
     panFilterOptions,
@@ -79,6 +80,7 @@ const cached = {
     ),
     session: probe(() => useGetSessionByKey({ session_key: key }), "/sessions/by-key", session),
     sessions: probe(() => useListSessions(), "/sessions", sessions),
+    imageGeneration: probe(() => useGetImageGeneration(), "/images/generation", imageGeneration),
 };
 
 type Cached = keyof typeof cached;
@@ -126,6 +128,7 @@ const table: [string, Change, Cached[]][] = [
     ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs"]],
     ["a dismissed event", { type: "eventDismissed", sessionKey: key }, ["events"]],
     ["a renamed session", { type: "sessionRenamed", sessionKey: key }, ["session", "sessions"]],
+    ["a kept account", { type: "accountClaimed" }, ["imageGeneration"]],
 ];
 
 let fake: FakeTransport;

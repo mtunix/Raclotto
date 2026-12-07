@@ -493,7 +493,10 @@
     "candidatePictureSetFailed": "Failed to set as generation candidate",
     "regeneratePicture": "Regenerate Picture",
     "regenerating": "Generating...",
-    "generationUnavailable": "Picture generation isn't set up on this server."
+    "generationUnavailable": "Picture generation isn't set up on this server.",
+    "generationForKeptAccounts": "Keep your account to generate pictures.",
+    "generationForbidden": "Only kept accounts generate pictures, and only for levels they have reached.",
+    "tooManyGenerations": "That's all the pictures for this hour. Please try again later."
   },
   "error": {
     "no_response": {
