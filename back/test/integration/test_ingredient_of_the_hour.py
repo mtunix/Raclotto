@@ -1,5 +1,6 @@
 import random
 from datetime import datetime, timedelta
+from typing import Any
 
 from back.src.driver.database import db
 from back.src.dto.event import IngredientOfTheHourDto
@@ -33,12 +34,15 @@ class IngredientOfTheHourTest(AppTest):
         return PanRoll(rng=random.Random(seed), name_pan=lambda taken: "p", events=Events(clock=self.clock))
 
     def pick(self, ingredient: Ingredient, minutes_ago: int = 0) -> None:
+        self.announce({"ingredient_id": ingredient.id, "ingredient_name": ingredient.name}, minutes_ago)
+
+    def announce(self, data: dict[str, Any], minutes_ago: int = 0) -> None:
         db.session.add(
             Event(
                 session_id=self.session.id,
                 event_type=EVENT_TYPE,
                 message="",
-                data={"ingredient_id": ingredient.id, "ingredient_name": ingredient.name},
+                data=data,
                 created_at=self.now - timedelta(minutes=minutes_ago),
             )
         )
@@ -82,6 +86,32 @@ class TestPicking(IngredientOfTheHourTest):
         db.session.commit()
 
         self.assertIsNone(self.current())
+
+    def test_a_drawable_fill_is_current(self):
+        self.pick(self.onion)
+
+        self.assertEqual(self.current(), self.onion)
+
+    def test_one_whose_name_was_cleared_is_no_longer_current(self):
+        for cleared in ("", None):
+            with self.subTest(name=cleared):
+                self.pick(self.onion)
+                self.onion.name = cleared
+                db.session.commit()
+
+                self.assertIsNone(self.current())
+
+    def test_a_sauce_is_never_current(self):
+        self.pick(self.aioli)
+
+        self.assertIsNone(self.current())
+
+    def test_an_event_without_an_ingredient_id_picks_none(self):
+        for data in ({"ingredient_name": "Onion"}, {"ingredient_id": str(self.onion.id)}, {"ingredient_id": None}):
+            with self.subTest(data=data):
+                self.announce(data)
+
+                self.assertIsNone(self.current())
 
     def test_a_disabled_event_picks_none(self):
         Events().configure(EVENT_TYPE, enabled=False, frequency_minutes=None, session=self.session)

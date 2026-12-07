@@ -28,6 +28,21 @@ class TestDrawable(AppTest):
         self.assertEqual(self.names(FILL), ["Potato"])
         self.assertEqual(self.names(SAUCE), ["Aioli"])
 
+    def test_by_ids_returns_the_drawable_ones_among_them(self):
+        potato = self.make_ingredient(self.session, "Potato")
+        onion = self.make_ingredient(self.session, "Onion")
+        aioli = self.make_ingredient(self.session, "Aioli", SAUCE, vegetarian=True)
+        gone = self.make_ingredient(self.session, "Gone")
+        gone.available = False
+        unnamed = self.make_ingredient(self.session, "")
+        leek = self.make_ingredient(self.make_session("s2"), "Leek")
+        ids = [onion.id, aioli.id, gone.id, unnamed.id, leek.id, potato.id, 9999]
+
+        self.assertEqual(self.pool.by_ids(ids), [potato, onion, aioli])
+        self.assertEqual(self.pool.by_ids(ids, FILL), [potato, onion])
+        self.assertEqual(self.pool.by_ids([aioli.id], FILL), [])
+        self.assertEqual(self.pool.by_ids([]), [])
+
     def test_a_diet_draws_only_what_it_allows(self):
         self.make_ingredient(self.session, "Potato")
         self.make_ingredient(self.session, "Bacon", meat=True)

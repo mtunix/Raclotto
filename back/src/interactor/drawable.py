@@ -4,11 +4,14 @@
     pool.of_type(IngredientType.FILL)              # available and named, by id
     pool.of_type(IngredientType.FILL, diet)        # ... and allowed by the diet
     pool.counts(diet)                              # {type: (allowed by the diet, all)}
+    pool.by_ids(ids, IngredientType.FILL)          # those of the ids that are drawable, by id
 
 Rolls, the counts a roll view shows, the ingredient of the hour and the achievements that ask a user
 to eat everything all read this pool, so they agree on what "everything" is. The diet's part is
 ``Diet``'s rule. Read-only.
 """
+
+from collections.abc import Collection
 
 from sqlalchemy import ColumnElement, and_, case, func, select
 
@@ -32,6 +35,14 @@ class Drawable:
         )
         if diet is not None:
             query = query.filter(diet.ingredient_filter())
+        return query.order_by(Ingredient.id).all()
+
+    def by_ids(self, ids: Collection[int], ingredient_type: IngredientType | None = None) -> list[Ingredient]:
+        query = db.session.query(Ingredient).filter(
+            Ingredient.session_id == self._session.id, Ingredient.id.in_(ids), _drawable()
+        )
+        if ingredient_type is not None:
+            query = query.filter(Ingredient.type == ingredient_type)
         return query.order_by(Ingredient.id).all()
 
     def counts(self, diet: Diet) -> dict[IngredientType, tuple[int, int]]:
