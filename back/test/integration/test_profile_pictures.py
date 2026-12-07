@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import text
 
 from back.src.driver.database import db
+from back.src.entity.level import Level
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User
 from back.src.interactor.profile_pictures import GeminiImageGenerator, PictureError, ProfilePictures
@@ -102,6 +103,29 @@ class ProfilePicturesTest(AppTest):
         # Without earlier pictures the prompt goes alone, and the first picture becomes the candidate.
         self.assertEqual(len(self.fake.calls[0]), 1)
         self.assertTrue(picture.is_candidate)
+
+    def test_the_prompt_names_the_levels_rank_among_all_levels(self):
+        self.pictures.generate_for_level(self.ana, self.levels[2].id)
+
+        self.assertIn(f"rank 3 of {len(self.levels)} ", self.fake.calls[0][0])
+
+    def test_the_rank_follows_required_experience_not_ids(self):
+        squeezed_in = Level(
+            name="level.squeezedIn",
+            label_en="Squeezed In",
+            label_de="Dazwischen",
+            required_experience=self.levels[0].required_experience + 1,
+        )
+        db.session.add(squeezed_in)
+        db.session.commit()
+
+        self.pictures.generate_for_level(self.ana, squeezed_in.id)
+        self.pictures.generate_for_level(self.ana, self.levels[2].id)
+
+        total = len(self.levels) + 1
+        self.assertGreater(squeezed_in.id, self.levels[-1].id)
+        self.assertIn(f"rank 2 of {total} ", self.fake.calls[0][0])
+        self.assertIn(f"rank 4 of {total} ", self.fake.calls[1][0])
 
     def test_generating_from_a_prompt_saves_the_users_picture(self):
         picture = self.pictures.generate_from_prompt(self.ana, "a banana")

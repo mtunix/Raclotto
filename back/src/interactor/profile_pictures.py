@@ -182,13 +182,15 @@ class ProfilePictures:
         return self._history.add_profile_picture(user.id, picture, level_id, is_candidate)
 
     def _prompt(self, user: User, level_id: int | None) -> str:
-        level = self._levels.by_id(level_id) if level_id else None
+        levels = self._levels.all_ordered()
+        total = len(levels)
+        rank, level = next(((rank, level) for rank, level in enumerate(levels, 1) if level.id == level_id), (0, None))
         if level is None:
             raise PictureError(PictureError.UNKNOWN_LEVEL, f"Level {level_id} does not exist")
         label = level.label_de if user.language.lower() == "de" else level.label_en
         return (
             f"adjust the picture to show the original person which has now achieved the rank {label} which "
-            f"corresponds to rank {level.id} of 20 of the progression in raclotto. Please be a little bit over the "
+            f"corresponds to rank {rank} of {total} of the progression in raclotto. Please be a little bit over the "
             f"top and unhinged. Raclotto is a combination of raclette and lotto. Make sure to include the {label} "
             f"in the picture as best as possible. Please keep in mind that the image should be suitable to be "
             f"displayed in a circular format as an avatar."
