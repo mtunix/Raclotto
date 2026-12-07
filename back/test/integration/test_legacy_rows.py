@@ -54,10 +54,10 @@ class TestNullNames(AppTest):
         self.assertIsNone(user_stats["most_ingredients_pan"]["name"])
 
     def test_rolls_succeed_next_to_nameless_rows(self):
-        self.make_ingredient(self.session, "Potato")
-        # Random rolls skip nameless ingredients; only a hand-picked pan takes one.
+        potato = self.make_ingredient(self.session, "Potato")
+        # A nameless ingredient isn't drawable, so no roll takes it.
         for path, body, names in (
-            ("/pans", {"ingredients": [self.nameless.id]}, [None]),
+            ("/pans", {"ingredients": [potato.id]}, ["Potato"]),
             ("/pans/generate", {"num_fill": 1, "num_sauce": 0}, ["Potato"]),
             ("/pans/generate/bandit", {"total_columns": 1}, ["Potato"]),
         ):

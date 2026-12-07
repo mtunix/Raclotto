@@ -28,6 +28,7 @@ _ROLL_ERRORS = {
         ApiErrorCode.incorrect_parameters, 400, "Invalid preparation type"
     ),
     RollError.NO_INGREDIENTS: ErrorSpec(ApiErrorCode.incorrect_parameters, 400, "Invalid ingredient selection"),
+    RollError.INGREDIENT_NOT_DRAWABLE: ErrorSpec(ApiErrorCode.incorrect_parameters, 400, "Ingredient not drawable"),
     RollError.INVALID_OPTIONS: ErrorSpec(ApiErrorCode.missing_required_body_field, 400, "Invalid roll options"),
 }
 

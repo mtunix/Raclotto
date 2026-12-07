@@ -46,7 +46,7 @@ class RollOptions:
 
     * ``num_fill`` / ``num_sauce``: classic roll with fixed counts
     * ``total_columns``: bandit roll, the fill/sauce split is random
-    * ``ingredient_ids``: a hand-picked pan
+    * ``ingredient_ids``: a hand-picked pan, every one drawable; the diet doesn't apply
     """
 
     num_fill: int | None = None
@@ -66,6 +66,7 @@ class RollError(Exception):
     PREPARATION_TYPE_NOT_FOUND = "preparation_type_not_found"
     PREPARATION_TYPE_NOT_IN_SESSION = "preparation_type_not_in_session"
     NO_INGREDIENTS = "no_ingredients"
+    INGREDIENT_NOT_DRAWABLE = "ingredient_not_drawable"
     INVALID_OPTIONS = "invalid_options"
 
     def __init__(self, kind: str, detail: str):
@@ -243,11 +244,14 @@ class PanRoll:
     def _picked(session: RaclottoSession, ids: Sequence[int]) -> list[Ingredient]:
         if not ids:
             raise RollError(RollError.INVALID_OPTIONS, "ingredients must be a non-empty list")
-        found = (
-            db.session.query(Ingredient).filter(Ingredient.id.in_(list(ids)), Ingredient.session_id == session.id).all()
-        )
-        if not found:
-            raise RollError(RollError.NO_INGREDIENTS, "None of the given ingredients exist in this session")
+        wanted = set(ids)
+        found = Drawable(session).by_ids(wanted)
+        if len(found) < len(wanted):
+            missing = sorted(wanted - {ingredient.id for ingredient in found})
+            raise RollError(
+                RollError.INGREDIENT_NOT_DRAWABLE,
+                f"Not drawable in this session: ingredients {', '.join(map(str, missing))}",
+            )
         return found
 
     def _preparation_type(self, session: RaclottoSession, options: RollOptions) -> tuple[int | None, bool]:
