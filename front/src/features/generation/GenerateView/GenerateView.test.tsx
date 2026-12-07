@@ -185,3 +185,33 @@ it('returns to the controls when the roll fails', async () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useAuthStore.getState().user).toEqual(me);
 });
+
+const sessionClosed = () => {
+    throw Object.assign(new Error('Request failed with status code 409'), {
+        response: { status: 409, data: { errors: [{ code: 'api_error_code.session_closed' }] } },
+    });
+};
+
+it('says why the roll was refused, such as a closed session', async () => {
+    fake.on('POST', '/pans/generate', sessionClosed);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    useIngredientStore.setState({ ingredientCount: 1 });
+    await renderView();
+
+    await generate();
+
+    expect(await screen.findByText('apiError.api_error_code.session_closed')).toBeInTheDocument();
+});
+
+it('says why the rating was refused, such as a closed session', async () => {
+    fake.on('POST', '/ratings', sessionClosed);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    useIngredientStore.setState({ ingredientCount: 1 });
+    await renderView();
+    await generate();
+    const dialog = await screen.findByRole('dialog');
+
+    fireEvent.click(within(dialog).getAllByRole('radio')[3].querySelector('.ant-rate-star-second') as HTMLElement);
+
+    expect(await screen.findByText('apiError.api_error_code.session_closed')).toBeInTheDocument();
+});

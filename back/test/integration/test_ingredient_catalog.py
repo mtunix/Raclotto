@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from back.src.driver.database import db
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
@@ -13,7 +15,7 @@ from back.src.interactor.ingredient_catalog import (
     IngredientCatalog,
     Reimported,
 )
-from back.src.interactor.sessions import Sessions
+from back.src.interactor.sessions import ClosedSessionError, Sessions
 from back.test.support import AppTest
 
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
@@ -269,3 +271,37 @@ class TestReimport(IngredientCatalogTest):
         self.assertEqual(error.detail, f"ingredients[0] with id {other.id} does not exist in this session")
         self.assertEqual(self.stored(other.id).name, "Leek")
         self.assertTrue(self.stored(self.potato.id).available)
+
+
+class TestClosedSession(IngredientCatalogTest):
+    def setUp(self):
+        super().setUp()
+        self.leek = self.make_ingredient(self.session, "Leek", vegan=True)
+        self.pesto = self.unavailable(self.make_ingredient(self.session, "Pesto", SAUCE, vegetarian=True))
+        Sessions().close(self.session, self.ana)
+        db.session.commit()
+        self.achievements.facts.clear()
+
+    def changes(self) -> dict[str, Callable[[], object]]:
+        return {
+            "add": lambda: self.catalog.add(self.ana, self.session, fields("Corn")),
+            "update": lambda: self.catalog.update(self.ana, self.leek, {"spicy": 2}),
+            "make unavailable": lambda: self.catalog.set_available(self.ana, self.leek, False),
+            "refill": lambda: self.catalog.set_available(self.ana, self.pesto, True),
+            "import": lambda: self.catalog.import_new(self.ana, self.session, [CatalogItem(fields("Corn"))]),
+            "reimport": lambda: self.catalog.reimport(self.ana, self.session, []),
+        }
+
+    def test_a_closed_sessions_catalog_stays_as_it_is_until_it_is_reactivated(self):
+        for case, change in self.changes().items():
+            with self.subTest(case), self.recorded_writes() as writes:
+                with self.assertRaises(ClosedSessionError):
+                    change()
+
+                self.assertEqual(writes, [])
+        self.assertEqual(self.achievements.facts, [])
+
+        Sessions().reactivate(self.session)
+        for change in self.changes().values():
+            change()
+        self.assertEqual(len(self.achievements.facts), 6)

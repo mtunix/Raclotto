@@ -44,7 +44,7 @@ class PreparationTypeApi(BaseApi):
         body=CreatePrepTypeBody,
         response=PrepTypeDto,
         operation_id="createPreparationType",
-        errors=(403, 404),
+        errors=(403, 404, 409),
     )
     @require_auth
     def create_preparation_type(self, query: SessionFilterQuery, body: CreatePrepTypeBody) -> PrepTypeDto:
@@ -56,7 +56,7 @@ class PreparationTypeApi(BaseApi):
         return PrepTypeDto.model_validate(PreparationTypes().add(body.name, session))
 
     @BaseApi.endpoint(
-        "/<int:prep_type_id>", ["DELETE"], status=204, operation_id="deletePreparationType", errors=(400, 404)
+        "/<int:prep_type_id>", ["DELETE"], status=204, operation_id="deletePreparationType", errors=(400, 404, 409)
     )
     @require_auth
     def delete_preparation_type(self, prep_type_id: int) -> None:

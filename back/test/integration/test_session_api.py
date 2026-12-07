@@ -273,6 +273,14 @@ class TestChangeSession(SessionApiTest):
         self.assertTrue(response.json["active"])
         self.assertTrue(self.stored(session.id).active)
 
+    def test_a_closed_session_can_still_be_renamed_and_deleted(self):
+        session = self.closed("s1")
+
+        renamed = self.call("PATCH", f"/sessions/{session.id}", self.ana, body={"name": "Saturday"})
+        deleted = self.call("DELETE", f"/sessions/{session.id}", self.ana)
+
+        self.assertEqual((renamed.status_code, deleted.status_code), (200, 204), renamed.json)
+
     def test_close_and_reactivate_need_a_known_key(self):
         for path in ("/sessions/close", "/sessions/reactivate"):
             with self.subTest(path=path):

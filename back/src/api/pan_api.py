@@ -23,6 +23,7 @@ from back.src.repository.user_repository import UserRepository
 
 _ROLL_ERRORS = {
     RollError.SESSION_NOT_FOUND: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Session not found"),
+    RollError.SESSION_CLOSED: ErrorSpec(ApiErrorCode.session_closed, 409, "Session closed"),
     RollError.PREPARATION_TYPE_NOT_FOUND: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Preparation type not found"),
     RollError.PREPARATION_TYPE_NOT_IN_SESSION: ErrorSpec(
         ApiErrorCode.incorrect_parameters, 400, "Invalid preparation type"
@@ -62,7 +63,7 @@ class PanApi(BaseApi):
         body=RollPanBody,
         response=RollOutcomeDto,
         operation_id="rollPan",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def generate(self, query: RollQuery, body: RollPanBody) -> RollOutcomeDto:
@@ -85,7 +86,7 @@ class PanApi(BaseApi):
         body=RollBanditPanBody,
         response=RollOutcomeDto,
         operation_id="rollBanditPan",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def generate_bandit(self, query: RollQuery, body: RollBanditPanBody) -> RollOutcomeDto:
@@ -106,7 +107,7 @@ class PanApi(BaseApi):
         body=CreatePanBody,
         response=RollOutcomeDto,
         operation_id="createPan",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def create_pan(self, query: RollQuery, body: CreatePanBody) -> RollOutcomeDto:
@@ -148,7 +149,12 @@ class PanApi(BaseApi):
         return self._dto(self._pan(pan_id))
 
     @BaseApi.endpoint(
-        "/<int:pan_id>", ["PATCH"], body=UpdatePanBody, response=PanDto, operation_id="updatePan", errors=(403, 404)
+        "/<int:pan_id>",
+        ["PATCH"],
+        body=UpdatePanBody,
+        response=PanDto,
+        operation_id="updatePan",
+        errors=(403, 404, 409),
     )
     @require_auth
     def update_pan(self, pan_id: int, body: UpdatePanBody) -> PanDto:
@@ -159,7 +165,7 @@ class PanApi(BaseApi):
         Pans().rename(pan, body.name)
         return self._dto(pan)
 
-    @BaseApi.endpoint("/<int:pan_id>", ["DELETE"], status=204, operation_id="deletePan", errors=(403, 404))
+    @BaseApi.endpoint("/<int:pan_id>", ["DELETE"], status=204, operation_id="deletePan", errors=(403, 404, 409))
     @require_auth
     def delete_pan(self, pan_id: int) -> None:
         """Delete your own pan with its ratings; the XP it earned stays."""

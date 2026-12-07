@@ -18,6 +18,7 @@ from back.src.interactor.pan_roll import (
     unique_pan_name,
     weighted_sample,
 )
+from back.src.interactor.sessions import Sessions
 from back.test.support import AppTest
 
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
@@ -221,6 +222,28 @@ class TestPanRoll(AppTest):
                 db.session.refresh(self.user)
                 self.assertEqual(self.user.experience_points, 0)
 
+    def test_a_closed_session_refuses_every_roll_and_writes_nothing_until_reactivated(self):
+        rolls = {
+            "classic": RollOptions(num_fill=1, num_sauce=1),
+            "bandit": RollOptions(total_columns=2),
+            "hand-picked": RollOptions(ingredient_ids=[self.pork.id]),
+        }
+        Sessions().close(self.session, self.user)
+        db.session.commit()
+
+        for case, options in rolls.items():
+            with self.subTest(case), self.recorded_writes() as writes:
+                with self.assertRaises(RollError) as raised:
+                    self.roll.roll(self.user, "s1", options)
+
+                self.assertEqual(raised.exception.kind, RollError.SESSION_CLOSED)
+                self.assertEqual(writes, [])
+
+        Sessions().reactivate(self.session)
+        for options in rolls.values():
+            self.roll.roll(self.user, "s1", options)
+        self.assertEqual(db.session.query(Pan).count(), 3)
+
     def test_what_the_user_just_had_comes_up_less(self):
         session = self.make_session("s2")
         onion = self.make_ingredient(session, "Onion", FILL)
@@ -393,6 +416,22 @@ class TestRollRoutes(AppTest):
         self.assertEqual(foreign.json["errors"][0]["code"], "api_error_code.incorrect_parameters")
         self.assertEqual(no_key.status_code, 400)
         self.assertEqual(no_key.json["errors"][0]["source"], {"pointer": "/query/session_key"})
+
+    def test_a_closed_session_answers_409(self):
+        self.session.active = False
+        db.session.commit()
+
+        responses = [
+            self.roll("/pans/generate", {}),
+            self.roll("/pans/generate/bandit", {"total_columns": 2}),
+            self.roll("/pans", {"ingredients": [self.potato.id]}),
+        ]
+
+        self.assertEqual(
+            [(r.status_code, r.json["errors"][0]["code"]) for r in responses],
+            [(409, "api_error_code.session_closed")] * 3,
+        )
+        self.assertEqual(db.session.query(Pan).count(), 0)
 
     def test_invalid_roll_bodies_point_at_the_field(self):
         for path, body, pointer in (

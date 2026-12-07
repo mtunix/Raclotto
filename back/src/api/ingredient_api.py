@@ -78,7 +78,7 @@ class IngredientApi(BaseApi):
         body=CreateIngredientBody,
         response=IngredientDto,
         operation_id="createIngredient",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def create_ingredient(self, query: SessionKeyQuery, body: CreateIngredientBody) -> IngredientDto:
@@ -101,7 +101,7 @@ class IngredientApi(BaseApi):
         body=UpdateIngredientBody,
         response=IngredientDto,
         operation_id="updateIngredient",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def update_ingredient(self, ingredient_id: int, body: UpdateIngredientBody) -> IngredientDto:
@@ -116,7 +116,7 @@ class IngredientApi(BaseApi):
         query=DeleteIngredientQuery,
         status=204,
         operation_id="deleteIngredient",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def delete_ingredient(self, ingredient_id: int, query: DeleteIngredientQuery) -> None:
@@ -138,7 +138,7 @@ class IngredientApi(BaseApi):
         body=RefillIngredientBody,
         response=IngredientDto,
         operation_id="refillIngredient",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def refill_ingredient(self, body: RefillIngredientBody) -> IngredientDto:
@@ -191,7 +191,7 @@ class IngredientApi(BaseApi):
         response=IngredientImportDto,
         status=201,
         operation_id="importIngredients",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def import_ingredients(self, query: SessionKeyQuery, body: ImportIngredientsBody) -> IngredientImportDto:
@@ -207,7 +207,7 @@ class IngredientApi(BaseApi):
         body=ImportIngredientsBody,
         response=IngredientReimportDto,
         operation_id="reimportIngredients",
-        errors=(404,),
+        errors=(404, 409),
     )
     @require_auth
     def reimport_ingredients(self, query: SessionKeyQuery, body: ImportIngredientsBody) -> IngredientReimportDto:

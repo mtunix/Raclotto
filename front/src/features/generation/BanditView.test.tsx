@@ -132,3 +132,17 @@ it("reports a failed roll and offers the lever again", async () => {
     expect(await screen.findByText("generate.banditError")).toBeInTheDocument();
     expect(screen.getByText("generate.banditSpin")).toBeInTheDocument();
 });
+
+it("says why the roll was refused, such as a closed session", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fake.on("POST", "/pans/generate/bandit", () => {
+        throw Object.assign(new Error("Request failed with status code 409"), {
+            response: { status: 409, data: { errors: [{ code: "api_error_code.session_closed" }] } },
+        });
+    });
+    renderBandit();
+    fireEvent.click(await screen.findByText("−"));
+    fireEvent.click(screen.getByRole("button", { name: "generate.banditSpin" }));
+
+    expect(await screen.findByText("apiError.api_error_code.session_closed")).toBeInTheDocument();
+});

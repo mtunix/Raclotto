@@ -21,6 +21,7 @@ import {SortingControls} from "./SortingControls";
 import {FilterControls} from "./FilterControls";
 import {displayName} from "../../../shared/displayName";
 import {onErrorRetry} from "../../../lib/api/swrHooks";
+import {failureMessage} from "../../../lib/api/failedRequest";
 import {formatDateTime, formatRating, useLanguage} from "../../../lib/language";
 
 const {Title, Text} = Typography;
@@ -70,8 +71,9 @@ export function HistoryView() {
     function onRating(id: number, rating: number) {
         if (!sessionKey) return;
         ratePan(id, rating)
-            .catch((error) => {
+            .catch((error: unknown) => {
                 console.error("Failed to submit rating:", error);
+                message.error(failureMessage(error, t, t("common.rateFailed")));
             });
     }
 
@@ -88,7 +90,7 @@ export function HistoryView() {
             })
             .catch((error) => {
                 console.error("Failed to clone pan:", error);
-                message.error(t("history.panCloneFailed"));
+                message.error(failureMessage(error, t, t("history.panCloneFailed")));
             })
             .finally(() => {
                 setCloningPanId(null);
@@ -242,8 +244,9 @@ export function HistoryView() {
                 onClose={handleCloneResultClose}
                 onRating={(rating) => {
                     cloneRoll.rate(rating)
-                        .catch((error) => {
+                        .catch((error: unknown) => {
                             console.error("Failed to submit rating:", error);
+                            message.error(failureMessage(error, t, t("common.rateFailed")));
                         });
                 }}
                 hasLeveledUp={clone?.leveledUp}

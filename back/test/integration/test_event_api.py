@@ -85,6 +85,24 @@ class EventApiTest(AppTest):
         self.assertEqual(self.call("POST", "/events/999/dismiss", self.ana).status_code, 404)
         self.assertEqual(self.call("POST", f"/events/{event.id}/dismiss", self.ben).status_code, 204)
 
+    def test_a_closed_sessions_events_can_still_be_configured_and_dismissed(self):
+        event, config = self.make_event(), self.make_config(True, self.session)
+        self.session.active = False
+        db.session.commit()
+
+        responses = [
+            self.call(
+                "POST",
+                "/events/configs",
+                self.ana,
+                body={"event_type": "pan_swap", "enabled": False, "session_key": "s1"},
+            ),
+            self.call("PATCH", f"/events/configs/{config.id}", self.ana, body={"enabled": True}),
+            self.call("POST", f"/events/{event.id}/dismiss", self.ana),
+        ]
+
+        self.assertEqual([r.status_code for r in responses], [200, 200, 204])
+
     def test_events_need_a_known_session(self):
         missing = self.call("GET", "/events", self.ana)
         self.assertEqual(missing.status_code, 400)

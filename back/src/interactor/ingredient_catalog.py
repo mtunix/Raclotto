@@ -5,7 +5,8 @@
     counts = IngredientCatalog().available_counts(session_key, diet)
 
 Every change reports its fact (``IngredientAdded`` or ``CatalogChanged``) to
-achievements in the same transaction, which the endpoint commits (ADR 0008).
+achievements in the same transaction, which the endpoint commits (ADR 0008). A closed session's
+catalog stays as it is (``ClosedSessionError``).
 """
 
 from collections.abc import Sequence
@@ -19,6 +20,7 @@ from back.src.interactor.achievements import Achievements
 from back.src.interactor.diet import Diet
 from back.src.interactor.drawable import Drawable
 from back.src.interactor.facts import CatalogChanged, IngredientAdded
+from back.src.interactor.sessions import refuse_if_closed
 from back.src.repository.ingredient_repository import IngredientRepository
 from back.src.repository.session_repository import SessionRepository
 
@@ -72,17 +74,20 @@ class IngredientCatalog:
         self._sessions = SessionRepository()
 
     def add(self, user: User, session: RaclottoSession, fields: Fields) -> Ingredient:
+        refuse_if_closed(session)
         ingredient = self._ingredients.create({**fields, "session": session})
         self._achievements.record(IngredientAdded(ingredient=ingredient, user=user, session=session))
         return ingredient
 
     def update(self, user: User, ingredient: Ingredient, changes: Fields) -> None:
+        refuse_if_closed(ingredient.session)
         for name, value in changes.items():
             setattr(ingredient, name, value)
         self._changed(user, ingredient.session)
 
     def set_available(self, user: User, ingredient: Ingredient, available: bool) -> None:
         """Unavailable ingredients stay in the session and their pans; rolls skip them."""
+        refuse_if_closed(ingredient.session)
         if available:
             self._ingredients.mark_available(ingredient.id)
         else:
@@ -99,12 +104,14 @@ class IngredientCatalog:
 
     def import_new(self, user: User, session: RaclottoSession, items: Sequence[CatalogItem]) -> list[Ingredient]:
         """Add every item as a new ingredient, whatever ``id`` and ``session_id`` it names."""
+        refuse_if_closed(session)
         created = self._ingredients.bulk_create([dict(item.fields) for item in items], session.id)
         self._changed(user, session)
         return created
 
     def reimport(self, user: User, session: RaclottoSession, items: Sequence[CatalogItem]) -> Reimported:
         """Make the session's catalog the list: update listed ids, create the rest, make the unlisted unavailable."""
+        refuse_if_closed(session)
         current_ids = {ingredient.id for ingredient in self._ingredients.by_session(session.key)}
 
         to_create: list[Fields] = []

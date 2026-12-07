@@ -9,7 +9,7 @@ from back.src.entity.user import User, user_sessions
 from back.src.interactor.achievements import AchievementChanges, Achievements
 from back.src.interactor.facts import Fact, SessionClosed, SessionDeleted, SessionOpened
 from back.src.interactor.pan_roll import PanRoll, RollOptions
-from back.src.interactor.sessions import Sessions
+from back.src.interactor.sessions import ClosedSessionError, Sessions, refuse_if_closed
 from back.src.repository.user_achievement_progress_repository import UserAchievementProgressRepository
 from back.test.support import AppTest
 
@@ -84,6 +84,17 @@ class SessionsTest(AppTest):
         self.sessions.reactivate(session)
 
         self.assertTrue(self.stored(session).active)
+
+    def test_a_closed_session_refuses_changes_until_it_is_reactivated(self):
+        session = self.make_session("s1", creator=self.ana)
+        refuse_if_closed(session)
+
+        self.sessions.close(session, self.ana)
+        with self.assertRaises(ClosedSessionError):
+            refuse_if_closed(session)
+
+        self.sessions.reactivate(session)
+        refuse_if_closed(session)
 
     def test_delete_reports_the_session_its_members_and_actor(self):
         session = self.sessions.create(self.ana, "Friday")

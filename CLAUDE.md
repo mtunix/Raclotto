@@ -43,7 +43,7 @@ Every endpoint is typed: `BaseApi.endpoint(route, methods, query=, body=, respon
   response DTO; returning anything else is a 500.
 - `errors=` lists every error status the handler and its callees raise; 400 (invalid DTO) and 401
   (`@require_auth`) are implied. A permission check runs inside `with guarded():` (`api/guard.py`),
-  which turns `Forbidden` into a 403.
+  which turns `Forbidden` into a 403; a `ClosedSessionError` from any module answers 409 `session_closed`.
 - One transaction per request: the machinery commits after the handler returns (a GET's rolls
   back) and rolls back if it raises; handlers and modules flush, never commit, except
   `commit_before_slow_work()` (`driver/database.py`) ahead of slow work.
@@ -60,7 +60,7 @@ The deep modules in `interactor/` and what they own:
   (meat ⇒ vegetarian ⇒ vegan; fish independent). Never re-implement this check.
 - **`pan_roll.py` — `PanRoll.roll(user, session_key, RollOptions) -> RollOutcome`**: the whole
   roll — eligible ingredients, fill/sauce split, naming, prep type/cheese, session membership,
-  XP/level, events, achievements — in the request's transaction. Draws weigh down what the roller
+  XP/level, events, achievements — in the request's transaction; a closed session refuses it. Draws weigh down what the roller
   just had, generated names keep their adjective unique in the session, and opted-in users get the
   ingredient of the hour. Classic, bandit and
   hand-picked pans all go through it; it flushes, and a failure in the route after it still
@@ -96,7 +96,8 @@ The deep modules in `interactor/` and what they own:
 - **`sessions.py` — `Sessions`**: a session's lifecycle: create (its creator joins), join (a first
   pan joins too; the first join time stays, achievements count it), rename, close (reports
   `SessionClosed`), reactivate and delete (with everything in it; reports `SessionDeleted`). Who may is
-  `Permissions`'s question, not this module's.
+  `Permissions`'s question, not this module's. `refuse_if_closed` is the one rule that a closed
+  session takes no changes to what happens in it; every module that makes one asks it first.
 - **`drawable.py` — `Drawable(session)`**: the one rule for which of a session's ingredients a roll
   may draw (available, named, and for a user what `Diet` allows), and their counts. Rolls, the
   ingredient of the hour and the achievements that ask for every fill or sauce read it; never
