@@ -16,7 +16,6 @@ from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.interactor.achievements import Achievements
 from back.src.interactor.facts import PanRated
-from back.src.repository.pan_repository import PanRepository
 from back.src.repository.rating_repository import RatingRepository
 
 
@@ -27,7 +26,6 @@ class RatingNotFound(Exception):
 class PanRatings:
     def __init__(self, achievements: Achievements | None = None):
         self._achievements = achievements or Achievements()
-        self._pans = PanRepository()
         self._ratings = RatingRepository()
 
     def rate(self, rater: User, pan: Pan, stars: float) -> Rating:
@@ -60,12 +58,7 @@ class PanRatings:
         if rating.rating == stars:
             return
         rating.rating = stars
-        pan = self._pans.by_id(rating.pan_id)
-        # SQLite doesn't enforce the foreign key, so a legacy rating may outlive its pan.
-        if pan is not None:
-            self._rated(rater, rating, pan)
-        else:
-            db.session.flush()
+        self._rated(rater, rating, db.session.get_one(Pan, rating.pan_id))
 
     def _rated(self, rater: User, rating: Rating, pan: Pan) -> None:
         db.session.flush()
