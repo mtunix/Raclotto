@@ -388,7 +388,7 @@ export function Dashboard() {
 
       {ofSession && session && (
         <Row gutter={[16, 16]} className="dashboard-hero">
-          <Col xs={24} lg={16}>
+          <Col xs={24} lg={session.join_code ? 16 : 24}>
             <Flex vertical gap={16} className="full-height">
               <Row gutter={[16, 16]}>
                 {[
@@ -418,14 +418,16 @@ export function Dashboard() {
               )}
             </Flex>
           </Col>
-          <Col xs={24} lg={8}>
-            <Card className="dashboard-join" classNames={{ body: "dashboard-join-body" }}>
-              <Title level={5} className="dashboard-card-title">
-                {t("join.scanToJoin")}
-              </Title>
-              <JoinQr session={session} size={fullscreen ? 220 : 160} />
-            </Card>
-          </Col>
+          {session.join_code && (
+            <Col xs={24} lg={8}>
+              <Card className="dashboard-join" classNames={{ body: "dashboard-join-body" }}>
+                <Title level={5} className="dashboard-card-title">
+                  {t("join.scanToJoin")}
+                </Title>
+                <JoinQr joinCode={session.join_code} active={session.active} size={fullscreen ? 220 : 160} />
+              </Card>
+            </Col>
+          )}
         </Row>
       )}
 

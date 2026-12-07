@@ -108,6 +108,15 @@ it("shows the session's join link as a QR code to scan", async () => {
     expect(document.querySelector('.join-qr-code svg')).not.toBeNull();
 });
 
+it('offers no join link without the join code, which only members and admins receive', async () => {
+    useAppStore.setState({ session: { ...session, join_code: null } });
+    renderAt(`/${session.id}`);
+
+    expect(screen.getAllByText(session.name).length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('join.inviteToTable')).toHaveLength(0);
+    await settle();
+});
+
 it('asks a guest before logging out, since they could not sign in again', async () => {
     useAuthStore.setState({ user: { ...me, is_guest: true } });
     renderAt(`/${session.id}`);

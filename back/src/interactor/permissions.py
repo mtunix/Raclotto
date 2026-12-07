@@ -1,6 +1,7 @@
 """Permissions: who may change what.
 
     Permissions(user).manage_session(session)   # rename, close, reactivate, delete
+    Permissions(user).may_share_join_link(session)
     Permissions(user).rename_pan(pan)
     Permissions(user).delete_pan(pan)
     Permissions(user).change_global()           # global event configs, default preparation types
@@ -10,8 +11,9 @@
 
 A session belongs to its creator and a pan to its author; admins may do all of it, except delete
 someone else's pan, which takes its ratings with it. A session without a creator can only be
-managed by admins. An admin grants and revokes admin for anyone but themselves, so whoever revokes
-stays an admin and the last admin can't be lost. A guest may not
+managed by admins. A session's join code lets anyone join it as a guest, so only its members (its
+creator joins as they create it) and admins see it. An admin grants and revokes admin for anyone
+but themselves, so whoever revokes stays an admin and the last admin can't be lost. A guest may not
 invite anyone until they claim their account. Everything else, rolling, rating and a session's
 ingredients and preparation types, is open to every signed-in user.
 Each check raises ``Forbidden``; the ``may_*`` twins answer without raising.
@@ -20,6 +22,7 @@ Each check raises ``Forbidden``; the ``may_*`` twins answer without raising.
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
+from back.src.repository.session_repository import SessionRepository
 
 
 class Forbidden(Exception):
@@ -29,9 +32,13 @@ class Forbidden(Exception):
 class Permissions:
     def __init__(self, user: User):
         self._user = user
+        self._sessions = SessionRepository()
 
     def may_manage_session(self, session: RaclottoSession) -> bool:
         return self._user.is_admin or session.created_by_user_id == self._user.id
+
+    def may_share_join_link(self, session: RaclottoSession) -> bool:
+        return self.may_manage_session(session) or self._sessions.is_member(self._user.id, session.id)
 
     def may_rename_pan(self, pan: Pan) -> bool:
         return self._user.is_admin or pan.user_id == self._user.id

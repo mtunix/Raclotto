@@ -90,7 +90,7 @@ const table: [string, Change, Cached[]][] = [
     [
         "a roll without events",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "session", "sessions"],
     ],
     [
         "a roll that picked the ingredient of the hour",
@@ -99,12 +99,15 @@ const table: [string, Change, Cached[]][] = [
             sessionKey: key,
             outcome: { ...rolled, events: [{ ...event, event_type: EventType.ingredient_of_the_hour }] },
         },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "events", "ingredientOfTheHour"],
+        [
+            "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "session", "sessions",
+            "events", "ingredientOfTheHour",
+        ],
     ],
     [
         "a roll with another event",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [{ ...event, event_type: EventType.pan_swap }] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "events"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "session", "sessions", "events"],
     ],
     [
         "a rating",

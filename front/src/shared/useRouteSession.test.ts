@@ -1,9 +1,10 @@
 import { type ReactNode, createElement } from "react";
-import { renderHook, waitFor } from "@testing-library/react";
-import { SWRConfig } from "swr";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { mutate, SWRConfig } from "swr";
 import type { SessionDto } from "../api/generated/model";
 import { useAppStore } from "../AppSlice";
-import { session } from "../lib/api/__fixtures__/backendResponses";
+import { rollOutcome, session } from "../lib/api/__fixtures__/backendResponses";
+import { report } from "../lib/api/changes";
 import { FakeTransport } from "../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../lib/api/transport";
 import { settle } from "../testUtils";
@@ -24,13 +25,10 @@ afterEach(() => {
   setTransport(previous);
 });
 
-function render(sessionId: string) {
+function render(sessionId: string, cache: "own" | "app's" = "own") {
+  const provider = cache === "own" ? { provider: () => new Map() } : {};
   const wrapper = ({ children }: { children: ReactNode }) =>
-    createElement(
-      SWRConfig,
-      { value: { provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false } },
-      children,
-    );
+    createElement(SWRConfig, { value: { ...provider, dedupingInterval: 0, shouldRetryOnError: false } }, children);
   return renderHook(() => useRouteSession(sessionId), { wrapper });
 }
 
@@ -83,4 +81,34 @@ it("reports a failed list", async () => {
   const { result } = render(String(session.id));
 
   await waitFor(() => expect(result.current).toBe("error"));
+});
+
+describe("after the session changed for the signed-in user", () => {
+  beforeEach(async () => {
+    await mutate(() => true, undefined, { revalidate: false });
+  });
+
+  it("stores its join code once their first pan made them a member", async () => {
+    fake.on("GET", "/sessions", [{ ...session, join_code: null }]);
+    const { result } = render(String(session.id), "app's");
+    await waitFor(() => expect(result.current).toBe("ready"));
+    expect(useAppStore.getState().session?.join_code).toBeNull();
+    fake.on("GET", "/sessions", [session]);
+
+    await act(() => report({ type: "panRolled", sessionKey: session.key, outcome: rollOutcome }));
+
+    await waitFor(() => expect(useAppStore.getState().session).toEqual(session));
+  });
+
+  it("keeps a copy stored since, until the list catches up", async () => {
+    fake.on("GET", "/sessions", [session]);
+    const { result, rerender } = render(String(session.id), "app's");
+    await waitFor(() => expect(result.current).toBe("ready"));
+
+    act(() => useAppStore.getState().setSession({ ...session, name: "renamed" }));
+    rerender();
+    await settle();
+
+    expect(useAppStore.getState().session?.name).toBe("renamed");
+  });
 });

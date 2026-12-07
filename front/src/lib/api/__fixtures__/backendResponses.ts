@@ -30,7 +30,7 @@ export const rollOutcome: RollOutcomeDto = {
   ],
   "events": [
     {
-      "created_at": "2026-11-20T15:30:39.704379",
+      "created_at": "2026-12-07T17:32:07.299064",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -55,7 +55,7 @@ export const rollOutcome: RollOutcomeDto = {
       "name": "Ada",
       "profile_picture": "/static/pictures/ada.png"
     },
-    "cheese_level": 6,
+    "cheese_level": 0,
     "id": 2,
     "ingredient_of_the_hour": true,
     "ingredients": [
@@ -114,7 +114,7 @@ export const rollOutcome: RollOutcomeDto = {
         "wildcard": false
       }
     ],
-    "name": "Therapeutic Raclotto Pan",
+    "name": "Friendly Raclotto Pan",
     "preparation_type": {
       "id": 1,
       "name": "Raclotto Pfanne",
@@ -126,7 +126,7 @@ export const rollOutcome: RollOutcomeDto = {
     "rolled_cheese": true,
     "rolled_preparation_type": true,
     "session_id": 1,
-    "timestamp": "2026-11-20T15:30:39.702593",
+    "timestamp": "2026-12-07T17:32:07.293771",
     "user_id": 1
   },
   "reward": {
@@ -179,7 +179,7 @@ export const panPage: PanPageDto = {
         "name": "Ada",
         "profile_picture": "/static/pictures/ada.png"
       },
-      "cheese_level": 6,
+      "cheese_level": 0,
       "id": 2,
       "ingredient_of_the_hour": true,
       "ingredients": [
@@ -238,7 +238,7 @@ export const panPage: PanPageDto = {
           "wildcard": false
         }
       ],
-      "name": "Therapeutic Raclotto Pan",
+      "name": "Friendly Raclotto Pan",
       "preparation_type": {
         "id": 1,
         "name": "Raclotto Pfanne",
@@ -258,7 +258,7 @@ export const panPage: PanPageDto = {
       "rolled_cheese": true,
       "rolled_preparation_type": true,
       "session_id": 1,
-      "timestamp": "2026-11-20T15:30:39.702593",
+      "timestamp": "2026-12-07T17:32:07.293771",
       "user_id": 1
     }
   ],
@@ -297,7 +297,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
 };
 
 export const loginResult: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5NTc4OTgzOSwiaWF0IjoxNzk1MTg1MDM5fQ.FbTgDpBsgLysVikw1Erx0t0KecA9KKdi8JS0ErH8Z0Y",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5NzI2NTkyNywiaWF0IjoxNzk2NjYxMTI3fQ.rfPzTBLIH7GuaDlb5JstVBBVFkrUi8O7g2kDoCtcjFs",
   "user": {
     "add_ingredient_of_the_hour": false,
     "border_style": "dashed",
@@ -478,7 +478,7 @@ export const userStats: UserStatsDto = {
       "name": "Ada",
       "profile_picture": "/static/pictures/ada.png"
     },
-    "cheese_level": 6,
+    "cheese_level": 0,
     "id": 2,
     "ingredient_of_the_hour": true,
     "ingredients": [
@@ -537,7 +537,7 @@ export const userStats: UserStatsDto = {
         "wildcard": false
       }
     ],
-    "name": "Therapeutic Raclotto Pan",
+    "name": "Friendly Raclotto Pan",
     "preparation_type": {
       "id": 1,
       "name": "Raclotto Pfanne",
@@ -557,7 +557,7 @@ export const userStats: UserStatsDto = {
     "rolled_cheese": true,
     "rolled_preparation_type": true,
     "session_id": 1,
-    "timestamp": "2026-11-20T15:30:39.702593",
+    "timestamp": "2026-12-07T17:32:07.293771",
     "user_id": 1
   },
   "most_pans_session": {
@@ -572,20 +572,20 @@ export const userStats: UserStatsDto = {
 };
 
 export const invite: InviteDto = {
-  "created_at": "2026-11-20T15:30:39.822019",
-  "expires_at": "2026-11-27T15:30:39.821600",
+  "created_at": "2026-12-07T17:32:07.664373",
+  "expires_at": "2026-12-14T17:32:07.662983",
   "id": 1,
   "is_used": false,
-  "token": "zYYJ8XYFCyrnCai3yY8eFp_0OP97RmodiJfMl4Zk4lQ",
+  "token": "NB21jzCWNWC5e4TVRekVYtaG7qwVxlCu0bbXusizWGE",
   "used_at": null
 };
 
 export const inviteLookup: InviteLookupDto = {
-  "expires_at": "2026-11-27T15:30:39.821600"
+  "expires_at": "2026-12-14T17:32:07.662983"
 };
 
 export const registration: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5NTc4OTg0MCwiaWF0IjoxNzk1MTg1MDQwfQ.g5_dv7pGTrVXg4EJXD03Q4qdh5R7szBWQefDzjuX154",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5NzI2NTkyOCwiaWF0IjoxNzk2NjYxMTI4fQ.kQts97yK0UiJUTDL1MJHUztYZwXYe7NYUGaeMsmmflI",
   "user": {
     "add_ingredient_of_the_hour": false,
     "border_style": "solid",
@@ -667,10 +667,10 @@ export const session: SessionDto = {
   "active": true,
   "created_by_user_id": 1,
   "id": 1,
-  "join_code": "on716ackJWAw",
+  "join_code": "_L5s5hFK6-Q3",
   "key": "s1",
   "name": "s1",
-  "timestamp": "2026-11-20T15:30:39.620361"
+  "timestamp": "2026-12-07T17:32:07.020322"
 };
 
 export const sessions: SessionDto[] = [
@@ -678,10 +678,10 @@ export const sessions: SessionDto[] = [
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "on716ackJWAw",
+    "join_code": "_L5s5hFK6-Q3",
     "key": "s1",
     "name": "s1",
-    "timestamp": "2026-11-20T15:30:39.620361"
+    "timestamp": "2026-12-07T17:32:07.020322"
   }
 ];
 
@@ -1068,7 +1068,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": true,
     "id": 6,
     "key": "happy_new_year",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 6
   },
@@ -1108,7 +1108,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": true,
     "id": 11,
     "key": "second_to_none",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 15
   },
@@ -1116,7 +1116,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": true,
     "id": 12,
     "key": "duel",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 8
   },
@@ -1140,7 +1140,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 15,
     "key": "easter_egg",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 50
   },
@@ -1164,7 +1164,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 18,
     "key": "wizard",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 35
   },
@@ -1180,7 +1180,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 20,
     "key": "raclotto_normalverbraucher",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 12
   },
@@ -1188,7 +1188,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": true,
     "id": 21,
     "key": "verpant",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 5
   },
@@ -1220,7 +1220,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": true,
     "id": 25,
     "key": "pan_sexual",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 8
   },
@@ -1236,7 +1236,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 27,
     "key": "pan_o_rama",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 5
   },
@@ -1244,7 +1244,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 28,
     "key": "panini",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 6
   },
@@ -1252,7 +1252,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 29,
     "key": "panda",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 11
   },
@@ -1260,7 +1260,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 30,
     "key": "pan_nic",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 15
   },
@@ -1268,7 +1268,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": true,
     "id": 31,
     "key": "copy_paste",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 10
   },
@@ -1276,7 +1276,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 32,
     "key": "cheesus_christ",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 12
   },
@@ -1284,7 +1284,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 33,
     "key": "marzi_pan",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 5
   },
@@ -1292,7 +1292,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 34,
     "key": "firewall",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 10
   },
@@ -1300,7 +1300,7 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": true,
     "id": 35,
     "key": "cheese_not_found",
-    "progress": null,
+    "progress": 0.0,
     "unlocked": false,
     "value": 20
   }
@@ -1332,7 +1332,7 @@ export const leaderboard: LeaderboardEntryDto[] = [
 
 export const events: EventDto[] = [
   {
-    "created_at": "2026-11-20T15:30:39.704379",
+    "created_at": "2026-12-07T17:32:07.299064",
     "data": {
       "pan1_id": 2,
       "pan1_user_id": 1,
@@ -1347,10 +1347,10 @@ export const events: EventDto[] = [
     "session_id": 1
   },
   {
-    "created_at": "2026-11-20T15:30:39.670850",
+    "created_at": "2026-12-07T17:32:07.196306",
     "data": {
-      "ingredient_id": 1,
-      "ingredient_name": "Potato"
+      "ingredient_id": 2,
+      "ingredient_name": "Pork"
     },
     "event_type": "ingredient_of_the_hour",
     "id": 1,
@@ -1379,7 +1379,7 @@ export const eventConfigs: EventConfigDto[] = [
 export const stats: StatsDto = {
   "events": [
     {
-      "created_at": "2026-11-20T15:30:39.704379",
+      "created_at": "2026-12-07T17:32:07.299064",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -1394,10 +1394,10 @@ export const stats: StatsDto = {
       "session_id": 1
     },
     {
-      "created_at": "2026-11-20T15:30:39.670850",
+      "created_at": "2026-12-07T17:32:07.196306",
       "data": {
-        "ingredient_id": 1,
-        "ingredient_name": "Potato"
+        "ingredient_id": 2,
+        "ingredient_name": "Pork"
       },
       "event_type": "ingredient_of_the_hour",
       "id": 1,
@@ -1433,15 +1433,15 @@ export const stats: StatsDto = {
         "fructose": false,
         "gluten": false,
         "histamine": false,
-        "id": 2,
+        "id": 1,
         "lactose": false,
-        "meat": true,
-        "name": "Pork",
+        "meat": false,
+        "name": "Potato",
         "session_id": 1,
-        "spicy": 2,
+        "spicy": 0,
         "sweet": false,
         "type": 1,
-        "vegan": false,
+        "vegan": true,
         "vegetarian": false,
         "wildcard": false
       },
@@ -1454,15 +1454,15 @@ export const stats: StatsDto = {
         "fructose": false,
         "gluten": false,
         "histamine": false,
-        "id": 1,
+        "id": 2,
         "lactose": false,
-        "meat": false,
-        "name": "Potato",
+        "meat": true,
+        "name": "Pork",
         "session_id": 1,
-        "spicy": 0,
+        "spicy": 2,
         "sweet": false,
         "type": 1,
-        "vegan": true,
+        "vegan": false,
         "vegetarian": false,
         "wildcard": false
       },
@@ -1568,7 +1568,7 @@ export const stats: StatsDto = {
         "name": "Ada",
         "profile_picture": "/static/pictures/ada.png"
       },
-      "cheese_level": 6,
+      "cheese_level": 0,
       "id": 2,
       "ingredient_of_the_hour": true,
       "ingredients": [
@@ -1627,7 +1627,7 @@ export const stats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Therapeutic Raclotto Pan",
+      "name": "Friendly Raclotto Pan",
       "preparation_type": {
         "id": 1,
         "name": "Raclotto Pfanne",
@@ -1647,7 +1647,7 @@ export const stats: StatsDto = {
       "rolled_cheese": true,
       "rolled_preparation_type": true,
       "session_id": 1,
-      "timestamp": "2026-11-20T15:30:39.702593",
+      "timestamp": "2026-12-07T17:32:07.293771",
       "user_id": 1
     },
     {
@@ -1670,15 +1670,15 @@ export const stats: StatsDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 2,
+          "id": 1,
           "lactose": false,
-          "meat": true,
-          "name": "Pork",
+          "meat": false,
+          "name": "Potato",
           "session_id": 1,
-          "spicy": 2,
+          "spicy": 0,
           "sweet": false,
           "type": 1,
-          "vegan": false,
+          "vegan": true,
           "vegetarian": false,
           "wildcard": false
         },
@@ -1701,7 +1701,7 @@ export const stats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Illustrious Raclotto Pan",
+      "name": "Gabby Raclotto Pan",
       "preparation_type": null,
       "preparation_type_id": null,
       "rating": 0.0,
@@ -1709,7 +1709,7 @@ export const stats: StatsDto = {
       "rolled_cheese": false,
       "rolled_preparation_type": false,
       "session_id": 1,
-      "timestamp": "2026-11-20T15:30:39.668294",
+      "timestamp": "2026-12-07T17:32:07.188170",
       "user_id": 2
     }
   ]
@@ -1717,7 +1717,7 @@ export const stats: StatsDto = {
 
 export const ingredientOfTheHour: IngredientOfTheHourDto = {
   "bonus_xp": 15,
-  "chosen_at": "2026-11-20T15:30:39.670850",
+  "chosen_at": "2026-12-07T17:32:07.196306",
   "ingredient": {
     "applicable": true,
     "available": true,
@@ -1725,15 +1725,15 @@ export const ingredientOfTheHour: IngredientOfTheHourDto = {
     "fructose": false,
     "gluten": false,
     "histamine": false,
-    "id": 1,
+    "id": 2,
     "lactose": false,
-    "meat": false,
-    "name": "Potato",
+    "meat": true,
+    "name": "Pork",
     "session_id": 1,
-    "spicy": 0,
+    "spicy": 2,
     "sweet": false,
     "type": 1,
-    "vegan": true,
+    "vegan": false,
     "vegetarian": false,
     "wildcard": false
   }
@@ -1750,12 +1750,12 @@ export const joinResult: JoinResultDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "on716ackJWAw",
+    "join_code": "_L5s5hFK6-Q3",
     "key": "s1",
     "name": "s1",
-    "timestamp": "2026-11-20T15:30:39.620361"
+    "timestamp": "2026-12-07T17:32:07.020322"
   },
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5NTc4OTg0MCwiaWF0IjoxNzk1MTg1MDQwfQ.06K9rXMc_pNcg5SUGiW676qVW46Z_TQusBLyZ86FeQA",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5NzI2NTkyOCwiaWF0IjoxNzk2NjYxMTI4fQ.gwxCkCSlyFJNZ3eUq6IgxubLaaPcfdfYP7JYygI8Bbo",
   "user": {
     "add_ingredient_of_the_hour": false,
     "border_style": "solid",
@@ -1844,7 +1844,7 @@ export const sessionRecap: SessionRecapDto = {
       "name": "Ada",
       "profile_picture": "/static/pictures/ada.png"
     },
-    "cheese_level": 6,
+    "cheese_level": 0,
     "id": 2,
     "ingredient_of_the_hour": true,
     "ingredients": [
@@ -1903,7 +1903,7 @@ export const sessionRecap: SessionRecapDto = {
         "wildcard": false
       }
     ],
-    "name": "Therapeutic Raclotto Pan",
+    "name": "Friendly Raclotto Pan",
     "preparation_type": {
       "id": 1,
       "name": "Raclotto Pfanne",
@@ -1923,7 +1923,7 @@ export const sessionRecap: SessionRecapDto = {
     "rolled_cheese": true,
     "rolled_preparation_type": true,
     "session_id": 1,
-    "timestamp": "2026-11-20T15:30:39.702593",
+    "timestamp": "2026-12-07T17:32:07.293771",
     "user_id": 1
   },
   "boldest_pan": {
@@ -1937,7 +1937,7 @@ export const sessionRecap: SessionRecapDto = {
         "name": "Ada",
         "profile_picture": "/static/pictures/ada.png"
       },
-      "cheese_level": 6,
+      "cheese_level": 0,
       "id": 2,
       "ingredient_of_the_hour": true,
       "ingredients": [
@@ -1996,7 +1996,7 @@ export const sessionRecap: SessionRecapDto = {
           "wildcard": false
         }
       ],
-      "name": "Therapeutic Raclotto Pan",
+      "name": "Friendly Raclotto Pan",
       "preparation_type": {
         "id": 1,
         "name": "Raclotto Pfanne",
@@ -2016,7 +2016,7 @@ export const sessionRecap: SessionRecapDto = {
       "rolled_cheese": true,
       "rolled_preparation_type": true,
       "session_id": 1,
-      "timestamp": "2026-11-20T15:30:39.702593",
+      "timestamp": "2026-12-07T17:32:07.293771",
       "user_id": 1
     },
     "xp": 48
@@ -2028,21 +2028,21 @@ export const sessionRecap: SessionRecapDto = {
       "fructose": false,
       "gluten": false,
       "histamine": false,
-      "id": 2,
+      "id": 1,
       "lactose": false,
-      "meat": true,
-      "name": "Pork",
+      "meat": false,
+      "name": "Potato",
       "session_id": 1,
-      "spicy": 2,
+      "spicy": 0,
       "sweet": false,
       "type": 1,
-      "vegan": false,
+      "vegan": true,
       "vegetarian": false,
       "wildcard": false
     },
     "pan_count": 2
   },
-  "last_pan_at": "2026-11-20T15:30:39.702593",
+  "last_pan_at": "2026-12-07T17:32:07.293771",
   "pan_count": 2,
   "participants": [
     {
@@ -2081,10 +2081,10 @@ export const sessionRecap: SessionRecapDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "on716ackJWAw",
+    "join_code": "_L5s5hFK6-Q3",
     "key": "s1",
     "name": "s1",
-    "timestamp": "2026-11-20T15:30:39.620361"
+    "timestamp": "2026-12-07T17:32:07.020322"
   },
   "worst_pan": null
 };
@@ -2098,7 +2098,7 @@ export const imageGenerationUnavailable: ImageGenerationDto = {
 };
 
 export const generatedPicture: GeneratedPictureDto = {
-  "created_at": "2026-11-20T15:30:39.933767",
+  "created_at": "2026-12-07T17:32:08.063787",
   "id": 2,
   "image_base64": "iVBORw0KGgo=",
   "level_id": 2,
@@ -2107,7 +2107,7 @@ export const generatedPicture: GeneratedPictureDto = {
 
 export const pictureHistory: ProfilePictureDto[] = [
   {
-    "created_at": "2026-11-20T15:30:39.933767",
+    "created_at": "2026-12-07T17:32:08.063787",
     "id": 2,
     "is_candidate": true,
     "level": {
@@ -2121,7 +2121,7 @@ export const pictureHistory: ProfilePictureDto[] = [
     "profile_picture": "data:image/png;base64,iVBORw0KGgo="
   },
   {
-    "created_at": "2026-11-20T15:30:39.621744",
+    "created_at": "2026-12-07T17:32:07.025532",
     "id": 1,
     "is_candidate": false,
     "level": null,

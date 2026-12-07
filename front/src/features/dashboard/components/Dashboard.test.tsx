@@ -81,6 +81,15 @@ describe("the session's live view", () => {
     expect(within(card).getByText(shown(ingredientOfTheHour.ingredient?.name ?? null))).toBeInTheDocument();
   });
 
+  it("offers no join link without the join code, which only members and admins receive", async () => {
+    useAppStore.setState({ session: { ...session, join_code: null } });
+    renderDashboard();
+
+    await screen.findByText("dashboard.tonight");
+    expect(screen.queryByText("join.scanToJoin")).not.toBeInTheDocument();
+    expect(screen.queryByText(/\/join\//)).not.toBeInTheDocument();
+  });
+
   it("marks a pan rolled with the ingredient of the hour", async () => {
     const [newest, ...rest] = stats.pans;
     fake.on("GET", "/stats", { ...stats, pans: [{ ...newest, ingredient_of_the_hour: true }, ...rest] });

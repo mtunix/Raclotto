@@ -129,7 +129,7 @@ class AuthApi(BaseApi):
             if e.kind == AccountError.UNKNOWN_JOIN_CODE:
                 login_throttle().failed(_invite_key())
             raise _JOIN_ERRORS[e.kind].error() from e
-        return JoinResultDto(token=_token(user), user=_me(user), session=SessionDto.model_validate(session))
+        return JoinResultDto(token=_token(user), user=_me(user), session=SessionDto.of(session, user))
 
     @BaseApi.endpoint(
         "/claim", ["POST"], body=ClaimAccountBody, response=MeDto, operation_id="claimAccount", errors=(400, 409)

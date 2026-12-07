@@ -41,7 +41,11 @@ afterEach(() => {
 
 describe("the age of a token", () => {
   it("is read from the token's issue time", () => {
-    expect(issuedAt(loginResult.token)).toBe(1795185039 * 1000);
+    // Regenerating the fixtures issues the token anew, so only its shape is fixed: whole seconds, since 2026.
+    const issued = issuedAt(loginResult.token) ?? 0;
+
+    expect(issued).toBeGreaterThan(Date.UTC(2026, 0, 1));
+    expect(issued % 1000).toBe(0);
   });
 
   it("reads a payload in base64url without padding", () => {
