@@ -1,0 +1,4 @@
+/* What a screenshot leaves out: notifications that come and go on their own clock. */
+.xp-notification-container {
+  visibility: hidden;
+}

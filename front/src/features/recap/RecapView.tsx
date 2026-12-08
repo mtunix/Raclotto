@@ -112,7 +112,7 @@ export function RecapView() {
                 title={recap.session.name}
                 subtitle={
                     <>
-                        {formatDate(recap.session.timestamp, language)}
+                        <time dateTime={recap.session.timestamp}>{formatDate(recap.session.timestamp, language)}</time>
                         {" · "}
                         {recap.session.active ? <Tag color="green">{t("recap.stillOpen")}</Tag> : <Tag>{t("recap.closed")}</Tag>}
                     </>

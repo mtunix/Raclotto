@@ -188,7 +188,7 @@ export function HistoryView() {
                                     </Text>
                                 </Space>
                                 <Text type="secondary" className="pan-card-meta">
-                                    {t("history.consumedAt")} {formatDateTime(pan.timestamp, language)}
+                                    {t("history.consumedAt")} <time dateTime={pan.timestamp}>{formatDateTime(pan.timestamp, language)}</time>
                                 </Text>
                             </Space>
                             <div className="pan-card-side history-card-rating">
