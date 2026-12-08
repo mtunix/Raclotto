@@ -29,6 +29,8 @@ const getInitialLanguage = (): string => {
 };
 
 i18n.on('languageChanged', (lang: string) => {
+  // Screen readers, hyphenation and the browser's translate offer read it.
+  document.documentElement.lang = lang;
   try {
     localStorage.setItem(LANGUAGE_KEY, lang);
   } catch {

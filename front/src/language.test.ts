@@ -37,3 +37,9 @@ it("starts the next load in the language last shown", async () => {
   const reloaded = (await import("./i18n")).default;
   expect(reloaded.language).toBe("en");
 });
+
+it("tells the browser which language the page is in", async () => {
+  await useAuthStore.getState().fetchUser();
+
+  expect(document.documentElement.lang).toBe("en");
+});
