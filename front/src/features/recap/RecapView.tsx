@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
-import { Avatar, Button, Card, Col, Empty, Flex, Rate, Row, Statistic, Table, Tag, Typography } from "antd";
+import { Avatar, Button, Card, Col, Empty, Flex, Rate, Row, Table, Tag, Typography } from "antd";
 import { ArrowLeftOutlined, FireOutlined, FrownOutlined, StarOutlined, TrophyOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
 import { useGetSessionRecap } from "../../api/generated/endpoints/sessions/sessions";
 import type { PanDto, ParticipantRecapDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
-import { formatDate, formatNumber, formatRating, numberFormatter, useLanguage } from "../../lib/language";
+import { formatDate, formatNumber, formatRating, useLanguage } from "../../lib/language";
 import { RankMedal } from "../../shared/RankMedal/RankMedal";
 import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import { displayName } from "../../shared/displayName";
+import { KeyFigures } from "../../shared/KeyFigures/KeyFigures";
 import { IngredientDisplay } from "../../shared/IngredientDisplay/IngredientDisplay";
 import { SpinnerContainer } from "../../shared/Spinner/Spinner";
 import "./RecapView.css";
@@ -116,17 +117,14 @@ export function RecapView() {
                 {back}
             </Flex>
 
-            <Row gutter={[16, 16]} className="mb-24">
-                <Col xs={8}>
-                    <Card><Statistic title={t("recap.pans")} value={recap.pan_count} formatter={numberFormatter(language)} /></Card>
-                </Col>
-                <Col xs={8}>
-                    <Card><Statistic title={t("recap.ratings")} value={recap.rating_count} formatter={numberFormatter(language)} /></Card>
-                </Col>
-                <Col xs={8}>
-                    <Card><Statistic title={t("recap.participants")} value={recap.participants.length} formatter={numberFormatter(language)} /></Card>
-                </Col>
-            </Row>
+            <KeyFigures
+                className="mb-24"
+                figures={[
+                    { key: "pans", title: t("recap.pans"), value: recap.pan_count },
+                    { key: "ratings", title: t("recap.ratings"), value: recap.rating_count },
+                    { key: "participants", title: t("recap.participants"), value: recap.participants.length },
+                ]}
+            />
 
             {recap.pan_count === 0 ? (
                 <Card><Empty description={t("recap.nothingRolled")} /></Card>

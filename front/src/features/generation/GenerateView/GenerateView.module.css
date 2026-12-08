@@ -32,6 +32,7 @@
   font-weight: 600;
   font-size: var(--rc-font-size-xxl);
   line-height: 1.1;
+  hyphens: auto;
 }
 
 .whiteText {
@@ -49,8 +50,11 @@
   border: 1px solid rgb(255 255 255 / 0.3);
 }
 
-.ratingStars {
-  font-size: var(--rc-font-size-lg);
+/* On touch screens the theme's star size, a finger's width. */
+@media (pointer: fine) {
+  .ratingStars {
+    font-size: var(--rc-font-size-lg);
+  }
 }
 
 .ingredientContainer {
@@ -186,6 +190,22 @@
 
 .modalContainer {
   max-width: 900px;
+}
+
+.modalContainer .modalBody:global(.ant-modal-body) {
+  padding: 32px;
+}
+
+@media (max-width: 575px) {
+  /* Room above the card for the close button. */
+  .modalContainer .modalBody:global(.ant-modal-body) {
+    padding: 44px 0 0;
+  }
+
+  .cardBodyLarge,
+  .cardBodyLarge:global(.ant-card-body) {
+    padding: 20px;
+  }
 }
 
 .tabLabel {

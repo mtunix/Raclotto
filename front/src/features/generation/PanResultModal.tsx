@@ -101,13 +101,9 @@ export function PanResultModal({
         footer={null}
         width="90%"
         className={`${styles.modalContainer} generate-result-modal`}
+        classNames={{ body: styles.modalBody }}
         centered
         closable
-        styles={{
-          body: {
-            padding: "32px",
-          },
-        }}
       >
         <div>
           <Card className={styles.gradientCard} classNames={{ body: styles.cardBodyLarge }}>
