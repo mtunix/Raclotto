@@ -181,6 +181,7 @@
           "api_error_code.forbidden",
           "api_error_code.conflict",
           "api_error_code.session_closed",
+          "api_error_code.party_conflict",
           "api_error_code.too_many_requests",
           "api_error_code.request_too_large",
           "api_error_code.image_generation_unavailable",
@@ -202,6 +203,7 @@
           "forbidden",
           "conflict",
           "session_closed",
+          "party_conflict",
           "too_many_requests",
           "request_too_large",
           "image_generation_unavailable",
@@ -1473,6 +1475,20 @@
         "title": "LevelDto",
         "type": "object"
       },
+      "LinkSessionBody": {
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id"
+        ],
+        "title": "LinkSessionBody",
+        "type": "object"
+      },
       "LoginBody": {
         "additionalProperties": false,
         "properties": {
@@ -1913,6 +1929,27 @@
         "title": "ParticipantRecapDto",
         "type": "object"
       },
+      "PartyDto": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSummaryDto"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "sessions"
+        ],
+        "title": "PartyDto",
+        "type": "object"
+      },
       "PrepTypeDto": {
         "properties": {
           "id": {
@@ -2348,6 +2385,16 @@
             "title": "Name",
             "type": "string"
           },
+          "party": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PartyDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "timestamp": {
             "format": "date-time",
             "title": "Timestamp",
@@ -2361,7 +2408,8 @@
           "timestamp",
           "active",
           "created_by_user_id",
-          "join_code"
+          "join_code",
+          "party"
         ],
         "title": "SessionDto",
         "type": "object"
@@ -2490,6 +2538,47 @@
           "participants"
         ],
         "title": "SessionRecapDto",
+        "type": "object"
+      },
+      "SessionSummaryDto": {
+        "description": "A session named among others, as in its party.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "created_by_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By User Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "active",
+          "created_by_user_id"
+        ],
+        "title": "SessionSummaryDto",
         "type": "object"
       },
       "StatsDto": {
@@ -7538,6 +7627,159 @@
           }
         ],
         "summary": "Rename a session.",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/party": {
+      "delete": {
+        "operationId": "unlinkSession",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Take a session out of its party; a party left with one session is dissolved.",
+        "tags": [
+          "sessions"
+        ]
+      },
+      "post": {
+        "operationId": "linkSessions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkSessionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Link two sessions into a party: one joins the other's, or both form a new one.",
         "tags": [
           "sessions"
         ]

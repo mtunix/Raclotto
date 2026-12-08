@@ -21,6 +21,7 @@ import type {
   ErrorResponseDto,
   GetSessionByKeyParams,
   GetSessionRecapParams,
+  LinkSessionBody,
   ListSessionsParams,
   SessionDto,
   SessionKeyBody,
@@ -397,6 +398,93 @@ export const useUpdateSession = <TError = ErrorType<ErrorResponseDto>>(
 
   const swrKey = swrOptions?.swrKey ?? getUpdateSessionMutationKey(sessionId);
   const swrFn = getUpdateSessionMutationFetcher(sessionId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Take a session out of its party; a party left with one session is dissolved.
+ */
+export const unlinkSession = (
+    sessionId: number,
+ ) => {
+    return orvalMutator<void>(
+    {url: `/sessions/${sessionId}/party`, method: 'DELETE'
+    },
+    );
+  }
+
+
+
+export const getUnlinkSessionMutationFetcher = (sessionId: number, ) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return unlinkSession(sessionId);
+  }
+}
+export const getUnlinkSessionMutationKey = (sessionId: number,) => [`/sessions/${sessionId}/party`] as const;
+
+export type UnlinkSessionMutationResult = NonNullable<Awaited<ReturnType<typeof unlinkSession>>>
+
+/**
+ * @summary Take a session out of its party; a party left with one session is dissolved.
+ */
+export const useUnlinkSession = <TError = ErrorType<ErrorResponseDto>>(
+  sessionId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof unlinkSession>>, TError, Key, Arguments, Awaited<ReturnType<typeof unlinkSession>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getUnlinkSessionMutationKey(sessionId);
+  const swrFn = getUnlinkSessionMutationFetcher(sessionId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Link two sessions into a party: one joins the other's, or both form a new one.
+ */
+export const linkSessions = (
+    sessionId: number,
+    linkSessionBody: LinkSessionBody,
+ ) => {
+    return orvalMutator<SessionDto>(
+    {url: `/sessions/${sessionId}/party`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: linkSessionBody
+    },
+    );
+  }
+
+
+
+export const getLinkSessionsMutationFetcher = (sessionId: number, ) => {
+  return (_: Key, { arg }: { arg: LinkSessionBody }) => {
+    return linkSessions(sessionId, arg);
+  }
+}
+export const getLinkSessionsMutationKey = (sessionId: number,) => [`/sessions/${sessionId}/party`] as const;
+
+export type LinkSessionsMutationResult = NonNullable<Awaited<ReturnType<typeof linkSessions>>>
+
+/**
+ * @summary Link two sessions into a party: one joins the other's, or both form a new one.
+ */
+export const useLinkSessions = <TError = ErrorType<ErrorResponseDto>>(
+  sessionId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof linkSessions>>, TError, Key, LinkSessionBody, Awaited<ReturnType<typeof linkSessions>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getLinkSessionsMutationKey(sessionId);
+  const swrFn = getLinkSessionsMutationFetcher(sessionId);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
 

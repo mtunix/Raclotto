@@ -128,6 +128,11 @@ const table: [string, Change, Cached[]][] = [
     ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs"]],
     ["a dismissed event", { type: "eventDismissed", sessionKey: key }, ["events"]],
     ["a renamed session", { type: "sessionRenamed", sessionKey: key }, ["session", "sessions"]],
+    [
+        "a party change",
+        { type: "partyChanged", sessionKeys: [key, "elsewhere"] },
+        ["session", "sessions", "stats", "recap"],
+    ],
     ["a kept account", { type: "accountClaimed" }, ["imageGeneration"]],
 ];
 

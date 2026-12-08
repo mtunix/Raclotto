@@ -3,9 +3,30 @@ from datetime import datetime
 from pydantic import Field
 
 from back.src.dto.base import Name, RequestDto, ResponseDto
+from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.permissions import Permissions
+
+
+class SessionSummaryDto(ResponseDto):
+    """A session named among others, as in its party."""
+
+    id: int
+    key: str
+    name: str
+    active: bool
+    created_by_user_id: int | None
+
+
+class PartyDto(ResponseDto):
+    id: int
+    # In the order they were created, closed ones included.
+    sessions: list[SessionSummaryDto]
+
+    @classmethod
+    def of(cls, party: Party) -> PartyDto:
+        return cls(id=party.id, sessions=[SessionSummaryDto.model_validate(session) for session in party.sessions])
 
 
 class SessionDto(ResponseDto):
@@ -20,6 +41,8 @@ class SessionDto(ResponseDto):
     # What the session's join link carries; anyone with it may join as a guest while the session is active.
     # Null unless the viewer is a member of the session or an admin.
     join_code: str | None
+    # The sessions it is followed together with, itself among them; null outside a party.
+    party: PartyDto | None
 
     @classmethod
     def of(cls, session: RaclottoSession, viewer: User) -> SessionDto:
@@ -31,6 +54,7 @@ class SessionDto(ResponseDto):
             active=session.active,
             created_by_user_id=session.created_by_user_id,
             join_code=session.join_code if Permissions(viewer).may_share_join_link(session) else None,
+            party=PartyDto.of(session.party) if session.party is not None else None,
         )
 
 
@@ -57,3 +81,8 @@ class UpdateSessionBody(RequestDto):
 
 class SessionKeyBody(RequestDto):
     key: str = Field(min_length=1)
+
+
+class LinkSessionBody(RequestDto):
+    # The session to link with: it joins this one's party, or this one joins its.
+    session_id: int

@@ -738,7 +738,8 @@
       "request_too_large": "That is too large to send.",
       "image_generation_unavailable": "This server can't generate pictures.",
       "image_generation_failed": "The picture could not be generated. Please try again.",
-      "internal_error": "Something went wrong on the server."
+      "internal_error": "Something went wrong on the server.",
+      "party_conflict": "These sessions can't be linked: they already belong to different parties."
     }
   },
   "join": {
@@ -767,5 +768,19 @@
     "none": "Picked with the next pan",
     "alwaysAdd": "Always put it in my pan",
     "inThisPan": "Ingredient of the hour: bonus XP!"
+  },
+  "party": {
+    "title": "Party",
+    "description": "Link this session with sessions in other places to follow them together on the dashboard. Each keeps its own ingredients, join link and events.",
+    "none": "This session is not part of a party yet.",
+    "thisSession": "This session",
+    "closed": "Closed",
+    "choose": "Choose a session to link",
+    "link": "Link",
+    "unlink": "Unlink",
+    "linked": "Sessions linked",
+    "unlinked": "Session unlinked",
+    "linkFailed": "The sessions could not be linked",
+    "unlinkFailed": "The session could not be unlinked"
   }
 }

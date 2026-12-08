@@ -32,6 +32,15 @@ UI: "End Session", "Evening Over", "(Inactive)"; reactivating is offered as "Joi
 to whoever may manage the session, everyone else sees only its recap.
 _Avoid_: ended, archived, deleted (deleting is separate and removes the session with everything in it)
 
+**Party**:
+Two or more sessions in different places, linked so they can be followed together. Each keeps its
+own catalog, join link, events, ingredient of the hour and recap; a session belongs to at most one
+party, closed ones stay in it. Linking takes managing both sessions, unlinking managing the one
+taken out; a party left with fewer than two sessions (unlinked or deleted) is dissolved.
+Code: `Party`, `PartyDto`, `Parties` (`link`, `unlink`), `Permissions.link_sessions`,
+`linkSessions` / `unlinkSession`.
+_Avoid_: group, event (that is the announcement below)
+
 **Participant**:
 A user who belongs to a session. A user becomes a member the first time they roll a pan there;
 choosing a session in the app does not by itself make them one.

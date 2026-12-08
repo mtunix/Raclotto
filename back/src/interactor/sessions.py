@@ -11,7 +11,8 @@
 Its creator joins a session as it is created, and anyone who rolls there joins on their first pan;
 the join time counts for achievements such as "Pandler". Creating reports ``SessionOpened`` and
 closing ``SessionClosed``, so the achievements that wait for either are judged with it. Deleting
-takes everything in the session along (the cascades on ``RaclottoSession``) and reports
+takes everything in the session along (the cascades on ``RaclottoSession``), takes it out of its
+party (``Parties.unlink``, which dissolves a party left with one session) and reports
 ``SessionDeleted``, so the revocable achievements its members held there are judged again; their XP
 stays. Who may change a session is ``Permissions.manage_session``; nothing here checks.
 Until it is reactivated, a closed session takes no new guests and no changes to its pans, ratings,
@@ -28,6 +29,7 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User, user_sessions
 from back.src.interactor.achievements import Achievements
 from back.src.interactor.facts import SessionClosed, SessionDeleted, SessionOpened
+from back.src.interactor.parties import Parties
 from back.src.repository.session_repository import SessionRepository
 
 
@@ -44,6 +46,7 @@ class Sessions:
     def __init__(self, achievements: Achievements | None = None, clock: Callable[[], datetime] = datetime.now):
         self._achievements = achievements or Achievements()
         self._clock = clock
+        self._parties = Parties()
         self._sessions = SessionRepository()
 
     def create(self, creator: User, name: str) -> RaclottoSession:
@@ -73,5 +76,6 @@ class Sessions:
 
     def delete(self, session: RaclottoSession, actor: User) -> None:
         fact = SessionDeleted(session=session, members=tuple(session.members), actor=actor)
+        self._parties.unlink(session)
         db.session.delete(session)
         self._achievements.record(fact)

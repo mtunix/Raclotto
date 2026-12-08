@@ -48,6 +48,7 @@ class ApiErrorCode(StrEnum):
     forbidden = "api_error_code.forbidden"
     conflict = "api_error_code.conflict"
     session_closed = "api_error_code.session_closed"
+    party_conflict = "api_error_code.party_conflict"
     too_many_requests = "api_error_code.too_many_requests"
     request_too_large = "api_error_code.request_too_large"
     image_generation_unavailable = "api_error_code.image_generation_unavailable"

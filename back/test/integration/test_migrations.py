@@ -212,6 +212,21 @@ class MigrateTest(unittest.TestCase):
         self.assertEqual(self.query("SELECT name, hand_picked FROM pan"), [("old", 0)])
         self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
 
+    def test_the_revision_adds_parties_whose_sessions_reference_both(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(path, "")
+        upgrade(path, "0384dc9c6d61")
+
+        upgrade(path, "8fa8e8e8aee6")
+
+        with sqlite3.connect(path) as connection:
+            keys = connection.execute("SELECT * FROM pragma_foreign_key_list('party_session')").fetchall()
+        connection.close()
+        self.assertEqual(
+            sorted((key[3], key[2], key[4]) for key in keys),
+            [("party_id", "party", "id"), ("session_id", "session", "id")],
+        )
+
     def test_other_missing_columns_stop_startup_with_their_names(self):
         self.given_database('ALTER TABLE "user" DROP COLUMN glow_effect')
 

@@ -38,6 +38,8 @@ export type Change =
     | { type: "eventConfigsChanged"; sessionKey: string }
     | { type: "eventDismissed"; sessionKey: string }
     | { type: "sessionRenamed"; sessionKey: string }
+    /** Sessions linked into a party or taken out of one; every session of the party before and after. */
+    | { type: "partyChanged"; sessionKeys: string[] }
     /** A guest set a password; generating pictures is theirs now. */
     | { type: "accountClaimed" };
 
@@ -118,6 +120,12 @@ function refetches(change: Change): Promise<unknown>[] {
             return [swr(getListEventsKey({ session_key: change.sessionKey }))];
         case "sessionRenamed":
             return theSession(change.sessionKey);
+        case "partyChanged":
+            return [
+                ...change.sessionKeys.map((sessionKey) => swr(getGetSessionByKeyKey({ session_key: sessionKey }))),
+                byPath(getListSessionsKey()[0]),
+                sessionFigures(),
+            ];
         case "accountClaimed":
             return [swr(getGetImageGenerationKey())];
     }

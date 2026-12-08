@@ -20,6 +20,18 @@ class PermissionsTest(unittest.TestCase):
         self.assertFalse(Permissions(BEN).may_manage_session(orphan))
         self.assertTrue(Permissions(ANA).may_manage_session(orphan))
 
+    def test_linking_two_sessions_takes_managing_both(self):
+        bens = RaclottoSession(created_by_user_id=BEN.id)
+        bens_other = RaclottoSession(created_by_user_id=BEN.id)
+        cleos = RaclottoSession(created_by_user_id=CLEO.id)
+
+        self.assertTrue(Permissions(BEN).may_link_sessions(bens, bens_other))
+        self.assertFalse(Permissions(BEN).may_link_sessions(bens, cleos))
+        self.assertFalse(Permissions(BEN).may_link_sessions(cleos, bens))
+        self.assertTrue(Permissions(ANA).may_link_sessions(bens, cleos))
+        with self.assertRaises(Forbidden):
+            Permissions(BEN).link_sessions(bens, cleos)
+
     def test_a_pan_is_its_authors_to_rename_and_any_admins(self):
         pan = Pan(user_id=BEN.id)
 
