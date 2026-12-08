@@ -49,14 +49,13 @@ export function Dashboard() {
         <div ref={containerRef} className={`dashboard ${fullscreen ? "dashboard-fullscreen" : ""}`}>
             <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="dashboard-toolbar">
                 <Segmented<DashboardScope>
-                    size="large"
                     value={scope}
                     onChange={setChosen}
                     options={scopesOf(session).map((value) => ({ value, label: t(SCOPE_LABELS[value]) }))}
                 />
                 <Flex gap={8}>
                     {supported && (
-                        <Button size="large" icon={fullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />} onClick={toggle}>
+                        <Button icon={fullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />} onClick={toggle}>
                             <span className="dashboard-toolbar-label">
                                 {fullscreen ? t("dashboard.exitFullscreen") : t("dashboard.fullscreen")}
                             </span>
@@ -64,7 +63,6 @@ export function Dashboard() {
                     )}
                     {!fullscreen && (
                         <Button
-                            size="large"
                             icon={removeWidthCap ? <CompressOutlined /> : <ExpandOutlined />}
                             onClick={() => setRemoveWidthCap(!removeWidthCap)}
                         >

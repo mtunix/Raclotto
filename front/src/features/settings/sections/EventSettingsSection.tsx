@@ -227,7 +227,7 @@ export function EventSettingsSection() {
                     )}
                 </Card>
             ) : (
-                <Card className="settings-card" classNames={{ body: "settings-card-body" }}>
+                <Card className="settings-card">
                     <Alert
                         title={t("settings.noSession")}
                         type="warning"

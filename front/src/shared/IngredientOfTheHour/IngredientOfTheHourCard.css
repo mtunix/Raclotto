@@ -37,6 +37,6 @@
 
 .ingredient-of-the-hour-switch {
     margin-left: auto;
-    min-height: 44px;
+    min-height: var(--ant-control-height);
     cursor: pointer;
 }

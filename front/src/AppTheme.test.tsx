@@ -31,5 +31,5 @@ it("keeps small controls compact under a mouse", () => {
   pointer(false);
   render(<ThemeProvider><Sizes /></ThemeProvider>);
 
-  expect(screen.getByRole("status")).toHaveTextContent("36 44");
+  expect(screen.getByRole("status")).toHaveTextContent("28 36");
 });

@@ -35,7 +35,6 @@ export function UserSettingsSection() {
             ) : (
                 <Card 
                     className="settings-card"
-                    classNames={{ body: "settings-card-body" }}
                 >
                     <Form.Item 
                         label={<span className="settings-section-title">{t("settings.iAm")}</span>} 

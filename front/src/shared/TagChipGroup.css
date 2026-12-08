@@ -1,13 +1,13 @@
 .tag-chip-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: var(--ant-margin-xs);
     align-items: center;
 }
 
 .tag-chip {
-    min-height: 44px;
-    padding: 12px 20px;
+    min-height: var(--ant-control-height);
+    padding: 4px var(--ant-padding);
     border-radius: var(--ant-border-radius);
     font-size: var(--rc-font-size-sm);
     font-weight: 500;

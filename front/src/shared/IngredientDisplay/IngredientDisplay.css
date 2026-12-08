@@ -37,6 +37,15 @@
     border: none;
 }
 
+/* Only read, never tapped: under a mouse they can sit tight. */
+@media (pointer: fine) {
+    .ingredient-display-badge {
+        padding: 2px 10px;
+        margin-bottom: 4px;
+        margin-right: 4px;
+    }
+}
+
 .ingredient-badge-icon {
     margin-right: 6px;
     font-size: var(--rc-font-size-md);

@@ -13,9 +13,6 @@
     margin-bottom: 32px;
 }
 
-.ingredient-modal-section-body {
-    padding: 24px;
-}
 
 .ingredient-modal-section-content {
     display: flex;
@@ -35,7 +32,7 @@
 
 .ingredient-modal-name {
     font-size: var(--rc-font-size-lg);
-    height: 44px;
+    height: var(--ant-control-height);
 }
 
 .ingredient-modal-radio,

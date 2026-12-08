@@ -2,10 +2,6 @@
     padding: 8px 0;
 }
 
-.kitchen-card-body {
-    padding: 24px;
-}
-
 .kitchen-segments {
     display: flex;
     justify-content: center;

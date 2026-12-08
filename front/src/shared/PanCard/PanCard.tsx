@@ -49,7 +49,7 @@ export function PanCardIngredients({ ingredients }: { ingredients: IngredientDto
   const { t } = useTranslation();
 
   return ingredients.length > 0 ? (
-    <Space wrap size="small">
+    <Space wrap size={4}>
       {ingredients.map((ingredient) => (
         <IngredientDisplay key={ingredient.id} ingredient={ingredient} variant="badge" showTags={false} showIcon={true} />
       ))}

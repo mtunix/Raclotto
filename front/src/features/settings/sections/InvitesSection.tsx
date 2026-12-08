@@ -55,7 +55,6 @@ export function InvitesSection() {
             <Card
                 title={<span className="settings-section-title settings-card-title">{t("invite.generateToken")}</span>}
                 className="settings-card mb-24"
-                classNames={{ body: "settings-card-body" }}
             >
                 {error && (
                     <Alert
@@ -82,7 +81,6 @@ export function InvitesSection() {
             <Card
                 title={<span className="settings-section-title settings-card-title">{t("invite.myInvites")}</span>}
                 className="settings-card"
-                classNames={{ body: "settings-card-body" }}
             >
                 <ItemList
                     loading={isLoading}

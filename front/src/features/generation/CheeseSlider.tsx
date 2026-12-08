@@ -88,7 +88,7 @@ export function CheeseSlider({ cheeseLevel }: CheeseSliderProps) {
     const percentage = (animatedValue / 9) * 100;
 
     return (
-        <Card className={styles.card} classNames={{ body: styles.cardBody }}>
+        <Card className={styles.card}>
             <div className={styles.flexColumn}>
                 <Text strong className={styles.subtitle}>
                     {t("generate.cheeseLevel")}

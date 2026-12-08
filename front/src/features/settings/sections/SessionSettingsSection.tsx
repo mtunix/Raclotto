@@ -96,7 +96,7 @@ export function SessionSettingsSection() {
                 />
             )}
 
-            <Card className="settings-card mb-24" classNames={{ body: "settings-card-body" }}>
+            <Card className="settings-card mb-24">
                 <Form.Item
                     label={<span className="settings-section-title">{t("session.sessionName")}</span>}
                     className="settings-form-item-spacing"
@@ -129,7 +129,7 @@ export function SessionSettingsSection() {
                 )}
             </Card>
 
-            <Card className="settings-card mb-24" classNames={{ body: "settings-card-body" }}>
+            <Card className="settings-card mb-24">
                 <div className="mb-32">
                     <div className="settings-section-title mb-8">
                         {t("settings.prompt")}
@@ -174,7 +174,7 @@ export function SessionSettingsSection() {
 
             {stored && <PartySettingsCard session={stored} />}
 
-            <Card className="settings-card mb-24" classNames={{ body: "settings-card-body" }}>
+            <Card className="settings-card mb-24">
                 <div className="settings-section-title mb-8">
                     {t("recap.title")}
                 </div>
@@ -192,7 +192,7 @@ export function SessionSettingsSection() {
             </Card>
 
             {canManage && (
-                <Card className="settings-card" classNames={{ body: "settings-card-body" }}>
+                <Card className="settings-card">
                     <div className="settings-section-title mb-16">
                         {t("session.eveningOver")}
                     </div>
