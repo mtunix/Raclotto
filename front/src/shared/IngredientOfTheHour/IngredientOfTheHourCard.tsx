@@ -36,7 +36,8 @@ function AlwaysAddSwitch() {
     }
 
     return (
-        <Flex align="center" gap={8} className="ingredient-of-the-hour-switch">
+        // A label, so the text toggles the switch too: a target a finger can hit.
+        <Flex component="label" align="center" gap={8} className="ingredient-of-the-hour-switch">
             <Switch
                 checked={user?.add_ingredient_of_the_hour ?? false}
                 onChange={onChange}

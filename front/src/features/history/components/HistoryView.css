@@ -12,12 +12,35 @@
     font-size: var(--rc-font-size-xs);
 }
 
-.history-rate.ant-rate {
-    font-size: var(--rc-font-size-sm);
+/* Compact under a mouse; on touch screens the theme's star size, a finger's width. */
+@media (pointer: fine) {
+    .history-rate.ant-rate {
+        font-size: var(--rc-font-size-sm);
+    }
 }
 
 .history-score {
     margin-top: 2px;
+}
+
+/* Finger-sized stars get a row of their own below the name. */
+@media (pointer: coarse) {
+    .history-card-header {
+        flex-wrap: wrap;
+    }
+
+    .history-card-rating {
+        order: 1;
+        flex-basis: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 8px 0 0;
+    }
+
+    .history-card-rating .history-score {
+        margin-top: 0;
+    }
 }
 
 .history-clone-button.ant-btn {

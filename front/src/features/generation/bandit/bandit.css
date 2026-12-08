@@ -99,8 +99,11 @@
     margin-bottom: 4px;
 }
 
-.bandit-result-rate.ant-rate {
-    font-size: var(--rc-font-size-lg);
+/* On touch screens the theme's star size, a finger's width. */
+@media (pointer: fine) {
+    .bandit-result-rate.ant-rate {
+        font-size: var(--rc-font-size-lg);
+    }
 }
 
 .bandit-result-again.ant-btn {

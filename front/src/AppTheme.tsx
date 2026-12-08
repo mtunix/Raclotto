@@ -2,16 +2,24 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { App, ConfigProvider, theme, type ConfigProviderProps, type ThemeConfig } from "antd";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
+const TOUCH_QUERY = "(pointer: coarse)";
 
-function subscribe(onChange: () => void): () => void {
-  const query = window.matchMedia(DARK_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
+/** Whether `query` matches, following it when it changes. */
+function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const list = window.matchMedia(query);
+      list.addEventListener("change", onChange);
+      return () => list.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
 }
 
 /** Whether the system asks for a dark theme, following it when it changes. */
 export function usePrefersDark(): boolean {
-  return useSyncExternalStore(subscribe, () => window.matchMedia(DARK_QUERY).matches, () => false);
+  return useMediaQuery(DARK_QUERY);
 }
 
 /** The Melt palette: rind orange to press, cheese yellow to reward; tokens.css repeats what CSS outside antd needs. */
@@ -50,7 +58,7 @@ const token: ThemeConfig["token"] = {
   borderRadiusSM: 10,
   borderRadius: 14,
   borderRadiusLG: 18,
-  // Touch first: every control is at least a 44px target.
+  // Under a mouse small controls may be compact; on touch screens they grow (`touch`).
   controlHeightSM: 36,
   controlHeight: 44,
   controlHeightLG: 52,
@@ -101,24 +109,32 @@ function components(p: Palette): ThemeConfig["components"] {
   };
 }
 
-const light: ThemeConfig = {
-  algorithm: theme.defaultAlgorithm,
-  token: { ...token, ...colors(melt.light) },
-  components: components(melt.light),
-};
+function config(algorithm: ThemeConfig["algorithm"], p: Palette, onTouch: boolean): ThemeConfig {
+  const base = components(p);
+  if (!onTouch) {
+    return { algorithm, token: { ...token, ...colors(p) }, components: base };
+  }
+  // On a touch screen every control is a target of at least 44px, small ones and the rating's stars too.
+  return {
+    algorithm,
+    token: { ...token, ...colors(p), controlHeightSM: 44 },
+    components: { ...base, Segmented: { ...base?.Segmented, controlHeight: 52 }, Rate: { starSize: 32 } },
+  };
+}
 
-const dark: ThemeConfig = {
-  algorithm: theme.darkAlgorithm,
-  token: { ...token, ...colors(melt.dark) },
-  components: components(melt.dark),
+// Built once each, so the provider's theme keeps its identity between renders.
+const themes = {
+  light: { mouse: config(theme.defaultAlgorithm, melt.light, false), touch: config(theme.defaultAlgorithm, melt.light, true) },
+  dark: { mouse: config(theme.darkAlgorithm, melt.dark, false), touch: config(theme.darkAlgorithm, melt.dark, true) },
 };
 
 const card: ConfigProviderProps["card"] = { variant: "borderless", style: { boxShadow: "var(--rc-shadow-1)" } };
 
-/** antd's theme, light or dark as the system prefers; its tokens are CSS variables (`--ant-*`) below it. */
+/** antd's theme, light or dark as the system prefers, sized for touch where that is the pointer; its tokens are CSS variables (`--ant-*`) below it. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
+  const scheme = themes[usePrefersDark() ? "dark" : "light"];
   return (
-    <ConfigProvider theme={usePrefersDark() ? dark : light} card={card}>
+    <ConfigProvider theme={useMediaQuery(TOUCH_QUERY) ? scheme.touch : scheme.mouse} card={card}>
       {children}
     </ConfigProvider>
   );
