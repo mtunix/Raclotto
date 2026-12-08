@@ -184,6 +184,7 @@ venv/bin/python -m unittest back.test.integration.test_pan_roll   # one module
 venv/bin/mypy                                              # type check: back/src strict, back/test bodies (pyproject.toml)
 venv/bin/ruff check --fix && venv/bin/ruff format           # lint (autofix what it can) and format the backend
 venv/bin/python -m back.src.dev                            # dev server for `npm start`: Flask debug + reload, 127.0.0.1:8081
+./dev.sh                                                   # both dev servers in one terminal (admin/admin on a new database); Ctrl-C stops both
 venv/bin/python -m back.src.main                           # production server (waitress); needs RACLOTTO_JWT_SECRET
 venv/bin/alembic current                                   # revision of instance/raclotto.db (RACLOTTO_DATABASE_URL overrides)
 venv/bin/python -m back.src.backup DEST                    # consistent copy of the database while it runs; `-` for stdout

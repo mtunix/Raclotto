@@ -25,6 +25,9 @@ venv/bin/python -m back.src.dev     # API on 127.0.0.1:8081, reloads on change
 cd front && npm start               # frontend dev server, proxies the API to it
 ```
 
+`./dev.sh` does all of this in one terminal: it installs what is missing, runs both servers until
+Ctrl-C and serves the app at https://localhost:3001.
+
 `.env.example` lists every variable; copy it to `.env` to set any. Set `RACLOTTO_ADMIN_PASSWORD`
 there to get an `admin` user on the first start, who can then invite others. A session can be
 renamed, closed, reopened or deleted only by its creator or an admin, and only admins change the
