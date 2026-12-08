@@ -69,6 +69,7 @@
 /* A card in miniature, framed like the pan cards. */
 .frame-swatch-sample {
     --frame-radius: 8px;
+
     display: block;
     height: 30px;
     border: var(--frame-ring-width) var(--frame-ring-style) var(--frame-color);

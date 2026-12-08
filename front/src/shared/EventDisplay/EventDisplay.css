@@ -1,14 +1,15 @@
 .event-display-container {
     margin-top: 16px;
     position: relative;
-    animation: slideInDown var(--rc-duration-slow) var(--rc-ease);
+    animation: slide-in-down var(--rc-duration-slow) var(--rc-ease);
 }
 
-@keyframes slideInDown {
+@keyframes slide-in-down {
     from {
         transform: translateY(-20px);
         opacity: 0;
     }
+
     to {
         transform: translateY(0);
         opacity: 1;

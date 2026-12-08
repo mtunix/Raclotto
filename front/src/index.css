@@ -5,16 +5,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
   font-size: var(--rc-font-size-md);
   line-height: 1.5;
-  color: #2a1f14;
-  background-color: #fffbf0;
+  color: var(--rc-color-page-text);
+  background-color: var(--rc-color-page-bg);
   color-scheme: light;
 }
 
-/* The body is outside the theme's variables; these match its text and layout colours. */
 @media (prefers-color-scheme: dark) {
   body {
-    color: #f5eee3;
-    background-color: #17130e;
     color-scheme: dark;
   }
 }

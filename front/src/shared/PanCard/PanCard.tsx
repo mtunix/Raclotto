@@ -32,7 +32,7 @@ export function PanCard({ author, highlights = [], children }: PanCardProps) {
       {highlights.length > 0 && (
         <ul className="pan-card-highlights" aria-label={t("panCard.highlights")}>
           {highlights.map((highlight) => (
-            <li key={highlight} className={`pan-card-highlight pan-card-highlight-${highlight}`}>
+            <li key={highlight} className={`pan-card-highlight pan-card-highlight-${highlight.replaceAll("_", "-")}`}>
               {HIGHLIGHT_ICONS[highlight]}
               <span>{t(`panCard.highlight.${highlight}`)}</span>
             </li>

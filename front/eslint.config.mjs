@@ -11,7 +11,7 @@ export default defineConfig(
     tseslint.configs.recommendedTypeChecked,
     {
         languageOptions: {
-            parserOptions: { projectService: { allowDefaultProject: ["eslint.config.mjs"] } },
+            parserOptions: { projectService: { allowDefaultProject: ["eslint.config.mjs", "stylelint.config.mjs"] } },
         },
     },
     {

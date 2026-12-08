@@ -57,6 +57,7 @@ jobs:
       - run: npm ci
       - run: npx tsc -b
       - run: npm run lint
+      - run: npm run lint:css
       - run: npm run test:coverage -- --coverage.reporter=text-summary --coverage.reporter=json-summary
       - run: >-
           node -e "const t = require('./coverage/coverage-summary.json').total;

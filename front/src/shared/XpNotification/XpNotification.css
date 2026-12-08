@@ -27,7 +27,7 @@
 .xp-notification-card.achievement-card {
     border: 3px solid var(--ant-color-warning);
     box-shadow: 0 4px 20px color-mix(in srgb, var(--ant-color-warning) 40%, transparent), 0 0 0 4px color-mix(in srgb, var(--ant-color-warning) 10%, transparent);
-    animation: goldenGlow 2s ease-in-out infinite;
+    animation: golden-glow 2s ease-in-out infinite;
     position: relative;
 }
 
@@ -35,34 +35,34 @@
 .xp-notification-card.achievement-card::before {
     content: '';
     position: absolute;
-    top: -3px;
-    left: -3px;
-    right: -3px;
-    bottom: -3px;
+    inset: -3px;
     border-radius: var(--ant-border-radius-sm);
     background: linear-gradient(45deg, var(--rc-color-gold), var(--rc-color-gold-light), var(--rc-color-gold), var(--rc-color-gold-light));
     background-size: 400% 400%;
     z-index: -1;
-    animation: goldenShine 3s ease infinite;
+    animation: golden-shine 3s ease infinite;
     opacity: 0.8;
 }
 
-@keyframes goldenGlow {
+@keyframes golden-glow {
     0%, 100% {
         box-shadow: 0 4px 20px color-mix(in srgb, var(--ant-color-warning) 40%, transparent), 0 0 0 4px color-mix(in srgb, var(--ant-color-warning) 10%, transparent);
     }
+
     50% {
         box-shadow: 0 4px 30px color-mix(in srgb, var(--ant-color-warning) 60%, transparent), 0 0 0 6px color-mix(in srgb, var(--ant-color-warning) 20%, transparent);
     }
 }
 
-@keyframes goldenShine {
+@keyframes golden-shine {
     0% {
         background-position: 0% 50%;
     }
+
     50% {
         background-position: 100% 50%;
     }
+
     100% {
         background-position: 0% 50%;
     }
@@ -72,6 +72,7 @@
     0%, 100% {
         transform: scale(1);
     }
+
     50% {
         transform: scale(1.1);
     }

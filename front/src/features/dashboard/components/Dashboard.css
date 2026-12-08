@@ -19,7 +19,7 @@
     display: inline;
 }
 
-@media (max-width: 575px) {
+@media (width <= 575px) {
     .dashboard-toolbar-label {
         display: none;
     }
@@ -85,7 +85,7 @@
 }
 
 /* A scroll box inside the page scroll is awkward on a phone. */
-@media (max-width: 767px) {
+@media (width <= 767px) {
     .dashboard-feed {
         max-height: none;
     }
@@ -347,13 +347,13 @@
 .dashboard-h2h-table td {
     padding: 6px 8px;
     text-align: center;
-    border-bottom: 1px solid var(--ant-color-split, rgba(5, 5, 5, 0.06));
+    border-bottom: 1px solid var(--ant-color-split);
 }
 
 .dashboard-h2h-table .dashboard-h2h-label {
     text-align: start;
     font-weight: 400;
-    color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.45));
+    color: var(--ant-color-text-secondary);
     white-space: nowrap;
 }
 

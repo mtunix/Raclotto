@@ -3,7 +3,7 @@
 }
 
 .join-qr-code.ant-qrcode {
-    background: #fff;
+    background: var(--rc-color-white);
     padding: 8px;
     border-radius: var(--ant-border-radius-sm);
 }
@@ -17,7 +17,7 @@
     font-size: var(--rc-font-size-xs);
 }
 
-@media (max-width: 575px) {
+@media (width <= 575px) {
     .join-link-label {
         display: none;
     }
