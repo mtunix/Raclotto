@@ -166,7 +166,6 @@ export function KitchenManagement() {
                                                 onConfirm={() => onPrepTypeDelete(prepType)}
                                                 label={t("ingredient.deletePreparationType")}
                                                 danger={true}
-                                                className="prep-type-action-button"
                                             />
                                         )}
                                     </div>
@@ -225,32 +224,20 @@ export function KitchenManagement() {
                                 }}
                                 options={[
                                     {
-                                        label: (
-                                            <span className="segmented-label">
-                                                {t("ingredient.ingredients")}
-                                            </span>
-                                        ),
+                                        label: t("ingredient.ingredients"),
                                         value: 'ingredients'
                                     },
                                     {
-                                        label: (
-                                            <span className="segmented-label">
-                                                {t("ingredient.sauces")}
-                                            </span>
-                                        ),
+                                        label: t("ingredient.sauces"),
                                         value: 'sauces'
                                     },
                                     {
-                                        label: (
-                                            <span className="segmented-label">
-                                                {t("ingredient.preparationTypes")}
-                                            </span>
-                                        ),
+                                        label: t("ingredient.preparationTypes"),
                                         value: 'prepTypes'
                                     }
                                 ]}
-                                size="large"
-                                className="main-screen-segmented kitchen-segmented"
+                                block
+                                className="kitchen-segmented"
                             />
                         </div>
                         <div className="kitchen-panel">

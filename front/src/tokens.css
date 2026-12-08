@@ -1,0 +1,39 @@
+/*
+ * The app's own scales, next to antd's tokens (`--ant-*`, set in AppTheme.tsx). On :root, so
+ * popups and modals outside the App element read them too; values here can't refer to `--ant-*`.
+ * Breakpoints are antd's, and media queries can't read variables: 576, 768, 992, 1200
+ * (max-width one pixel below, e.g. `(max-width: 767px)`).
+ */
+:root {
+  --rc-font-size-xs: 12px;
+  --rc-font-size-sm: 14px;
+  --rc-font-size-md: 16px;
+  --rc-font-size-lg: 20px;
+  --rc-font-size-xl: 24px;
+  --rc-font-size-xxl: 32px;
+  --rc-font-size-display: 48px;
+
+  --rc-shadow-1: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.06);
+  --rc-shadow-2: 0 4px 16px rgb(0 0 0 / 0.1);
+  --rc-shadow-3: 0 12px 32px rgb(0 0 0 / 0.18);
+
+  --rc-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --rc-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --rc-duration-fast: 0.2s;
+  --rc-duration-slow: 0.4s;
+
+  /* Rewards: levels, achievements and stars are gold, the ingredient of the hour is a flame. */
+  --rc-color-gold: #ffd700;
+  --rc-color-gold-light: #ffed4e;
+  --rc-color-flame: #ff8800;
+  --rc-color-on-accent: #ffffff;
+  --rc-color-scrim: rgb(0 0 0 / 0.4);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --rc-shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px rgb(0 0 0 / 0.3);
+    --rc-shadow-2: 0 4px 16px rgb(0 0 0 / 0.4);
+    --rc-shadow-3: 0 12px 32px rgb(0 0 0 / 0.5);
+  }
+}

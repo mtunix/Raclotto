@@ -14,7 +14,7 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    font-size: 22px;
+    font-size: var(--rc-font-size-xl);
     color: var(--ant-color-warning);
     background: var(--ant-color-bg-container);
     box-shadow: 0 0 0 1px var(--ant-color-warning-border);
@@ -26,15 +26,13 @@
 }
 
 .ingredient-of-the-hour-label.ant-typography {
-    font-size: 12px;
+    font-size: var(--rc-font-size-xs);
     text-transform: uppercase;
-    letter-spacing: 0.04em;
 }
 
 .ingredient-of-the-hour-name {
-    font-size: 20px;
+    font-size: var(--rc-font-size-lg);
     font-weight: 600;
-    letter-spacing: -0.01em;
 }
 
 .ingredient-of-the-hour-switch {

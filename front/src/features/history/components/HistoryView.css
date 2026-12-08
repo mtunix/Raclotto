@@ -5,15 +5,15 @@
 }
 
 .history-author-initial {
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
 }
 
 .history-author.ant-typography {
-    font-size: 0.8rem;
+    font-size: var(--rc-font-size-xs);
 }
 
 .history-rate.ant-rate {
-    font-size: 0.9rem;
+    font-size: var(--rc-font-size-sm);
 }
 
 .history-score {

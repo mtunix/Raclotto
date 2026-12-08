@@ -30,10 +30,9 @@ export function EventDisplay(props: EventDisplayProps) {
                     <BellOutlined className="event-icon" />
                     <span className="event-message">{eventMessage(event, t)}</span>
                     <Button
-                        type="text"
+                        ghost
                         icon={<CloseOutlined />}
                         onClick={handleDismiss}
-                        size="large"
                         className="event-dismiss-button"
                     >
                         {t("events.dismiss")}

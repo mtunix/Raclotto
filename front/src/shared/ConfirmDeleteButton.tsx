@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Button } from "antd";
 import { VectorGraphics } from "../lib/vectorGraphics";
+import "./ConfirmDeleteButton.css";
 
 interface ConfirmDeleteButtonProps {
     onConfirm: () => void;
@@ -95,10 +96,9 @@ export function ConfirmDeleteButton(props: ConfirmDeleteButtonProps) {
 
     return (
         <Button
-            type="text"
-            danger={danger}
-            size="small"
-            className={`${className} confirm-delete-button ${isConfirming ? 'confirming' : ''}`}
+            color={danger ? "danger" : "primary"}
+            variant="outlined"
+            className={`${className} confirm-delete-button`}
             onClick={handleClick}
             title={label}
             aria-label={label}

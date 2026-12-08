@@ -1,7 +1,7 @@
 /* Above ItemList's own row selector, whose padding and divider these replace. */
 .item-list .item-list-row.ingredient-list-item {
     margin-bottom: 8px;
-    border-radius: 6px;
+    border-radius: var(--ant-border-radius-sm);
     padding: 12px;
     border: 1px solid;
 }
@@ -48,13 +48,12 @@
 
 .ingredient-group-label {
     font-weight: 500;
-    color: #8e8e93;
-    font-size: 15px;
-    letter-spacing: -0.022em;
+    color: var(--ant-color-text-tertiary);
+    font-size: var(--rc-font-size-sm);
 }
 
 .ingredient-group-count .ant-badge-count {
-    background-color: #8e8e93;
+    background-color: var(--ant-color-text-tertiary);
 }
 
 .ingredient-group-label.ingredient-group-unavailable {

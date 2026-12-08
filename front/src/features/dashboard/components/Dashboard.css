@@ -12,14 +12,14 @@
 
 .dashboard-fullscreen .dashboard-feed-headline,
 .dashboard-fullscreen .dashboard-standing-who .ant-typography {
-    font-size: 1.1rem;
+    font-size: var(--rc-font-size-lg);
 }
 
 .dashboard-toolbar-label {
     display: inline;
 }
 
-@media (max-width: 568px) {
+@media (max-width: 575px) {
     .dashboard-toolbar-label {
         display: none;
     }
@@ -38,7 +38,7 @@
 }
 
 .dashboard-tile .ant-statistic-content {
-    font-size: 28px;
+    font-size: var(--rc-font-size-xxl);
     font-weight: 600;
 }
 
@@ -59,9 +59,8 @@
 
 .dashboard-card-title.ant-typography {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--rc-font-size-lg);
     font-weight: 600;
-    letter-spacing: -0.022em;
 }
 
 .dashboard-live-dot {
@@ -106,7 +105,7 @@
     gap: 12px;
     align-items: flex-start;
     padding: 12px;
-    border-radius: 10px;
+    border-radius: var(--ant-border-radius);
     background: var(--ant-color-fill-quaternary);
     animation: dashboard-arrive 0.5s ease-out;
 }
@@ -132,7 +131,7 @@
 }
 
 .dashboard-feed-time.ant-typography {
-    font-size: 0.8rem;
+    font-size: var(--rc-font-size-xs);
     white-space: nowrap;
 }
 
@@ -151,7 +150,7 @@
     justify-content: center;
     width: 44px;
     height: 32px;
-    font-size: 18px;
+    font-size: var(--rc-font-size-lg);
     color: var(--ant-color-primary);
 }
 
@@ -164,7 +163,7 @@
 }
 
 .dashboard-rating.ant-rate {
-    font-size: 1rem;
+    font-size: var(--rc-font-size-md);
 }
 
 .dashboard-standings {
@@ -181,7 +180,7 @@
     align-items: center;
     gap: 10px;
     padding: 8px 10px;
-    border-radius: 10px;
+    border-radius: var(--ant-border-radius);
 }
 
 .dashboard-standing:nth-child(-n + 3) {
@@ -195,7 +194,7 @@
 .dashboard-standing-rank {
     min-width: 28px;
     text-align: center;
-    font-size: 1.1rem;
+    font-size: var(--rc-font-size-lg);
 }
 
 .dashboard-standing-who {
@@ -204,7 +203,7 @@
 }
 
 .dashboard-standing-detail.ant-typography {
-    font-size: 0.8rem;
+    font-size: var(--rc-font-size-xs);
 }
 
 .dashboard-standing-xp.ant-typography {
@@ -213,7 +212,7 @@
 
 .dashboard-ingredient-item {
     margin-bottom: 4px;
-    border-radius: 4px;
+    border-radius: var(--ant-border-radius-xs);
     padding: 8px 10px;
 }
 
@@ -234,7 +233,7 @@
 }
 
 .dashboard-ingredient-name {
-    font-size: 0.9rem;
+    font-size: var(--rc-font-size-sm);
 }
 
 .dashboard-ingredient-icon {
@@ -242,14 +241,14 @@
 }
 
 .dashboard-ingredient-count {
-    font-size: 0.9rem;
+    font-size: var(--rc-font-size-sm);
     font-weight: 600;
 }
 
 /* Above ItemList's own row selector, whose padding and divider these replace. */
 .item-list .item-list-row.dashboard-leader {
     margin-bottom: 4px;
-    border-radius: 4px;
+    border-radius: var(--ant-border-radius-xs);
     padding: 8px;
     border: none;
 }
@@ -293,28 +292,28 @@
 }
 
 .dashboard-leader-rank.ant-typography {
-    font-size: 0.8rem;
+    font-size: var(--rc-font-size-xs);
     min-width: 24px;
     text-align: center;
 }
 
 .dashboard-leader-top .dashboard-leader-rank.ant-typography {
-    font-size: 0.9rem;
+    font-size: var(--rc-font-size-sm);
     font-weight: 600;
 }
 
 .dashboard-leader-name.ant-typography {
-    font-size: 0.9rem;
+    font-size: var(--rc-font-size-sm);
     flex: 1;
 }
 
 .dashboard-leader-top .dashboard-leader-name.ant-typography {
-    font-size: 0.95rem;
+    font-size: var(--rc-font-size-md);
 }
 
 .dashboard-leader-you.ant-tag {
     margin-left: 6px;
-    font-size: 0.75rem;
+    font-size: var(--rc-font-size-xs);
     padding: 0 4px;
     line-height: 16px;
 }
@@ -327,11 +326,11 @@
 }
 
 .dashboard-leader-points-icon {
-    font-size: 0.9rem;
+    font-size: var(--rc-font-size-sm);
 }
 
 .dashboard-leader-points-value.ant-typography {
-    font-size: 0.8rem;
+    font-size: var(--rc-font-size-xs);
     font-weight: 500;
 }
 
@@ -375,5 +374,5 @@
 }
 
 .dashboard-h2h-hour {
-    font-size: 0.875rem;
+    font-size: var(--rc-font-size-sm);
 }

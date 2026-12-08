@@ -5,7 +5,7 @@
 .join-qr-code.ant-qrcode {
     background: #fff;
     padding: 8px;
-    border-radius: 8px;
+    border-radius: var(--ant-border-radius-sm);
 }
 
 .join-qr-link {
@@ -14,10 +14,10 @@
 
 .join-qr-link-text.ant-typography {
     max-width: 260px;
-    font-size: 12px;
+    font-size: var(--rc-font-size-xs);
 }
 
-@media (max-width: 568px) {
+@media (max-width: 575px) {
     .join-link-label {
         display: none;
     }

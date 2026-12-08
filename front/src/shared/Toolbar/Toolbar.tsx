@@ -147,7 +147,7 @@ export function Toolbar(props: ToolbarProps) {
             </Flex>
             <Avatar
               src={getProfilePictureUrl(profilePicture)}
-              size={64}
+              size={{ xs: 64, sm: 64, md: 128, lg: 128, xl: 128, xxl: 128 }}
               className="toolbar-profile-avatar toolbar-profile-avatar-desktop"
               onClick={handleProfileClick}
             >
@@ -212,7 +212,7 @@ export function Toolbar(props: ToolbarProps) {
             align="center"
             className="toolbar-buttons-container full-width"
           >
-            <Space wrap size={[8, 8]} className="toolbar-buttons-space">
+            <div className="toolbar-buttons-space">
               {buttonProps.map(({ id, icon, label }) => (
                 <Button
                   key={id}
@@ -224,7 +224,7 @@ export function Toolbar(props: ToolbarProps) {
                   <span className="toolbar-button-label">{label}</span>
                 </Button>
               ))}
-            </Space>
+            </div>
             {currentUser?.is_guest ? (
               // A guest can't sign in again: logging out loses the account.
               <Popconfirm

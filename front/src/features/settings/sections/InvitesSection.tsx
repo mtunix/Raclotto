@@ -97,8 +97,6 @@ export function InvitesSection() {
                                         icon={<CopyOutlined />}
                                         aria-label={t("settings.copyToClipboard")}
                                         onClick={() => void copyToClipboard(registrationLink(invite), t)}
-                                        size="large"
-                                        className="settings-icon-button"
                                     />
                                     {!invite.is_used && !isExpired(invite) && (
                                         <ConfirmDeleteButton
@@ -106,7 +104,6 @@ export function InvitesSection() {
                                             label={t("invite.revoke")}
                                             danger={true}
                                             icon={<CloseOutlined />}
-                                            className="settings-icon-button"
                                         />
                                     )}
                                 </Space>
