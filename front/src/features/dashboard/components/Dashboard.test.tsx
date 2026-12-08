@@ -1,13 +1,15 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { useAppStore } from "../../../AppSlice";
 import { useAuthStore } from "../../../AuthSlice";
 import {
   ingredientOfTheHour,
+  partySession,
+  partyStats,
   session,
-  sessionRecap,
   stats,
 } from "../../../lib/api/__fixtures__/backendResponses";
+import type { GetStatsParams } from "../../../api/generated/model";
 import { FakeTransport } from "../../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../../lib/api/transport";
 import { displayName } from "../../../shared/displayName";
@@ -16,10 +18,11 @@ import { Dashboard } from "./Dashboard";
 let fake: FakeTransport;
 let previous: Transport;
 
+const [kitchen, garden] = partyStats.places.map((place) => place.session);
+
 beforeEach(() => {
   fake = new FakeTransport()
-    .on("GET", "/stats", stats)
-    .on("GET", "/sessions/recap", sessionRecap)
+    .on("GET", "/stats", (request: { query?: GetStatsParams }) => (request.query?.party_id ? partyStats : stats))
     .on("GET", "/events/ingredient-of-the-hour", ingredientOfTheHour);
   previous = setTransport(fake);
   useAppStore.setState({ session });
@@ -41,16 +44,27 @@ function renderDashboard() {
 const statsQueries = () => fake.requests.filter((r) => r.path === "/stats").map((r) => r.query);
 const shown = (name: string | null) => displayName(name, (key) => key);
 const feed = () => document.querySelector(".dashboard-feed") as HTMLElement;
+const card = (title: string) => screen.getByText(title).closest(".dashboard-card") as HTMLElement;
+const tile = (title: string) => screen.getByText(title).closest(".dashboard-tile") as HTMLElement;
 
 describe("the session's live view", () => {
-  it("is where it starts, with the session's stats and recap", async () => {
+  it("is where it starts, from one request for the session's stats", async () => {
     renderDashboard();
 
     await waitFor(() => expect(statsQueries()[0]).toEqual({ session_key: session.key }));
-    expect(fake.last("GET", "/sessions/recap")?.query).toEqual({ session_key: session.key });
+    expect(fake.requests.map((r) => r.path)).not.toContain("/sessions/recap");
   });
 
-  it("feeds the newest pans and the session's events", async () => {
+  it("offers no party to a session outside one", async () => {
+    renderDashboard();
+
+    await screen.findByText("dashboard.tonight");
+    expect(screen.getByText("dashboard.session")).toBeInTheDocument();
+    expect(screen.getByText("dashboard.allTime")).toBeInTheDocument();
+    expect(screen.queryByText("dashboard.party")).not.toBeInTheDocument();
+  });
+
+  it("feeds the newest pans and the session's events, without places", async () => {
     const [newest, older] = stats.pans;
     renderDashboard();
 
@@ -59,17 +73,26 @@ describe("the session's live view", () => {
     expect(within(feed()).getAllByText(/dashboard\.rolled/)).toHaveLength(stats.pans.length);
     expect(within(feed()).getByText(/events\.types\.pan_swap\.message/)).toBeInTheDocument();
     expect(within(feed()).getByText(/events\.types\.ingredient_of_the_hour\.message/)).toBeInTheDocument();
+    expect(feed().querySelector(".dashboard-place")).toBeNull();
+  });
+
+  it("counts pans, people and ratings", async () => {
+    renderDashboard();
+
+    await waitFor(() => expect(within(tile("dashboard.pansTonight")).getByText(String(stats.counters.pan_count))).toBeInTheDocument());
+    expect(within(tile("dashboard.atTheTable")).getByText(String(stats.counters.people))).toBeInTheDocument();
+    expect(within(tile("dashboard.ratings")).getByText(String(stats.counters.rating_count))).toBeInTheDocument();
   });
 
   it("ranks tonight's participants by their XP", async () => {
     renderDashboard();
 
-    const standings = (await screen.findByText("dashboard.tonight")).closest(".dashboard-card") as HTMLElement;
-    for (const participant of sessionRecap.participants) {
+    await screen.findByText("🥇");
+    const standings = card("dashboard.tonight");
+    for (const participant of stats.standings) {
       expect(within(standings).getByText(participant.user.name)).toBeInTheDocument();
       expect(within(standings).getByText(`${participant.xp} XP`)).toBeInTheDocument();
     }
-    expect(within(standings).getByText("🥇")).toBeInTheDocument();
   });
 
   it("shows how to join and the ingredient of the hour", async () => {
@@ -77,8 +100,8 @@ describe("the session's live view", () => {
 
     expect(await screen.findByText(`${window.location.origin}/join/${session.join_code}`)).toBeInTheDocument();
     await waitFor(() => expect(document.querySelector(".ingredient-of-the-hour")).not.toBeNull());
-    const card = document.querySelector(".ingredient-of-the-hour") as HTMLElement;
-    expect(within(card).getByText(shown(ingredientOfTheHour.ingredient?.name ?? null))).toBeInTheDocument();
+    const hour = document.querySelector(".ingredient-of-the-hour") as HTMLElement;
+    expect(within(hour).getByText(shown(ingredientOfTheHour.ingredient?.name ?? null))).toBeInTheDocument();
   });
 
   it("offers no join link without the join code, which only members and admins receive", async () => {
@@ -100,12 +123,81 @@ describe("the session's live view", () => {
   });
 });
 
-describe("all sessions", () => {
-  it("asks for every session's stats and shows the global leaderboard", async () => {
+describe("the party view", () => {
+  beforeEach(() => {
+    useAppStore.setState({ session: partySession });
+  });
+
+  async function showParty() {
+    renderDashboard();
+    fireEvent.click(await screen.findByText("dashboard.party"));
+    await waitFor(() => expect(statsQueries()).toContainEqual({ party_id: partySession.party?.id }));
+    await waitFor(() => expect(feed().querySelector(".dashboard-place")).not.toBeNull());
+  }
+
+  it("tags each pan and event of the merged feed with its place", async () => {
+    await showParty();
+
+    const items = [...feed().querySelectorAll(".dashboard-feed-item")];
+    expect(items).toHaveLength(partyStats.pans.length + partyStats.events.length);
+    const tags = items.map((item) => item.querySelector(".dashboard-place")?.textContent);
+    expect(tags).toContain(kitchen.name);
+    expect(tags).toContain(`${garden.name} · dashboard.closed`);
+    expect(tags.every(Boolean)).toBe(true);
+  });
+
+  it("marks a closed place among the party's places", async () => {
+    await showParty();
+
+    const places = document.querySelector(".dashboard-places") as HTMLElement;
+    expect(within(places).getByText(kitchen.name)).not.toHaveClass("dashboard-place-closed");
+    expect(within(places).getByText(`${garden.name} · dashboard.closed`)).toHaveClass("dashboard-place-closed");
+  });
+
+  it("combines the counters and the standings of every place", async () => {
+    await showParty();
+
+    expect(within(tile("dashboard.pansTonight")).getByText(String(partyStats.counters.pan_count))).toBeInTheDocument();
+    const standings = card("dashboard.tonight");
+    for (const participant of partyStats.standings) {
+      expect(within(standings).getByText(`${participant.xp} XP`)).toBeInTheDocument();
+    }
+  });
+
+  it("ranks the ingredients merged across the places", async () => {
+    await showParty();
+    fireEvent.click(screen.getByText("dashboard.usage"));
+
+    const [top] = partyStats.ingredients_most_used;
+    const used = () => within(card("ingredient.ingredients")).getByRole("tabpanel").querySelector(".dashboard-ingredient-item");
+    await waitFor(() => expect(used()).toHaveTextContent(`${shown(top.ingredient.name)}${top.pan_count}`));
+  });
+
+  it("shows the join QR of the viewer's own session only", async () => {
+    await showParty();
+
+    expect(screen.getAllByText(/\/join\//)).toHaveLength(1);
+    expect(screen.getByText(`${window.location.origin}/join/${partySession.join_code}`)).toBeInTheDocument();
+  });
+
+  it("returns to the session once it leaves the party", async () => {
+    renderDashboard();
+    fireEvent.click(await screen.findByText("dashboard.party"));
+    await waitFor(() => expect(statsQueries()).toContainEqual({ party_id: partySession.party?.id }));
+
+    act(() => useAppStore.setState({ session: { ...partySession, party: null } }));
+
+    await waitFor(() => expect(statsQueries().at(-1)).toEqual({ session_key: partySession.key }));
+    expect(screen.queryByText("dashboard.party")).not.toBeInTheDocument();
+  });
+});
+
+describe("all time", () => {
+  it("asks for every session's stats and shows the leaderboard", async () => {
     renderDashboard();
     await screen.findByText("dashboard.tonight");
 
-    fireEvent.click(screen.getByText("dashboard.global"));
+    fireEvent.click(screen.getByText("dashboard.allTime"));
 
     await waitFor(() => expect(statsQueries()).toContainEqual(undefined));
     for (const entry of stats.leaderboard) {
@@ -113,7 +205,7 @@ describe("all sessions", () => {
       expect(screen.getByText(String(entry.total_points))).toBeInTheDocument();
     }
     expect(screen.queryByText("dashboard.tonight")).not.toBeInTheDocument();
-    expect(screen.queryByText(/events\.types\.pan_swap\.message/)).not.toBeInTheDocument();
+    expect(screen.queryByText("join.scanToJoin")).not.toBeInTheDocument();
   });
 });
 
