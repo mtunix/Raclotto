@@ -1,7 +1,7 @@
 import './App.css';
 import {Outlet, useLocation} from "react-router";
 import {Row, Col, Layout} from "antd";
-import raclotto from "./raclotto-vibe.png"
+import { BrandLogo } from "./shared/BrandLogo/BrandLogo";
 import {useAppStore} from "./AppSlice";
 import {XpNotification} from "./shared/XpNotification/XpNotification";
 
@@ -19,7 +19,7 @@ export function App() {
                 {showLogo && (
                     <Row justify="center" className="app-logo">
                         <Col span={24} className="text-center">
-                            <img width={200} src={raclotto} alt="" className="brand-logo"/>
+                            <BrandLogo width={280} alt=""/>
                         </Col>
                     </Row>
                 )}
