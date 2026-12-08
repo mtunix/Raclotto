@@ -14,15 +14,42 @@ export function usePrefersDark(): boolean {
   return useSyncExternalStore(subscribe, () => window.matchMedia(DARK_QUERY).matches, () => false);
 }
 
+/** The Melt palette: rind orange to press, cheese yellow to reward; tokens.css repeats what CSS outside antd needs. */
+const melt = {
+  light: {
+    primary: "#B45309",
+    onPrimary: "#FFFFFF",
+    text: "#2A1F14",
+    textSecondary: "#6B5D4F",
+    layout: "#FFFBF0",
+    container: "#FFFFFF",
+    elevated: "#FFFFFF",
+    border: "#E2D5BF",
+    borderSecondary: "#EDE3D1",
+  },
+  dark: {
+    primary: "#F59E0B",
+    onPrimary: "#1C1305",
+    text: "#F5EEE3",
+    textSecondary: "#B3A594",
+    layout: "#17130E",
+    container: "#221C15",
+    elevated: "#2C251C",
+    border: "#4A3E32",
+    borderSecondary: "#3A3027",
+  },
+};
+
+type Palette = (typeof melt)["light"];
+
 /** Sizes shared by both schemes; the app's own CSS reads them as `--ant-*` and `--rc-*` (tokens.css). */
 const token: ThemeConfig["token"] = {
-  fontFamily:
-    "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif",
+  fontFamily: "'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
   fontSize: 16,
-  borderRadiusXS: 4,
-  borderRadiusSM: 8,
-  borderRadius: 12,
-  borderRadiusLG: 16,
+  borderRadiusXS: 6,
+  borderRadiusSM: 10,
+  borderRadius: 14,
+  borderRadiusLG: 18,
   // Touch first: every control is at least a 44px target.
   controlHeightSM: 36,
   controlHeight: 44,
@@ -35,37 +62,55 @@ const token: ThemeConfig["token"] = {
   fontSizeHeading5: 16,
 };
 
-const components: ThemeConfig["components"] = {
-  Button: {
-    fontWeight: 500,
-    paddingInline: 20,
-    paddingInlineLG: 24,
-    paddingInlineSM: 16,
-    primaryShadow: "none",
-    defaultShadow: "none",
-    dangerShadow: "none",
-    // Ghost buttons sit on the accent gradient in either scheme.
-    defaultGhostColor: "#ffffff",
-    defaultGhostBorderColor: "rgb(255 255 255 / 0.7)",
-  },
-  Card: { headerFontSize: 20, headerHeight: 64, headerPadding: 24, bodyPadding: 24, bodyPaddingSM: 16, headerPaddingSM: 16 },
-  Collapse: { headerPadding: "16px 20px", contentPadding: "20px" },
-  Input: { paddingInline: 16, paddingInlineLG: 20 },
-  Modal: { titleFontSize: 20 },
-  Segmented: { trackPadding: 4 },
-  Tabs: { titleFontSize: 16, horizontalItemPadding: "12px 20px", horizontalMargin: "0 0 24px 0" },
-};
+function colors(p: Palette): ThemeConfig["token"] {
+  return {
+    colorPrimary: p.primary,
+    colorInfo: p.primary,
+    colorLink: p.primary,
+    colorText: p.text,
+    colorTextSecondary: p.textSecondary,
+    colorBgLayout: p.layout,
+    colorBgContainer: p.container,
+    colorBgElevated: p.elevated,
+    colorBorder: p.border,
+    colorBorderSecondary: p.borderSecondary,
+  };
+}
+
+function components(p: Palette): ThemeConfig["components"] {
+  return {
+    Button: {
+      fontWeight: 600,
+      paddingInline: 20,
+      paddingInlineLG: 24,
+      paddingInlineSM: 16,
+      primaryColor: p.onPrimary,
+      primaryShadow: "none",
+      defaultShadow: "none",
+      dangerShadow: "none",
+      // Ghost buttons sit on the primary colour.
+      defaultGhostColor: p.onPrimary,
+      defaultGhostBorderColor: p.onPrimary,
+    },
+    Card: { headerFontSize: 20, headerHeight: 64, headerPadding: 24, bodyPadding: 24, bodyPaddingSM: 16, headerPaddingSM: 16 },
+    Collapse: { headerPadding: "16px 20px", contentPadding: "20px" },
+    Input: { paddingInline: 16, paddingInlineLG: 20 },
+    Modal: { titleFontSize: 20 },
+    Segmented: { trackPadding: 4 },
+    Tabs: { titleFontSize: 16, horizontalItemPadding: "12px 20px", horizontalMargin: "0 0 24px 0" },
+  };
+}
 
 const light: ThemeConfig = {
   algorithm: theme.defaultAlgorithm,
-  token: { ...token, colorPrimary: "#0071e3", colorText: "#1d1d1f", colorBgLayout: "#f5f5f7", colorBorder: "#d2d2d7" },
-  components,
+  token: { ...token, ...colors(melt.light) },
+  components: components(melt.light),
 };
 
 const dark: ThemeConfig = {
   algorithm: theme.darkAlgorithm,
-  token: { ...token, colorPrimary: "#0a84ff", colorBgLayout: "#000000", colorBgContainer: "#1c1c1e", colorBgElevated: "#2c2c2e" },
-  components,
+  token: { ...token, ...colors(melt.dark) },
+  components: components(melt.dark),
 };
 
 const card: ConfigProviderProps["card"] = { variant: "borderless", style: { boxShadow: "var(--rc-shadow-1)" } };

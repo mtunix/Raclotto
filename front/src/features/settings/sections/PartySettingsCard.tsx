@@ -95,7 +95,7 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
                         >
                             <Flex align="center" gap={8} wrap="wrap">
                                 <Text strong={member.id === session.id}>{member.name}</Text>
-                                {member.id === session.id && <Tag color="blue">{t("party.thisSession")}</Tag>}
+                                {member.id === session.id && <Tag color="processing">{t("party.thisSession")}</Tag>}
                                 {!member.active && <Tag>{t("party.closed")}</Tag>}
                             </Flex>
                         </ItemRow>

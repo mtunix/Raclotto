@@ -24,7 +24,7 @@ export function LevelSummary({ level, nextLevel, experiencePoints }: LevelSummar
   return (
     <div className="mt-12">
       <div className="mb-8">
-        <Tag color="blue" className="profile-level-tag">
+        <Tag color="gold" className="profile-level-tag">
           <strong>
             {t("profile.level")} {level.id}: {levelName(level)}
           </strong>

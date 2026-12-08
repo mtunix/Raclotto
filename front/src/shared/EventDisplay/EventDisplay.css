@@ -16,7 +16,7 @@
 }
 
 .event-notification {
-    background: linear-gradient(135deg, var(--ant-color-primary) 0%, color-mix(in srgb, var(--ant-color-primary) 60%, #000) 100%);
+    background: var(--ant-color-primary);
     border-radius: var(--ant-border-radius-lg);
     padding: 16px 20px;
     box-shadow: var(--rc-shadow-2);

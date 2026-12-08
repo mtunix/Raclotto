@@ -6,8 +6,8 @@
 }
 
 .achievement-tile-unlocked.ant-card {
-    border: 2px solid var(--ant-color-success);
-    background-color: var(--ant-color-success-bg);
+    border: 2px solid var(--rc-color-gold);
+    background-color: color-mix(in srgb, var(--rc-color-gold) 12%, var(--ant-color-bg-container));
 }
 
 .achievement-tile-hidden.ant-card {

@@ -64,7 +64,7 @@
 /* A banner in the same colours on either theme, so its text stays white. */
 .bandit-result-banner.ant-card {
     margin-bottom: 24px;
-    background: linear-gradient(135deg, var(--ant-color-primary) 0%, color-mix(in srgb, var(--ant-color-primary) 60%, #000) 100%);
+    background: var(--ant-color-primary);
     border: none;
 }
 
@@ -209,8 +209,8 @@
 
 /* The machine looks the same on either theme. */
 .slot-machine.ant-card {
-    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #1e3c72 100%);
-    border: 3px solid #4a5568;
+    background: linear-gradient(135deg, #3a2812 0%, #5c3a12 50%, #3a2812 100%);
+    border: 3px solid #2a1f14;
     border-radius: var(--ant-border-radius-lg);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 2px 8px rgba(255, 255, 255, 0.1);
     cursor: not-allowed;
@@ -306,24 +306,30 @@
     margin: 0;
     display: inline-block;
     padding: 16px 32px;
-    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
-    border: 3px solid rgba(255, 255, 255, 0.3);
+    background: var(--ant-color-primary);
+    border: 3px solid var(--rc-color-gold);
     border-radius: var(--ant-border-radius);
-    box-shadow: 0 4px 16px rgba(255, 107, 107, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.2);
+    box-shadow: var(--rc-shadow-2);
     cursor: pointer;
     transition: all 0.3s ease;
 }
 
 .slot-machine-button:disabled {
-    background: linear-gradient(135deg, #666 0%, #555 100%);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    background: var(--ant-color-bg-container-disabled);
+    border-color: var(--ant-color-border);
+    box-shadow: none;
     cursor: not-allowed;
 }
 
+
 .slot-machine-button-label.ant-typography {
     color: var(--rc-color-on-accent);
+    font-family: var(--rc-font-display);
     font-size: var(--rc-font-size-lg);
-    font-weight: bold;
-    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+    font-weight: 700;
     display: block;
+}
+
+.slot-machine-button:disabled .slot-machine-button-label.ant-typography {
+    color: var(--ant-color-text-disabled);
 }

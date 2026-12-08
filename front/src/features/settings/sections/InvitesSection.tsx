@@ -118,7 +118,7 @@ export function InvitesSection() {
                                             <Tag color="red">{t("invite.expired")}</Tag>
                                         )}
                                         {!invite.is_used && !isExpired(invite) && (
-                                            <Tag color="blue">{t("invite.active")}</Tag>
+                                            <Tag color="processing">{t("invite.active")}</Tag>
                                         )}
                                     </Space>
                                 }

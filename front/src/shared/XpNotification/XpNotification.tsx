@@ -82,7 +82,7 @@ export function XpNotification() {
                 {t("xpNotification.earned", { amount: formatNumber(shown.xp_gained, language) })}
             </Text>
             {levelTag && (
-                <Tag color="blue" className="xp-tag">
+                <Tag color="gold" className="xp-tag">
                     {levelName}
                 </Tag>
             )}

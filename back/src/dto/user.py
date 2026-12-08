@@ -31,7 +31,7 @@ Language = Literal["de", "en"]
 
 LANGUAGES: tuple[str, ...] = get_args(Language)
 
-DEFAULT_COLOR = "#1890ff"
+DEFAULT_COLOR = "#b45309"
 DEFAULT_LANGUAGE: Language = "de"
 
 MAX_PICTURE_BYTES = 2 * 1024 * 1024

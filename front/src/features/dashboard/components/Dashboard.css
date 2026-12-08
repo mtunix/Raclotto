@@ -370,7 +370,7 @@
 
 .dashboard-h2h-lead {
     font-weight: 700;
-    color: var(--ant-color-primary, #1677ff);
+    color: var(--ant-color-primary);
 }
 
 .dashboard-h2h-hour {
