@@ -45,7 +45,8 @@ const statsQueries = () => fake.requests.filter((r) => r.path === "/stats").map(
 const shown = (name: string | null) => displayName(name, (key) => key);
 const feed = () => document.querySelector(".dashboard-feed") as HTMLElement;
 const card = (title: string) => screen.getByText(title).closest(".dashboard-card") as HTMLElement;
-const tile = (title: string) => screen.getByText(title).closest(".dashboard-tile") as HTMLElement;
+const tile = (title: string) =>
+  [...document.querySelectorAll<HTMLElement>(".dashboard-tile")].find((tile) => within(tile).queryByText(title)) as HTMLElement;
 
 describe("the session's live view", () => {
   it("is where it starts, from one request for the session's stats", async () => {
@@ -146,12 +147,16 @@ describe("the party view", () => {
     expect(tags.every(Boolean)).toBe(true);
   });
 
-  it("marks a closed place among the party's places", async () => {
+  it("puts the places head to head, which the session view leaves out", async () => {
     await showParty();
 
-    const places = document.querySelector(".dashboard-places") as HTMLElement;
-    expect(within(places).getByText(kitchen.name)).not.toHaveClass("dashboard-place-closed");
-    expect(within(places).getByText(`${garden.name} · dashboard.closed`)).toHaveClass("dashboard-place-closed");
+    const headToHead = card("dashboard.headToHead");
+    expect(within(headToHead).getAllByRole("columnheader").map((column) => column.textContent)).toEqual([
+      kitchen.name,
+      `${garden.name} · dashboard.closed`,
+    ]);
+    fireEvent.click(screen.getByText("dashboard.session"));
+    await waitFor(() => expect(screen.queryByText("dashboard.headToHead")).not.toBeInTheDocument());
   });
 
   it("combines the counters and the standings of every place", async () => {
