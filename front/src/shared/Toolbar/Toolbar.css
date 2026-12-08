@@ -79,7 +79,7 @@
     }
 
     .toolbar-profile-avatar-text {
-        font-size: var(--rc-font-size-display);
+        font-size: var(--rc-font-size-xxl);
     }
 }
 

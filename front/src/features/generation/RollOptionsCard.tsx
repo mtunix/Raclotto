@@ -17,7 +17,7 @@ export function RollOptionsCard(props: RollOptionsCardProps) {
     return (
         <Row className={props.className}>
             <Col span={24}>
-                <Card className={styles.cardNoMargin} classNames={{ body: styles.optionsCardBody }}>
+                <Card className={styles.cardNoMargin}>
                     <div className={`${styles.flexColumn} ${styles.gap16}`}>
                         <Checkbox
                             checked={props.rollPreparationType}

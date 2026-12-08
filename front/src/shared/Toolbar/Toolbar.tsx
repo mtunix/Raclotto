@@ -142,7 +142,7 @@ export function Toolbar(props: ToolbarProps) {
             </Flex>
             <Avatar
               src={getProfilePictureUrl(profilePicture)}
-              size={{ xs: 64, sm: 64, md: 128, lg: 128, xl: 128, xxl: 128 }}
+              size={72}
               className="toolbar-profile-avatar toolbar-profile-avatar-desktop"
               onClick={handleProfileClick}
             >

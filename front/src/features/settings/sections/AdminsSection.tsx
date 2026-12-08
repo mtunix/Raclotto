@@ -41,7 +41,6 @@ export function AdminsSection() {
             <Card
                 title={<span className="settings-section-title settings-card-title">{t("settings.adminRights")}</span>}
                 className="settings-card"
-                classNames={{ body: "settings-card-body" }}
             >
                 <Text type="secondary" className="settings-help-text">{t("settings.adminsDescription")}</Text>
                 <ItemList

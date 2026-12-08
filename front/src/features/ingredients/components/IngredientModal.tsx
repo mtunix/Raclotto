@@ -40,7 +40,7 @@ interface SectionProps {
 
 function Section({ title, last = false, children }: SectionProps) {
     return (
-        <Card className={last ? "ingredient-modal-section ingredient-modal-section-last" : "ingredient-modal-section"} classNames={{ body: "ingredient-modal-section-body" }}>
+        <Card className={last ? "ingredient-modal-section ingredient-modal-section-last" : "ingredient-modal-section"}>
             <div className={last ? "ingredient-modal-section-content ingredient-modal-section-content-wide" : "ingredient-modal-section-content"}>
                 <div className="ingredient-modal-section-title">{title}</div>
                 {children}

@@ -121,7 +121,7 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
             width="90%"
             className="settings-import-modal"
         >
-            <Card className="settings-import-card" classNames={{ body: "settings-import-card-body" }}>
+            <Card className="settings-import-card">
                 <div className="settings-section-title mb-16">{t("settings.selectImportMode")}</div>
                 <Radio.Group value={mode} onChange={(e) => setMode(e.target.value as ImportMode)} className="full-width">
                     <Space orientation="vertical" className="full-width" size="middle">
@@ -135,7 +135,7 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
                 </Radio.Group>
             </Card>
 
-            <Card className="settings-import-card" classNames={{ body: "settings-import-card-body" }}>
+            <Card className="settings-import-card">
                 <div className="settings-section-title mb-16">{t("settings.pasteJson")}</div>
                 <Input.TextArea
                     placeholder={t("settings.pasteJsonHere")}

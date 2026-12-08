@@ -7,13 +7,14 @@
 :root {
   --rc-font-display: 'Bricolage Grotesque Variable', 'Inter Variable', system-ui, sans-serif;
 
+  /* Compact under a mouse; a touch screen gets the larger scale below, as antd's theme does. */
   --rc-font-size-xs: 12px;
-  --rc-font-size-sm: 14px;
-  --rc-font-size-md: 16px;
-  --rc-font-size-lg: 20px;
-  --rc-font-size-xl: 24px;
-  --rc-font-size-xxl: 32px;
-  --rc-font-size-display: 48px;
+  --rc-font-size-sm: 13px;
+  --rc-font-size-md: 14px;
+  --rc-font-size-lg: 17px;
+  --rc-font-size-xl: 20px;
+  --rc-font-size-xxl: 28px;
+  --rc-font-size-display: 40px;
 
   /* Emoji and letters that stand in for a picture. */
   --rc-font-size-glyph-md: 60px;
@@ -33,8 +34,8 @@
 
   /* Pages: one margin around every page, and the widths their content keeps to. */
   --rc-page-gutter: 24px;
-  --rc-page-top: 40px;
-  --rc-page-bottom: 48px;
+  --rc-page-top: 24px;
+  --rc-page-bottom: 40px;
   --rc-page-width: 1440px;
   --rc-page-width-report: 1100px;
   --rc-page-width-reading: 800px;
@@ -86,11 +87,22 @@
   --rc-color-tag-sweet: #ff2d55;
 }
 
+@media (pointer: coarse) {
+  :root {
+    --rc-font-size-sm: 14px;
+    --rc-font-size-md: 16px;
+    --rc-font-size-lg: 20px;
+    --rc-font-size-xl: 24px;
+    --rc-font-size-xxl: 32px;
+    --rc-font-size-display: 48px;
+  }
+}
+
 /* A phone keeps more of its width for the content. */
 @media (width <= 575px) {
   :root {
     --rc-page-gutter: 16px;
-    --rc-page-top: 24px;
+    --rc-page-top: 16px;
     --rc-page-bottom: 32px;
   }
 }

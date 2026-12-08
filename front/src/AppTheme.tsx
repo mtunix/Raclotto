@@ -51,24 +51,71 @@ const melt = {
 
 type Palette = (typeof melt)["light"];
 
-/** Sizes shared by both schemes; the app's own CSS reads them as `--ant-*` and `--rc-*` (tokens.css). */
+/**
+ * Sizes for either pointer: compact under a mouse, finger-sized on a touch screen, where every control is a
+ * target of at least 44px, small ones and the rating's stars too. The app's own CSS reads them as `--ant-*`,
+ * and its own scales follow the same pointer (tokens.css).
+ */
+const density = {
+  mouse: {
+    token: {
+      fontSize: 14,
+      borderRadiusXS: 4,
+      borderRadiusSM: 8,
+      borderRadius: 10,
+      borderRadiusLG: 14,
+      controlHeightSM: 28,
+      controlHeight: 36,
+      controlHeightLG: 44,
+      fontSizeHeading1: 28,
+      fontSizeHeading2: 24,
+      fontSizeHeading3: 20,
+      fontSizeHeading4: 18,
+      fontSizeHeading5: 14,
+    },
+    components: {
+      Button: { paddingInline: 16, paddingInlineLG: 20, paddingInlineSM: 12 },
+      Card: { headerFontSize: 18, headerHeight: 52, headerPadding: 20, bodyPadding: 20, bodyPaddingSM: 12, headerPaddingSM: 12 },
+      Collapse: { headerPadding: "12px 16px", contentPadding: "16px" },
+      Input: { paddingInline: 12, paddingInlineLG: 16 },
+      Modal: { titleFontSize: 18 },
+      Tabs: { titleFontSize: 14, horizontalItemPadding: "10px 16px", horizontalMargin: "0 0 16px 0" },
+    },
+  },
+  touch: {
+    token: {
+      fontSize: 16,
+      borderRadiusXS: 6,
+      borderRadiusSM: 10,
+      borderRadius: 14,
+      borderRadiusLG: 18,
+      controlHeightSM: 44,
+      controlHeight: 44,
+      controlHeightLG: 52,
+      fontSizeHeading1: 32,
+      fontSizeHeading2: 28,
+      fontSizeHeading3: 24,
+      fontSizeHeading4: 20,
+      fontSizeHeading5: 16,
+    },
+    components: {
+      Button: { paddingInline: 20, paddingInlineLG: 24, paddingInlineSM: 16 },
+      Card: { headerFontSize: 20, headerHeight: 64, headerPadding: 24, bodyPadding: 24, bodyPaddingSM: 16, headerPaddingSM: 16 },
+      Collapse: { headerPadding: "16px 20px", contentPadding: "20px" },
+      Input: { paddingInline: 16, paddingInlineLG: 20 },
+      Modal: { titleFontSize: 20 },
+      Tabs: { titleFontSize: 16, horizontalItemPadding: "12px 20px", horizontalMargin: "0 0 24px 0" },
+      Segmented: { controlHeight: 52 },
+      Rate: { starSize: 32 },
+    },
+  },
+} satisfies Record<string, { token: ThemeConfig["token"]; components: ThemeConfig["components"] }>;
+
+type Density = keyof typeof density;
+
 const token: ThemeConfig["token"] = {
   fontFamily: "'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
-  fontSize: 16,
-  borderRadiusXS: 6,
-  borderRadiusSM: 10,
-  borderRadius: 14,
-  borderRadiusLG: 18,
-  // Under a mouse small controls may be compact; on touch screens they grow (`touch`).
-  controlHeightSM: 36,
-  controlHeight: 44,
-  controlHeightLG: 52,
   motionEaseInOut: "cubic-bezier(0.4, 0, 0.2, 1)",
-  fontSizeHeading1: 32,
-  fontSizeHeading2: 28,
-  fontSizeHeading3: 24,
-  fontSizeHeading4: 20,
-  fontSizeHeading5: 16,
 };
 
 function colors(p: Palette): ThemeConfig["token"] {
@@ -86,47 +133,33 @@ function colors(p: Palette): ThemeConfig["token"] {
   };
 }
 
-function components(p: Palette): ThemeConfig["components"] {
-  return {
-    Button: {
-      fontWeight: 600,
-      paddingInline: 20,
-      paddingInlineLG: 24,
-      paddingInlineSM: 16,
-      primaryColor: p.onPrimary,
-      primaryShadow: "none",
-      defaultShadow: "none",
-      dangerShadow: "none",
-      // Ghost buttons sit on the primary colour.
-      defaultGhostColor: p.onPrimary,
-      defaultGhostBorderColor: p.onPrimary,
-    },
-    Card: { headerFontSize: 20, headerHeight: 64, headerPadding: 24, bodyPadding: 24, bodyPaddingSM: 16, headerPaddingSM: 16 },
-    Collapse: { headerPadding: "16px 20px", contentPadding: "20px" },
-    Input: { paddingInline: 16, paddingInlineLG: 20 },
-    Modal: { titleFontSize: 20 },
-    Segmented: { trackPadding: 4 },
-    Tabs: { titleFontSize: 16, horizontalItemPadding: "12px 20px", horizontalMargin: "0 0 24px 0" },
-  };
-}
-
-function config(algorithm: ThemeConfig["algorithm"], p: Palette, onTouch: boolean): ThemeConfig {
-  const base = components(p);
-  if (!onTouch) {
-    return { algorithm, token: { ...token, ...colors(p) }, components: base };
-  }
-  // On a touch screen every control is a target of at least 44px, small ones and the rating's stars too.
+function config(algorithm: ThemeConfig["algorithm"], p: Palette, d: Density): ThemeConfig {
+  const sized: ThemeConfig["components"] = density[d].components;
   return {
     algorithm,
-    token: { ...token, ...colors(p), controlHeightSM: 44 },
-    components: { ...base, Segmented: { ...base?.Segmented, controlHeight: 52 }, Rate: { starSize: 32 } },
+    token: { ...token, ...density[d].token, ...colors(p) },
+    components: {
+      ...sized,
+      Button: {
+        ...sized?.Button,
+        fontWeight: 600,
+        primaryColor: p.onPrimary,
+        primaryShadow: "none",
+        defaultShadow: "none",
+        dangerShadow: "none",
+        // Ghost buttons sit on the primary colour.
+        defaultGhostColor: p.onPrimary,
+        defaultGhostBorderColor: p.onPrimary,
+      },
+      Segmented: { ...sized?.Segmented, trackPadding: 4 },
+    },
   };
 }
 
 // Built once each, so the provider's theme keeps its identity between renders.
 const themes = {
-  light: { mouse: config(theme.defaultAlgorithm, melt.light, false), touch: config(theme.defaultAlgorithm, melt.light, true) },
-  dark: { mouse: config(theme.darkAlgorithm, melt.dark, false), touch: config(theme.darkAlgorithm, melt.dark, true) },
+  light: { mouse: config(theme.defaultAlgorithm, melt.light, "mouse"), touch: config(theme.defaultAlgorithm, melt.light, "touch") },
+  dark: { mouse: config(theme.darkAlgorithm, melt.dark, "mouse"), touch: config(theme.darkAlgorithm, melt.dark, "touch") },
 };
 
 const card: ConfigProviderProps["card"] = {
@@ -139,7 +172,7 @@ const modal: ConfigProviderProps["modal"] = { classNames: { title: "display-face
 const statistic: ConfigProviderProps["statistic"] = { classNames: { content: "display-face" } };
 
 /**
- * antd's theme, light or dark as the system prefers, sized for touch where that is the pointer; its tokens
+ * antd's theme, light or dark as the system prefers, compact under a mouse and finger-sized on a touch screen; its tokens
  * are CSS variables (`--ant-*`) below it. Its styles sit in the `antd` cascade layer, so the app's own CSS
  * wins over them by class alone (index.css).
  */

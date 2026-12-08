@@ -21,6 +21,7 @@ export function SettingsView() {
 
   return (
     <Tabs
+      className="settings-view"
       defaultActiveKey="user"
       items={[
         tab("user", t("settings.userSettings"), <UserSettingsSection />),

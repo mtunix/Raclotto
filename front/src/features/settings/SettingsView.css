@@ -1,3 +1,8 @@
+/* Forms read best at a line's width, not the page's. */
+.settings-view {
+    max-width: var(--rc-page-width-reading);
+}
+
 .settings-editable-ingredient-card {
     margin-bottom: 16px;
     border-radius: var(--ant-border-radius);
@@ -23,9 +28,6 @@
     border: none;
 }
 
-.settings-card-body {
-    padding: 24px;
-}
 
 .settings-section-divider {
     margin-top: 32px;
@@ -83,21 +85,21 @@
 }
 
 .settings-save-button-large {
-    height: 56px;
+    height: var(--ant-control-height-lg);
     font-size: var(--rc-font-size-lg);
     font-weight: 500;
     border-radius: var(--ant-border-radius);
 }
 
 .settings-save-button-medium {
-    height: 44px;
+    height: var(--ant-control-height);
     font-size: var(--rc-font-size-md);
     font-weight: 500;
     border-radius: var(--ant-border-radius);
 }
 
 .settings-wide-button {
-    height: 44px;
+    height: var(--ant-control-height);
     font-size: var(--rc-font-size-md);
     font-weight: 500;
     border-radius: var(--ant-border-radius);
@@ -171,14 +173,11 @@
     margin-bottom: 24px;
 }
 
-.settings-import-card-body {
-    padding: 20px;
-}
 
 .settings-import-mode {
     width: 100%;
-    height: 44px;
-    line-height: 44px;
+    height: var(--ant-control-height);
+    line-height: var(--ant-control-height);
     text-align: center;
     font-size: var(--rc-font-size-md);
     font-weight: 500;

@@ -29,7 +29,6 @@ export function SortingControls({
                 value={sortField}
                 onChange={onSortFieldChange}
                 className="history-sort-field"
-                size="large"
                 options={[
                     { value: "time", label: t("history.time") },
                     { value: "rating", label: t("history.rating") },
@@ -40,7 +39,6 @@ export function SortingControls({
                 value={sortDirection}
                 onChange={onSortDirectionChange}
                 className="history-sort-direction"
-                size="large"
                 options={[
                     { value: "desc", label: t("history.descending") },
                     { value: "asc", label: t("history.ascending") },
