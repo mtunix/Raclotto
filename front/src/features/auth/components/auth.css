@@ -6,11 +6,11 @@
     padding: 40px 24px;
 }
 
-.auth-card.ant-card {
+.auth-card {
     width: 100%;
     max-width: 420px;
 }
 
-.auth-switch.ant-btn {
+.auth-switch {
     padding: 12px 0;
 }

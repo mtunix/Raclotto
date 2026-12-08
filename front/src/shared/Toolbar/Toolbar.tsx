@@ -127,8 +127,8 @@ export function Toolbar(props: ToolbarProps) {
             <BrandLogo width={220} dieWidth={72} className="toolbar-logo-desktop" />
             <Flex vertical gap={4}>
               <Space>
-                <Text type="secondary">{t("session.session")}:</Text>
-                <Text strong>{sessionName}</Text>
+                <Text type="secondary" className="toolbar-session-title">{t("session.session")}:</Text>
+                <Text strong className="toolbar-session-title">{sessionName}</Text>
               </Space>
               <Space size="small">
                 <Button type="default" icon={<ArrowLeftOutlined />} onClick={handleLeaveSession} size="small">

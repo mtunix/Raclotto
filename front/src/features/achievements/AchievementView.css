@@ -1,21 +1,21 @@
 /* Two classes: App.css takes every card's border away. */
-.achievement-tile.ant-card {
+.achievement-tile {
     height: 100%;
     margin-bottom: 16px;
     border: 1px solid var(--ant-color-border);
 }
 
-.achievement-tile-unlocked.ant-card {
+.achievement-tile-unlocked {
     border: 2px solid var(--rc-color-gold);
     background-color: color-mix(in srgb, var(--rc-color-gold) 12%, var(--ant-color-bg-container));
 }
 
-.achievement-tile-hidden.ant-card {
+.achievement-tile-hidden {
     border: 2px dashed var(--ant-color-border);
     background-color: var(--ant-color-fill-quaternary);
 }
 
-.achievement-tile-body.ant-card-body {
+.achievement-tile-body {
     padding: 16px;
 }
 
@@ -34,26 +34,26 @@
     color: var(--ant-color-warning);
 }
 
-.achievement-tile-title.ant-typography {
+.achievement-tile-title {
     margin: 0;
     font-size: var(--rc-font-size-md);
 }
 
-.achievement-tile-points.ant-tag {
+.achievement-tile-points {
     font-size: var(--rc-font-size-sm);
     font-weight: 600;
 }
 
-.achievement-tile-description.ant-typography {
+.achievement-tile-description {
     font-size: var(--rc-font-size-sm);
     display: block;
 }
 
-.achievement-tile-unlocked-tag.ant-tag {
+.achievement-tile-unlocked-tag {
     font-size: var(--rc-font-size-xs);
 }
 
-.achievement-tile-progress.ant-typography {
+.achievement-tile-progress {
     font-size: var(--rc-font-size-xs);
     display: block;
     margin-top: 4px;

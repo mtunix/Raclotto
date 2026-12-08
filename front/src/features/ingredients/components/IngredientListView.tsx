@@ -45,7 +45,7 @@ export function IngredientListView(props: IngredientListViewProps) {
                         <span className="ingredient-group-label">
                             {t("ingredient.nonApplicable")}
                         </span>
-                        <Badge count={availableNonApplicable.length} showZero className="ingredient-group-count" />
+                        <Badge count={availableNonApplicable.length} showZero classNames={{ indicator: "ingredient-group-count" }} />
                     </Space>
                 ),
                 children: (
@@ -74,7 +74,7 @@ export function IngredientListView(props: IngredientListViewProps) {
                         <span className="ingredient-group-label ingredient-group-unavailable">
                             {t("ingredient.unavailable")}
                         </span>
-                        <Badge count={unavailableIngredients.length} showZero className="ingredient-group-count ingredient-group-unavailable" />
+                        <Badge count={unavailableIngredients.length} showZero classNames={{ indicator: "ingredient-group-count ingredient-group-unavailable" }} />
                     </Space>
                 ),
                 children: (

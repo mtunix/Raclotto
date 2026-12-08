@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type ReactNode } from "react";
+import { StyleProvider } from "@ant-design/cssinjs";
 import { App, ConfigProvider, theme, type ConfigProviderProps, type ThemeConfig } from "antd";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
@@ -128,15 +129,28 @@ const themes = {
   dark: { mouse: config(theme.darkAlgorithm, melt.dark, false), touch: config(theme.darkAlgorithm, melt.dark, true) },
 };
 
-const card: ConfigProviderProps["card"] = { variant: "borderless", style: { boxShadow: "var(--rc-shadow-1)" } };
+const card: ConfigProviderProps["card"] = {
+  variant: "borderless",
+  style: { boxShadow: "var(--rc-shadow-1)" },
+  classNames: { title: "display-face" },
+};
+// Titles and figures in the display face (App.css).
+const modal: ConfigProviderProps["modal"] = { classNames: { title: "display-face" } };
+const statistic: ConfigProviderProps["statistic"] = { classNames: { content: "display-face" } };
 
-/** antd's theme, light or dark as the system prefers, sized for touch where that is the pointer; its tokens are CSS variables (`--ant-*`) below it. */
+/**
+ * antd's theme, light or dark as the system prefers, sized for touch where that is the pointer; its tokens
+ * are CSS variables (`--ant-*`) below it. Its styles sit in the `antd` cascade layer, so the app's own CSS
+ * wins over them by class alone (index.css).
+ */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const scheme = themes[usePrefersDark() ? "dark" : "light"];
   return (
-    <ConfigProvider theme={useMediaQuery(TOUCH_QUERY) ? scheme.touch : scheme.mouse} card={card}>
-      {children}
-    </ConfigProvider>
+    <StyleProvider layer>
+      <ConfigProvider theme={useMediaQuery(TOUCH_QUERY) ? scheme.touch : scheme.mouse} card={card} modal={modal} statistic={statistic}>
+        {children}
+      </ConfigProvider>
+    </StyleProvider>
   );
 }
 

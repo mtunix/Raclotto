@@ -11,7 +11,7 @@
 }
 
 .dashboard-fullscreen .dashboard-feed-headline,
-.dashboard-fullscreen .dashboard-standing-who .ant-typography {
+.dashboard-fullscreen .dashboard-standing-who > * {
     font-size: var(--rc-font-size-lg);
 }
 
@@ -25,7 +25,7 @@
     }
 }
 
-.dashboard-join.ant-card {
+.dashboard-join {
     height: 100%;
 }
 
@@ -33,14 +33,14 @@
     height: 100%;
 }
 
-.dashboard-join-body.ant-card-body {
+.dashboard-join-body {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 8px;
 }
 
-.dashboard-card-body.ant-card-body {
+.dashboard-card-body {
     padding: 20px;
 }
 
@@ -48,7 +48,7 @@
     margin-bottom: 12px;
 }
 
-.dashboard-card-title.ant-typography {
+.dashboard-card-title {
     margin: 0;
     font-size: var(--rc-font-size-lg);
     font-weight: 600;
@@ -121,7 +121,7 @@
     gap: 6px;
 }
 
-.dashboard-feed-time.ant-typography {
+.dashboard-feed-time {
     font-size: var(--rc-font-size-xs);
     white-space: nowrap;
 }
@@ -149,11 +149,11 @@
     color: var(--ant-color-warning);
 }
 
-.dashboard-avatar.ant-avatar {
+.dashboard-avatar {
     flex-shrink: 0;
 }
 
-.dashboard-rating.ant-rate {
+.dashboard-rating {
     font-size: var(--rc-font-size-md);
 }
 
@@ -191,11 +191,11 @@
     min-width: 0;
 }
 
-.dashboard-standing-detail.ant-typography {
+.dashboard-standing-detail {
     font-size: var(--rc-font-size-xs);
 }
 
-.dashboard-standing-xp.ant-typography {
+.dashboard-standing-xp {
     white-space: nowrap;
 }
 
@@ -280,27 +280,27 @@
     min-width: 0;
 }
 
-.dashboard-leader-rank.ant-typography {
+.dashboard-leader-rank {
     font-size: var(--rc-font-size-xs);
     min-width: 24px;
     text-align: center;
 }
 
-.dashboard-leader-top .dashboard-leader-rank.ant-typography {
+.dashboard-leader-top .dashboard-leader-rank {
     font-size: var(--rc-font-size-sm);
     font-weight: 600;
 }
 
-.dashboard-leader-name.ant-typography {
+.dashboard-leader-name {
     font-size: var(--rc-font-size-sm);
     flex: 1;
 }
 
-.dashboard-leader-top .dashboard-leader-name.ant-typography {
+.dashboard-leader-top .dashboard-leader-name {
     font-size: var(--rc-font-size-md);
 }
 
-.dashboard-leader-you.ant-tag {
+.dashboard-leader-you {
     margin-left: 6px;
     font-size: var(--rc-font-size-xs);
     padding: 0 4px;
@@ -318,7 +318,7 @@
     font-size: var(--rc-font-size-sm);
 }
 
-.dashboard-leader-points-value.ant-typography {
+.dashboard-leader-points-value {
     font-size: var(--rc-font-size-xs);
     font-weight: 500;
 }

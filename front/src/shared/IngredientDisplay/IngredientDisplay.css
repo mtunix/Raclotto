@@ -13,7 +13,7 @@
     --ingredient: var(--ant-color-text-tertiary);
 }
 
-.ingredient-tag.ant-tag {
+.ingredient-tag {
     background-color: color-mix(in srgb, var(--tag) 10%, transparent);
     color: var(--tag);
     font-size: var(--rc-font-size-sm);
@@ -25,7 +25,7 @@
     flex-shrink: 0;
 }
 
-.ingredient-display-badge.ant-tag {
+.ingredient-display-badge {
     background-color: color-mix(in srgb, var(--ingredient) 10%, transparent);
     color: var(--ingredient);
     font-size: var(--rc-font-size-sm);

@@ -108,6 +108,7 @@ export function CardFrameSection({ name, frame, saving, onChange }: CardFrameSec
           disabledAlpha
           showText
           format="hex"
+          className="frame-color-picker"
         />
       </div>
 

@@ -16,7 +16,7 @@
     gap: 8px;
 }
 
-.frame-slot-label.ant-typography {
+.frame-slot-label {
     font-size: var(--rc-font-size-sm);
 }
 
@@ -86,4 +86,9 @@
     font-size: var(--rc-font-size-xs);
     line-height: 1.2;
     color: var(--ant-color-text-tertiary);
+}
+
+.frame-color-picker {
+    width: 100%;
+    justify-content: flex-start;
 }

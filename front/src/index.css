@@ -1,3 +1,9 @@
+/*
+ * antd's styles are in the `antd` layer (AppTheme.tsx), the defaults below them in `base`; the app's
+ * unlayered CSS wins over both, whatever the selectors' weight.
+ */
+@layer base, antd;
+
 body {
   margin: 0;
   font-family: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -22,22 +28,22 @@ code {
 }
 
 
-/* Spacing and layout helpers. They win over antd's own margins, as the inline styles they replace did. */
-.full-width { width: 100% !important; }
-.flex-1 { flex: 1 !important; }
-.text-center { text-align: center !important; }
-.m-0 { margin: 0 !important; }
-.mb-0 { margin-bottom: 0 !important; }
-.mb-8 { margin-bottom: var(--ant-margin-xs, 8px) !important; }
-.mb-16 { margin-bottom: var(--ant-margin, 16px) !important; }
-.mb-24 { margin-bottom: var(--ant-margin-lg, 24px) !important; }
-.mb-32 { margin-bottom: var(--ant-margin-xl, 32px) !important; }
-.mt-4 { margin-top: var(--ant-margin-xxs, 4px) !important; }
-.mt-8 { margin-top: var(--ant-margin-xs, 8px) !important; }
-.mt-12 { margin-top: var(--ant-margin-sm, 12px) !important; }
-.mt-16 { margin-top: var(--ant-margin, 16px) !important; }
-.mt-24 { margin-top: var(--ant-margin-lg, 24px) !important; }
-.ml-4 { margin-left: var(--ant-margin-xxs, 4px) !important; }
-.ml-8 { margin-left: var(--ant-margin-xs, 8px) !important; }
+/* Spacing and layout helpers. */
+.full-width { width: 100%; }
+.flex-1 { flex: 1; }
+.text-center { text-align: center; }
+.m-0 { margin: 0; }
+.mb-0 { margin-bottom: 0; }
+.mb-8 { margin-bottom: var(--ant-margin-xs, 8px); }
+.mb-16 { margin-bottom: var(--ant-margin, 16px); }
+.mb-24 { margin-bottom: var(--ant-margin-lg, 24px); }
+.mb-32 { margin-bottom: var(--ant-margin-xl, 32px); }
+.mt-4 { margin-top: var(--ant-margin-xxs, 4px); }
+.mt-8 { margin-top: var(--ant-margin-xs, 8px); }
+.mt-12 { margin-top: var(--ant-margin-sm, 12px); }
+.mt-16 { margin-top: var(--ant-margin, 16px); }
+.mt-24 { margin-top: var(--ant-margin-lg, 24px); }
+.ml-4 { margin-left: var(--ant-margin-xxs, 4px); }
+.ml-8 { margin-left: var(--ant-margin-xs, 8px); }
 .stack-8 { display: flex; flex-direction: column; gap: var(--ant-margin-xs, 8px); }
 .stack-16 { display: flex; flex-direction: column; gap: var(--ant-margin, 16px); }

@@ -58,7 +58,7 @@
     animation: emoji-lock 0.5s ease-out;
 }
 
-.bandit-result-modal.ant-modal {
+.bandit-result-modal {
     max-width: 1200px;
 }
 
@@ -67,23 +67,23 @@
 }
 
 /* A banner in the same colours on either theme, so its text stays white. */
-.bandit-result-banner.ant-card {
+.bandit-result-banner {
     margin-bottom: 24px;
     background: var(--ant-color-primary);
     border: none;
 }
 
-.bandit-result-banner-body.ant-card-body {
+.bandit-result-banner-body {
     padding: 20px;
 }
 
-.bandit-result-name.ant-typography {
+.bandit-result-name {
     color: var(--rc-color-on-accent);
     margin: 0;
     font-weight: 700;
 }
 
-.bandit-result-prep.ant-typography {
+.bandit-result-prep {
     color: var(--rc-color-on-accent);
     opacity: 0.9;
     font-size: var(--rc-font-size-sm);
@@ -98,7 +98,7 @@
     backdrop-filter: blur(10px);
 }
 
-.bandit-result-rate-label.ant-typography {
+.bandit-result-rate-label {
     color: var(--rc-color-on-accent);
     display: block;
     margin-bottom: 4px;
@@ -106,12 +106,12 @@
 
 /* On touch screens the theme's star size, a finger's width. */
 @media (pointer: fine) {
-    .bandit-result-rate.ant-rate {
+    .bandit-result-rate {
         font-size: var(--rc-font-size-lg);
     }
 }
 
-.bandit-result-again.ant-btn {
+.bandit-result-again {
     height: 48px;
     font-size: var(--rc-font-size-md);
     font-weight: 600;
@@ -123,7 +123,7 @@
 }
 
 /* Two classes: App.css takes every card's border away. */
-.bandit-reel.ant-card {
+.bandit-reel {
     --reel: var(--ant-color-border);
 
     height: 100%;
@@ -131,7 +131,7 @@
     transition: all 0.3s ease;
 }
 
-.bandit-reel-spinning.ant-card {
+.bandit-reel-spinning {
     --reel: var(--ant-color-primary);
 
     border-width: 2px;
@@ -139,7 +139,7 @@
     background-color: var(--ant-color-primary-bg);
 }
 
-.bandit-reel-locked.ant-card {
+.bandit-reel-locked {
     --reel: var(--ant-color-success);
 
     border-width: 2px;
@@ -147,7 +147,7 @@
     background-color: var(--ant-color-success-bg);
 }
 
-.bandit-reel-body.ant-card-body {
+.bandit-reel-body {
     padding: 16px;
     height: 100%;
     display: flex;
@@ -219,7 +219,7 @@
 }
 
 /* The machine looks the same on either theme. */
-.slot-machine.ant-card {
+.slot-machine {
     background: linear-gradient(135deg, var(--rc-color-wood-dark) 0%, var(--rc-color-wood) 50%, var(--rc-color-wood-dark) 100%);
     border: 3px solid var(--rc-color-wood-edge);
     border-radius: var(--ant-border-radius-lg);
@@ -230,16 +230,16 @@
     overflow: hidden;
 }
 
-.slot-machine-ready.ant-card {
+.slot-machine-ready {
     cursor: pointer;
 }
 
-.slot-machine-ready.ant-card:hover {
+.slot-machine-ready:hover {
     transform: scale(1.02);
     box-shadow: 0 12px 40px color-mix(in srgb, var(--rc-color-black) 40%, transparent), inset 0 2px 8px color-mix(in srgb, var(--rc-color-white) 15%, transparent);
 }
 
-.slot-machine-body.ant-card-body {
+.slot-machine-body {
     padding: 40px;
     min-height: 400px;
     display: flex;
@@ -262,7 +262,7 @@
     justify-content: center;
 }
 
-.slot-machine-title.ant-typography {
+.slot-machine-title {
     color: var(--rc-color-gold);
     font-size: var(--rc-font-size-xl);
     font-weight: bold;
@@ -270,7 +270,7 @@
     letter-spacing: 4px;
 }
 
-.slot-machine-reels.ant-row {
+.slot-machine-reels {
     width: 100%;
     margin-top: 100px;
     margin-bottom: 40px;
@@ -333,7 +333,7 @@
 }
 
 
-.slot-machine-button-label.ant-typography {
+.slot-machine-button-label {
     color: var(--rc-color-on-accent);
     font-family: var(--rc-font-display);
     font-size: var(--rc-font-size-lg);
@@ -341,6 +341,6 @@
     display: block;
 }
 
-.slot-machine-button:disabled .slot-machine-button-label.ant-typography {
+.slot-machine-button:disabled .slot-machine-button-label {
     color: var(--ant-color-text-disabled);
 }

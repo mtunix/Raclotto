@@ -17,6 +17,7 @@ export function KeyFigures({ figures, className }: { figures: KeyFigure[]; class
                 <Statistic
                     key={figure.key}
                     className="key-figure"
+                    classNames={{ title: "key-figure-title", content: "key-figure-content" }}
                     title={figure.title}
                     value={figure.value}
                     formatter={numberFormatter(language)}

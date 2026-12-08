@@ -4,7 +4,7 @@
     padding: var(--rc-page-top) var(--rc-page-gutter) var(--rc-page-bottom);
 }
 
-.loading-page-title.ant-skeleton {
+.loading-page-title {
     display: block;
     margin-bottom: 24px;
 }

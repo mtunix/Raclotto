@@ -77,9 +77,12 @@ const PANTRY = [
   { name: "Salsa", type: 2 },
 ] as const;
 
-/** Three pans by two diners, rated by both. */
-async function setTable(page: Page, host: string, guest: string): Promise<Table & { guest: Diner }> {
-  const table = await seatTable(page, host, [...PANTRY]);
+/**
+ * Three pans by two diners, rated by both. The host also brings a cheese no other table has, so
+ * "Connoisseur" (the first to add a name) is theirs whichever test runs first.
+ */
+async function setTable(page: Page, host: string, guest: string, cheese: string): Promise<Table & { guest: Diner }> {
+  const table = await seatTable(page, host, [...PANTRY, { name: cheese, type: 1 }]);
   const [potato, leek, mushroom, pepper, aioli, salsa] = table.ingredients;
   const diner = await join(page, table, guest);
   await servePan(page, table, table.host, "Goldene Kartoffel", [potato, leek, aioli], [[table.host, 5], [diner, 4]]);
@@ -121,7 +124,8 @@ async function capture(
         const height = Number(await page.evaluate("document.documentElement.scrollHeight"));
         await page.setViewportSize({ width: variant.context.viewport.width, height });
       }
-      await expect(page).toHaveScreenshot(`${name}-${variant.name}-${colorScheme}.png`, {
+      // Soft, so one run shows every variant that changed.
+      await expect.soft(page).toHaveScreenshot(`${name}-${variant.name}-${colorScheme}.png`, {
         // Dates, a join code and the names a roll makes up change on every run.
         mask: [page.locator("time"), page.locator(".join-qr"), page.getByRole("dialog").getByRole("heading", { level: 2 })],
         stylePath: path.join(import.meta.dirname, "screenshots.css"),
@@ -138,29 +142,33 @@ test.describe("screens", () => {
   });
 
   test("history", async ({ page, browser, baseURL }) => {
-    const table = await setTable(page, "Heidi", "Ruedi");
+    const table = await setTable(page, "Heidi", "Ruedi", "Bergkäse");
     await capture(browser, baseURL!, "history", table.host, `/${table.session.id}/history`);
   });
 
   test("dashboard", async ({ page, browser, baseURL }) => {
-    const table = await setTable(page, "Vreni", "Sepp");
+    const table = await setTable(page, "Vreni", "Sepp", "Gruyère");
     await capture(browser, baseURL!, "dashboard", table.host, `/${table.session.id}/dashboard`);
   });
 
   test("profile", async ({ page, browser, baseURL }) => {
-    const table = await setTable(page, "Anneli", "Urs");
+    const table = await setTable(page, "Anneli", "Urs", "Appenzeller");
     await capture(browser, baseURL!, "profile", table.host, `/${table.session.id}/profile`);
   });
 
   test("recap", async ({ page, browser, baseURL }) => {
-    const table = await setTable(page, "Margrit", "Fritz");
+    const table = await setTable(page, "Margrit", "Fritz", "Tilsiter");
     await (await api(page, table.host.token)).post("/sessions/close", { key: table.session.key });
     await capture(browser, baseURL!, "recap", table.host, `/recap/${table.session.key}`);
   });
 
   test("roll result", async ({ page, browser, baseURL }) => {
-    // As many ingredients as the roll asks for, so it draws all of them.
-    const table = await seatTable(page, "Beat", [PANTRY[0], PANTRY[1], PANTRY[4]]);
+    // As many ingredients as the roll asks for, so it draws all of them; names no other table adds.
+    const table = await seatTable(page, "Beat", [
+      { name: "Zucchetti", type: 1 },
+      { name: "Rüebli", type: 1 },
+      { name: "Senf", type: 2 },
+    ]);
     await capture(browser, baseURL!, "roll-result", table.host, `/${table.session.id}/generate`, {
       wholePage: false,
       prepare: async (rolling) => {

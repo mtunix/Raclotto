@@ -22,7 +22,7 @@
     padding: 40px 24px;
 }
 
-.start-card.ant-card {
+.start-card {
     height: 100%;
 }
 
@@ -44,7 +44,7 @@
     color: var(--ant-color-text-secondary);
 }
 
-.start-rules-link.ant-space {
+.start-rules-link {
     width: 100%;
     justify-content: center;
     margin-top: 24px;

@@ -2,18 +2,18 @@
     padding: 8px 0;
 }
 
-.ingredient-modal-section.ant-card {
+.ingredient-modal-section {
     margin-bottom: 24px;
     border-radius: var(--ant-border-radius-lg);
     box-shadow: var(--rc-shadow-1);
     border: none;
 }
 
-.ingredient-modal-section-last.ant-card {
+.ingredient-modal-section-last {
     margin-bottom: 32px;
 }
 
-.ingredient-modal-section-body.ant-card-body {
+.ingredient-modal-section-body {
     padding: 24px;
 }
 
@@ -33,21 +33,21 @@
     color: var(--ant-color-text);
 }
 
-.ingredient-modal-name.ant-input {
+.ingredient-modal-name {
     font-size: var(--rc-font-size-lg);
     height: 44px;
 }
 
-.ingredient-modal-radio.ant-radio-wrapper,
-.ingredient-modal-check.ant-checkbox-wrapper {
+.ingredient-modal-radio,
+.ingredient-modal-check {
     font-size: var(--rc-font-size-md);
 }
 
-.ingredient-modal-radio.ant-radio-wrapper {
+.ingredient-modal-radio {
     padding: 8px 0;
 }
 
-.ingredient-modal-radio-first.ant-radio-wrapper {
+.ingredient-modal-radio-first {
     margin-right: 24px;
 }
 
