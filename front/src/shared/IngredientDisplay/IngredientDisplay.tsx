@@ -1,7 +1,8 @@
 import {Tag} from "antd";
 import {IngredientType} from "../../api/generated/model";
 import type {IngredientDto} from "../../api/generated/model";
-import {VectorGraphics} from "../../lib/vectorGraphics";
+import type {ReactNode} from "react";
+import {CandyIcon, ChiliIcon, IngredientIcon, SauceIcon, WildcardIcon} from "../icons/DomainIcons";
 import {useTranslation} from "react-i18next";
 import {displayName} from "../displayName";
 import "../tagColors.css";
@@ -19,14 +20,15 @@ export function IngredientDisplay(props: IngredientDisplayProps) {
     const {t} = useTranslation();
     
     const isFill = ingredient.type === IngredientType.FILL;
-    const icon = isFill ? VectorGraphics.INGREDIENT : VectorGraphics.SAUCE;
+    const icon = isFill ? <IngredientIcon /> : <SauceIcon />;
     const name = displayName(ingredient.name, t);
     
     const getTags = () => {
         if (!showTags) return null;
 
         const chiliCount = Math.min(Math.max(0, ingredient.spicy ?? 0), 3);
-        const tags: [string, boolean | undefined, string][] = [
+        const chilis = Array.from({length: chiliCount}, (_, i) => <ChiliIcon key={i} />);
+        const tags: [string, boolean | undefined, string, ReactNode?][] = [
             ["meat", ingredient.meat, t("tags.meat")],
             ["vegan", ingredient.vegan, t("tags.vegan")],
             ["vegetarian", ingredient.vegetarian, t("tags.vegetarian")],
@@ -35,15 +37,15 @@ export function IngredientDisplay(props: IngredientDisplayProps) {
             ["gluten", ingredient.gluten, t("tags.gluten")],
             ["lactose", ingredient.lactose, t("tags.lactose")],
             ["fructose", ingredient.fructose, t("tags.fructose")],
-            ["spicy", chiliCount > 0, `${'🌶️'.repeat(chiliCount)} ${t("ingredient.spicy")} (${chiliCount}/3)`],
-            ["wildcard", ingredient.wildcard, `🃏 ${t("ingredient.wildcard")}`],
-            ["sweet", ingredient.sweet, `🍬 ${t("ingredient.sweet")}`],
+            ["spicy", chiliCount > 0, `${t("ingredient.spicy")} (${chiliCount}/3)`, chilis],
+            ["wildcard", ingredient.wildcard, t("ingredient.wildcard"), <WildcardIcon key="wildcard" />],
+            ["sweet", ingredient.sweet, t("ingredient.sweet"), <CandyIcon key="sweet" />],
         ];
         const shown = tags.filter(([, on]) => on);
         return shown.length > 0 ? (
             <div className="ingredient-tags-container">
-                {shown.map(([name, , label]) => (
-                    <Tag key={name} className={`ingredient-tag tag-color-${name}`}>
+                {shown.map(([name, , label, icon]) => (
+                    <Tag key={name} icon={icon} className={`ingredient-tag tag-color-${name}`}>
                         {label}
                     </Tag>
                 ))}

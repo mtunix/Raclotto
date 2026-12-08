@@ -7,6 +7,7 @@ import { useGetSessionRecap } from "../../api/generated/endpoints/sessions/sessi
 import type { PanDto, ParticipantRecapDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { formatDate, formatNumber, formatRating, numberFormatter, useLanguage } from "../../lib/language";
+import { RankMedal } from "../../shared/RankMedal/RankMedal";
 import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import { displayName } from "../../shared/displayName";
 import { IngredientDisplay } from "../../shared/IngredientDisplay/IngredientDisplay";
@@ -14,8 +15,6 @@ import { SpinnerContainer } from "../../shared/Spinner/Spinner";
 import "./RecapView.css";
 
 const { Title, Text } = Typography;
-
-const MEDALS = ["🥇", "🥈", "🥉"];
 
 function UserBadge({ user }: { user: ParticipantRecapDto["user"] }) {
     return (
@@ -90,7 +89,7 @@ export function RecapView() {
             title: "",
             key: "rank",
             width: 48,
-            render: (_: unknown, __: ParticipantRecapDto, index: number) => MEDALS[index] ?? index + 1,
+            render: (_: unknown, __: ParticipantRecapDto, index: number) => <RankMedal rank={index + 1} language={language} />,
         },
         { title: t("recap.who"), key: "user", render: (p: ParticipantRecapDto) => <UserBadge user={p.user} /> },
         { title: t("recap.pans"), dataIndex: "pan_count", key: "pans" },

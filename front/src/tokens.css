@@ -30,6 +30,11 @@
   --rc-color-flame: #ea580c;
   --rc-color-on-accent: #ffffff;
   --rc-color-scrim: rgb(0 0 0 / 0.4);
+  /* Rankings: the first three places. */
+  --rc-color-medal-gold: #f5b50a;
+  --rc-color-medal-silver: #c9ccd1;
+  --rc-color-medal-bronze: #cd8a4f;
+  --rc-color-on-medal: #2a1f14;
 }
 
 @media (prefers-color-scheme: dark) {

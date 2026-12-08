@@ -38,7 +38,7 @@ it('shows the best and the boldest pan and ranks the participants by XP', async 
     sessionRecap.participants.forEach((participant, rank) => {
         expect(within(rows[rank]).getByText(participant.user.name)).toBeInTheDocument();
     });
-    expect(within(rows[0]).getByText('🥇')).toBeInTheDocument();
+    expect(within(rows[0]).getAllByRole('cell')[0]).toHaveTextContent(/^1$/);
 });
 
 it('says so when nobody rolled', async () => {

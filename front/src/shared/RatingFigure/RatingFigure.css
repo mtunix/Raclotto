@@ -1,0 +1,10 @@
+.rating-figure {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+}
+
+.rating-figure-star {
+    color: var(--rc-color-gold);
+}

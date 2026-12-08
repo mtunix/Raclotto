@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import type { AchievementDto, LevelDto } from "../../api/generated/model";
 import type { LevelProgress } from "../../model/levelProgress";
 import { formatNumber, useLanguage } from "../../lib/language";
-import { VectorGraphics } from "../../lib/vectorGraphics";
 import { achievementDescription, achievementTitle } from "../achievementText";
 import { achievementValueColor } from "../achievementValueColor";
 import { skipTo, xpNotificationFrame, type XpStage } from "./xpNotificationTimeline";
@@ -140,7 +139,7 @@ export function XpNotification() {
         <div className="xp-notification-page achievement-page" style={{ opacity }}>
             <div className="achievement-unlocked">
                 <span className="achievement-unlocked-icon">
-                    {VectorGraphics.ACHIEVEMENTS}
+                    🏆
                 </span>
                 <Text strong className="achievement-unlocked-text">
                     {t("achievement.unlocked")}

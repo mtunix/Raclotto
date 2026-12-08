@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { IngredientType } from "../../../api/generated/model";
 import type { NamedIngredientDto, NamedIngredientRatingDto, NamedIngredientUsageDto } from "../../../api/generated/model";
 import { formatNumber, useLanguage } from "../../../lib/language";
-import { VectorGraphics } from "../../../lib/vectorGraphics";
+import { IngredientIcon, SauceIcon } from "../../../shared/icons/DomainIcons";
 import { ItemList, ItemRow } from "../../../shared/ItemList/ItemList";
 import { displayName } from "../../../shared/displayName";
 import { DashboardCard } from "./DashboardCard";
@@ -19,7 +19,7 @@ function IngredientStatRow({ ingredient, children }: { ingredient: NamedIngredie
         <ItemRow className={`dashboard-ingredient-item ${fill ? "dashboard-ingredient-fill" : "dashboard-ingredient-sauce"}`}>
             <div className="dashboard-ingredient-item-content">
                 <span className="dashboard-ingredient-name">
-                    <span className="dashboard-ingredient-icon">{fill ? VectorGraphics.INGREDIENT : VectorGraphics.SAUCE}</span>
+                    {fill ? <IngredientIcon className="dashboard-ingredient-icon" /> : <SauceIcon className="dashboard-ingredient-icon" />}
                     {displayName(ingredient.name, t)}
                 </span>
                 {children}

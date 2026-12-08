@@ -1,3 +1,4 @@
+import { FireOutlined } from "@ant-design/icons";
 import { Button, Card, Col, Modal, Rate, Row, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { PanDto } from "../../../api/generated/model";
@@ -53,7 +54,7 @@ export function BanditResultModal(props: BanditResultModalProps) {
                                         </Text>
                                     )}
                                     {pan.ingredient_of_the_hour && (
-                                        <Text className="bandit-result-prep">🔥 {t("ingredientOfTheHour.inThisPan")}</Text>
+                                        <Text className="bandit-result-prep"><FireOutlined /> {t("ingredientOfTheHour.inThisPan")}</Text>
                                     )}
                                 </Col>
                                 <Col>

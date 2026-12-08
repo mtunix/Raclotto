@@ -5,7 +5,7 @@ import {Card, Row, Col, Rate, Spin, Button, Typography, Space, Tag, message, Ava
 import {useTranslation} from "react-i18next";
 import {useAppStore} from "../../../AppSlice";
 import {useAuthStore} from "../../../AuthSlice";
-import {VectorGraphics} from "../../../lib/vectorGraphics";
+import {DownOutlined, HistoryOutlined, UpOutlined} from "@ant-design/icons";
 import {useNavigate, useParams} from "react-router";
 import { PanCard, PanCardIngredients } from "../../../shared/PanCard/PanCard";
 import "./HistoryView.css";
@@ -267,9 +267,7 @@ export function HistoryView() {
                                 className="history-filters-toggle"
                             >
                                 {t("history.sortAndFilters")}
-                                <span className="history-filters-arrow">
-                                    {filtersExpanded ? '▲' : '▼'}
-                                </span>
+                                {filtersExpanded ? <UpOutlined className="history-filters-arrow" /> : <DownOutlined className="history-filters-arrow" />}
                                 {filterCount > 0 && (
                                     <Tag className="ml-8">
                                         {filterCount}
@@ -325,9 +323,7 @@ export function HistoryView() {
             ) : (
                 <Card>
                     <div className="empty-state">
-                        <span className="empty-state-icon">
-                            {VectorGraphics.HISTORY}
-                        </span>
+                        <HistoryOutlined className="empty-state-icon" />
                         <Text type="secondary">
                             {t("history.noPans")}
                         </Text>

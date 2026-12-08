@@ -19,6 +19,16 @@ type BrandLogoProps = {
   className?: string;
 };
 
+/** The melting die from the logo on its own, e.g. as a playful marker. */
+export function BrandDie({ width, className }: { width: number; className?: string }) {
+  return (
+    <picture className={className}>
+      <source media={DARK} srcSet={dieDark} />
+      <img src={die} alt="" width={width} height={Math.round(width * DIE_ASPECT)} />
+    </picture>
+  );
+}
+
 /** The Raclotto wordmark, in the colours of the scheme the system prefers. */
 export function BrandLogo({ width, dieWidth, alt = "Raclotto", className }: BrandLogoProps) {
   return (

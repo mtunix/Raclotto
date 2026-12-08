@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CheckOutlined } from "@ant-design/icons";
 import { Avatar, Button, Collapse, Spin } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ProfilePictureDto } from "../../api/generated/model";
@@ -84,7 +85,7 @@ function HistoryEntry({ entry, onChoose, choosing }: HistoryEntryProps) {
         )}
         {highlighted && (
           <div className="picture-history-candidate-label">
-            ✓ {t("image.generationCandidate")}
+            <CheckOutlined /> {t("image.generationCandidate")}
           </div>
         )}
       </div>

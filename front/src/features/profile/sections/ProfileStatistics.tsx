@@ -3,7 +3,7 @@ import { Card, Col, Row, Statistic } from "antd";
 import { useTranslation } from "react-i18next";
 import type { UserStatsDto } from "../../../api/generated/model";
 import { numberFormatter, useLanguage } from "../../../lib/language";
-import { VectorGraphics } from "../../../lib/vectorGraphics";
+import { HistoryOutlined, TrophyOutlined } from "@ant-design/icons";
 
 function StatisticCard(props: ComponentProps<typeof Statistic>) {
   return (
@@ -26,7 +26,7 @@ export function ProfileStatistics({ stats }: { stats: Partial<UserStatsDto> }) {
         title={t("profile.totalPans")}
         value={stats.total_pans || 0}
         formatter={whole}
-        prefix={VectorGraphics.HISTORY}
+        prefix={<HistoryOutlined />}
       />
       <StatisticCard title={t("profile.totalRatings")} value={stats.total_ratings_given || 0} formatter={whole} />
       <StatisticCard
@@ -39,7 +39,7 @@ export function ProfileStatistics({ stats }: { stats: Partial<UserStatsDto> }) {
         title={t("profile.achievementPoints")}
         value={stats.total_achievement_points || 0}
         formatter={whole}
-        prefix={VectorGraphics.ACHIEVEMENTS}
+        prefix={<TrophyOutlined />}
       />
       {stats.average_ingredients_per_pan !== undefined && (
         <StatisticCard

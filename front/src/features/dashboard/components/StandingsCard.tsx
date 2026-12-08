@@ -1,12 +1,12 @@
 import { Empty, Flex, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ParticipantRecapDto } from "../../../api/generated/model";
-import { formatNumber, formatRating, useLanguage } from "../../../lib/language";
+import { formatNumber, useLanguage } from "../../../lib/language";
+import { RankMedal } from "../../../shared/RankMedal/RankMedal";
+import { RatingFigure } from "../../../shared/RatingFigure/RatingFigure";
 import { DashboardCard, UserAvatar } from "./DashboardCard";
 
 const { Text } = Typography;
-
-const MEDALS = ["🥇", "🥈", "🥉"];
 
 /** Tonight's participants, by what their pans earned here. */
 export function StandingsCard({ participants, currentUserId }: { participants: ParticipantRecapDto[]; currentUserId?: number }) {
@@ -24,7 +24,7 @@ export function StandingsCard({ participants, currentUserId }: { participants: P
                             key={participant.user.id}
                             className={`dashboard-standing ${participant.user.id === currentUserId ? "dashboard-standing-me" : ""}`}
                         >
-                            <span className="dashboard-standing-rank">{MEDALS[index] ?? index + 1}</span>
+                            <span className="dashboard-standing-rank"><RankMedal rank={index + 1} language={language} /></span>
                             <UserAvatar user={participant.user} />
                             <Flex vertical className="dashboard-standing-who">
                                 <Text strong ellipsis>
@@ -35,8 +35,12 @@ export function StandingsCard({ participants, currentUserId }: { participants: P
                                 </Text>
                                 <Text type="secondary" className="dashboard-standing-detail">
                                     {t("dashboard.panCount", { count: participant.pan_count })}
-                                    {participant.average_rating !== null &&
-                                        ` · ${formatRating(participant.average_rating, language)} ★`}
+                                    {participant.average_rating !== null && (
+                                        <>
+                                            {" · "}
+                                            <RatingFigure value={participant.average_rating} language={language} />
+                                        </>
+                                    )}
                                 </Text>
                             </Flex>
                             <Text strong className="dashboard-standing-xp">

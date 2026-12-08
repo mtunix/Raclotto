@@ -1,12 +1,11 @@
 import {Button} from "antd";
-import {EditOutlined} from "@ant-design/icons";
+import {EditOutlined, UndoOutlined} from "@ant-design/icons";
 import {IngredientType} from "../../../api/generated/model";
 import type {IngredientForUserDto} from "../../../api/generated/model";
 import {useTranslation} from "react-i18next";
 import {IngredientDisplay} from "../../../shared/IngredientDisplay/IngredientDisplay";
 import {ConfirmDeleteButton} from "../../../shared/ConfirmDeleteButton";
 import {ItemRow} from "../../../shared/ItemList/ItemList";
-import {VectorGraphics} from "../../../lib/vectorGraphics";
 import "./IngredientList.css";
 
 interface IngredientListGroupItemProps {
@@ -57,7 +56,7 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
                             onConfirm={props.onRefill}
                             label={t("ingredient.makeAvailable")}
                             danger={false}
-                            icon={VectorGraphics.REPEAT}
+                            icon={<UndoOutlined />}
                         />
                     )}
                 </div>

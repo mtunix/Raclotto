@@ -1,5 +1,6 @@
 import {useRouteError} from "react-router";
 import {t} from "i18next";
+import {BugOutlined} from "@ant-design/icons";
 import {Row, Col, Typography} from "antd";
 import {failureMessage} from "../../lib/api/failedRequest";
 import "./ErrorPage.css";
@@ -85,7 +86,7 @@ export default function ErrorPage(props: ErrorPageProps) {
         <div id="error-page" className="error-page">
             <Row justify="center" align="middle" className="error-page-row">
                 <Col span={2} className="text-center">
-                    <span className="error-page-icon">🐛</span>
+                    <BugOutlined className="error-page-icon" />
                 </Col>
                 <Col span={18}>
                     {renderError()}
