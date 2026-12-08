@@ -110,7 +110,6 @@
   },
   "toolbar": {
     "generateTitle": "Generieren",
-    "userSettingsTitle": "Benutzereinstellungen",
     "historyTitle": "Verlauf",
     "addIngredientTitle": "Zutat hinzufügen",
     "achievementsTitle": "Erfolge",
@@ -149,8 +148,8 @@
     "allOkToSnack": "Alles OK zum Snacken",
     "loadFailed": "Einstellungen konnten nicht geladen werden",
     "saveFailed": "Einstellungen konnten nicht gespeichert werden",
-    "userSettings": "Benutzereinstellungen",
-    "sessionSettings": "Session-Einstellungen",
+    "userSettings": "Persönlich",
+    "sessionSettings": "Session",
     "ingredientManagement": "Zutatenverwaltung",
     "export": "Exportieren",
     "import": "Importieren",
@@ -198,7 +197,7 @@
       "categoryConflict": "Nur eines von Fleisch, vegetarisch, vegan oder Fisch kann wahr sein",
       "nameTooLong": "Der Name darf höchstens {{max}} Zeichen lang sein"
     },
-    "eventSettings": "Ereignis-Einstellungen",
+    "eventSettings": "Ereignisse",
     "eventSettingsDescription": "Konfigurieren Sie die Ereignishäufigkeit und aktivieren/deaktivieren Sie Ereignisse für diese Session.",
     "globalDefault": "Globale Standardeinstellung",
     "frequencyMinutes": "Häufigkeit (Minuten)",

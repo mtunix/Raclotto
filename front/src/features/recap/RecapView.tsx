@@ -11,6 +11,7 @@ import { RankMedal } from "../../shared/RankMedal/RankMedal";
 import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import { displayName } from "../../shared/displayName";
 import { KeyFigures } from "../../shared/KeyFigures/KeyFigures";
+import { PageHeader } from "../../shared/PageHeader/PageHeader";
 import { IngredientDisplay } from "../../shared/IngredientDisplay/IngredientDisplay";
 import { SpinnerContainer } from "../../shared/Spinner/Spinner";
 import "./RecapView.css";
@@ -105,17 +106,17 @@ export function RecapView() {
 
     return (
         <div className="recap-page">
-            <Flex justify="space-between" align="center" wrap="wrap" gap={16} className="mb-24">
-                <div>
-                    <Title level={2} className="m-0">{recap.session.name}</Title>
-                    <Text type="secondary">
+            <PageHeader
+                title={recap.session.name}
+                subtitle={
+                    <>
                         {formatDate(recap.session.timestamp, language)}
                         {" · "}
                         {recap.session.active ? <Tag color="green">{t("recap.stillOpen")}</Tag> : <Tag>{t("recap.closed")}</Tag>}
-                    </Text>
-                </div>
-                {back}
-            </Flex>
+                    </>
+                }
+                extra={back}
+            />
 
             <KeyFigures
                 className="mb-24"

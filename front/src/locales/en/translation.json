@@ -110,7 +110,6 @@
   },
   "toolbar": {
     "generateTitle": "Generate",
-    "userSettingsTitle": "User Settings",
     "historyTitle": "History",
     "addIngredientTitle": "Add Ingredient",
     "achievementsTitle": "Achievements",
@@ -149,8 +148,8 @@
     "allOkToSnack": "All OK to Snack",
     "loadFailed": "Failed to load settings",
     "saveFailed": "Failed to save settings",
-    "userSettings": "User Settings",
-    "sessionSettings": "Session Settings",
+    "userSettings": "Personal",
+    "sessionSettings": "Session",
     "ingredientManagement": "Ingredient Management",
     "export": "Export",
     "import": "Import",
@@ -198,7 +197,7 @@
       "categoryConflict": "Only one of meat, vegetarian, vegan or fish can be true",
       "nameTooLong": "Name may be at most {{max}} characters"
     },
-    "eventSettings": "Event Settings",
+    "eventSettings": "Events",
     "eventSettingsDescription": "Configure event frequency and enable/disable events for this session.",
     "globalDefault": "Global Default",
     "frequencyMinutes": "Frequency (minutes)",

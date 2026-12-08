@@ -1,7 +1,7 @@
 .recap-page {
-    max-width: 1100px;
+    max-width: var(--rc-page-width-report);
     margin: 0 auto;
-    padding: 40px 24px 48px;
+    padding: var(--rc-page-top) var(--rc-page-gutter) var(--rc-page-bottom);
 }
 
 .recap-highlight {
@@ -17,8 +17,3 @@
     overflow-x: auto;
 }
 
-@media (max-width: 575px) {
-    .recap-page {
-        padding: 24px 16px 32px;
-    }
-}
