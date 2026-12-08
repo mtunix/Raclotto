@@ -272,7 +272,8 @@ release tag or a manual run only, the `image` job builds the Docker image and sm
 (healthy, serves the index, `/api/health` reports the version). For a release tag it checks the tag
 is a version on `master`, pushes `ghcr.io/mtunix/raclotto:<version>` and `:latest`, and creates the
 GitHub release; a manual run (`gh workflow run ci.yml --ref dev`) only builds and tests a `dev`
-image, the check to run after changing the `Dockerfile`, `.dockerignore` or `requirements.txt`.
+image, the check to run after changing the `Dockerfile`, `.dockerignore` or `requirements.txt`. With
+`-f update_screenshots=true` it instead commits new screenshot baselines to the branch (below).
 
 Dependabot (`.github/dependabot.yml`) opens weekly update PRs against `dev` for actions, base
 images (patch and digest only), pip and npm; Node, Python and TypeScript major lines move by hand.
@@ -316,8 +317,8 @@ images (patch and digest only), pip and npm; Node, Python and TypeScript major l
 - **Screenshots** (`e2e/screenshots.spec.ts`): the key screens, phone (touch) and desktop, light and dark,
   seeded with fixed names and hand-picked pans; dates (`<time>`), join codes and rolled names are masked.
   The baselines in `e2e/__screenshots__/` are Playwright's Chromium on CI: after a deliberate change to
-  the look, run `gh workflow run screenshots.yml --ref <branch>`, which commits the new ones to that
-  branch. Other browsers skip the spec; to check a refactor locally, point `E2E_SCREENSHOT_DIR` at a
+  the look, run `gh workflow run ci.yml --ref <branch> -f update_screenshots=true`, which commits the
+  new ones to that branch (and starts no CI run of its own). Other browsers skip the spec; to check a refactor locally, point `E2E_SCREENSHOT_DIR` at a
   folder, run once with `--update-snapshots` before the change and once without after it.
 - **Test at the closest seam.** A domain rule is tested at its module (`interactor/`, or the
   frontend's domain module); a route test keeps only what the route owns (auth, DTO validation, error

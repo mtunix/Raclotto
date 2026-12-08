@@ -7,8 +7,14 @@ on:
     # Releases: 2026.01, 2026.01a, … (back/src/version.py checks the exact form).
     tags: ['[0-9][0-9][0-9][0-9].[0-9][0-9]*']
   pull_request:
-  # Builds and smoke-tests a dev image on demand, e.g. after a Dockerfile change.
+  # Builds and smoke-tests a dev image on demand, e.g. after a Dockerfile change; or, with
+  # update_screenshots, commits new screenshot baselines to the branch instead.
   workflow_dispatch:
+    inputs:
+      update_screenshots:
+        description: Commit the screenshots Playwright's Chromium takes now as the new baselines
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -89,6 +95,7 @@ jobs:
 
   e2e:
     name: End-to-end tests
+    if: ${{ !inputs.update_screenshots }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -114,6 +121,53 @@ jobs:
         if: failure()
         with:
           name: e2e-report
+          path: |
+            front/playwright-report
+            e2e-run/results
+          retention-days: 7
+
+  screenshots:
+    name: Update screenshot baselines
+    # The screenshot spec's baselines are what Playwright's Chromium renders here.
+    if: inputs.update_screenshots && github.ref_type == 'branch' && github.ref_name != 'master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      E2E_RUN_DIR: ${{ github.workspace }}/e2e-run
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: front/.nvmrc
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - run: python -m venv venv && venv/bin/pip install -r requirements.txt
+      - run: npm ci && npx playwright install --with-deps chromium
+        working-directory: front
+      - run: mkdir -p "$E2E_RUN_DIR" && npm run test:e2e -- screenshots --update-snapshots=all
+        working-directory: front
+      # Pushed with the workflow's token, which starts no CI run; the next push or a manual run checks it.
+      - name: Commit changed baselines
+        run: |
+          git add front/e2e/__screenshots__
+          if git diff --cached --quiet; then
+            echo "Baselines unchanged." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Update screenshot baselines"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: screenshots-report
           path: |
             front/playwright-report
             e2e-run/results
