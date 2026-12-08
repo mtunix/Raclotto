@@ -5,7 +5,7 @@
     z-index: 9999;
     pointer-events: none;
     overflow: hidden;
-    background-color: rgba(0, 0, 0, 0.3);
+    background-color: color-mix(in srgb, var(--rc-color-black) 30%, transparent);
     backdrop-filter: blur(2px);
 }
 

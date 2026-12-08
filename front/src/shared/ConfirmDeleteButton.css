@@ -29,6 +29,6 @@
 }
 
 .confirm-delete-progress .progress-fill {
-    stroke: currentColor;
+    stroke: currentcolor;
     transition: stroke-dashoffset 0.1s linear;
 }

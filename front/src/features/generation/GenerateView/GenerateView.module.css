@@ -44,10 +44,10 @@
 }
 
 .ratingContainer {
-  background-color: rgb(255 255 255 / 0.2);
+  background-color: color-mix(in srgb, var(--rc-color-white) 20%, transparent);
   padding: 16px 20px;
   border-radius: var(--ant-border-radius);
-  border: 1px solid rgb(255 255 255 / 0.3);
+  border: 1px solid color-mix(in srgb, var(--rc-color-white) 30%, transparent);
 }
 
 /* On touch screens the theme's star size, a finger's width. */
@@ -196,7 +196,7 @@
   padding: 32px;
 }
 
-@media (max-width: 575px) {
+@media (width <= 575px) {
   /* Room above the card for the close button. */
   .modalContainer .modalBody:global(.ant-modal-body) {
     padding: 44px 0 0;
@@ -223,17 +223,19 @@
   color: var(--ant-color-primary);
 }
 
-@keyframes slotMachineSlide {
+@keyframes slot-machine-slide {
   0% {
     transform: translateY(-100px) rotateX(90deg);
     opacity: 0;
     filter: blur(8px);
   }
+
   60% {
     transform: translateY(10px) rotateX(-5deg);
     opacity: 0.8;
     filter: blur(2px);
   }
+
   100% {
     transform: translateY(0) rotateX(0deg);
     opacity: 1;
@@ -255,7 +257,7 @@
 
 .slotVisible {
   visibility: visible;
-  animation: slotMachineSlide 0.6s var(--rc-ease-spring) forwards;
+  animation: slot-machine-slide 0.6s var(--rc-ease-spring) forwards;
 }
 
 .leveledUp:global(.ant-typography) {

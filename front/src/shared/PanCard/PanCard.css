@@ -2,6 +2,7 @@
 .pan-frame {
     --frame-radius: 14px;
     --frame-glow: color-mix(in srgb, var(--frame-color) 60%, transparent);
+
     position: relative;
 }
 
@@ -30,7 +31,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 70%) 50%, transparent 65%) 0 0 / 300% 100%;
+    background: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--rc-color-white) 70%, transparent) 50%, transparent 65%) 0 0 / 300% 100%;
     animation: pan-frame-sheen 5s ease-in-out infinite;
 }
 
@@ -92,14 +93,14 @@
     font-size: var(--rc-font-size-xs);
     font-weight: 600;
     line-height: 20px;
-    color: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+    color: var(--rc-color-white);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--rc-color-black) 20%, transparent);
 }
 
-.pan-card-highlight-top_rated { background: #d48806; }
-.pan-card-highlight-ingredient_of_the_hour { background: #d4380d; }
-.pan-card-highlight-pan_swap { background: #1677ff; }
-.pan-card-highlight-twin_pan { background: #722ed1; }
+.pan-card-highlight-top-rated { background: var(--rc-color-highlight-top-rated); }
+.pan-card-highlight-ingredient-of-the-hour { background: var(--rc-color-highlight-ingredient-of-the-hour); }
+.pan-card-highlight-pan-swap { background: var(--rc-color-highlight-pan-swap); }
+.pan-card-highlight-twin-pan { background: var(--rc-color-highlight-twin-pan); }
 
 .pan-card-header {
     display: flex;

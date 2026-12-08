@@ -19,7 +19,7 @@
 }
 
 /* Three figures side by side leave a label about 90px on a phone. */
-@media (max-width: 575px) {
+@media (width <= 575px) {
     .key-figure.ant-statistic {
         padding: 0 8px;
         text-align: center;

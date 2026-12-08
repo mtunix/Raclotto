@@ -39,7 +39,7 @@
     gap: 8px;
 }
 
-@media (max-width: 767px) {
+@media (width <= 767px) {
     .toolbar-session-row-desktop.ant-row {
         display: none;
     }
@@ -73,7 +73,7 @@
     }
 }
 
-@media (min-width: 768px) {
+@media (width >= 768px) {
     .toolbar-session-row-desktop .ant-typography {
         font-size: var(--rc-font-size-lg);
     }
@@ -83,14 +83,14 @@
     }
 }
 
-@media (min-width: 768px) and (max-width: 991px) {
+@media (width >= 768px) and (width <= 991px) {
     .toolbar-button.ant-btn,
     .toolbar-logout-button.ant-btn {
         padding: 0 12px;
     }
 }
 
-@media (min-width: 992px) {
+@media (width >= 992px) {
     .toolbar-buttons-space {
         flex: 1;
     }

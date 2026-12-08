@@ -214,6 +214,10 @@ with `--max-warnings 0`; CI runs it, so a warning fails the build. A deliberate 
 one-line `eslint-disable-next-line <rule> -- <why>`, never a file- or rule-wide disable. TypeScript
 stays on 6: TS 7's native compiler has no JS API yet, which `@typescript-eslint` needs.
 
+`npm run lint:css` (Stylelint, `stylelint.config.mjs`: `stylelint-config-standard`) covers `front/src/**/*.css`,
+also with `--max-warnings 0`: colours, font sizes and radii come from antd's `--ant-*` or the app's
+`--rc-*` scales in `src/tokens.css`, the only file with colour literals.
+
 `ruff` (config in `pyproject.toml`) lints and formats all Python; CI runs `ruff check` and
 `ruff format --check`. A deliberate exception gets `# noqa: <code>  # <why>` on its line. Commits
 that only reformat go into `.git-blame-ignore-revs`.
@@ -258,7 +262,7 @@ The README has the operator steps. The pieces:
 ## CI
 
 `.github/workflows/ci.yml` runs on pushes to `dev`, release tags, pull requests and by hand
-(`workflow_dispatch`): `ruff`, the backend suite, `venv/bin/mypy`, `tsc`, `npm run lint`, Vitest, the
+(`workflow_dispatch`): `ruff`, the backend suite, `venv/bin/mypy`, `tsc`, `npm run lint`, `npm run lint:css`, Vitest, the
 production build (which type-checks first), `npm run gen:api:check` and the Playwright suite. A push to
 `master` alone runs nothing; its release tag does. Python and Node versions come from
 `.python-version` and `front/.nvmrc`; actions are pinned to commit SHAs. After those pass, for a
@@ -276,7 +280,7 @@ images (patch and digest only), pip and npm; Node, Python and TypeScript major l
 | Changed only | Loop with |
 |---|---|
 | `back/` | the touched test module, then the whole backend suite, then `venv/bin/mypy` and `ruff` |
-| `front/src/` | `npx vitest run <path>`, then `npx tsc -b`, then the whole frontend suite |
+| `front/src/` | `npx vitest run <path>`, then `npx tsc -b`, then the whole frontend suite; `npm run lint:css` after CSS changes |
 | both sides | the two rows above; also check the wire contract (below) |
 
 - **Narrowest first.** A single test module before its suite.

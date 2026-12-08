@@ -2,7 +2,7 @@
  * The app's own scales, next to antd's tokens (`--ant-*`, set in AppTheme.tsx). On :root, so
  * popups and modals outside the App element read them too; values here can't refer to `--ant-*`.
  * Breakpoints are antd's, and media queries can't read variables: 576, 768, 992, 1200
- * (max-width one pixel below, e.g. `(max-width: 767px)`).
+ * (an upper bound one pixel below, e.g. `(width <= 767px)`).
  */
 :root {
   --rc-font-display: 'Bricolage Grotesque Variable', 'Inter Variable', system-ui, sans-serif;
@@ -15,9 +15,16 @@
   --rc-font-size-xxl: 32px;
   --rc-font-size-display: 48px;
 
-  --rc-shadow-1: 0 1px 2px rgb(42 31 20 / 0.05), 0 2px 10px rgb(42 31 20 / 0.06);
-  --rc-shadow-2: 0 4px 16px rgb(42 31 20 / 0.1);
-  --rc-shadow-3: 0 12px 32px rgb(42 31 20 / 0.18);
+  /* Emoji and letters that stand in for a picture. */
+  --rc-font-size-glyph-md: 60px;
+  --rc-font-size-glyph-lg: 80px;
+  --rc-font-size-glyph-xl: 120px;
+
+  --rc-radius-pill: 999px;
+
+  --rc-shadow-1: 0 1px 2px rgb(42 31 20 / 5%), 0 2px 10px rgb(42 31 20 / 6%);
+  --rc-shadow-2: 0 4px 16px rgb(42 31 20 / 10%);
+  --rc-shadow-3: 0 12px 32px rgb(42 31 20 / 18%);
 
   --rc-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --rc-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -36,17 +43,51 @@
   --rc-color-gold: #fbbf24;
   --rc-color-gold-light: #fde68a;
   --rc-color-flame: #ea580c;
-  --rc-color-on-accent: #ffffff;
-  --rc-color-scrim: rgb(0 0 0 / 0.4);
+  --rc-color-on-accent: #fff;
+  --rc-color-scrim: rgb(0 0 0 / 40%);
+
   /* Rankings: the first three places. */
   --rc-color-medal-gold: #f5b50a;
   --rc-color-medal-silver: #c9ccd1;
   --rc-color-medal-bronze: #cd8a4f;
   --rc-color-on-medal: #2a1f14;
+
+  /* The body is outside antd's variables; these match its text and layout colours. */
+  --rc-color-page-text: #2a1f14;
+  --rc-color-page-bg: #fffbf0;
+
+  /* Mixed with `transparent` for veils and glints that look the same on either scheme. */
+  --rc-color-white: #fff;
+  --rc-color-black: #000;
+
+  /* What makes a pan stand out, on its card. */
+  --rc-color-highlight-top-rated: #d48806;
+  --rc-color-highlight-ingredient-of-the-hour: #d4380d;
+  --rc-color-highlight-pan-swap: #1677ff;
+  --rc-color-highlight-twin-pan: #722ed1;
+
+  /* The slot machine looks the same on either scheme. */
+  --rc-color-wood: #5c3a12;
+  --rc-color-wood-dark: #3a2812;
+  --rc-color-wood-edge: #2a1f14;
+  --rc-color-marquee: #ffd700;
+
+  /* Each ingredient tag's colour (tagColors.css). */
+  --rc-color-tag-meat: #ff3b30;
+  --rc-color-tag-vegan: #32cd32;
+  --rc-color-tag-vegetarian: #228b22;
+  --rc-color-tag-fish: #0077be;
+  --rc-color-tag-histamine: #ff9500;
+  --rc-color-tag-gluten: #fc0;
+  --rc-color-tag-lactose: #5ac8fa;
+  --rc-color-tag-fructose: #af52de;
+  --rc-color-tag-spicy: #ff453a;
+  --rc-color-tag-wildcard: #ff9f0a;
+  --rc-color-tag-sweet: #ff2d55;
 }
 
 /* A phone keeps more of its width for the content. */
-@media (max-width: 575px) {
+@media (width <= 575px) {
   :root {
     --rc-page-gutter: 16px;
     --rc-page-top: 24px;
@@ -56,10 +97,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --rc-shadow-1: 0 1px 2px rgb(0 0 0 / 0.3), 0 2px 8px rgb(0 0 0 / 0.3);
-    --rc-shadow-2: 0 4px 16px rgb(0 0 0 / 0.4);
-    --rc-shadow-3: 0 12px 32px rgb(0 0 0 / 0.5);
+    --rc-shadow-1: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 30%);
+    --rc-shadow-2: 0 4px 16px rgb(0 0 0 / 40%);
+    --rc-shadow-3: 0 12px 32px rgb(0 0 0 / 50%);
     --rc-color-flame: #fb923c;
     --rc-color-on-accent: #1c1305;
+    --rc-color-page-text: #f5eee3;
+    --rc-color-page-bg: #17130e;
   }
 }

@@ -57,7 +57,7 @@
 }
 
 .picture-avatar-initial {
-    font-size: 120px;
+    font-size: var(--rc-font-size-glyph-xl);
 }
 
 .picture-avatar-fill {
@@ -72,7 +72,7 @@
     width: 100%;
     height: auto;
     border-radius: var(--ant-border-radius-sm);
-    background-color: #000000;
+    background-color: var(--rc-color-black);
 }
 
 .picture-history-loading {

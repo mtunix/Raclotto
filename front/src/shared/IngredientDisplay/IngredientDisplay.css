@@ -18,7 +18,7 @@
     color: var(--tag);
     font-size: var(--rc-font-size-sm);
     padding: 4px 10px;
-    border-radius: 999px;
+    border-radius: var(--rc-radius-pill);
     font-weight: 500;
     border: none;
     white-space: nowrap;
@@ -32,7 +32,7 @@
     margin-bottom: 6px;
     margin-right: 6px;
     padding: 6px 12px;
-    border-radius: 999px;
+    border-radius: var(--rc-radius-pill);
     font-weight: 500;
     border: none;
 }
@@ -85,7 +85,7 @@
     display: none;
 }
 
-@media (max-width: 767px) {
+@media (width <= 767px) {
     .ingredient-display-compact {
         display: flex;
         flex-direction: column;
@@ -110,7 +110,7 @@
 }
 
 /* Wider screens keep the tags on one line and scroll them. */
-@media (min-width: 768px) {
+@media (width >= 768px) {
     .ingredient-display-compact-main {
         flex-wrap: nowrap;
     }

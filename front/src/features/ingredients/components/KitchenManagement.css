@@ -19,7 +19,7 @@
 }
 
 /* Three labels side by side need the whole width a phone has. */
-@media (max-width: 575px) {
+@media (width <= 575px) {
     .kitchen-card-body.ant-card-body {
         padding: 16px;
     }
