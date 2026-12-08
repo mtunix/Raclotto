@@ -46,7 +46,7 @@ const shown = (name: string | null) => displayName(name, (key) => key);
 const feed = () => document.querySelector(".dashboard-feed") as HTMLElement;
 const card = (title: string) => screen.getByText(title).closest(".dashboard-card") as HTMLElement;
 const tile = (title: string) =>
-  [...document.querySelectorAll<HTMLElement>(".dashboard-tile")].find((tile) => within(tile).queryByText(title)) as HTMLElement;
+  [...document.querySelectorAll<HTMLElement>(".key-figure")].find((tile) => within(tile).queryByText(title)) as HTMLElement;
 
 describe("the session's live view", () => {
   it("is where it starts, from one request for the session's stats", async () => {
