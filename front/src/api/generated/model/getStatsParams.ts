@@ -7,4 +7,5 @@
 
 export type GetStatsParams = {
   session_key?: string | null;
+  party_id?: number | null;
 };

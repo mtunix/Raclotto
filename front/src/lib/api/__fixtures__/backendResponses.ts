@@ -30,7 +30,7 @@ export const rollOutcome: RollOutcomeDto = {
   ],
   "events": [
     {
-      "created_at": "2026-12-08T09:15:08.812791",
+      "created_at": "2026-12-08T09:27:22.339561",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -55,7 +55,7 @@ export const rollOutcome: RollOutcomeDto = {
       "name": "Ada",
       "profile_picture": "/static/pictures/ada.png"
     },
-    "cheese_level": 2,
+    "cheese_level": 5,
     "id": 2,
     "ingredient_of_the_hour": true,
     "ingredients": [
@@ -114,7 +114,7 @@ export const rollOutcome: RollOutcomeDto = {
         "wildcard": false
       }
     ],
-    "name": "Jobless Raclotto Pan",
+    "name": "Vacuous Raclotto Pan",
     "preparation_type": {
       "id": 1,
       "name": "Raclotto Pfanne",
@@ -126,7 +126,7 @@ export const rollOutcome: RollOutcomeDto = {
     "rolled_cheese": true,
     "rolled_preparation_type": true,
     "session_id": 1,
-    "timestamp": "2026-12-08T09:15:08.811085",
+    "timestamp": "2026-12-08T09:27:22.337700",
     "user_id": 1
   },
   "reward": {
@@ -237,7 +237,7 @@ export const handPickedOutcome: RollOutcomeDto = {
         "wildcard": false
       }
     ],
-    "name": "Jobless Raclotto Pan",
+    "name": "Vacuous Raclotto Pan",
     "preparation_type": null,
     "preparation_type_id": null,
     "rating": 0.0,
@@ -245,7 +245,7 @@ export const handPickedOutcome: RollOutcomeDto = {
     "rolled_cheese": false,
     "rolled_preparation_type": false,
     "session_id": 1,
-    "timestamp": "2026-12-08T09:15:09.041367",
+    "timestamp": "2026-12-08T09:27:22.604697",
     "user_id": 1
   },
   "reward": {
@@ -298,7 +298,7 @@ export const panPage: PanPageDto = {
         "name": "Ada",
         "profile_picture": "/static/pictures/ada.png"
       },
-      "cheese_level": 2,
+      "cheese_level": 5,
       "id": 2,
       "ingredient_of_the_hour": true,
       "ingredients": [
@@ -357,7 +357,7 @@ export const panPage: PanPageDto = {
           "wildcard": false
         }
       ],
-      "name": "Jobless Raclotto Pan",
+      "name": "Vacuous Raclotto Pan",
       "preparation_type": {
         "id": 1,
         "name": "Raclotto Pfanne",
@@ -377,7 +377,7 @@ export const panPage: PanPageDto = {
       "rolled_cheese": true,
       "rolled_preparation_type": true,
       "session_id": 1,
-      "timestamp": "2026-12-08T09:15:08.811085",
+      "timestamp": "2026-12-08T09:27:22.337700",
       "user_id": 1
     }
   ],
@@ -416,7 +416,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
 };
 
 export const loginResult: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5NzMyMjUwOCwiaWF0IjoxNzk2NzE3NzA4fQ.YqSXaxOFiDn1doWQ0Sunt8vcaZ3gTtj0OdTI6XxCbRQ",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5NzMyMzI0MiwiaWF0IjoxNzk2NzE4NDQyfQ.FzEVpy-IK8kdKLfE9-kyrGbfy8z0lwylQAaVdgnHx8o",
   "user": {
     "add_ingredient_of_the_hour": false,
     "border_style": "dashed",
@@ -597,7 +597,7 @@ export const userStats: UserStatsDto = {
       "name": "Ada",
       "profile_picture": "/static/pictures/ada.png"
     },
-    "cheese_level": 2,
+    "cheese_level": 5,
     "id": 2,
     "ingredient_of_the_hour": true,
     "ingredients": [
@@ -656,7 +656,7 @@ export const userStats: UserStatsDto = {
         "wildcard": false
       }
     ],
-    "name": "Jobless Raclotto Pan",
+    "name": "Vacuous Raclotto Pan",
     "preparation_type": {
       "id": 1,
       "name": "Raclotto Pfanne",
@@ -676,7 +676,7 @@ export const userStats: UserStatsDto = {
     "rolled_cheese": true,
     "rolled_preparation_type": true,
     "session_id": 1,
-    "timestamp": "2026-12-08T09:15:08.811085",
+    "timestamp": "2026-12-08T09:27:22.337700",
     "user_id": 1
   },
   "most_pans_session": {
@@ -691,20 +691,20 @@ export const userStats: UserStatsDto = {
 };
 
 export const invite: InviteDto = {
-  "created_at": "2026-12-08T09:15:08.932763",
-  "expires_at": "2026-12-15T09:15:08.932345",
+  "created_at": "2026-12-08T09:27:22.470124",
+  "expires_at": "2026-12-15T09:27:22.469377",
   "id": 1,
   "is_used": false,
-  "token": "uAbOi2VZwJ8UBsyulIYsGF59YkyLg_IoaA2wh2BJHUY",
+  "token": "ojqLmv54VXMA6c6PK4Y2JfWB5Ynvu6x8dHS4plBfULM",
   "used_at": null
 };
 
 export const inviteLookup: InviteLookupDto = {
-  "expires_at": "2026-12-15T09:15:08.932345"
+  "expires_at": "2026-12-15T09:27:22.469377"
 };
 
 export const registration: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5NzMyMjUwOSwiaWF0IjoxNzk2NzE3NzA5fQ.CpzC0XHjiqZHLYR9aXm-t2cYN5g870fkS1FA6Vk8kGc",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5NzMyMzI0MiwiaWF0IjoxNzk2NzE4NDQyfQ.XkTkNj7l_-PoLxl-qOawfFOnoh-pcWZzKeEWKxYedM4",
   "user": {
     "add_ingredient_of_the_hour": false,
     "border_style": "solid",
@@ -786,11 +786,40 @@ export const session: SessionDto = {
   "active": true,
   "created_by_user_id": 1,
   "id": 1,
-  "join_code": "nD75IBUVK274",
+  "join_code": "13aSGDPHCogL",
   "key": "s1",
   "name": "s1",
   "party": null,
-  "timestamp": "2026-12-08T09:15:08.727993"
+  "timestamp": "2026-12-08T09:27:22.249346"
+};
+
+export const partySession: SessionDto = {
+  "active": true,
+  "created_by_user_id": 1,
+  "id": 1,
+  "join_code": "13aSGDPHCogL",
+  "key": "s1",
+  "name": "s1",
+  "party": {
+    "id": 1,
+    "sessions": [
+      {
+        "active": true,
+        "created_by_user_id": 1,
+        "id": 1,
+        "key": "s1",
+        "name": "s1"
+      },
+      {
+        "active": false,
+        "created_by_user_id": 1,
+        "id": 2,
+        "key": "efad9681-8058-4aaf-b649-bd18cc1dde69",
+        "name": "Garden"
+      }
+    ]
+  },
+  "timestamp": "2026-12-08T09:27:22.249346"
 };
 
 export const sessions: SessionDto[] = [
@@ -798,11 +827,11 @@ export const sessions: SessionDto[] = [
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "nD75IBUVK274",
+    "join_code": "13aSGDPHCogL",
     "key": "s1",
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-08T09:15:08.727993"
+    "timestamp": "2026-12-08T09:27:22.249346"
   }
 ];
 
@@ -1453,7 +1482,7 @@ export const leaderboard: LeaderboardEntryDto[] = [
 
 export const events: EventDto[] = [
   {
-    "created_at": "2026-12-08T09:15:08.812791",
+    "created_at": "2026-12-08T09:27:22.339561",
     "data": {
       "pan1_id": 2,
       "pan1_user_id": 1,
@@ -1468,7 +1497,7 @@ export const events: EventDto[] = [
     "session_id": 1
   },
   {
-    "created_at": "2026-12-08T09:15:08.781801",
+    "created_at": "2026-12-08T09:27:22.307073",
     "data": {
       "ingredient_id": 2,
       "ingredient_name": "Pork"
@@ -1498,9 +1527,14 @@ export const eventConfigs: EventConfigDto[] = [
 ];
 
 export const stats: StatsDto = {
+  "counters": {
+    "pan_count": 2,
+    "people": 2,
+    "rating_count": 1
+  },
   "events": [
     {
-      "created_at": "2026-12-08T09:15:08.812791",
+      "created_at": "2026-12-08T09:27:22.339561",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -1515,7 +1549,7 @@ export const stats: StatsDto = {
       "session_id": 1
     },
     {
-      "created_at": "2026-12-08T09:15:08.781801",
+      "created_at": "2026-12-08T09:27:22.307073",
       "data": {
         "ingredient_id": 2,
         "ingredient_name": "Pork"
@@ -1528,64 +1562,22 @@ export const stats: StatsDto = {
   "ingredients_most_used": [
     {
       "ingredient": {
-        "available": true,
-        "fish": false,
-        "fructose": false,
-        "gluten": false,
-        "histamine": false,
-        "id": 3,
-        "lactose": true,
-        "meat": false,
         "name": "Aioli",
-        "session_id": 1,
-        "spicy": 0,
-        "sweet": false,
-        "type": 2,
-        "vegan": false,
-        "vegetarian": true,
-        "wildcard": false
+        "type": 2
       },
       "pan_count": 2
     },
     {
       "ingredient": {
-        "available": true,
-        "fish": false,
-        "fructose": false,
-        "gluten": false,
-        "histamine": false,
-        "id": 1,
-        "lactose": false,
-        "meat": false,
-        "name": "Potato",
-        "session_id": 1,
-        "spicy": 0,
-        "sweet": false,
-        "type": 1,
-        "vegan": true,
-        "vegetarian": false,
-        "wildcard": false
-      },
-      "pan_count": 2
-    },
-    {
-      "ingredient": {
-        "available": true,
-        "fish": false,
-        "fructose": false,
-        "gluten": false,
-        "histamine": false,
-        "id": 2,
-        "lactose": false,
-        "meat": true,
         "name": "Pork",
-        "session_id": 1,
-        "spicy": 2,
-        "sweet": false,
-        "type": 1,
-        "vegan": false,
-        "vegetarian": false,
-        "wildcard": false
+        "type": 1
+      },
+      "pan_count": 2
+    },
+    {
+      "ingredient": {
+        "name": "Potato",
+        "type": 1
       },
       "pan_count": 1
     }
@@ -1594,64 +1586,22 @@ export const stats: StatsDto = {
     {
       "avg_rating": 4.5,
       "ingredient": {
-        "available": true,
-        "fish": false,
-        "fructose": false,
-        "gluten": false,
-        "histamine": false,
-        "id": 1,
-        "lactose": false,
-        "meat": false,
-        "name": "Potato",
-        "session_id": 1,
-        "spicy": 0,
-        "sweet": false,
-        "type": 1,
-        "vegan": true,
-        "vegetarian": false,
-        "wildcard": false
-      }
-    },
-    {
-      "avg_rating": 4.5,
-      "ingredient": {
-        "available": true,
-        "fish": false,
-        "fructose": false,
-        "gluten": false,
-        "histamine": false,
-        "id": 2,
-        "lactose": false,
-        "meat": true,
-        "name": "Pork",
-        "session_id": 1,
-        "spicy": 2,
-        "sweet": false,
-        "type": 1,
-        "vegan": false,
-        "vegetarian": false,
-        "wildcard": false
-      }
-    },
-    {
-      "avg_rating": 4.5,
-      "ingredient": {
-        "available": true,
-        "fish": false,
-        "fructose": false,
-        "gluten": false,
-        "histamine": false,
-        "id": 3,
-        "lactose": true,
-        "meat": false,
         "name": "Aioli",
-        "session_id": 1,
-        "spicy": 0,
-        "sweet": false,
-        "type": 2,
-        "vegan": false,
-        "vegetarian": true,
-        "wildcard": false
+        "type": 2
+      }
+    },
+    {
+      "avg_rating": 4.5,
+      "ingredient": {
+        "name": "Pork",
+        "type": 1
+      }
+    },
+    {
+      "avg_rating": 4.5,
+      "ingredient": {
+        "name": "Potato",
+        "type": 1
       }
     }
   ],
@@ -1689,7 +1639,7 @@ export const stats: StatsDto = {
         "name": "Ada",
         "profile_picture": "/static/pictures/ada.png"
       },
-      "cheese_level": 2,
+      "cheese_level": 5,
       "id": 2,
       "ingredient_of_the_hour": true,
       "ingredients": [
@@ -1748,7 +1698,7 @@ export const stats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Jobless Raclotto Pan",
+      "name": "Vacuous Raclotto Pan",
       "preparation_type": {
         "id": 1,
         "name": "Raclotto Pfanne",
@@ -1768,7 +1718,7 @@ export const stats: StatsDto = {
       "rolled_cheese": true,
       "rolled_preparation_type": true,
       "session_id": 1,
-      "timestamp": "2026-12-08T09:15:08.811085",
+      "timestamp": "2026-12-08T09:27:22.337700",
       "user_id": 1
     },
     {
@@ -1783,6 +1733,293 @@ export const stats: StatsDto = {
       },
       "cheese_level": 0,
       "id": 1,
+      "ingredient_of_the_hour": false,
+      "ingredients": [
+        {
+          "available": true,
+          "fish": false,
+          "fructose": false,
+          "gluten": false,
+          "histamine": false,
+          "id": 2,
+          "lactose": false,
+          "meat": true,
+          "name": "Pork",
+          "session_id": 1,
+          "spicy": 2,
+          "sweet": false,
+          "type": 1,
+          "vegan": false,
+          "vegetarian": false,
+          "wildcard": false
+        },
+        {
+          "available": true,
+          "fish": false,
+          "fructose": false,
+          "gluten": false,
+          "histamine": false,
+          "id": 3,
+          "lactose": true,
+          "meat": false,
+          "name": "Aioli",
+          "session_id": 1,
+          "spicy": 0,
+          "sweet": false,
+          "type": 2,
+          "vegan": false,
+          "vegetarian": true,
+          "wildcard": false
+        }
+      ],
+      "name": "Burly Raclotto Pan",
+      "preparation_type": null,
+      "preparation_type_id": null,
+      "rating": 0.0,
+      "ratings": [],
+      "rolled_cheese": false,
+      "rolled_preparation_type": false,
+      "session_id": 1,
+      "timestamp": "2026-12-08T09:27:22.303949",
+      "user_id": 2
+    }
+  ],
+  "places": [
+    {
+      "average_rating": 4.5,
+      "ingredient_of_the_hour": {
+        "available": true,
+        "fish": false,
+        "fructose": false,
+        "gluten": false,
+        "histamine": false,
+        "id": 2,
+        "lactose": false,
+        "meat": true,
+        "name": "Pork",
+        "session_id": 1,
+        "spicy": 2,
+        "sweet": false,
+        "type": 1,
+        "vegan": false,
+        "vegetarian": false,
+        "wildcard": false
+      },
+      "pan_count": 2,
+      "people": 2,
+      "session": {
+        "active": true,
+        "created_by_user_id": 1,
+        "id": 1,
+        "key": "s1",
+        "name": "s1"
+      },
+      "xp": 68
+    }
+  ],
+  "standings": [
+    {
+      "average_rating": 4.5,
+      "pan_count": 1,
+      "ratings_given": 0,
+      "user": {
+        "border_style": "dashed",
+        "border_texture": "cheese",
+        "color": "#ff8800",
+        "glow_effect": true,
+        "id": 1,
+        "name": "Ada",
+        "profile_picture": "/static/pictures/ada.png"
+      },
+      "xp": 48
+    },
+    {
+      "average_rating": null,
+      "pan_count": 1,
+      "ratings_given": 1,
+      "user": {
+        "border_style": "solid",
+        "border_texture": null,
+        "color": "#1890ff",
+        "glow_effect": false,
+        "id": 2,
+        "name": "Ben",
+        "profile_picture": null
+      },
+      "xp": 20
+    }
+  ]
+};
+
+export const partyStats: StatsDto = {
+  "counters": {
+    "pan_count": 4,
+    "people": 2,
+    "rating_count": 1
+  },
+  "events": [
+    {
+      "created_at": "2026-12-08T09:27:22.650075",
+      "data": {
+        "ingredient_id": 7,
+        "ingredient_name": "potato "
+      },
+      "event_type": "ingredient_of_the_hour",
+      "id": 3,
+      "session_id": 2
+    },
+    {
+      "created_at": "2026-12-08T09:27:22.339561",
+      "data": {
+        "pan1_id": 2,
+        "pan1_user_id": 1,
+        "pan1_user_name": "Ada",
+        "pan2_id": 1,
+        "pan2_user_id": 2,
+        "pan2_user_name": "Ben",
+        "time_window_minutes": 10
+      },
+      "event_type": "pan_swap",
+      "id": 2,
+      "session_id": 1
+    },
+    {
+      "created_at": "2026-12-08T09:27:22.307073",
+      "data": {
+        "ingredient_id": 2,
+        "ingredient_name": "Pork"
+      },
+      "event_type": "ingredient_of_the_hour",
+      "id": 1,
+      "session_id": 1
+    }
+  ],
+  "ingredients_most_used": [
+    {
+      "ingredient": {
+        "name": "Aioli",
+        "type": 2
+      },
+      "pan_count": 3
+    },
+    {
+      "ingredient": {
+        "name": "Pork",
+        "type": 1
+      },
+      "pan_count": 3
+    },
+    {
+      "ingredient": {
+        "name": "Potato",
+        "type": 1
+      },
+      "pan_count": 3
+    }
+  ],
+  "ingredients_top_rated": [
+    {
+      "avg_rating": 4.5,
+      "ingredient": {
+        "name": "Aioli",
+        "type": 2
+      }
+    },
+    {
+      "avg_rating": 4.5,
+      "ingredient": {
+        "name": "Pork",
+        "type": 1
+      }
+    },
+    {
+      "avg_rating": 4.5,
+      "ingredient": {
+        "name": "Potato",
+        "type": 1
+      }
+    }
+  ],
+  "leaderboard": [
+    {
+      "achievement_count": 6,
+      "name": "Ben",
+      "rank": 1,
+      "total_points": 68,
+      "user_id": 2
+    },
+    {
+      "achievement_count": 4,
+      "name": "Ada",
+      "rank": 2,
+      "total_points": 53,
+      "user_id": 1
+    },
+    {
+      "achievement_count": 0,
+      "name": "Cleo",
+      "rank": 3,
+      "total_points": 0,
+      "user_id": 3
+    }
+  ],
+  "pans": [
+    {
+      "author": {
+        "border_style": "solid",
+        "border_texture": null,
+        "color": "#1890ff",
+        "glow_effect": false,
+        "id": 2,
+        "name": "Ben",
+        "profile_picture": null
+      },
+      "cheese_level": 0,
+      "id": 4,
+      "ingredient_of_the_hour": false,
+      "ingredients": [
+        {
+          "available": true,
+          "fish": false,
+          "fructose": false,
+          "gluten": false,
+          "histamine": false,
+          "id": 7,
+          "lactose": false,
+          "meat": false,
+          "name": "potato ",
+          "session_id": 2,
+          "spicy": 0,
+          "sweet": false,
+          "type": 1,
+          "vegan": true,
+          "vegetarian": false,
+          "wildcard": false
+        }
+      ],
+      "name": "Abaft Raclotto Pan",
+      "preparation_type": null,
+      "preparation_type_id": null,
+      "rating": 0.0,
+      "ratings": [],
+      "rolled_cheese": false,
+      "rolled_preparation_type": false,
+      "session_id": 2,
+      "timestamp": "2026-12-08T09:27:22.648533",
+      "user_id": 2
+    },
+    {
+      "author": {
+        "border_style": "dashed",
+        "border_texture": "cheese",
+        "color": "#ff8800",
+        "glow_effect": true,
+        "id": 1,
+        "name": "Ada",
+        "profile_picture": "data:image/png;base64,iVBORw0KGgo="
+      },
+      "cheese_level": 0,
+      "id": 3,
       "ingredient_of_the_hour": false,
       "ingredients": [
         {
@@ -1809,6 +2046,24 @@ export const stats: StatsDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
+          "id": 2,
+          "lactose": false,
+          "meat": true,
+          "name": "Pork",
+          "session_id": 1,
+          "spicy": 2,
+          "sweet": false,
+          "type": 1,
+          "vegan": false,
+          "vegetarian": false,
+          "wildcard": false
+        },
+        {
+          "available": true,
+          "fish": false,
+          "fructose": false,
+          "gluten": false,
+          "histamine": false,
           "id": 3,
           "lactose": true,
           "meat": false,
@@ -1822,7 +2077,7 @@ export const stats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Sore Raclotto Pan",
+      "name": "Vacuous Raclotto Pan",
       "preparation_type": null,
       "preparation_type_id": null,
       "rating": 0.0,
@@ -1830,15 +2085,265 @@ export const stats: StatsDto = {
       "rolled_cheese": false,
       "rolled_preparation_type": false,
       "session_id": 1,
-      "timestamp": "2026-12-08T09:15:08.779246",
+      "timestamp": "2026-12-08T09:27:22.604697",
+      "user_id": 1
+    },
+    {
+      "author": {
+        "border_style": "dashed",
+        "border_texture": "cheese",
+        "color": "#ff8800",
+        "glow_effect": true,
+        "id": 1,
+        "name": "Ada",
+        "profile_picture": "data:image/png;base64,iVBORw0KGgo="
+      },
+      "cheese_level": 5,
+      "id": 2,
+      "ingredient_of_the_hour": true,
+      "ingredients": [
+        {
+          "available": true,
+          "fish": false,
+          "fructose": false,
+          "gluten": false,
+          "histamine": false,
+          "id": 1,
+          "lactose": false,
+          "meat": false,
+          "name": "Potato",
+          "session_id": 1,
+          "spicy": 0,
+          "sweet": false,
+          "type": 1,
+          "vegan": true,
+          "vegetarian": false,
+          "wildcard": false
+        },
+        {
+          "available": true,
+          "fish": false,
+          "fructose": false,
+          "gluten": false,
+          "histamine": false,
+          "id": 2,
+          "lactose": false,
+          "meat": true,
+          "name": "Pork",
+          "session_id": 1,
+          "spicy": 2,
+          "sweet": false,
+          "type": 1,
+          "vegan": false,
+          "vegetarian": false,
+          "wildcard": false
+        },
+        {
+          "available": true,
+          "fish": false,
+          "fructose": false,
+          "gluten": false,
+          "histamine": false,
+          "id": 3,
+          "lactose": true,
+          "meat": false,
+          "name": "Aioli",
+          "session_id": 1,
+          "spicy": 0,
+          "sweet": false,
+          "type": 2,
+          "vegan": false,
+          "vegetarian": true,
+          "wildcard": false
+        }
+      ],
+      "name": "Vacuous Raclotto Pan",
+      "preparation_type": {
+        "id": 1,
+        "name": "Raclotto Pfanne",
+        "session_id": null
+      },
+      "preparation_type_id": 1,
+      "rating": 4.5,
+      "ratings": [
+        {
+          "id": 1,
+          "pan_id": 2,
+          "rating": 4.5,
+          "session_id": 1,
+          "user_id": 2
+        }
+      ],
+      "rolled_cheese": true,
+      "rolled_preparation_type": true,
+      "session_id": 1,
+      "timestamp": "2026-12-08T09:27:22.337700",
+      "user_id": 1
+    },
+    {
+      "author": {
+        "border_style": "solid",
+        "border_texture": null,
+        "color": "#1890ff",
+        "glow_effect": false,
+        "id": 2,
+        "name": "Ben",
+        "profile_picture": null
+      },
+      "cheese_level": 0,
+      "id": 1,
+      "ingredient_of_the_hour": false,
+      "ingredients": [
+        {
+          "available": true,
+          "fish": false,
+          "fructose": false,
+          "gluten": false,
+          "histamine": false,
+          "id": 2,
+          "lactose": false,
+          "meat": true,
+          "name": "Pork",
+          "session_id": 1,
+          "spicy": 2,
+          "sweet": false,
+          "type": 1,
+          "vegan": false,
+          "vegetarian": false,
+          "wildcard": false
+        },
+        {
+          "available": true,
+          "fish": false,
+          "fructose": false,
+          "gluten": false,
+          "histamine": false,
+          "id": 3,
+          "lactose": true,
+          "meat": false,
+          "name": "Aioli",
+          "session_id": 1,
+          "spicy": 0,
+          "sweet": false,
+          "type": 2,
+          "vegan": false,
+          "vegetarian": true,
+          "wildcard": false
+        }
+      ],
+      "name": "Burly Raclotto Pan",
+      "preparation_type": null,
+      "preparation_type_id": null,
+      "rating": 0.0,
+      "ratings": [],
+      "rolled_cheese": false,
+      "rolled_preparation_type": false,
+      "session_id": 1,
+      "timestamp": "2026-12-08T09:27:22.303949",
       "user_id": 2
+    }
+  ],
+  "places": [
+    {
+      "average_rating": 4.5,
+      "ingredient_of_the_hour": {
+        "available": true,
+        "fish": false,
+        "fructose": false,
+        "gluten": false,
+        "histamine": false,
+        "id": 2,
+        "lactose": false,
+        "meat": true,
+        "name": "Pork",
+        "session_id": 1,
+        "spicy": 2,
+        "sweet": false,
+        "type": 1,
+        "vegan": false,
+        "vegetarian": false,
+        "wildcard": false
+      },
+      "pan_count": 3,
+      "people": 2,
+      "session": {
+        "active": true,
+        "created_by_user_id": 1,
+        "id": 1,
+        "key": "s1",
+        "name": "s1"
+      },
+      "xp": 68
+    },
+    {
+      "average_rating": null,
+      "ingredient_of_the_hour": {
+        "available": true,
+        "fish": false,
+        "fructose": false,
+        "gluten": false,
+        "histamine": false,
+        "id": 7,
+        "lactose": false,
+        "meat": false,
+        "name": "potato ",
+        "session_id": 2,
+        "spicy": 0,
+        "sweet": false,
+        "type": 1,
+        "vegan": true,
+        "vegetarian": false,
+        "wildcard": false
+      },
+      "pan_count": 1,
+      "people": 2,
+      "session": {
+        "active": false,
+        "created_by_user_id": 1,
+        "id": 2,
+        "key": "efad9681-8058-4aaf-b649-bd18cc1dde69",
+        "name": "Garden"
+      },
+      "xp": 15
+    }
+  ],
+  "standings": [
+    {
+      "average_rating": 4.5,
+      "pan_count": 2,
+      "ratings_given": 0,
+      "user": {
+        "border_style": "dashed",
+        "border_texture": "cheese",
+        "color": "#ff8800",
+        "glow_effect": true,
+        "id": 1,
+        "name": "Ada",
+        "profile_picture": "data:image/png;base64,iVBORw0KGgo="
+      },
+      "xp": 48
+    },
+    {
+      "average_rating": null,
+      "pan_count": 2,
+      "ratings_given": 1,
+      "user": {
+        "border_style": "solid",
+        "border_texture": null,
+        "color": "#1890ff",
+        "glow_effect": false,
+        "id": 2,
+        "name": "Ben",
+        "profile_picture": null
+      },
+      "xp": 35
     }
   ]
 };
 
 export const ingredientOfTheHour: IngredientOfTheHourDto = {
   "bonus_xp": 15,
-  "chosen_at": "2026-12-08T09:15:08.781801",
+  "chosen_at": "2026-12-08T09:27:22.307073",
   "ingredient": {
     "applicable": true,
     "available": true,
@@ -1871,13 +2376,31 @@ export const joinResult: JoinResultDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "nD75IBUVK274",
+    "join_code": "13aSGDPHCogL",
     "key": "s1",
     "name": "s1",
-    "party": null,
-    "timestamp": "2026-12-08T09:15:08.727993"
+    "party": {
+      "id": 1,
+      "sessions": [
+        {
+          "active": true,
+          "created_by_user_id": 1,
+          "id": 1,
+          "key": "s1",
+          "name": "s1"
+        },
+        {
+          "active": false,
+          "created_by_user_id": 1,
+          "id": 2,
+          "key": "efad9681-8058-4aaf-b649-bd18cc1dde69",
+          "name": "Garden"
+        }
+      ]
+    },
+    "timestamp": "2026-12-08T09:27:22.249346"
   },
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5NzMyMjUwOSwiaWF0IjoxNzk2NzE3NzA5fQ.29TuZTSAsA856I1455IXOnnEIlaAOVNE6MEwAjSXcQM",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5NzMyMzI0MiwiaWF0IjoxNzk2NzE4NDQyfQ.3A3v9YUhGZsM_Mrr5OfhM33o9rDlfnR4iJ14QVzGiWw",
   "user": {
     "add_ingredient_of_the_hour": false,
     "border_style": "solid",
@@ -1966,7 +2489,7 @@ export const sessionRecap: SessionRecapDto = {
       "name": "Ada",
       "profile_picture": "/static/pictures/ada.png"
     },
-    "cheese_level": 2,
+    "cheese_level": 5,
     "id": 2,
     "ingredient_of_the_hour": true,
     "ingredients": [
@@ -2025,7 +2548,7 @@ export const sessionRecap: SessionRecapDto = {
         "wildcard": false
       }
     ],
-    "name": "Jobless Raclotto Pan",
+    "name": "Vacuous Raclotto Pan",
     "preparation_type": {
       "id": 1,
       "name": "Raclotto Pfanne",
@@ -2045,7 +2568,7 @@ export const sessionRecap: SessionRecapDto = {
     "rolled_cheese": true,
     "rolled_preparation_type": true,
     "session_id": 1,
-    "timestamp": "2026-12-08T09:15:08.811085",
+    "timestamp": "2026-12-08T09:27:22.337700",
     "user_id": 1
   },
   "boldest_pan": {
@@ -2059,7 +2582,7 @@ export const sessionRecap: SessionRecapDto = {
         "name": "Ada",
         "profile_picture": "/static/pictures/ada.png"
       },
-      "cheese_level": 2,
+      "cheese_level": 5,
       "id": 2,
       "ingredient_of_the_hour": true,
       "ingredients": [
@@ -2118,7 +2641,7 @@ export const sessionRecap: SessionRecapDto = {
           "wildcard": false
         }
       ],
-      "name": "Jobless Raclotto Pan",
+      "name": "Vacuous Raclotto Pan",
       "preparation_type": {
         "id": 1,
         "name": "Raclotto Pfanne",
@@ -2138,7 +2661,7 @@ export const sessionRecap: SessionRecapDto = {
       "rolled_cheese": true,
       "rolled_preparation_type": true,
       "session_id": 1,
-      "timestamp": "2026-12-08T09:15:08.811085",
+      "timestamp": "2026-12-08T09:27:22.337700",
       "user_id": 1
     },
     "xp": 48
@@ -2150,21 +2673,21 @@ export const sessionRecap: SessionRecapDto = {
       "fructose": false,
       "gluten": false,
       "histamine": false,
-      "id": 1,
+      "id": 2,
       "lactose": false,
-      "meat": false,
-      "name": "Potato",
+      "meat": true,
+      "name": "Pork",
       "session_id": 1,
-      "spicy": 0,
+      "spicy": 2,
       "sweet": false,
       "type": 1,
-      "vegan": true,
+      "vegan": false,
       "vegetarian": false,
       "wildcard": false
     },
     "pan_count": 2
   },
-  "last_pan_at": "2026-12-08T09:15:08.811085",
+  "last_pan_at": "2026-12-08T09:27:22.337700",
   "pan_count": 2,
   "participants": [
     {
@@ -2203,11 +2726,11 @@ export const sessionRecap: SessionRecapDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "nD75IBUVK274",
+    "join_code": "13aSGDPHCogL",
     "key": "s1",
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-08T09:15:08.727993"
+    "timestamp": "2026-12-08T09:27:22.249346"
   },
   "worst_pan": null
 };
@@ -2221,7 +2744,7 @@ export const imageGenerationUnavailable: ImageGenerationDto = {
 };
 
 export const generatedPicture: GeneratedPictureDto = {
-  "created_at": "2026-12-08T09:15:09.066934",
+  "created_at": "2026-12-08T09:27:22.632735",
   "id": 2,
   "image_base64": "iVBORw0KGgo=",
   "level_id": 2,
@@ -2230,7 +2753,7 @@ export const generatedPicture: GeneratedPictureDto = {
 
 export const pictureHistory: ProfilePictureDto[] = [
   {
-    "created_at": "2026-12-08T09:15:09.066934",
+    "created_at": "2026-12-08T09:27:22.632735",
     "id": 2,
     "is_candidate": true,
     "level": {
@@ -2244,7 +2767,7 @@ export const pictureHistory: ProfilePictureDto[] = [
     "profile_picture": "data:image/png;base64,iVBORw0KGgo="
   },
   {
-    "created_at": "2026-12-08T09:15:08.729422",
+    "created_at": "2026-12-08T09:27:22.250793",
     "id": 1,
     "is_candidate": false,
     "level": null,

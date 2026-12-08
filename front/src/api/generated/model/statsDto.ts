@@ -5,18 +5,24 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { EventDto } from './eventDto';
-import type { IngredientRatingDto } from './ingredientRatingDto';
-import type { IngredientUsageDto } from './ingredientUsageDto';
 import type { LeaderboardEntryDto } from './leaderboardEntryDto';
+import type { NamedIngredientRatingDto } from './namedIngredientRatingDto';
+import type { NamedIngredientUsageDto } from './namedIngredientUsageDto';
 import type { PanDto } from './panDto';
+import type { ParticipantRecapDto } from './participantRecapDto';
+import type { PlaceDto } from './placeDto';
+import type { StatsCountersDto } from './statsCountersDto';
 
 /**
- * The dashboard: of one session, or of all sessions; the leaderboard is always global.
+ * The dashboard of one session, a party or all time; the leaderboard is always all time's.
  */
 export interface StatsDto {
+  counters: StatsCountersDto;
   events: EventDto[];
-  ingredients_most_used: IngredientUsageDto[];
-  ingredients_top_rated: IngredientRatingDto[];
+  ingredients_most_used: NamedIngredientUsageDto[];
+  ingredients_top_rated: NamedIngredientRatingDto[];
   leaderboard: LeaderboardEntryDto[];
   pans: PanDto[];
+  places: PlaceDto[];
+  standings: ParticipantRecapDto[];
 }

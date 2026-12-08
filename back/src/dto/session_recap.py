@@ -4,11 +4,16 @@ from back.src.dto.base import ResponseDto
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.pan import PanDto
 from back.src.dto.session import SessionDto
-from back.src.dto.stats import IngredientUsageDto
 from back.src.dto.user import UserSummaryDto
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
 from back.src.interactor.session_recap import Participant, Recap
+
+
+class IngredientUsageDto(ResponseDto):
+    ingredient: IngredientDto
+    # Pans the ingredient was in.
+    pan_count: int
 
 
 class BoldestPanDto(ResponseDto):

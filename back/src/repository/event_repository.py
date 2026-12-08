@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from datetime import datetime
 
 from sqlalchemy import select
@@ -30,11 +31,11 @@ class EventRepository(BaseRepository[Event]):
             .first()
         )
 
-    def recent(self, session_id: int, limit: int) -> list[Event]:
-        """The session's newest events, whoever dismissed them, newest first."""
+    def recent(self, session_ids: Collection[int], limit: int) -> list[Event]:
+        """The newest events of these sessions, whoever dismissed them, newest first."""
         return (
             db.session.query(Event)
-            .filter(Event.session_id == session_id)
+            .filter(Event.session_id.in_(session_ids))
             .order_by(Event.created_at.desc(), Event.id.desc())
             .limit(limit)
             .all()

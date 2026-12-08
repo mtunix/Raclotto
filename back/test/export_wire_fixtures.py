@@ -13,6 +13,7 @@ from back.src.auth.password import hash_password
 from back.src.driver.database import db
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.profile_picture_history import ProfilePictureHistory
+from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
 from back.test.support import AppTest
@@ -149,6 +150,18 @@ class _Recorder(AppTest):
         finally:
             set_image_generator(previous)
         picture_history = self.ok(self.call("GET", f"/images/profile-picture-history/{ana.id}", ben))
+        # A second place, closed since Ben's pan there, linked into a party with the first.
+        garden = self.ok(self.call("POST", "/sessions", ana, body={"name": "Garden"}))
+        garden_query = {"session_key": garden["key"]}
+        self.make_ingredient(
+            db.session.get_one(RaclottoSession, garden["id"]), "potato ", IngredientType.FILL, vegan=True
+        )
+        self.ok(self.call("POST", "/pans/generate", ben, body={"num_fill": 1, "num_sauce": 0}, query=garden_query))
+        self.ok(self.call("POST", "/sessions/close", ana, body={"key": garden["key"]}))
+        party_session = self.ok(
+            self.call("POST", f"/sessions/{session.id}/party", ana, body={"session_id": garden["id"]})
+        )
+        party_dashboard = self.ok(self.call("GET", "/stats", ana, query={"party_id": party_session["party"]["id"]}))
         dora = self.make_user("Dora", is_admin=True)
         users = self.ok(self.call("GET", "/users", dora))
         granted = self.ok(self.call("PATCH", f"/users/{ben.id}", dora, body={"is_admin": True}))
@@ -177,6 +190,8 @@ class _Recorder(AppTest):
         assert leaderboard[0]["name"] == "Ada" and leaderboard[0]["total_points"] > 0, leaderboard
         assert events and events[0]["id"] == roll["events"][0]["id"], events
         assert dashboard["pans"][0]["author"] and dashboard["ingredients_top_rated"], dashboard
+        assert [p["session"]["active"] for p in party_dashboard["places"]] == [True, False], party_dashboard
+        assert {p["session_id"] for p in party_dashboard["pans"]} == {session.id, garden["id"]}, party_dashboard
         assert recap["best_pan"] and recap["boldest_pan"] and len(recap["participants"]) == 2, recap
         assert image_generation["available"] and not image_generation_unavailable["available"]
         assert picture_history[0]["id"] == generated["id"] and len(picture_history) == 2, picture_history
@@ -209,6 +224,7 @@ class _Recorder(AppTest):
             "registration": ("AuthResultDto", registration),
             "registeredMe": ("MeDto", registered_me),
             "session": ("SessionDto", session_dto),
+            "partySession": ("SessionDto", party_session),
             "sessions": ("SessionDto[]", sessions),
             "prepTypes": ("PrepTypeDto[]", prep_types),
             "prepType": ("PrepTypeDto", prep_type),
@@ -224,6 +240,7 @@ class _Recorder(AppTest):
             "eventConfig": ("EventConfigDto", event_config),
             "eventConfigs": ("EventConfigDto[]", event_configs),
             "stats": ("StatsDto", dashboard),
+            "partyStats": ("StatsDto", party_dashboard),
             "ingredientOfTheHour": ("IngredientOfTheHourDto", ingredient_of_the_hour),
             "joinLookup": ("JoinLookupDto", join_lookup),
             "joinResult": ("JoinResultDto", joined),

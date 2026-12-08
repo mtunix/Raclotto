@@ -1,9 +1,10 @@
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 
-from sqlalchemy import func
+from sqlalchemy import func, select, union
 
 from back.src.driver.database import db
-from back.src.entity.user import User
+from back.src.entity.pan import Pan
+from back.src.entity.user import User, user_sessions
 from back.src.repository.base_repository import BaseRepository
 
 
@@ -36,8 +37,23 @@ class UserRepository(BaseRepository[User]):
         return self.by_name(identifier)
 
     def get_users_in_session(self, session_id: int) -> set[int]:
-        from back.src.entity.user import user_sessions
-
         return {
             row[0] for row in db.session.query(user_sessions.c.user_id).filter(user_sessions.c.session_id == session_id)
         }
+
+    def members_of(self, session_ids: Collection[int]) -> set[int]:
+        """The ids of the users who joined any of these sessions."""
+        rows = db.session.execute(
+            select(user_sessions.c.user_id).where(user_sessions.c.session_id.in_(session_ids)).distinct()
+        )
+        return {user_id for (user_id,) in rows}
+
+    def count_people(self, session_ids: Collection[int] | None) -> int:
+        """How many users joined or rolled in these sessions, or in any (None)."""
+        members = select(user_sessions.c.user_id.label("user_id"))
+        authors = select(Pan.user_id.label("user_id"))
+        if session_ids is not None:
+            members = members.where(user_sessions.c.session_id.in_(session_ids))
+            authors = authors.where(Pan.session_id.in_(session_ids))
+        people = union(members, authors).subquery()
+        return int(db.session.execute(select(func.count()).select_from(people)).scalar_one())

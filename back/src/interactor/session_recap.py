@@ -10,6 +10,7 @@ earned. Read-only.
 """
 
 from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -72,14 +73,8 @@ class SessionRecaps:
         ingredients = {ingredient.id: ingredient for pan in pans for ingredient in pan.ingredients}
         favorite_id, favorite_pans = uses.most_common(1)[0] if uses else (None, 0)
 
-        user_ids = self._users.get_users_in_session(session.id) | {pan.user_id for pan in pans}
-        users = self._users.by_ids(user_ids)
-        given = Counter(rating.user_id for rating in ratings)
-        participants = [
-            self._participant(user, [pan for pan in pans if pan.user_id == user.id], xp, given[user.id])
-            for user in users.values()
-        ]
-        participants.sort(key=lambda p: (-p.xp, -p.pan_count, p.user.name))
+        users = self._users.by_ids(self._users.get_users_in_session(session.id) | {pan.user_id for pan in pans})
+        participants = rank_participants(users.values(), pans, xp)
 
         return Recap(
             session=session,
@@ -96,13 +91,22 @@ class SessionRecaps:
             authors=users,
         )
 
-    @staticmethod
-    def _participant(user: User, pans: list[Pan], xp: dict[int, int], ratings_given: int) -> Participant:
-        rated = [pan.rating for pan in pans if pan.ratings]
-        return Participant(
-            user=user,
-            pan_count=len(pans),
-            xp=sum(xp[pan.id] for pan in pans),
-            average_rating=sum(rated) / len(rated) if rated else None,
-            ratings_given=ratings_given,
+
+def rank_participants(users: Iterable[User], pans: Sequence[Pan], xp: Mapping[int, int]) -> list[Participant]:
+    """Each user with their share of ``pans`` (``xp`` by pan id) and the ratings they gave them, most XP first."""
+    given = Counter(rating.user_id for pan in pans for rating in pan.ratings)
+    participants = []
+    for user in users:
+        own = [pan for pan in pans if pan.user_id == user.id]
+        rated = [pan.rating for pan in own if pan.ratings]
+        participants.append(
+            Participant(
+                user=user,
+                pan_count=len(own),
+                xp=sum(xp[pan.id] for pan in own),
+                average_rating=sum(rated) / len(rated) if rated else None,
+                ratings_given=given[user.id],
+            )
         )
+    participants.sort(key=lambda p: (-p.xp, -p.pan_count, p.user.name))
+    return participants

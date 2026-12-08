@@ -114,20 +114,19 @@ class PanRepository(BaseRepository[Pan]):
         rows = db.session.execute(select(Pan.name).where(Pan.session_id == session_id))
         return {name for (name,) in rows if name is not None}
 
-    def get_recent_pans(self, session_key: str | None = None, limit: int = 10) -> list[Pan]:
-        """Get the most recent pans, optionally filtered by session and limited by count."""
+    def newest(self, session_ids: Collection[int] | None, limit: int) -> list[Pan]:
+        """The newest pans of these sessions, or of all (None), newest first."""
         query = db.session.query(Pan)
+        if session_ids is not None:
+            query = query.filter(Pan.session_id.in_(session_ids))
+        return query.order_by(Pan.timestamp.desc(), Pan.id.desc()).limit(limit).all()
 
-        if session_key:
-            try:
-                session = db.session.query(RaclottoSession).filter_by(key=session_key).one()
-                query = query.filter(Pan.session_id == session.id)
-            except NoResultFound:
-                return []
+    def of_sessions(self, session_ids: Collection[int]) -> list[Pan]:
+        """Every pan of these sessions, oldest first."""
+        return db.session.query(Pan).filter(Pan.session_id.in_(session_ids)).order_by(Pan.timestamp, Pan.id).all()
 
-        query = query.order_by(Pan.timestamp.desc())
-
-        if limit:
-            query = query.limit(limit)
-
-        return query.all()
+    def count(self, session_ids: Collection[int] | None) -> int:
+        query = db.session.query(func.count(Pan.id))
+        if session_ids is not None:
+            query = query.filter(Pan.session_id.in_(session_ids))
+        return int(query.scalar() or 0)
