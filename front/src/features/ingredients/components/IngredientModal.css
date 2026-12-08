@@ -4,8 +4,8 @@
 
 .ingredient-modal-section.ant-card {
     margin-bottom: 24px;
-    border-radius: 18px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border-radius: var(--ant-border-radius-lg);
+    box-shadow: var(--rc-shadow-1);
     border: none;
 }
 
@@ -28,21 +28,19 @@
 }
 
 .ingredient-modal-section-title {
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
     font-weight: 600;
-    letter-spacing: -0.022em;
     color: var(--ant-color-text);
 }
 
 .ingredient-modal-name.ant-input {
-    font-size: 20px;
+    font-size: var(--rc-font-size-lg);
     height: 44px;
 }
 
 .ingredient-modal-radio.ant-radio-wrapper,
 .ingredient-modal-check.ant-checkbox-wrapper {
-    font-size: 17px;
-    letter-spacing: -0.022em;
+    font-size: var(--rc-font-size-md);
 }
 
 .ingredient-modal-radio.ant-radio-wrapper {
@@ -55,6 +53,5 @@
 
 .ingredient-modal-label {
     margin-bottom: 8px;
-    font-size: 17px;
-    letter-spacing: -0.022em;
+    font-size: var(--rc-font-size-md);
 }

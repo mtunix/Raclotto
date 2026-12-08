@@ -1,7 +1,7 @@
 .settings-editable-ingredient-card,
 .settings-editable-ingredient-card.ant-card {
     margin-bottom: 16px;
-    border-radius: 12px;
+    border-radius: var(--ant-border-radius);
     border: 1px solid var(--ant-color-border);
 }
 
@@ -20,8 +20,8 @@
 
 .settings-card,
 .settings-card.ant-card {
-    border-radius: 18px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border-radius: var(--ant-border-radius-lg);
+    box-shadow: var(--rc-shadow-1);
     border: none;
 }
 
@@ -39,9 +39,8 @@
 }
 
 .settings-section-title {
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
     font-weight: 600;
-    letter-spacing: -0.022em;
     color: var(--ant-color-text);
 }
 
@@ -56,7 +55,7 @@
 
 .settings-title-note.ant-typography {
     margin-left: 8px;
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     font-weight: normal;
 }
 
@@ -88,25 +87,23 @@
 
 .settings-help-text-small,
 .settings-help-text-small.ant-typography {
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
 }
 
 .settings-save-button-large,
 .settings-save-button-large.ant-btn {
     height: 56px;
-    font-size: 19px;
+    font-size: var(--rc-font-size-lg);
     font-weight: 500;
-    border-radius: 12px;
-    letter-spacing: -0.022em;
+    border-radius: var(--ant-border-radius);
 }
 
 .settings-save-button-medium,
 .settings-save-button-medium.ant-btn {
     height: 44px;
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
     font-weight: 500;
-    border-radius: 12px;
-    letter-spacing: -0.022em;
+    border-radius: var(--ant-border-radius);
 }
 
 .settings-loading {
@@ -117,27 +114,26 @@
 
 .settings-wide-button.ant-btn {
     height: 44px;
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
     font-weight: 500;
-    border-radius: 12px;
-    letter-spacing: -0.022em;
+    border-radius: var(--ant-border-radius);
 }
 
 .settings-description {
-    font-size: 15px;
+    font-size: var(--rc-font-size-sm);
     color: var(--ant-color-text-secondary);
     margin-bottom: 16px;
     line-height: 1.5;
 }
 
 .settings-prompt-description {
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     color: var(--ant-color-text-secondary);
 }
 
 .settings-prompt.ant-input {
     font-family: monospace;
-    font-size: 12px;
+    font-size: var(--rc-font-size-xs);
     background-color: var(--ant-color-fill-tertiary);
 }
 
@@ -147,20 +143,19 @@
 
 .settings-export.ant-input {
     font-family: monospace;
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
 }
 
 .settings-events-title.ant-typography {
-    font-size: 24px;
+    font-size: var(--rc-font-size-xl);
     font-weight: 600;
-    letter-spacing: -0.022em;
     margin-bottom: 8px;
 }
 
 .settings-events-description.ant-typography {
     display: block;
     margin-bottom: 24px;
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
 }
 
 .settings-event-header {
@@ -170,25 +165,15 @@
 }
 
 .settings-event-text.ant-typography {
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
 }
 
 .settings-alert.ant-alert {
-    border-radius: 12px;
+    border-radius: var(--ant-border-radius);
 }
 
 .settings-card-title {
-    font-size: 20px;
-}
-
-.settings-icon-button.ant-btn {
-    height: 44px;
-    width: 44px;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 12px;
+    font-size: var(--rc-font-size-lg);
 }
 
 .settings-import-modal.ant-modal {
@@ -196,8 +181,8 @@
 }
 
 .settings-import-card.ant-card {
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    border-radius: var(--ant-border-radius);
+    box-shadow: var(--rc-shadow-1);
     border: none;
     margin-bottom: 24px;
 }
@@ -211,14 +196,13 @@
     height: 44px;
     line-height: 44px;
     text-align: center;
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
     font-weight: 500;
-    border-radius: 12px;
-    letter-spacing: -0.022em;
+    border-radius: var(--ant-border-radius);
 }
 
 .settings-import-preview-title {
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
     font-weight: 600;
     margin-bottom: 16px;
 }
@@ -230,7 +214,6 @@
 }
 
 .settings-tab-label {
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
     font-weight: 500;
-    letter-spacing: -0.022em;
 }

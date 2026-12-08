@@ -4,7 +4,7 @@
     left: 50%;
     transform: translateX(-50%);
     z-index: 10050;
-    transition: bottom 0.3s ease-out;
+    transition: bottom var(--rc-duration-slow) var(--rc-ease);
     pointer-events: none;
 }
 
@@ -16,42 +16,22 @@
 .xp-notification-card {
     min-width: 320px;
     max-width: 500px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    border-radius: 8px;
+    box-shadow: var(--rc-shadow-3);
+    border-radius: var(--ant-border-radius-sm);
     background: var(--ant-color-bg-elevated);
     border: 2px solid transparent;
     transition: border-color 0.3s ease;
 }
 
-.xp-notification-card.level-up-card {
-    border: 3px solid #faad14;
-    box-shadow: 0 4px 20px rgba(250, 173, 20, 0.4), 0 0 0 4px rgba(250, 173, 20, 0.1);
-    animation: goldenGlow 2s ease-in-out infinite;
-    position: relative;
-}
-
-.xp-notification-card.level-up-card::before {
-    content: '';
-    position: absolute;
-    top: -3px;
-    left: -3px;
-    right: -3px;
-    bottom: -3px;
-    border-radius: 8px;
-    background: linear-gradient(45deg, #ffd700, #ffed4e, #ffd700, #ffed4e);
-    background-size: 400% 400%;
-    z-index: -1;
-    animation: goldenShine 3s ease infinite;
-    opacity: 0.8;
-}
-
+.xp-notification-card.level-up-card,
 .xp-notification-card.achievement-card {
-    border: 3px solid #faad14;
-    box-shadow: 0 4px 20px rgba(250, 173, 20, 0.4), 0 0 0 4px rgba(250, 173, 20, 0.1);
+    border: 3px solid var(--ant-color-warning);
+    box-shadow: 0 4px 20px color-mix(in srgb, var(--ant-color-warning) 40%, transparent), 0 0 0 4px color-mix(in srgb, var(--ant-color-warning) 10%, transparent);
     animation: goldenGlow 2s ease-in-out infinite;
     position: relative;
 }
 
+.xp-notification-card.level-up-card::before,
 .xp-notification-card.achievement-card::before {
     content: '';
     position: absolute;
@@ -59,8 +39,8 @@
     left: -3px;
     right: -3px;
     bottom: -3px;
-    border-radius: 8px;
-    background: linear-gradient(45deg, #ffd700, #ffed4e, #ffd700, #ffed4e);
+    border-radius: var(--ant-border-radius-sm);
+    background: linear-gradient(45deg, var(--rc-color-gold), var(--rc-color-gold-light), var(--rc-color-gold), var(--rc-color-gold-light));
     background-size: 400% 400%;
     z-index: -1;
     animation: goldenShine 3s ease infinite;
@@ -69,10 +49,10 @@
 
 @keyframes goldenGlow {
     0%, 100% {
-        box-shadow: 0 4px 20px rgba(250, 173, 20, 0.4), 0 0 0 4px rgba(250, 173, 20, 0.1);
+        box-shadow: 0 4px 20px color-mix(in srgb, var(--ant-color-warning) 40%, transparent), 0 0 0 4px color-mix(in srgb, var(--ant-color-warning) 10%, transparent);
     }
     50% {
-        box-shadow: 0 4px 30px rgba(250, 173, 20, 0.6), 0 0 0 6px rgba(250, 173, 20, 0.2);
+        box-shadow: 0 4px 30px color-mix(in srgb, var(--ant-color-warning) 60%, transparent), 0 0 0 6px color-mix(in srgb, var(--ant-color-warning) 20%, transparent);
     }
 }
 
@@ -109,7 +89,7 @@
 }
 
 .xp-level-up-text {
-    font-size: 18px;
+    font-size: var(--rc-font-size-lg);
     color: var(--ant-color-warning);
 }
 
@@ -121,7 +101,7 @@
 }
 
 .xp-gained-text {
-    font-size: 18px;
+    font-size: var(--rc-font-size-lg);
     color: var(--ant-color-primary);
 }
 
@@ -147,35 +127,35 @@
 }
 
 .xp-progress-label.ant-typography {
-    font-size: 12px;
+    font-size: var(--rc-font-size-xs);
 }
 
 .xp-tag.ant-tag {
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     padding: 4px 12px;
     margin-top: 4px;
 }
 
 .xp-level-up-star {
-    font-size: 3rem;
+    font-size: var(--rc-font-size-display);
     display: block;
     margin-bottom: 8px;
     animation: pulse 2s ease-in-out infinite;
 }
 
 .achievement-unlocked-icon {
-    font-size: 2.5rem;
+    font-size: var(--rc-font-size-display);
     display: block;
     margin-bottom: 8px;
 }
 
 .achievement-unlocked-title.ant-typography {
     margin: 12px 0 8px;
-    font-size: 1.2rem;
+    font-size: var(--rc-font-size-lg);
 }
 
 .achievement-unlocked-description.ant-typography {
-    font-size: 0.9rem;
+    font-size: var(--rc-font-size-sm);
     display: block;
     margin-bottom: 12px;
 }
@@ -207,7 +187,7 @@
 }
 
 .achievement-unlocked-text {
-    font-size: 18px;
+    font-size: var(--rc-font-size-lg);
     color: var(--ant-color-success);
     margin-bottom: 8px;
 }

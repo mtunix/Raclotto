@@ -6,7 +6,7 @@
 
 .recap-highlight {
     height: 100%;
-    border-radius: 18px;
+    border-radius: var(--ant-border-radius-lg);
 }
 
 .recap-pan-name.ant-typography {
@@ -17,7 +17,7 @@
     overflow-x: auto;
 }
 
-@media (max-width: 576px) {
+@media (max-width: 575px) {
     .recap-page {
         padding: 24px 16px 32px;
     }

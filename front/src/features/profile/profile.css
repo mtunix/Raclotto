@@ -24,19 +24,19 @@
 }
 
 .profile-email.ant-typography {
-    font-size: 16px;
+    font-size: var(--rc-font-size-md);
     display: block;
     margin-bottom: 8px;
 }
 
 .profile-level-tag.ant-tag {
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     padding: 4px 12px;
 }
 
 .profile-level-xp.ant-typography {
     margin-left: 8px;
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
 }
 
 .profile-level-labels {
@@ -46,7 +46,7 @@
 }
 
 .profile-level-label.ant-typography {
-    font-size: 12px;
+    font-size: var(--rc-font-size-xs);
 }
 
 .profile-level-max.ant-typography {
@@ -54,7 +54,7 @@
 }
 
 .profile-rating.ant-rate {
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
 }
 
 .profile-ingredients-title.ant-typography {
@@ -86,5 +86,5 @@
 
 .profile-achievement-title.ant-typography {
     margin: 0;
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
 }

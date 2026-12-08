@@ -17,7 +17,7 @@
 }
 
 .frame-slot-label.ant-typography {
-    font-size: 0.9rem;
+    font-size: var(--rc-font-size-sm);
 }
 
 .frame-swatches {
@@ -33,7 +33,7 @@
     gap: 4px;
     padding: 8px;
     border: 1px solid var(--ant-color-border-secondary);
-    border-radius: 10px;
+    border-radius: var(--ant-border-radius);
     background: var(--ant-color-bg-container);
     color: var(--ant-color-text);
     font: inherit;
@@ -77,12 +77,12 @@
 }
 
 .frame-swatch-name {
-    font-size: 0.75rem;
+    font-size: var(--rc-font-size-xs);
     line-height: 1.2;
 }
 
 .frame-swatch-need {
-    font-size: 0.65rem;
+    font-size: var(--rc-font-size-xs);
     line-height: 1.2;
     color: var(--ant-color-text-tertiary);
 }

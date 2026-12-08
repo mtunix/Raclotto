@@ -9,6 +9,13 @@ interface CheeseSliderProps {
     cheeseLevel: number;
 }
 
+// The cheese emoji above the slider is its handle.
+const SLIDER_STYLES = {
+    track: { background: "var(--rc-color-gold)", height: 8 },
+    rail: { background: "var(--ant-color-fill-secondary)", height: 8 },
+    handle: { opacity: 0, pointerEvents: "none" },
+} as const;
+
 export function CheeseSlider({ cheeseLevel }: CheeseSliderProps) {
     const { t } = useTranslation();
     const [animatedValue, setAnimatedValue] = useState(0);
@@ -92,6 +99,7 @@ export function CheeseSlider({ cheeseLevel }: CheeseSliderProps) {
                         value={animatedValue}
                         onChange={() => {}}
                         tooltip={{ formatter: (value) => `${value}` }}
+                        styles={SLIDER_STYLES}
                     />
                     <div className={styles.cheeseHandle} style={{ left: `${percentage}%` }}>
                         🧀

@@ -38,9 +38,8 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
                 <div className="ingredient-list-item-actions">
                     {props.onEdit && (
                         <Button
-                            type="text"
-                            size="small"
-                            className="ingredient-action-button"
+                            color="primary"
+                            variant="outlined"
                             icon={<EditOutlined />}
                             onClick={props.onEdit}
                             title={t("common.edit")}
@@ -51,7 +50,6 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
                             onConfirm={props.onDelete}
                             label={t("ingredient.markUnavailable")}
                             danger={true}
-                            className="ingredient-action-button"
                         />
                     )}
                     {!props.available && props.onRefill && (
@@ -59,7 +57,6 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
                             onConfirm={props.onRefill}
                             label={t("ingredient.makeAvailable")}
                             danger={false}
-                            className="ingredient-action-button"
                             icon={VectorGraphics.REPEAT}
                         />
                     )}

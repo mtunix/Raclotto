@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { ConfigProvider } from 'antd';
+import './tokens.css';
 import './index.css';
 import { followUserLanguage } from './i18n';
 import {RouterProvider} from "react-router/dom";

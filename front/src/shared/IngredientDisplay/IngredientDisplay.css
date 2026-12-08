@@ -2,7 +2,7 @@
     margin-top: 8px;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
+    gap: 4px;
 }
 
 .ingredient-fill {
@@ -10,17 +10,16 @@
 }
 
 .ingredient-sauce {
-    --ingredient: #8e8e93;
+    --ingredient: var(--ant-color-text-tertiary);
 }
 
 .ingredient-tag.ant-tag {
     background-color: color-mix(in srgb, var(--tag) 10%, transparent);
     color: var(--tag);
-    font-size: 13px;
+    font-size: var(--rc-font-size-sm);
     padding: 4px 10px;
-    border-radius: 8px;
+    border-radius: var(--ant-border-radius-sm);
     font-weight: 500;
-    letter-spacing: -0.011em;
     border: none;
     white-space: nowrap;
     flex-shrink: 0;
@@ -29,25 +28,23 @@
 .ingredient-display-badge.ant-tag {
     background-color: color-mix(in srgb, var(--ingredient) 10%, transparent);
     color: var(--ingredient);
-    font-size: 15px;
+    font-size: var(--rc-font-size-sm);
     margin-bottom: 6px;
     margin-right: 6px;
     padding: 6px 12px;
-    border-radius: 10px;
+    border-radius: var(--ant-border-radius);
     font-weight: 500;
-    letter-spacing: -0.011em;
     border: none;
 }
 
 .ingredient-badge-icon {
     margin-right: 6px;
-    font-size: 16px;
+    font-size: var(--rc-font-size-md);
 }
 
 .ingredient-display-compact {
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
     font-weight: 500;
-    letter-spacing: -0.022em;
     color: var(--ant-color-text);
 }
 
@@ -61,7 +58,7 @@
 }
 
 .ingredient-compact-icon {
-    font-size: 18px;
+    font-size: var(--rc-font-size-lg);
     flex-shrink: 0;
 }
 
@@ -75,41 +72,77 @@
 
 .ingredient-tags-container-inline {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
     flex: 1 1 auto;
+    min-width: 0;
+    margin-left: 8px;
+}
+
+.ingredient-tags-container-inline .ingredient-tags-container {
+    margin-top: 0;
 }
 
 .ingredient-tags-container-mobile {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
+    display: none;
+}
+
+@media (max-width: 767px) {
+    .ingredient-display-compact {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .ingredient-name-compact {
+        flex: 1 1 auto;
+    }
+
+    .ingredient-tags-container-inline {
+        display: none;
+    }
+
+    .ingredient-tags-container-mobile {
+        display: flex;
+    }
+
+    .ingredient-tags-container-mobile .ingredient-tags-container {
+        margin-top: 0;
+    }
+}
+
+/* Wider screens keep the tags on one line and scroll them. */
+@media (min-width: 768px) {
+    .ingredient-display-compact-main {
+        flex-wrap: nowrap;
+    }
+
+    .ingredient-tags-container {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--ant-color-fill) transparent;
+    }
 }
 
 .ingredient-card {
     padding: 16px;
     margin-bottom: 12px;
-    border-radius: 12px;
+    border-radius: var(--ant-border-radius);
     border: 1px solid color-mix(in srgb, var(--ingredient) 20%, transparent);
     background-color: color-mix(in srgb, var(--ingredient) 8%, transparent);
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color var(--rc-duration-fast) var(--rc-ease);
 }
 
 .ingredient-card:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     border-color: color-mix(in srgb, var(--ingredient) 30%, transparent);
 }
 
 .ingredient-card-header {
-    font-size: 17px;
+    font-size: var(--rc-font-size-md);
     font-weight: 600;
     display: flex;
     align-items: center;
     gap: 10px;
-    letter-spacing: -0.022em;
     color: var(--ant-color-text);
 }
 
@@ -118,6 +151,6 @@
 }
 
 .ingredient-card-header-icon {
-    font-size: 20px;
+    font-size: var(--rc-font-size-lg);
     line-height: 1;
 }

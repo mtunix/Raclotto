@@ -26,30 +26,30 @@
 }
 
 .achievement-tile-icon {
-    font-size: 1.5rem;
+    font-size: var(--rc-font-size-xl);
 }
 
 .achievement-tile-title.ant-typography {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--rc-font-size-md);
 }
 
 .achievement-tile-points.ant-tag {
-    font-size: 0.85rem;
+    font-size: var(--rc-font-size-sm);
     font-weight: 600;
 }
 
 .achievement-tile-description.ant-typography {
-    font-size: 0.85rem;
+    font-size: var(--rc-font-size-sm);
     display: block;
 }
 
 .achievement-tile-unlocked-tag.ant-tag {
-    font-size: 0.75rem;
+    font-size: var(--rc-font-size-xs);
 }
 
 .achievement-tile-progress.ant-typography {
-    font-size: 0.75rem;
+    font-size: var(--rc-font-size-xs);
     display: block;
     margin-top: 4px;
 }

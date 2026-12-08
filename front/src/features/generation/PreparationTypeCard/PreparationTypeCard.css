@@ -3,8 +3,7 @@
 }
 
 .preparation-type-name {
-    font-size: 19px;
+    font-size: var(--rc-font-size-lg);
     font-weight: 500;
-    letter-spacing: -0.022em;
     color: var(--ant-color-text);
 }

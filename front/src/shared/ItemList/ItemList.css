@@ -5,7 +5,7 @@
     padding: 0;
     position: relative;
     color: var(--ant-color-text);
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     line-height: 1.5714285714285714;
     list-style: none;
 }
@@ -37,7 +37,7 @@
 .item-list-empty {
     padding: 16px;
     color: var(--ant-color-text-quaternary);
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     text-align: center;
 }
 
@@ -55,7 +55,7 @@
     display: inline-block;
     padding: 0 8px 0 0;
     color: var(--ant-color-text-description);
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     line-height: 1.5714285714285714;
     text-align: center;
 }
@@ -80,23 +80,23 @@
 .item-list .item-list-meta-title {
     margin: 0 0 4px 0;
     color: var(--ant-color-text);
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     line-height: 1.5714285714285714;
 }
 
 .item-list-meta-description {
     color: var(--ant-color-text-description);
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     line-height: 1.5714285714285714;
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 767px) {
     .item-list .item-list-row .item-list-row-actions {
         margin-inline-start: 24px;
     }
 }
 
-@media screen and (max-width: 576px) {
+@media screen and (max-width: 575px) {
     .item-list .item-list-row {
         flex-wrap: wrap;
     }

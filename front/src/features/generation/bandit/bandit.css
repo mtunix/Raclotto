@@ -64,7 +64,7 @@
 /* A banner in the same colours on either theme, so its text stays white. */
 .bandit-result-banner.ant-card {
     margin-bottom: 24px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, var(--ant-color-primary) 0%, color-mix(in srgb, var(--ant-color-primary) 60%, #000) 100%);
     border: none;
 }
 
@@ -73,15 +73,15 @@
 }
 
 .bandit-result-name.ant-typography {
-    color: #ffffff;
+    color: var(--rc-color-on-accent);
     margin: 0;
     font-weight: 700;
 }
 
 .bandit-result-prep.ant-typography {
-    color: #ffffff;
+    color: var(--rc-color-on-accent);
     opacity: 0.9;
-    font-size: 0.9rem;
+    font-size: var(--rc-font-size-sm);
     display: block;
     margin-top: 4px;
 }
@@ -89,23 +89,23 @@
 .bandit-result-rating {
     background-color: rgba(255, 255, 255, 0.2);
     padding: 8px 12px;
-    border-radius: 8px;
+    border-radius: var(--ant-border-radius-sm);
     backdrop-filter: blur(10px);
 }
 
 .bandit-result-rate-label.ant-typography {
-    color: #ffffff;
+    color: var(--rc-color-on-accent);
     display: block;
     margin-bottom: 4px;
 }
 
 .bandit-result-rate.ant-rate {
-    font-size: 1.2rem;
+    font-size: var(--rc-font-size-lg);
 }
 
 .bandit-result-again.ant-btn {
     height: 48px;
-    font-size: 1rem;
+    font-size: var(--rc-font-size-md);
     font-weight: 600;
 }
 
@@ -155,7 +155,7 @@
     align-items: center;
     position: relative;
     overflow: hidden;
-    border-radius: 8px;
+    border-radius: var(--ant-border-radius-sm);
     background-color: var(--ant-color-fill-quaternary);
     border: 1px solid var(--ant-color-border-secondary);
     transition: all 0.3s ease;
@@ -211,7 +211,7 @@
 .slot-machine.ant-card {
     background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #1e3c72 100%);
     border: 3px solid #4a5568;
-    border-radius: 16px;
+    border-radius: var(--ant-border-radius-lg);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), inset 0 2px 8px rgba(255, 255, 255, 0.1);
     cursor: not-allowed;
     transition: all 0.3s ease;
@@ -244,7 +244,7 @@
     right: 20px;
     height: 60px;
     background: linear-gradient(180deg, rgba(255, 215, 0, 0.3) 0%, transparent 100%);
-    border-radius: 8px;
+    border-radius: var(--ant-border-radius-sm);
     border: 2px solid rgba(255, 215, 0, 0.5);
     display: flex;
     align-items: center;
@@ -252,8 +252,8 @@
 }
 
 .slot-machine-title.ant-typography {
-    color: #ffd700;
-    font-size: 24px;
+    color: var(--rc-color-gold);
+    font-size: var(--rc-font-size-xl);
     font-weight: bold;
     text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
     letter-spacing: 4px;
@@ -269,7 +269,7 @@
     height: 200px;
     background: linear-gradient(180deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0.6) 100%);
     border: 3px solid rgba(255, 255, 255, 0.2);
-    border-radius: 12px;
+    border-radius: var(--ant-border-radius);
     box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
     display: flex;
     align-items: center;
@@ -308,7 +308,7 @@
     padding: 16px 32px;
     background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
     border: 3px solid rgba(255, 255, 255, 0.3);
-    border-radius: 12px;
+    border-radius: var(--ant-border-radius);
     box-shadow: 0 4px 16px rgba(255, 107, 107, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.2);
     cursor: pointer;
     transition: all 0.3s ease;
@@ -321,8 +321,8 @@
 }
 
 .slot-machine-button-label.ant-typography {
-    color: #ffffff;
-    font-size: 18px;
+    color: var(--rc-color-on-accent);
+    font-size: var(--rc-font-size-lg);
     font-weight: bold;
     text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
     display: block;

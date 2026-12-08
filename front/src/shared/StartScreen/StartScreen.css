@@ -12,9 +12,8 @@
 
 .start-welcome {
     margin: 0;
-    font-size: 32px;
+    font-size: var(--rc-font-size-xxl);
     font-weight: 600;
-    letter-spacing: -0.022em;
 }
 
 .start-selector {
@@ -36,12 +35,12 @@
     margin-bottom: 16px;
     padding: 12px;
     background-color: var(--ant-orange-1);
-    border-radius: 8px;
+    border-radius: var(--ant-border-radius-sm);
     border: 1px solid var(--ant-orange-3);
 }
 
 .start-closed-message {
-    font-size: 14px;
+    font-size: var(--rc-font-size-sm);
     color: var(--ant-color-text-secondary);
 }
 

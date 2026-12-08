@@ -7,5 +7,5 @@
 }
 
 .error-page-icon {
-    font-size: 48px;
+    font-size: var(--rc-font-size-display);
 }

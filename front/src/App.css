@@ -24,232 +24,34 @@
     max-width: none;
 }
 
-/* Apple-like typography improvements */
-h1, h2, h3, h4, h5, h6 {
-    font-weight: 600;
-    letter-spacing: -0.022em;
-    line-height: 1.1;
-    color: var(--ant-color-text);
-}
-
-h1 {
-    font-size: 48px;
-    line-height: 1.08349;
-    letter-spacing: -0.003em;
-}
-
-h2 {
-    font-size: 40px;
-    line-height: 1.1;
-    letter-spacing: -0.002em;
-}
-
-h3 {
-    font-size: 32px;
-    line-height: 1.125;
-}
-
-h4 {
-    font-size: 28px;
-    line-height: 1.14286;
-}
-
-h5 {
-    font-size: 24px;
-    line-height: 1.16667;
-}
-
-h6 {
-    font-size: 20px;
-    line-height: 1.2;
-}
-
-/* Apple-like button improvements */
-.ant-btn {
-    min-height: 44px;
-    font-size: 17px;
-    font-weight: 400;
-    letter-spacing: -0.022em;
-    border-radius: 12px;
-    padding: 0 20px;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ant-btn-lg {
-    min-height: 50px;
-    font-size: 19px;
-    padding: 0 24px;
-}
-
-.ant-btn-sm {
-    min-height: 36px;
-    font-size: 15px;
-    padding: 0 16px;
-}
-
-.ant-btn-primary {
-    background: var(--ant-color-primary);
-    border-color: var(--ant-color-primary);
-    font-weight: 400;
-}
-
-.ant-btn-primary:hover,
-.ant-btn-primary:focus {
-    background: var(--ant-color-primary-hover);
-    border-color: var(--ant-color-primary-hover);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--ant-color-primary) 30%, transparent);
-}
-
-/* Apple-like card improvements */
-.ant-card {
-    border-radius: 18px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-    border: none;
-    background: var(--ant-color-bg-container);
-}
-
-.ant-card-head {
-    border-bottom: 1px solid var(--ant-color-border-secondary);
-    padding: 20px 24px;
-}
-
-.ant-card-head-title {
-    font-size: 24px;
-    font-weight: 600;
-    letter-spacing: -0.022em;
-    color: var(--ant-color-text);
-}
-
-.ant-card-body {
-    padding: 24px;
-}
-
-/* Apple-like input improvements */
-.ant-input,
-.ant-input-password {
-    min-height: 44px;
-    font-size: 17px;
-    border-radius: 12px;
-    border: 1px solid var(--ant-color-border);
-    padding: 0 16px;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ant-input:focus,
-.ant-input-password:focus,
-.ant-input-focused,
-.ant-input-password-focused {
-    border-color: var(--ant-color-primary);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ant-color-primary) 10%, transparent);
-}
-
-.ant-input-lg {
-    min-height: 50px;
-    font-size: 19px;
-    padding: 0 20px;
-}
-
-/* Apple-like select improvements */
-.ant-select-selector {
-    min-height: 44px !important;
-    border-radius: 12px !important;
-    border: 1px solid var(--ant-color-border) !important;
-    font-size: 17px !important;
-}
-
-.ant-select-lg .ant-select-selector {
-    min-height: 50px !important;
-    font-size: 19px !important;
-}
-
-.ant-select-focused .ant-select-selector {
-    border-color: var(--ant-color-primary) !important;
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ant-color-primary) 10%, transparent) !important;
-}
-
-/* Responsive max-width adjustments */
-@media (min-width: 1024px) {
+@media (min-width: 992px) {
     .app-content:not(.no-max-width) {
         padding: 0 60px;
     }
 }
 
-/* Additional Apple-like improvements */
-.ant-form-item-label > label {
-    font-size: 17px;
-    font-weight: 500;
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    line-height: 1.2;
     color: var(--ant-color-text);
-    letter-spacing: -0.022em;
-}
-
-.ant-typography {
-    font-size: 17px;
-    line-height: 1.47059;
-    letter-spacing: -0.022em;
 }
 
 .item-list-row {
-    border-radius: 12px;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: var(--ant-border-radius);
+    transition: background-color var(--rc-duration-fast) var(--rc-ease);
 }
 
 .item-list-row:hover {
     background-color: var(--ant-color-bg-layout);
 }
 
-/* Apple-like modal improvements */
-.generate-result-modal .ant-modal-content {
-    border-radius: 20px;
-    overflow: hidden;
-}
-
-.generate-result-modal .ant-modal-header {
-    border-bottom: none;
-    padding: 0;
-}
-
-.generate-result-modal .ant-modal-body {
-    padding: 32px;
-}
-
-/* Apple-like tabs improvements */
-.ant-tabs-tab {
-    font-size: 17px !important;
-    font-weight: 500 !important;
-    letter-spacing: -0.022em !important;
-    padding: 12px 20px !important;
-}
-
-.ant-tabs-tab-btn {
-    font-size: 17px !important;
-}
-
-.ant-tabs-content-holder {
-    padding-top: 24px;
-}
-
-/* ColorPicker full width */
 .ant-color-picker-trigger {
-    width: 100% !important;
-    min-height: 44px !important;
-    height: 44px !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    font-size: 17px !important;
+    width: 100%;
+    justify-content: flex-start;
 }
 
-.ant-color-picker-color-block {
-    flex-shrink: 0 !important;
-}
-
-.ant-color-picker-trigger-text {
-    font-size: 17px !important;
-}
-
-/* Position message notifications at the bottom */
+/* Messages rise from the bottom, near the thumb; antd places them by an inline `top`. */
 .ant-message {
-top: auto !important;
-bottom: 24px !important;
+    top: auto !important;
+    bottom: 24px !important;
 }
