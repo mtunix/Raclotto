@@ -57,14 +57,14 @@
 }
 
 /* Two classes: App.css takes every card's border away. */
-.pan-card.ant-card {
+.pan-card {
     height: 100%;
     border-radius: var(--frame-radius);
     border: var(--frame-ring-width) var(--frame-ring-style) var(--frame-color);
     background: color-mix(in srgb, var(--frame-color) 5%, var(--ant-color-bg-container));
 }
 
-.pan-card-body.ant-card-body {
+.pan-card-body {
     padding: 20px 14px 14px;
 }
 
@@ -113,12 +113,12 @@
     min-width: 0;
 }
 
-.pan-card-title.ant-typography {
+.pan-card-title {
     margin: 0 0 4px;
     font-size: var(--rc-font-size-md);
 }
 
-.pan-card-meta.ant-typography {
+.pan-card-meta {
     font-size: var(--rc-font-size-xs);
 }
 
@@ -127,12 +127,12 @@
     margin-left: 8px;
 }
 
-.pan-card-score.ant-tag {
+.pan-card-score {
     font-size: var(--rc-font-size-xs);
     margin-inline-end: 0;
 }
 
-.pan-card-empty.ant-typography {
+.pan-card-empty {
     font-size: var(--rc-font-size-sm);
 }
 

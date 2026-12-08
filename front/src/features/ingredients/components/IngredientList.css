@@ -52,7 +52,7 @@
     font-size: var(--rc-font-size-sm);
 }
 
-.ingredient-group-count .ant-badge-count {
+.ingredient-group-count {
     background-color: var(--ant-color-text-tertiary);
 }
 
@@ -60,10 +60,10 @@
     color: var(--ant-color-error);
 }
 
-.ingredient-group-count.ingredient-group-unavailable .ant-badge-count {
+.ingredient-group-count.ingredient-group-unavailable {
     background-color: var(--ant-color-error);
 }
 
-.ingredient-list-empty.ant-empty {
+.ingredient-list-empty {
     padding: 40px 0;
 }

@@ -127,11 +127,11 @@
     margin-bottom: 4px;
 }
 
-.xp-progress-label.ant-typography {
+.xp-progress-label {
     font-size: var(--rc-font-size-xs);
 }
 
-.xp-tag.ant-tag {
+.xp-tag {
     font-size: var(--rc-font-size-sm);
     padding: 4px 12px;
     margin-top: 4px;
@@ -150,18 +150,18 @@
     margin-bottom: 8px;
 }
 
-.achievement-unlocked-title.ant-typography {
+.achievement-unlocked-title {
     margin: 12px 0 8px;
     font-size: var(--rc-font-size-lg);
 }
 
-.achievement-unlocked-description.ant-typography {
+.achievement-unlocked-description {
     font-size: var(--rc-font-size-sm);
     display: block;
     margin-bottom: 12px;
 }
 
-.xp-tag.achievement-unlocked-points.ant-tag {
+.xp-tag.achievement-unlocked-points {
     margin-top: 0;
     font-weight: 600;
 }

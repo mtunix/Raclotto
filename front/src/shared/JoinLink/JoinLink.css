@@ -2,7 +2,7 @@
     width: 100%;
 }
 
-.join-qr-code.ant-qrcode {
+.join-qr-code {
     background: var(--rc-color-white);
     padding: 8px;
     border-radius: var(--ant-border-radius-sm);
@@ -12,7 +12,7 @@
     max-width: 100%;
 }
 
-.join-qr-link-text.ant-typography {
+.join-qr-link-text {
     max-width: 260px;
     font-size: var(--rc-font-size-xs);
 }

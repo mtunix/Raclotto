@@ -216,7 +216,9 @@ stays on 6: TS 7's native compiler has no JS API yet, which `@typescript-eslint`
 
 `npm run lint:css` (Stylelint, `stylelint.config.mjs`: `stylelint-config-standard`) covers `front/src/**/*.css`,
 also with `--max-warnings 0`: colours, font sizes and radii come from antd's `--ant-*` or the app's
-`--rc-*` scales in `src/tokens.css`, the only file with colour literals.
+`--rc-*` scales in `src/tokens.css`, the only file with colour literals; no `!important`; `.ant-*`
+selectors only in `src/antd.css`. A deliberate exception gets
+`/* stylelint-disable-next-line <rule> -- <why> */`.
 
 `ruff` (config in `pyproject.toml`) lints and formats all Python; CI runs `ruff check` and
 `ruff format --check`. A deliberate exception gets `# noqa: <code>  # <why>` on its line. Commits
@@ -364,6 +366,10 @@ an ordering that matters, a deliberate deviation. Never restate *what* the line 
 - **React Compiler 1.x skips** a component or hook with `try/finally`, or a conditional, `&&`/`||`
   or `?.` inside `try/catch`: write the request as a promise chain (`.then/.catch/.finally`).
   Memoize by hand only where identity matters (an effect's dependency, a value compared by identity).
+- **Restyling antd:** its styles sit in the `antd` cascade layer (`StyleProvider layer` in `AppTheme.tsx`,
+  order declared in `index.css`), so the app's unlayered CSS wins by its own class alone. Theme first
+  (tokens, component tokens), then a class through `className` or the semantic `classNames` prop (or
+  ConfigProvider's, for every instance), and only what neither reaches in `src/antd.css`.
 - **Domain behaviour goes in `interactor/`,** not in route handlers. A route that grows
   business logic is a module waiting to be extracted.
 - **Request limits:** a name a user gives (user, session, pan, ingredient, preparation type) is `Name`

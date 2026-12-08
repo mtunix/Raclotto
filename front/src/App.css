@@ -26,19 +26,28 @@
     }
 }
 
-h1, h2, h3, h4, h5, h6 {
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--ant-color-text);
+@layer base {
+    h1, h2, h3, h4, h5, h6 {
+        font-weight: 600;
+        line-height: 1.2;
+        color: var(--ant-color-text);
+    }
+
+    h1, h2, h3, h4 {
+        font-family: var(--rc-font-display);
+        font-weight: 800;
+        font-variation-settings: "opsz" 72;
+        letter-spacing: -0.01em;
+    }
 }
 
-/* Names and numbers speak in the display face; reading and controls stay in Inter. */
-h1, h2, h3, h4,
-.ant-card-head-title,
-.ant-modal-title,
-.ant-statistic-content,
-.page-header-title.ant-typography,
-.pan-card-title.ant-typography {
+/*
+ * Names and numbers speak in the display face; reading and controls stay in Inter. Card, modal and
+ * statistic titles get `.display-face` from the theme (AppTheme.tsx).
+ */
+.display-face,
+.page-header-title,
+.pan-card-title {
     font-family: var(--rc-font-display);
     font-weight: 800;
 
@@ -54,15 +63,4 @@ h1, h2, h3, h4,
 
 .item-list-row:hover {
     background-color: var(--ant-color-bg-layout);
-}
-
-.ant-color-picker-trigger {
-    width: 100%;
-    justify-content: flex-start;
-}
-
-/* Messages rise from the bottom, near the thumb; antd places them by an inline `top`. */
-.ant-message {
-    top: auto !important;
-    bottom: 24px !important;
 }

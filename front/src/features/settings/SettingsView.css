@@ -1,11 +1,10 @@
-.settings-editable-ingredient-card,
-.settings-editable-ingredient-card.ant-card {
+.settings-editable-ingredient-card {
     margin-bottom: 16px;
     border-radius: var(--ant-border-radius);
     border: 1px solid var(--ant-color-border);
 }
 
-.settings-editable-ingredient-card-invalid.ant-card {
+.settings-editable-ingredient-card-invalid {
     border-color: var(--ant-color-error);
 }
 
@@ -18,14 +17,13 @@
     padding: 8px 0;
 }
 
-.settings-card,
-.settings-card.ant-card {
+.settings-card {
     border-radius: var(--ant-border-radius-lg);
     box-shadow: var(--rc-shadow-1);
     border: none;
 }
 
-.settings-card-body.ant-card-body {
+.settings-card-body {
     padding: 24px;
 }
 
@@ -53,7 +51,7 @@
     margin-left: 8px;
 }
 
-.settings-title-note.ant-typography {
+.settings-title-note {
     margin-left: 8px;
     font-size: var(--rc-font-size-sm);
     font-weight: normal;
@@ -72,8 +70,7 @@
     margin-bottom: 24px;
 }
 
-.settings-form-item-spacing,
-.settings-form-item-spacing.ant-form-item {
+.settings-form-item-spacing {
     margin-bottom: 24px;
 }
 
@@ -81,28 +78,25 @@
     margin-top: 8px;
 }
 
-.settings-help-text-small,
-.settings-help-text-small.ant-typography {
+.settings-help-text-small {
     font-size: var(--rc-font-size-sm);
 }
 
-.settings-save-button-large,
-.settings-save-button-large.ant-btn {
+.settings-save-button-large {
     height: 56px;
     font-size: var(--rc-font-size-lg);
     font-weight: 500;
     border-radius: var(--ant-border-radius);
 }
 
-.settings-save-button-medium,
-.settings-save-button-medium.ant-btn {
+.settings-save-button-medium {
     height: 44px;
     font-size: var(--rc-font-size-md);
     font-weight: 500;
     border-radius: var(--ant-border-radius);
 }
 
-.settings-wide-button.ant-btn {
+.settings-wide-button {
     height: 44px;
     font-size: var(--rc-font-size-md);
     font-weight: 500;
@@ -121,28 +115,28 @@
     color: var(--ant-color-text-secondary);
 }
 
-.settings-prompt.ant-input {
+.settings-prompt {
     font-family: monospace;
     font-size: var(--rc-font-size-xs);
     background-color: var(--ant-color-fill-tertiary);
 }
 
-.settings-export-modal.ant-modal {
+.settings-export-modal {
     max-width: 1000px;
 }
 
-.settings-export.ant-input {
+.settings-export {
     font-family: monospace;
     font-size: var(--rc-font-size-sm);
 }
 
-.settings-events-title.ant-typography {
+.settings-events-title {
     font-size: var(--rc-font-size-xl);
     font-weight: 600;
     margin-bottom: 8px;
 }
 
-.settings-events-description.ant-typography {
+.settings-events-description {
     display: block;
     margin-bottom: 24px;
     font-size: var(--rc-font-size-md);
@@ -154,11 +148,11 @@
     align-items: center;
 }
 
-.settings-event-text.ant-typography {
+.settings-event-text {
     font-size: var(--rc-font-size-md);
 }
 
-.settings-alert.ant-alert {
+.settings-alert {
     border-radius: var(--ant-border-radius);
 }
 
@@ -166,22 +160,22 @@
     font-size: var(--rc-font-size-lg);
 }
 
-.settings-import-modal.ant-modal {
+.settings-import-modal {
     max-width: 1200px;
 }
 
-.settings-import-card.ant-card {
+.settings-import-card {
     border-radius: var(--ant-border-radius);
     box-shadow: var(--rc-shadow-1);
     border: none;
     margin-bottom: 24px;
 }
 
-.settings-import-card-body.ant-card-body {
+.settings-import-card-body {
     padding: 20px;
 }
 
-.settings-import-mode.ant-radio-button-wrapper {
+.settings-import-mode {
     width: 100%;
     height: 44px;
     line-height: 44px;

@@ -1,31 +1,31 @@
-.key-figures.ant-card-body {
+.key-figures {
     display: flex;
     padding: 16px 0;
 }
 
-.key-figure.ant-statistic {
+.key-figure {
     flex: 1;
     min-width: 0;
     padding: 0 16px;
 }
 
-.key-figure.ant-statistic + .key-figure.ant-statistic {
+.key-figure + .key-figure {
     border-left: 1px solid var(--ant-color-border-secondary);
 }
 
-.key-figure.ant-statistic .ant-statistic-content {
+.key-figure-content {
     font-size: var(--rc-font-size-xxl);
     font-weight: 600;
 }
 
 /* Three figures side by side leave a label about 90px on a phone. */
 @media (width <= 575px) {
-    .key-figure.ant-statistic {
+    .key-figure {
         padding: 0 8px;
         text-align: center;
     }
 
-    .key-figure.ant-statistic .ant-statistic-title {
+    .key-figure-title {
         font-size: var(--rc-font-size-sm);
     }
 }

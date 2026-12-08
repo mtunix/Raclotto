@@ -9,18 +9,18 @@
     min-width: 0;
 }
 
-.toolbar-session-name.ant-typography {
+.toolbar-session-name {
     max-width: 100%;
     font-size: var(--rc-font-size-md);
 }
 
-.toolbar-profile-avatar.ant-avatar {
+.toolbar-profile-avatar {
     cursor: pointer;
     border: 2px solid var(--ant-color-border);
     flex-shrink: 0;
 }
 
-.toolbar-profile-avatar-desktop.ant-avatar {
+.toolbar-profile-avatar-desktop {
     margin-left: auto;
 }
 
@@ -40,7 +40,7 @@
 }
 
 @media (width <= 767px) {
-    .toolbar-session-row-desktop.ant-row {
+    .toolbar-session-row-desktop {
         display: none;
     }
 
@@ -57,8 +57,8 @@
     }
 
     /* Icon only, a square touch target; the label stays for screen readers. */
-    .toolbar-button.ant-btn,
-    .toolbar-logout-button.ant-btn {
+    .toolbar-button,
+    .toolbar-logout-button {
         width: var(--ant-control-height);
         padding: 0;
     }
@@ -74,7 +74,7 @@
 }
 
 @media (width >= 768px) {
-    .toolbar-session-row-desktop .ant-typography {
+    .toolbar-session-title {
         font-size: var(--rc-font-size-lg);
     }
 
@@ -84,8 +84,8 @@
 }
 
 @media (width >= 768px) and (width <= 991px) {
-    .toolbar-button.ant-btn,
-    .toolbar-logout-button.ant-btn {
+    .toolbar-button,
+    .toolbar-logout-button {
         padding: 0 12px;
     }
 }

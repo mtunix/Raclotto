@@ -1,5 +1,5 @@
 /* Square like an icon-only button; the circle around the icon counts down the confirmation. */
-.confirm-delete-button.ant-btn {
+.confirm-delete-button {
     position: relative;
     width: var(--ant-control-height);
     padding: 0;

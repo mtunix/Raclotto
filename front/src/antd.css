@@ -1,0 +1,9 @@
+/* What antd's props and tokens can't reach. */
+
+/* Messages rise from the bottom, near the thumb; antd places them by an inline `top`, which only `!important` overrides. */
+.ant-message {
+    /* stylelint-disable-next-line declaration-no-important -- over antd's inline style */
+    top: auto !important;
+    /* stylelint-disable-next-line declaration-no-important -- with the `top` above */
+    bottom: 24px !important;
+}

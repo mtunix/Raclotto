@@ -10,7 +10,7 @@
     list-style: none;
 }
 
-.item-list-loading .ant-spin-nested-loading {
+.item-list-loading {
     min-height: 32px;
 }
 

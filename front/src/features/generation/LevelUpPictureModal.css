@@ -1,4 +1,4 @@
-.level-up-generating.ant-modal-body {
+.level-up-generating {
     padding: 32px;
     display: flex;
     justify-content: center;
@@ -52,16 +52,16 @@
     }
 }
 
-.level-up-picture.ant-modal-body {
+.level-up-picture {
     padding: 32px;
 }
 
-.level-up-picture-updated.ant-typography {
+.level-up-picture-updated {
     color: var(--rc-color-on-accent);
     font-size: var(--rc-font-size-md);
 }
 
-.level-up-picture-frame.ant-card {
+.level-up-picture-frame {
     margin-top: 24px;
     display: flex;
     justify-content: center;

@@ -1,4 +1,5 @@
 import './App.css';
+import './antd.css';
 import {Outlet, useLocation} from "react-router";
 import {Row, Col, Layout} from "antd";
 import { BrandLogo } from "./shared/BrandLogo/BrandLogo";

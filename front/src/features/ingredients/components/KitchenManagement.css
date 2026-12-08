@@ -2,7 +2,7 @@
     padding: 8px 0;
 }
 
-.kitchen-card-body.ant-card-body {
+.kitchen-card-body {
     padding: 24px;
 }
 
@@ -13,14 +13,14 @@
     width: 100%;
 }
 
-.kitchen-segmented.ant-segmented {
+.kitchen-segmented {
     width: 100%;
     max-width: 600px;
 }
 
 /* Three labels side by side need the whole width a phone has. */
 @media (width <= 575px) {
-    .kitchen-card-body.ant-card-body {
+    .kitchen-card-body {
         padding: 16px;
     }
 
@@ -28,7 +28,7 @@
         margin-bottom: 24px;
     }
 
-    .kitchen-segmented.ant-segmented .ant-segmented-item-label {
+    .kitchen-segmented-label {
         padding-inline: 6px;
         font-size: var(--rc-font-size-sm);
     }
@@ -39,7 +39,7 @@
     min-height: 200px;
 }
 
-.kitchen-empty.ant-empty {
+.kitchen-empty {
     padding: 40px 0;
 }
 
@@ -72,7 +72,7 @@
     font-weight: 500;
 }
 
-.kitchen-prep-type-default-note.ant-typography {
+.kitchen-prep-type-default-note {
     font-size: var(--rc-font-size-sm);
     margin-left: 8px;
 }

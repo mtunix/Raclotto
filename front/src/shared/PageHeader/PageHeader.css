@@ -11,7 +11,7 @@
     min-width: 0;
 }
 
-.page-header-title.ant-typography {
+.page-header-title {
     margin: 0;
     font-size: var(--rc-font-size-xxl);
     line-height: 1.15;
@@ -28,7 +28,7 @@
         margin-bottom: 16px;
     }
 
-    .page-header-title.ant-typography {
+    .page-header-title {
         font-size: var(--rc-font-size-xl);
     }
 }

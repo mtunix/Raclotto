@@ -15,22 +15,22 @@
     aspect-ratio: 1;
 }
 
-.profile-name.ant-typography {
+.profile-name {
     margin: 0 0 8px;
 }
 
-.profile-email.ant-typography {
+.profile-email {
     font-size: var(--rc-font-size-md);
     display: block;
     margin-bottom: 8px;
 }
 
-.profile-level-tag.ant-tag {
+.profile-level-tag {
     font-size: var(--rc-font-size-sm);
     padding: 4px 12px;
 }
 
-.profile-level-xp.ant-typography {
+.profile-level-xp {
     margin-left: 8px;
     font-size: var(--rc-font-size-sm);
 }
@@ -41,24 +41,24 @@
     margin-bottom: 4px;
 }
 
-.profile-level-label.ant-typography {
+.profile-level-label {
     font-size: var(--rc-font-size-xs);
 }
 
-.profile-level-max.ant-typography {
+.profile-level-max {
     font-style: italic;
 }
 
-.profile-rating.ant-rate {
+.profile-rating {
     font-size: var(--rc-font-size-sm);
 }
 
-.profile-ingredients-title.ant-typography {
+.profile-ingredients-title {
     display: block;
     margin-bottom: 12px;
 }
 
-.profile-ingredients.ant-space {
+.profile-ingredients {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -69,7 +69,7 @@
     margin: 24px 0;
 }
 
-.profile-achievement.ant-card {
+.profile-achievement {
     border: 2px solid var(--ant-color-success);
     background-color: var(--ant-color-success-bg);
 }
@@ -80,7 +80,7 @@
     align-items: flex-start;
 }
 
-.profile-achievement-title.ant-typography {
+.profile-achievement-title {
     margin: 0;
     font-size: var(--rc-font-size-sm);
 }

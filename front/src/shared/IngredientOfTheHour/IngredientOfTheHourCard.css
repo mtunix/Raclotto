@@ -1,9 +1,9 @@
-.ingredient-of-the-hour.ant-card {
+.ingredient-of-the-hour {
     border-color: var(--ant-color-warning-border);
     background: linear-gradient(120deg, var(--ant-color-warning-bg) 0%, var(--ant-color-bg-container) 70%);
 }
 
-.ingredient-of-the-hour-body.ant-card-body {
+.ingredient-of-the-hour-body {
     padding: 16px 20px;
 }
 
@@ -25,7 +25,7 @@
     min-width: 160px;
 }
 
-.ingredient-of-the-hour-label.ant-typography {
+.ingredient-of-the-hour-label {
     font-size: var(--rc-font-size-xs);
     text-transform: uppercase;
 }
