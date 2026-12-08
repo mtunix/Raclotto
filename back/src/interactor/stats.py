@@ -10,9 +10,9 @@ newest events, whoever dismissed them (none for all time). The counters count pa
 people (members and anyone who rolled). Tonight's standings rank everyone in those sessions by
 what their pans there earned, and the places give each session's own figures and ingredient of
 the hour, closed sessions included; all time has neither. Each session has its own catalog, so
-the ten best rated and the ten most used ingredients are merged by name (trimmed, case-insensitive)
-and type. The leaderboard is always the all-time one; an unknown session or party has nothing
-else. Read-only.
+the ten best rated and the ten most used ingredients are merged by name (``same_name``) and type.
+The leaderboard is always the all-time one; an unknown session or party has nothing else.
+Read-only.
 """
 
 from collections import Counter, defaultdict
@@ -24,6 +24,7 @@ from back.src.entity.pan import Pan
 from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
+from back.src.interactor.ingredient_names import same_name
 from back.src.interactor.ingredient_of_the_hour import IngredientOfTheHour
 from back.src.interactor.levels import Levels
 from back.src.interactor.session_recap import Participant, rank_participants
@@ -183,7 +184,7 @@ class Stats:
         names: defaultdict[tuple[str | None, IngredientType], Counter[str | None]] = defaultdict(Counter)
         for _, name, kind, pan_id in self._ingredients.pan_links(session_ids):
             trimmed = name.strip() if name is not None else None
-            key = (trimmed.casefold() if trimmed is not None else None, kind)
+            key = (same_name(name), kind)
             pans_of[key].add(pan_id)
             names[key][trimmed] += 1
         # most_common keeps the first of equals, and the links come by ingredient id.

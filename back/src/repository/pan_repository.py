@@ -1,4 +1,5 @@
 from collections.abc import Collection
+from datetime import datetime
 from typing import Any, Literal
 
 from sqlalchemy import ColumnElement, Integer, SQLColumnExpression, and_, cast, func, or_, select, true
@@ -120,6 +121,15 @@ class PanRepository(BaseRepository[Pan]):
         if session_ids is not None:
             query = query.filter(Pan.session_id.in_(session_ids))
         return query.order_by(Pan.timestamp.desc(), Pan.id.desc()).limit(limit).all()
+
+    def rolled_between(self, session_ids: Collection[int], since: datetime, until: datetime) -> list[Pan]:
+        """The pans of these sessions from ``since`` to ``until``, newest first."""
+        return (
+            db.session.query(Pan)
+            .filter(Pan.session_id.in_(session_ids), Pan.timestamp >= since, Pan.timestamp <= until)
+            .order_by(Pan.timestamp.desc(), Pan.id.desc())
+            .all()
+        )
 
     def of_sessions(self, session_ids: Collection[int]) -> list[Pan]:
         """Every pan of these sessions, oldest first."""

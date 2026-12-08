@@ -10,6 +10,7 @@ from back.src.interactor.events import Events
 from back.src.interactor.ingredient_of_the_hour import EVENT_TYPE, IngredientOfTheHour
 from back.src.interactor.levels import INGREDIENT_OF_THE_HOUR_BONUS, Levels
 from back.src.interactor.pan_roll import PanRoll, RollOptions
+from back.src.interactor.parties import Parties
 from back.test.support import AppTest
 
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
@@ -119,6 +120,80 @@ class TestPicking(IngredientOfTheHourTest):
         self.roller().roll(self.ana, "s1", RollOptions(num_fill=1))
 
         self.assertIsNone(self.current())
+
+
+class TestSharedAcrossAParty(IngredientOfTheHourTest):
+    def setUp(self):
+        super().setUp()
+        self.garden = self.make_session("garden", creator=self.ana)
+        self.garden_potato = self.make_ingredient(self.garden, " potato", FILL)
+        self.garden_leek = self.make_ingredient(self.garden, "LEEK", FILL)
+        self.make_ingredient(self.garden, "Corn", FILL)
+        self.make_ingredient(self.garden, "Onion", SAUCE)
+        Parties().link(self.session, self.garden)
+        db.session.commit()
+
+    def current_in(self, session) -> Ingredient | None:
+        pick = IngredientOfTheHour().current(session)
+        return pick.ingredient if pick else None
+
+    def test_a_roll_picks_one_name_drawable_in_every_place_each_with_its_own_ingredient(self):
+        outcome = self.roller().roll(self.ana, "s1", RollOptions(num_fill=1))
+
+        [event] = [event for event in outcome.events if event.event_type == EVENT_TYPE]
+        here, there = self.current_in(self.session), self.current_in(self.garden)
+        assert here is not None and there is not None
+        self.assertIn((here, there), [(self.potato, self.garden_potato), (self.leek, self.garden_leek)])
+        self.assertEqual(event.data, {"ingredient_id": here.id, "ingredient_name": here.name})
+
+    def test_the_next_shared_pick_is_another_name(self):
+        self.pick(self.potato, minutes_ago=61)
+        party = self.garden.party
+        assert party is not None
+
+        shared = IngredientOfTheHour.shared_candidates(party, IngredientOfTheHour().current(self.session))
+
+        self.assertEqual(shared, {"leek": [self.leek, self.garden_leek]})
+
+    def test_without_a_fill_common_to_every_place_each_picks_its_own(self):
+        self.garden_potato.available = False
+        self.garden_leek.available = False
+        db.session.commit()
+
+        self.roller().roll(self.ana, "s1", RollOptions(num_fill=1))
+
+        self.assertIn(self.current(), [self.potato, self.onion, self.leek, self.pork])
+        self.assertIsNone(self.current_in(self.garden))
+
+    def test_a_closed_place_is_left_out(self):
+        cellar = self.make_session("cellar", creator=self.ana)
+        Parties().link(cellar, self.session)
+        cellar.active = False
+        db.session.commit()
+
+        self.roller().roll(self.ana, "s1", RollOptions(num_fill=1))
+
+        self.assertIsNotNone(self.current_in(self.garden))
+        self.assertIsNone(IngredientOfTheHour().current(cellar))
+
+    def test_a_party_config_turns_it_off_in_every_place(self):
+        Events().configure(EVENT_TYPE, enabled=False, frequency_minutes=None, party=self.garden.party)
+
+        self.roller().roll(self.ana, "s1", RollOptions(num_fill=1))
+
+        self.assertEqual((self.current(), self.current_in(self.garden)), (None, None))
+
+    def test_the_bonus_works_in_the_other_place_as_in_its_own(self):
+        self.roller().roll(self.ana, "s1", RollOptions(num_fill=1))
+        there = self.current_in(self.garden)
+        assert there is not None
+        self.ana.add_ingredient_of_the_hour = True
+        db.session.commit()
+
+        pan = self.roller().roll(self.ana, "garden", RollOptions(num_fill=1)).pan
+
+        self.assertIn(there, pan.ingredients)
+        self.assertTrue(pan.ingredient_of_the_hour)
 
 
 class TestRollingWithIt(IngredientOfTheHourTest):

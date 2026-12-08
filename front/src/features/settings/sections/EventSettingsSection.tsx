@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Card, Switch, InputNumber, Space, message, Typography, Divider, Button, Alert } from "antd";
+import { Card, Switch, InputNumber, Space, message, Typography, Divider, Button, Alert, Tag } from "antd";
 import { saveEventConfig, useListEventConfigs } from "../../../api/generated/endpoints/events/events";
 import { useTranslation } from "react-i18next";
 import { report } from "../../../lib/api/changes";
@@ -8,6 +8,7 @@ import { EventType } from "../../../api/generated/model";
 import { useAppStore } from "../../../AppSlice";
 import { useAuthStore } from "../../../AuthSlice";
 import { canManageSession } from "../../../model/permissions";
+import { PartyEventSettingsCard } from "./PartyEventSettingsCard";
 import "../SettingsView.css";
 
 const { Title, Text } = Typography;
@@ -107,7 +108,8 @@ export function EventSettingsSection() {
         setSaving(true);
         
         try {
-            const updates = KNOWN_EVENT_TYPES.filter(eventType => localConfigs[eventType]).map(eventType => {
+            const ownTypes = KNOWN_EVENT_TYPES.filter(eventType => !configs.some(c => c.event_type === eventType && c.party_id !== null));
+            const updates = ownTypes.filter(eventType => localConfigs[eventType]).map(eventType => {
                 const config = localConfigs[eventType];
                 return saveEventConfig({
                     event_type: eventType,
@@ -135,7 +137,8 @@ export function EventSettingsSection() {
         return {
             event_type: eventType,
             config: config || null,
-            isGlobal: !config || config.session_id === null
+            // The party's config of a shared type overrides the session's own, which can't change it.
+            byParty: config !== undefined && config.party_id !== null,
         };
     });
 
@@ -153,7 +156,7 @@ export function EventSettingsSection() {
                         <Text>{t("common.loading")}</Text>
                     ) : (
                         <>
-                            {allConfigs.map(({ event_type, config, isGlobal }) => {
+                            {allConfigs.map(({ event_type, config, byParty }) => {
                                 const localConfig = localConfigs[event_type];
                                 const enabled = localConfig ? localConfig.enabled : (config ? config.enabled : true);
                                 const frequency = localConfig 
@@ -167,11 +170,14 @@ export function EventSettingsSection() {
                                     <div key={event_type} className="mb-32">
                                         <Space orientation="vertical" className="full-width">
                                             <div className="settings-event-header">
-                                                <Text strong className="settings-event-text">{displayName}</Text>
+                                                <Text strong className="settings-event-text">
+                                                    {displayName}
+                                                    {byParty && <Tag className="ml-8">{t("settings.setByParty")}</Tag>}
+                                                </Text>
                                                 <Switch
                                                     checked={enabled}
                                                     onChange={(checked) => handleToggle(event_type, checked)}
-                                                    disabled={saving || readOnly}
+                                                    disabled={saving || readOnly || byParty}
                                                     aria-label={displayName}
                                                 />
                                             </div>
@@ -186,7 +192,7 @@ export function EventSettingsSection() {
                                                         max={60}
                                                         value={frequency}
                                                         onChange={(value) => handleFrequencyChange(event_type, value)}
-                                                        disabled={saving || readOnly}
+                                                        disabled={saving || readOnly || byParty}
                                                         aria-label={`${displayName}: ${t("settings.frequencyMinutes")}`}
                                                         size="large"
                                                         className="full-width"
@@ -230,6 +236,7 @@ export function EventSettingsSection() {
                     />
                 </Card>
             )}
+            {session?.party && <PartyEventSettingsCard party={session.party} />}
         </div>
     );
 }

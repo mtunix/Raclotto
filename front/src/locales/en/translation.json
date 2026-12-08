@@ -234,7 +234,11 @@
     "ownAdminLocked": "Only another admin can change your rights",
     "adminGranted": "{{name}} is now an admin",
     "adminRevoked": "{{name}} is no longer an admin",
-    "adminChangeFailed": "Failed to change admin rights"
+    "adminChangeFailed": "Failed to change admin rights",
+    "partyEvents": "Party events",
+    "partyEventsDescription": "Events the places of this party share. These settings apply to every place at once and override each session's own.",
+    "onlyPartyManagersManage": "Only whoever manages every session of the party can change its events.",
+    "setByParty": "Set for the whole party"
   },
   "events": {
     "dismiss": "Dismiss",
@@ -247,6 +251,11 @@
       "ingredient_of_the_hour": {
         "name": "Ingredient of the hour",
         "message": "New ingredient of the hour: {{ingredient}}. Bonus XP for every pan with it!"
+      },
+      "twin_pan": {
+        "name": "Twin pan",
+        "message_one": "Twin pans! {{first}} in {{firstPlace}} and {{second}} in {{secondPlace}} rolled the same fillings within {{count}} minute of each other.",
+        "message_other": "Twin pans! {{first}} in {{firstPlace}} and {{second}} in {{secondPlace}} rolled the same fillings within {{count}} minutes of each other."
       }
     },
     "unknown": {

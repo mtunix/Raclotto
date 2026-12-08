@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useAppStore } from '../../../AppSlice';
 import { useAuthStore } from '../../../AuthSlice';
 import type { EventConfigDto, SessionDto } from '../../../api/generated/model';
-import { eventConfig, eventConfigs, me, session } from '../../../lib/api/__fixtures__/backendResponses';
+import { eventConfig, eventConfigs, me, partySession, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
 import { report } from '../../../lib/api/changes';
 import { setTransport, type Transport } from '../../../lib/api/transport';
@@ -23,7 +23,8 @@ afterEach(() => {
 });
 
 const configFetches = () => fake.requests.filter((r) => r.method === 'GET' && r.path === '/events/configs').length;
-const saveButton = () => screen.getByText('common.save').closest('button') as HTMLElement;
+// A session in a party also shows the party's card, whose save comes after the session's.
+const saveButton = () => screen.getAllByText('common.save')[0].closest('button') as HTMLElement;
 const PAN_SWAP = 'events.types.pan_swap.name';
 const toggle = () => screen.getByRole('switch', { name: PAN_SWAP });
 // Saving posts every event type's config; these tests change the pan swap's.
@@ -218,4 +219,32 @@ it('asks for a session without one', () => {
 
     expect(screen.getByText('settings.noSession')).toBeInTheDocument();
     expect(configFetches()).toBe(0);
+});
+
+describe('a session in a party', () => {
+    const HOUR = 'events.types.ingredient_of_the_hour.name';
+
+    it("locks the shared types the party set, leaves them out of the session's save, and shows the party's card", async () => {
+        const party = partySession.party;
+        if (!party) throw new Error('The fixture session is in a party');
+        fake.on('GET', '/events/party-configs', []);
+        fake.on('POST', '/events/configs', eventConfig);
+        sessions += 1;
+        useAppStore.setState({ session: { ...partySession, key: `events-${sessions}` } });
+        fake.on('GET', '/events/configs', [
+            ...eventConfigs,
+            { ...eventConfig, id: 9, event_type: 'ingredient_of_the_hour', session_id: null, party_id: party.id, enabled: false },
+        ]);
+        renderRoute(<EventSettingsSection />, { sharedCache: true });
+        await screen.findByText('settings.setByParty');
+
+        expect(screen.getByRole('switch', { name: HOUR })).toBeDisabled();
+        expect(screen.getByText('settings.partyEvents')).toBeInTheDocument();
+        fireEvent.click(toggle());
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByText('common.saved')).toBeInTheDocument();
+        const saved = fake.requests.filter((r) => r.method === 'POST' && r.path === '/events/configs').map((r) => (r.body as { event_type: string }).event_type);
+        expect(saved).toEqual(['pan_swap', 'twin_pan']);
+    });
 });

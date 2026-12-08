@@ -34,8 +34,8 @@ _Avoid_: ended, archived, deleted (deleting is separate and removes the session 
 
 **Party**:
 Two or more sessions in different places, linked so they can be followed together. Each keeps its
-own catalog, join link, events, ingredient of the hour and recap; a session belongs to at most one
-party, closed ones stay in it. Linking takes managing both sessions, unlinking managing the one
+own catalog, join link, events and recap, but shares the shared events (below); a session belongs to
+at most one party, closed ones stay in it. Linking takes managing both sessions, unlinking managing the one
 taken out; a party left with fewer than two sessions (unlinked or deleted) is dissolved.
 Code: `Party`, `PartyDto`, `Parties` (`link`, `unlink`), `Permissions.link_sessions`,
 `linkSessions` / `unlinkSession`. UI: on the dashboard its sessions are its places
@@ -245,12 +245,24 @@ Code: `Event`, `EventDto`, `EventType`, `Events`.
 _Avoid_: notification
 
 **Pan swap**:
-An event: two different users rolled pans within 10 minutes of each other and swap them.
+An event: two different users rolled pans within 10 minutes of each other and swap them. Only
+within one session, never between places.
 Code: `pan_swap`, `PanSwapEvaluator`.
+
+**Shared event**:
+An event type a party shares across its places: one roll announces it in every active place that
+has it enabled. The ingredient of the hour and the twin pan.
+Code: `SHARED_EVENT_TYPES`, `SharedEventType`, `Triggered.session`.
+
+**Twin pan**:
+A shared event: two places of a party rolled pans with the same fills, matched by name, within
+15 minutes of each other; the sauces may differ, hand-picked pans don't count. Both feeds announce it.
+Code: `twin_pan`, `TwinPanEvaluator`.
 
 **Ingredient of the hour**:
 An event and what it picks: one available fill of the session, chosen again by the first roll after
-its cooldown. A rolled (not hand-picked) pan with it earns bonus XP; users who opt in get it in every
+its cooldown. In a party it is shared: one name drawable in every active place, each place announcing
+its own ingredient of that name; with no fill common to all, the rolling session picks its own. A rolled (not hand-picked) pan with it earns bonus XP; users who opt in get it in every
 rolled pan their diet allows, in place of a drawn fill.
 Code: `ingredient_of_the_hour`, `IngredientOfTheHour`, `IngredientOfTheHourEvaluator`,
 `Pan.ingredient_of_the_hour`, `User.add_ingredient_of_the_hour`. UI: "Always put it in my pan".
@@ -264,8 +276,10 @@ A config's cooldown in minutes. Code: `frequency_minutes`.
 
 **Event config**:
 Whether an event type is enabled, and its frequency. The global config (an admin's) applies unless
-the session has its own (the creator's), which overrides it.
-Code: `EventConfig` (`session_id` null for global), `EventConfigDto`. UI: "Global Default".
+the session has its own (the creator's), which overrides it. For a shared event type, a party's
+config (whoever manages every session in it) overrides both in each of its sessions.
+Code: `EventConfig` (`session_id` and `party_id` null for global), `EventConfigDto`,
+`savePartyEventConfig`. UI: "Global Default", "Party events", "Set for the whole party".
 
 **Recap**:
 What a session came to: pan and rating counts, the best and worst rated pan, the boldest pan

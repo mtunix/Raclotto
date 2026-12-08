@@ -2,12 +2,16 @@
 
     events = Events().record(PanRolled(pan, user, session))
     config = Events().configure("pan_swap", enabled=True, frequency_minutes=30, session=session)
+    config = Events().configure("twin_pan", enabled=False, frequency_minutes=None, party=party)
     Events().change_config(config, {"frequency_minutes": None})
 
 Which evaluators react to which fact, whether an event type is enabled for the
 session, how often it may fire and storing what fired all live behind
-``record``. A session's own config overrides the global one. ``record`` flushes;
-the endpoint commits the request's transaction (ADR 0008).
+``record``. A session's own config overrides the global one; for the event types
+a party shares (``SHARED_EVENT_TYPES``), the party's own overrides both. A shared
+event announces itself in other sessions of the party too, each that is active and
+has the type enabled; ``record`` returns only the fact's session's. ``record``
+flushes; the endpoint commits the request's transaction (ADR 0008).
 """
 
 import logging
@@ -18,20 +22,29 @@ from typing import Any
 from back.src.driver.database import db
 from back.src.entity.event import Event
 from back.src.entity.event_config import EventConfig
+from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
-from back.src.interactor.event_evaluator import EventEvaluator
+from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.event_evaluators.ingredient_of_the_hour_evaluator import IngredientOfTheHourEvaluator
 from back.src.interactor.event_evaluators.pan_swap_evaluator import PanSwapEvaluator
+from back.src.interactor.event_evaluators.twin_pan_evaluator import TwinPanEvaluator
 from back.src.interactor.facts import Fact
 from back.src.repository.event_config_repository import EventConfigRepository
 from back.src.repository.event_repository import EventRepository
 
 logger = logging.getLogger(__name__)
 
+# What a party has a config of its own for; places apart can share nothing handed across a table.
+SHARED_EVENT_TYPES = frozenset({IngredientOfTheHourEvaluator.event_type, TwinPanEvaluator.event_type})
+
+
+class NotSharedError(ValueError):
+    """A party config of an event type a party doesn't share."""
+
 
 def default_evaluators() -> tuple[EventEvaluator, ...]:
-    return (PanSwapEvaluator(), IngredientOfTheHourEvaluator())
+    return (PanSwapEvaluator(), IngredientOfTheHourEvaluator(), TwinPanEvaluator())
 
 
 class Events:
@@ -65,17 +78,20 @@ class Events:
                 # Events are garnish on a roll; a broken evaluator must not fail the roll.
                 logger.exception("Event evaluator %s failed", evaluator.event_type)
                 continue
-            if triggered is None:
-                continue
-            event = Event(
-                session_id=session.id,
-                event_type=evaluator.event_type,
-                message=triggered.message,
-                data=triggered.data,
-                created_at=now,
-            )
-            db.session.add(event)
-            announced.append(event)
+            for announcement in self._announcements(triggered):
+                target = announcement.session or session
+                if target.id != session.id and not self._fires_in(target, evaluator.event_type):
+                    continue
+                event = Event(
+                    session_id=target.id,
+                    event_type=evaluator.event_type,
+                    message=announcement.message,
+                    data=announcement.data,
+                    created_at=now,
+                )
+                db.session.add(event)
+                if target.id == session.id:
+                    announced.append(event)
         db.session.flush()
         return announced
 
@@ -93,14 +109,26 @@ class Events:
             return self._configs.visible_to(None)
         return list(self._effective(session).values())
 
+    def party_configs(self, party: Party) -> list[EventConfig]:
+        """The party's own configs, oldest first."""
+        return sorted(party.event_configs, key=lambda config: config.id)
+
     def configure(
         self,
         event_type: str,
         enabled: bool,
         frequency_minutes: int | None,
-        session: RaclottoSession | None,
+        session: RaclottoSession | None = None,
+        party: Party | None = None,
     ) -> EventConfig:
-        """Save the session's own config, or the global one without a session. A None frequency keeps the stored one."""
+        """Save the session's own config, the party's, or the global one without either.
+
+        A None frequency keeps the stored one. A party has configs only of ``SHARED_EVENT_TYPES``.
+        """
+        if party is not None:
+            if event_type not in SHARED_EVENT_TYPES:
+                raise NotSharedError(f"A party shares no {event_type} events")
+            return self._configs.save_for_party(event_type, enabled, frequency_minutes, party)
         return self._configs.save(event_type, enabled, frequency_minutes, session.id if session else None)
 
     def change_config(self, config: EventConfig, changes: Mapping[str, Any]) -> None:
@@ -111,11 +139,29 @@ class Events:
         db.session.flush()
 
     def _effective(self, session: RaclottoSession) -> dict[str, EventConfig]:
-        """Per event type, the session's own config, else the global one; of duplicates the oldest, as saving does."""
+        """Per event type, the party's config of a shared type, else the session's own, else the global one.
+
+        Of duplicates the oldest, as saving does.
+        """
         effective: dict[str, EventConfig] = {}
+        if session.party is not None:
+            for config in self.party_configs(session.party):
+                if config.event_type in SHARED_EVENT_TYPES:
+                    effective.setdefault(config.event_type, config)
         for config in sorted(self._configs.visible_to(session.id), key=lambda config: config.session_id is None):
             effective.setdefault(config.event_type, config)
         return effective
+
+    def _fires_in(self, session: RaclottoSession, event_type: str) -> bool:
+        """Whether another place of the party takes in a shared announcement: active, with the type enabled."""
+        config = self._effective(session).get(event_type)
+        return session.active and (config is None or config.enabled)
+
+    @staticmethod
+    def _announcements(triggered: Triggered | Sequence[Triggered] | None) -> Sequence[Triggered]:
+        if triggered is None:
+            return ()
+        return (triggered,) if isinstance(triggered, Triggered) else triggered
 
     @staticmethod
     def _cooldown(evaluator: EventEvaluator, config: EventConfig | None) -> timedelta:

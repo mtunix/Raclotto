@@ -1,6 +1,7 @@
 import { type ReactNode, createElement } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
+import { EventType } from "../../api/generated/model";
 import { events } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
@@ -106,4 +107,24 @@ it("reads in German and English through the real translations, plural and all", 
         "Swap your pans! Ada and Ben rolled pans within 1 minute of each other.",
     );
     expect(eventMessage(hour, i18n.getFixedT("de"))).toBe("Neue Zutat der Stunde: Lauch. Bonus-XP für jede Pfanne damit!");
+});
+
+it("announces twin pans with both cooks, their places and the window", () => {
+    const t = (key: string, options?: Record<string, unknown>) => `${key} ${JSON.stringify(options)}`;
+    const data = {
+        pan1_id: 1,
+        pan1_user_name: "Ada",
+        pan1_session_name: "Kitchen",
+        pan2_id: 2,
+        pan2_user_name: "Ben",
+        pan2_session_name: "Garden",
+        time_window_minutes: 15,
+    };
+
+    expect(eventMessage({ event_type: EventType.twin_pan, data }, t)).toBe(
+        'events.types.twin_pan.message {"first":"Ada","firstPlace":"Kitchen","second":"Ben","secondPlace":"Garden","count":15}',
+    );
+    expect(eventMessage({ event_type: EventType.twin_pan, data: { ...data, pan2_session_name: null } }, t)).toBe(
+        "events.unknown.message undefined",
+    );
 });

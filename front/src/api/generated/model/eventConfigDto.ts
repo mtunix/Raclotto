@@ -10,5 +10,6 @@ export interface EventConfigDto {
   event_type: string;
   frequency_minutes: number | null;
   id: number;
+  party_id: number | null;
   session_id: number | null;
 }

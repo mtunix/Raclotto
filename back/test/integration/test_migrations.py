@@ -212,6 +212,27 @@ class MigrateTest(unittest.TestCase):
         self.assertEqual(self.query("SELECT name, hand_picked FROM pan"), [("old", 0)])
         self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
 
+    def test_an_event_config_gains_a_party_and_keeps_its_rows(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(
+            path,
+            """
+            INSERT INTO session (id, key, name, timestamp, active) VALUES (1, 's1', 's1', '2025-12-24', 1);
+            INSERT INTO event_config (id, event_type, session_id, enabled, frequency_minutes)
+                VALUES (1, 'pan_swap', 1, 0, 30);
+            """,
+        )
+        upgrade(path, "8fa8e8e8aee6")
+
+        upgrade(path, "fbc40cfa3340")
+
+        with sqlite3.connect(path) as connection:
+            rows = connection.execute("SELECT event_type, session_id, party_id, enabled FROM event_config").fetchall()
+            keys = connection.execute("SELECT * FROM pragma_foreign_key_list('event_config')").fetchall()
+        connection.close()
+        self.assertEqual(rows, [("pan_swap", 1, None, 0)])
+        self.assertIn(("party", "party_id", "id"), [(key[2], key[3], key[4]) for key in keys])
+
     def test_the_revision_adds_parties_whose_sessions_reference_both(self):
         path = Path(self.dir.name) / "raclotto.db"
         old_database(path, "")

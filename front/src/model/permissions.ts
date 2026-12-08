@@ -1,4 +1,4 @@
-import type { MeDto, PanDto, SessionDto } from "../api/generated/model";
+import type { MeDto, PanDto, PartyDto, SessionDto } from "../api/generated/model";
 
 /**
  * Rename, close, reactivate, delete, configure events and take out of its party: the session's creator
@@ -8,6 +8,11 @@ import type { MeDto, PanDto, SessionDto } from "../api/generated/model";
 export function canManageSession(user: MeDto | null, session: Pick<SessionDto, "created_by_user_id"> | null): boolean {
   if (!user || !session) return false;
   return user.is_admin || session.created_by_user_id === user.id;
+}
+
+/** Configure a party's shared events: whoever may manage every session in it. */
+export function canManageParty(user: MeDto | null, party: PartyDto | null): boolean {
+  return party !== null && party.sessions.every((session) => canManageSession(user, session));
 }
 
 /** Delete a pan, with its ratings: its author alone, not even an admin. */

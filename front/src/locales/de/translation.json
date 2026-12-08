@@ -234,7 +234,11 @@
     "ownAdminLocked": "Nur ein anderer Admin kann Ihre Rechte ändern",
     "adminGranted": "{{name}} ist jetzt Admin",
     "adminRevoked": "{{name}} ist kein Admin mehr",
-    "adminChangeFailed": "Adminrechte konnten nicht geändert werden"
+    "adminChangeFailed": "Adminrechte konnten nicht geändert werden",
+    "partyEvents": "Party-Ereignisse",
+    "partyEventsDescription": "Ereignisse, die die Orte dieser Party teilen. Diese Einstellungen gelten für alle Orte zugleich und haben Vorrang vor denen jeder Session.",
+    "onlyPartyManagersManage": "Nur wer alle Sessions der Party verwalten kann, kann ihre Ereignisse ändern.",
+    "setByParty": "Für die ganze Party festgelegt"
   },
   "events": {
     "dismiss": "Ausblenden",
@@ -247,6 +251,11 @@
       "ingredient_of_the_hour": {
         "name": "Zutat der Stunde",
         "message": "Neue Zutat der Stunde: {{ingredient}}. Bonus-XP für jede Pfanne damit!"
+      },
+      "twin_pan": {
+        "name": "Zwillingspfanne",
+        "message_one": "Zwillingspfannen! {{first}} ({{firstPlace}}) und {{second}} ({{secondPlace}}) haben innerhalb von {{count}} Minute dieselben Füllungen gezogen.",
+        "message_other": "Zwillingspfannen! {{first}} ({{firstPlace}}) und {{second}} ({{secondPlace}}) haben innerhalb von {{count}} Minuten dieselben Füllungen gezogen."
       }
     },
     "unknown": {
