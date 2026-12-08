@@ -738,7 +738,8 @@
       "request_too_large": "Das ist zu groß zum Senden.",
       "image_generation_unavailable": "Dieser Server kann keine Bilder erzeugen.",
       "image_generation_failed": "Das Bild konnte nicht erzeugt werden. Bitte versuchen Sie es erneut.",
-      "internal_error": "Auf dem Server ist etwas schiefgelaufen."
+      "internal_error": "Auf dem Server ist etwas schiefgelaufen.",
+      "party_conflict": "Diese Sessions lassen sich nicht verknüpfen: Sie gehören schon zu verschiedenen Partys."
     }
   },
   "join": {
@@ -767,5 +768,19 @@
     "none": "Wird mit der nächsten Pfanne gezogen",
     "alwaysAdd": "Immer in meine Pfanne",
     "inThisPan": "Zutat der Stunde: Bonus-XP!"
+  },
+  "party": {
+    "title": "Party",
+    "description": "Verknüpfen Sie diese Session mit Sessions an anderen Orten, um sie gemeinsam auf dem Dashboard zu verfolgen. Jede behält ihre eigenen Zutaten, ihren Beitrittslink und ihre Ereignisse.",
+    "none": "Diese Session gehört noch zu keiner Party.",
+    "thisSession": "Diese Session",
+    "closed": "Beendet",
+    "choose": "Session zum Verknüpfen wählen",
+    "link": "Verknüpfen",
+    "unlink": "Lösen",
+    "linked": "Sessions verknüpft",
+    "unlinked": "Session gelöst",
+    "linkFailed": "Die Sessions konnten nicht verknüpft werden",
+    "unlinkFailed": "Die Session konnte nicht gelöst werden"
   }
 }

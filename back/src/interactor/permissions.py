@@ -1,6 +1,7 @@
 """Permissions: who may change what.
 
-    Permissions(user).manage_session(session)   # rename, close, reactivate, delete
+    Permissions(user).manage_session(session)   # rename, close, reactivate, delete, unlink from its party
+    Permissions(user).link_sessions(session, other)
     Permissions(user).may_share_join_link(session)
     Permissions(user).rename_pan(pan)
     Permissions(user).delete_pan(pan)
@@ -12,11 +13,12 @@
 
 A session belongs to its creator and a pan to its author; admins may do all of it, except delete
 someone else's pan, which takes its ratings with it. A session without a creator can only be
-managed by admins. A session's join code lets anyone join it as a guest, so only its members (its
-creator joins as they create it) and admins see it. An admin grants and revokes admin for anyone
-but themselves, so whoever revokes stays an admin and the last admin can't be lost. A guest may not
-invite anyone or generate pictures until they claim their account. Everything else, rolling, rating
-and a session's ingredients and preparation types, is open to every signed-in user.
+managed by admins; linking two sessions into a party takes managing both. A session's join code
+lets anyone join it as a guest, so only its members (its creator joins as they create it) and
+admins see it. An admin grants and revokes admin for anyone but themselves, so whoever revokes
+stays an admin and the last admin can't be lost. A guest may not invite anyone or generate pictures
+until they claim their account. Everything else, rolling, rating and a session's ingredients and
+preparation types, is open to every signed-in user.
 Each check raises ``Forbidden``; the ``may_*`` twins answer without raising.
 """
 
@@ -37,6 +39,9 @@ class Permissions:
 
     def may_manage_session(self, session: RaclottoSession) -> bool:
         return self._user.is_admin or session.created_by_user_id == self._user.id
+
+    def may_link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> bool:
+        return self.may_manage_session(session) and self.may_manage_session(other)
 
     def may_share_join_link(self, session: RaclottoSession) -> bool:
         return self.may_manage_session(session) or self._sessions.is_member(self._user.id, session.id)
@@ -65,6 +70,10 @@ class Permissions:
     def manage_session(self, session: RaclottoSession) -> None:
         if not self.may_manage_session(session):
             raise Forbidden("Only the session's creator or an admin may change it")
+
+    def link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> None:
+        if not self.may_link_sessions(session, other):
+            raise Forbidden("Only whoever may manage both sessions may link them")
 
     def rename_pan(self, pan: Pan) -> None:
         if not self.may_rename_pan(pan):

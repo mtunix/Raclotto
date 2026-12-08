@@ -1,10 +1,11 @@
 import type { MeDto, PanDto, SessionDto } from "../api/generated/model";
 
 /**
- * Rename, close, reactivate, delete and configure events: the session's creator or an admin, as
- * the backend decides (interactor/permissions.py); views only hide what it would refuse.
+ * Rename, close, reactivate, delete, configure events and take out of its party: the session's creator
+ * or an admin, as the backend decides (interactor/permissions.py); views only hide what it would refuse.
+ * Linking two sessions into a party takes managing both.
  */
-export function canManageSession(user: MeDto | null, session: SessionDto | null): boolean {
+export function canManageSession(user: MeDto | null, session: Pick<SessionDto, "created_by_user_id"> | null): boolean {
   if (!user || !session) return false;
   return user.is_admin || session.created_by_user_id === user.id;
 }

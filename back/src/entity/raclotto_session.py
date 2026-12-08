@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from back.src.entity.event_config import EventConfig
     from back.src.entity.ingredient import Ingredient
     from back.src.entity.pan import Pan
+    from back.src.entity.party import Party
     from back.src.entity.preparation_type import PreparationType
     from back.src.entity.rating import Rating
     from back.src.entity.user import User
@@ -39,3 +40,5 @@ class RaclottoSession(Base):
     event_configs: Mapped[list[EventConfig]] = relationship(back_populates="session", cascade="all")
     preparation_types: Mapped[list[PreparationType]] = relationship(cascade="all")
     members: Mapped[list[User]] = relationship(secondary="user_sessions", back_populates="sessions")
+    # Deleting the session takes it out of its party; `Parties` dissolves what is left of one.
+    party: Mapped[Party | None] = relationship(secondary="party_session", back_populates="sessions")

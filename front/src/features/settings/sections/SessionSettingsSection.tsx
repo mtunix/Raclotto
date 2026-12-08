@@ -17,10 +17,11 @@ import { copyToClipboard } from "../../../shared/copyToClipboard";
 import { INGREDIENT_PROMPT } from "../ingredientPrompt";
 import { ExportIngredientsButton } from "./ExportIngredientsButton";
 import { ImportIngredientsModal } from "./ImportIngredientsModal";
+import { PartySettingsCard } from "./PartySettingsCard";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
 
-/** The current session: its name, its ingredient catalog as a file, its recap and its end. */
+/** The current session: its name, its ingredient catalog as a file, its party, its recap and its end. */
 export function SessionSettingsSection() {
     const { t } = useTranslation();
     const navigate = useNavigate();
@@ -169,6 +170,8 @@ export function SessionSettingsSection() {
                     </Button>
                 </div>
             </Card>
+
+            {stored && <PartySettingsCard session={stored} />}
 
             <Card className="settings-card mb-24" classNames={{ body: "settings-card-body" }}>
                 <div className="settings-section-title mb-8">

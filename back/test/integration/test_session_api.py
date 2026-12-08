@@ -415,3 +415,94 @@ class TestDeleteSession(SessionApiTest):
                 response = self.call("GET", path, self.ana, query=query)
                 self.assertEqual(response.status_code, 200, response.json)
         self.assertEqual(self.call("GET", "/pans", self.ana).json["items"], [])
+
+
+class TestParty(SessionApiTest):
+    def setUp(self):
+        super().setUp()
+        self.kitchen = self.make_session("kitchen", creator=self.ana)
+        self.garden = self.make_session("garden", creator=self.ana)
+
+    def link(self, user: User, session: RaclottoSession, other_id: int):
+        return self.call("POST", f"/sessions/{session.id}/party", user, body={"session_id": other_id})
+
+    def test_linking_returns_the_session_with_its_party(self):
+        self.garden.active = False
+        db.session.commit()
+
+        response = self.link(self.ana, self.kitchen, self.garden.id)
+
+        self.assertEqual(response.status_code, 200, response.json)
+        party = response.json["party"]
+        self.assertEqual(set(party), {"id", "sessions"})
+        self.assertEqual(
+            party["sessions"],
+            [
+                {
+                    "id": self.kitchen.id,
+                    "key": "kitchen",
+                    "name": "kitchen",
+                    "active": True,
+                    "created_by_user_id": self.ana.id,
+                },
+                {
+                    "id": self.garden.id,
+                    "key": "garden",
+                    "name": "garden",
+                    "active": False,
+                    "created_by_user_id": self.ana.id,
+                },
+            ],
+        )
+        read = self.call("GET", f"/sessions/{self.garden.id}", self.ben).json
+        self.assertEqual(read["party"], party)
+
+    def test_a_session_outside_a_party_has_none(self):
+        self.assertIsNone(self.call("GET", f"/sessions/{self.kitchen.id}", self.ana).json["party"])
+
+    def test_linking_needs_managing_both_sessions(self):
+        bens = self.make_session("bens", creator=self.ben)
+
+        self.assertEqual(self.link(self.ana, self.kitchen, bens.id).status_code, 403)
+        self.assertEqual(self.link(self.ben, bens, self.kitchen.id).status_code, 403)
+        self.assertIsNone(self.stored(bens.id).party)
+        root = self.make_user("root", is_admin=True)
+        self.assertEqual(self.link(root, bens, self.kitchen.id).status_code, 200)
+
+    def test_sessions_in_other_parties_or_the_same_session_are_a_conflict(self):
+        attic = self.make_session("attic", creator=self.ana)
+        cellar = self.make_session("cellar", creator=self.ana)
+        self.link(self.ana, self.kitchen, self.garden.id)
+        self.link(self.ana, attic, cellar.id)
+
+        for response in (self.link(self.ana, self.kitchen, cellar.id), self.link(self.ana, attic, attic.id)):
+            self.assertEqual(response.status_code, 409, response.json)
+            self.assertEqual(response.json["errors"][0]["code"], "api_error_code.party_conflict")
+
+    def test_linking_needs_known_sessions_and_a_session_id(self):
+        path = f"/sessions/{self.kitchen.id}/party"
+
+        self.assertEqual(self.link(self.ana, self.kitchen, 999).status_code, 404)
+        unknown = self.call("POST", "/sessions/999/party", self.ana, body={"session_id": self.kitchen.id})
+        self.assertEqual(unknown.status_code, 404)
+        self.assertEqual(self.pointers(self.call("POST", path, self.ana, body={})), ["/body/session_id"])
+        self.assertEqual(self.call("POST", path, body={"session_id": 1}).status_code, 401)
+
+    def test_unlinking_dissolves_a_party_of_two(self):
+        self.link(self.ana, self.kitchen, self.garden.id)
+
+        response = self.call("DELETE", f"/sessions/{self.garden.id}/party", self.ana)
+
+        self.assertEqual(response.status_code, 204)
+        self.assertIsNone(self.stored(self.kitchen.id).party)
+        self.assertEqual(self.call("DELETE", f"/sessions/{self.garden.id}/party", self.ana).status_code, 204)
+
+    def test_unlinking_needs_managing_the_session_removed(self):
+        bens = self.make_session("bens", creator=self.ben)
+        root = self.make_user("root", is_admin=True)
+        self.link(root, self.kitchen, bens.id)
+
+        self.assertEqual(self.call("DELETE", f"/sessions/{bens.id}/party", self.ana).status_code, 403)
+        self.assertEqual(self.call("DELETE", f"/sessions/{self.kitchen.id}/party", self.ben).status_code, 403)
+        self.assertEqual(self.call("DELETE", "/sessions/999/party", self.ana).status_code, 404)
+        self.assertEqual(self.call("DELETE", f"/sessions/{bens.id}/party", self.ben).status_code, 204)

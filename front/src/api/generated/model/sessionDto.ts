@@ -4,6 +4,7 @@
  * Raclotto API
  * OpenAPI spec version: 1.0.0
  */
+import type { PartyDto } from './partyDto';
 
 export interface SessionDto {
   active: boolean;
@@ -12,5 +13,6 @@ export interface SessionDto {
   join_code: string | null;
   key: string;
   name: string;
+  party: PartyDto | null;
   timestamp: string;
 }

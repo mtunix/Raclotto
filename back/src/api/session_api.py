@@ -1,8 +1,9 @@
-from back.src.api.base_api import BaseApi, found
+from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, found
 from back.src.api.guard import guarded, permissions
 from back.src.auth.middleware import get_current_user, require_auth
 from back.src.dto.session import (
     CreateSessionBody,
+    LinkSessionBody,
     ListSessionsQuery,
     SessionDto,
     SessionKeyBody,
@@ -11,6 +12,7 @@ from back.src.dto.session import (
 )
 from back.src.dto.session_recap import SessionRecapDto
 from back.src.entity.raclotto_session import RaclottoSession
+from back.src.interactor.parties import Parties, PartyConflictError
 from back.src.interactor.session_recap import SessionRecaps
 from back.src.interactor.sessions import Sessions
 from back.src.repository.session_repository import SessionRepository
@@ -122,3 +124,32 @@ class SessionApi(BaseApi):
         session = self._managed(self.repository.by_key(body.key))
         Sessions().reactivate(session)
         return SessionDto.of(session, get_current_user())
+
+    @BaseApi.endpoint(
+        "/<int:session_id>/party",
+        ["POST"],
+        body=LinkSessionBody,
+        response=SessionDto,
+        operation_id="linkSessions",
+        errors=(403, 404, 409),
+    )
+    @require_auth
+    def link_sessions(self, session_id: int, body: LinkSessionBody) -> SessionDto:
+        """Link two sessions into a party: one joins the other's, or both form a new one."""
+        session = self._session(session_id)
+        other = self._session(body.session_id)
+        with guarded():
+            permissions().link_sessions(session, other)
+        try:
+            Parties().link(session, other)
+        except PartyConflictError as error:
+            raise ApiError(ApiErrorCode.party_conflict, status=409, title="Conflict", detail=str(error)) from error
+        return SessionDto.of(session, get_current_user())
+
+    @BaseApi.endpoint(
+        "/<int:session_id>/party", ["DELETE"], status=204, operation_id="unlinkSession", errors=(403, 404)
+    )
+    @require_auth
+    def unlink_session(self, session_id: int) -> None:
+        """Take a session out of its party; a party left with one session is dissolved."""
+        Parties().unlink(self._managed(self.repository.by_id(session_id)))
