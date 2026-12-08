@@ -4,8 +4,14 @@
     flex-shrink: 0;
 }
 
+.toolbar-session-mobile {
+    flex: 1;
+    min-width: 0;
+}
+
 .toolbar-session-name.ant-typography {
-    font-size: var(--rc-font-size-sm);
+    max-width: 100%;
+    font-size: var(--rc-font-size-md);
 }
 
 .toolbar-profile-avatar.ant-avatar {

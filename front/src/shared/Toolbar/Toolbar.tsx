@@ -156,28 +156,26 @@ export function Toolbar(props: ToolbarProps) {
         </Col>
       </Row>
 
-      {/* Mobile: Logo, leave button, and session name */}
+      {/* Phone: logo, session name, and its actions as icons in one row */}
       <Flex
         className="toolbar-session-row-mobile full-width mb-8"
         align="center"
         gap={8}
       >
         <BrandLogo width={220} dieWidth={52} className="toolbar-logo-mobile" />
-        <Flex vertical gap={4} align="flex-start" className="flex-1">
-          <Space size="small">
-            <Text strong className="toolbar-session-name">
-              {sessionName}
-            </Text>
-          </Space>
-          <Space size="small" wrap>
-            <Button type="default" icon={<ArrowLeftOutlined />} onClick={handleLeaveSession} size="small">
-              {t("session.leave")}
+        <Flex vertical gap={4} align="flex-start" className="toolbar-session-mobile">
+          <Text strong ellipsis className="toolbar-session-name">
+            {sessionName}
+          </Text>
+          <Flex gap={8}>
+            <Button type="default" icon={<ArrowLeftOutlined />} onClick={handleLeaveSession} className="toolbar-button">
+              <span className="toolbar-button-label">{t("session.leave")}</span>
             </Button>
-            <Button type="default" icon={<ReadOutlined />} onClick={() => navigate("/rules")} size="small">
-              {t("rules.title")}
+            <Button type="default" icon={<ReadOutlined />} onClick={() => navigate("/rules")} className="toolbar-button">
+              <span className="toolbar-button-label">{t("rules.title")}</span>
             </Button>
             {session?.join_code && <JoinLinkButton joinCode={session.join_code} active={session.active} />}
-          </Space>
+          </Flex>
         </Flex>
         <Avatar
           src={getProfilePictureUrl(profilePicture)}
