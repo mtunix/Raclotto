@@ -597,6 +597,17 @@
             "title": "Id",
             "type": "integer"
           },
+          "party_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Party Id"
+          },
           "session_id": {
             "anyOf": [
               {
@@ -613,6 +624,7 @@
           "id",
           "event_type",
           "session_id",
+          "party_id",
           "enabled",
           "frequency_minutes"
         ],
@@ -665,13 +677,15 @@
         "description": "The types the backend evaluates; only these can be configured, and the frontend translates each.\n\nResponses carry any stored type, since the old API saved configs for any.",
         "enum": [
           "pan_swap",
-          "ingredient_of_the_hour"
+          "ingredient_of_the_hour",
+          "twin_pan"
         ],
         "title": "EventType",
         "type": "string",
         "x-enum-varnames": [
           "pan_swap",
-          "ingredient_of_the_hour"
+          "ingredient_of_the_hour",
+          "twin_pan"
         ]
       },
       "GenerateImageBody": {
@@ -2455,6 +2469,42 @@
         "title": "SaveEventConfigBody",
         "type": "object"
       },
+      "SavePartyEventConfigBody": {
+        "additionalProperties": false,
+        "description": "Set whether a shared event type is enabled for a whole party, over its sessions' own configs.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "event_type": {
+            "$ref": "#/components/schemas/SharedEventType"
+          },
+          "frequency_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Frequency Minutes"
+          },
+          "party_id": {
+            "title": "Party Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "party_id",
+          "event_type",
+          "enabled"
+        ],
+        "title": "SavePartyEventConfigBody",
+        "type": "object"
+      },
       "SessionDto": {
         "properties": {
           "active": {
@@ -2690,6 +2740,19 @@
         ],
         "title": "SessionSummaryDto",
         "type": "object"
+      },
+      "SharedEventType": {
+        "description": "The types a party shares across its places, and so has configs of its own for (``SHARED_EVENT_TYPES``).",
+        "enum": [
+          "ingredient_of_the_hour",
+          "twin_pan"
+        ],
+        "title": "SharedEventType",
+        "type": "string",
+        "x-enum-varnames": [
+          "ingredient_of_the_hour",
+          "twin_pan"
+        ]
       },
       "StatsCountersDto": {
         "properties": {
@@ -4474,6 +4537,150 @@
           }
         ],
         "summary": "Get the session's ingredient of the hour, and whether the signed-in user's diet allows it.",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/events/party-configs": {
+      "get": {
+        "operationId": "listPartyEventConfigs",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "title": "Party Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventConfigDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List a party's own configs of the event types it shares.",
+        "tags": [
+          "events"
+        ]
+      },
+      "post": {
+        "operationId": "savePartyEventConfig",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePartyEventConfigBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventConfigDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Create or change a party's config of a shared event type, which overrides its sessions' own.",
         "tags": [
           "events"
         ]

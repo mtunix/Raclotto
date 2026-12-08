@@ -2,6 +2,7 @@
 
     Permissions(user).manage_session(session)   # rename, close, reactivate, delete, unlink from its party
     Permissions(user).link_sessions(session, other)
+    Permissions(user).manage_party(party)       # configure its shared events
     Permissions(user).may_share_join_link(session)
     Permissions(user).rename_pan(pan)
     Permissions(user).delete_pan(pan)
@@ -13,7 +14,8 @@
 
 A session belongs to its creator and a pan to its author; admins may do all of it, except delete
 someone else's pan, which takes its ratings with it. A session without a creator can only be
-managed by admins; linking two sessions into a party takes managing both. A session's join code
+managed by admins; linking two sessions into a party takes managing both, and configuring a party's
+shared events managing every session in it. A session's join code
 lets anyone join it as a guest, so only its members (its creator joins as they create it) and
 admins see it. An admin grants and revokes admin for anyone but themselves, so whoever revokes
 stays an admin and the last admin can't be lost. A guest may not invite anyone or generate pictures
@@ -23,6 +25,7 @@ Each check raises ``Forbidden``; the ``may_*`` twins answer without raising.
 """
 
 from back.src.entity.pan import Pan
+from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.repository.session_repository import SessionRepository
@@ -42,6 +45,9 @@ class Permissions:
 
     def may_link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> bool:
         return self.may_manage_session(session) and self.may_manage_session(other)
+
+    def may_manage_party(self, party: Party) -> bool:
+        return all(self.may_manage_session(session) for session in party.sessions)
 
     def may_share_join_link(self, session: RaclottoSession) -> bool:
         return self.may_manage_session(session) or self._sessions.is_member(self._user.id, session.id)
@@ -74,6 +80,10 @@ class Permissions:
     def link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> None:
         if not self.may_link_sessions(session, other):
             raise Forbidden("Only whoever may manage both sessions may link them")
+
+    def manage_party(self, party: Party) -> None:
+        if not self.may_manage_party(party):
+            raise Forbidden("Only whoever may manage every session of the party may change it")
 
     def rename_pan(self, pan: Pan) -> None:
         if not self.may_rename_pan(pan):

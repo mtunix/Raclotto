@@ -19,6 +19,14 @@ class EventType(StrEnum):
 
     pan_swap = "pan_swap"
     ingredient_of_the_hour = "ingredient_of_the_hour"
+    twin_pan = "twin_pan"
+
+
+class SharedEventType(StrEnum):
+    """The types a party shares across its places, and so has configs of its own for (``SHARED_EVENT_TYPES``)."""
+
+    ingredient_of_the_hour = EventType.ingredient_of_the_hour.value
+    twin_pan = EventType.twin_pan.value
 
 
 class EventDto(ResponseDto):
@@ -27,7 +35,8 @@ class EventDto(ResponseDto):
     event_type: str
     # Whatever the event's evaluator stored; the frontend fills it into its text for the type. pan_swap:
     # pan1_id, pan1_user_id, pan1_user_name, pan2_id, pan2_user_id, pan2_user_name, time_window_minutes;
-    # ingredient_of_the_hour: ingredient_id, ingredient_name.
+    # ingredient_of_the_hour: ingredient_id, ingredient_name; twin_pan: pan1_id, pan1_user_name,
+    # pan1_session_name, pan2_id, pan2_user_name, pan2_session_name, time_window_minutes.
     data: dict[str, Any] | None
     created_at: datetime
 
@@ -35,8 +44,10 @@ class EventDto(ResponseDto):
 class EventConfigDto(ResponseDto):
     id: int
     event_type: str
-    # Null for the global config every session without its own falls back to.
+    # Null for the global config every session without its own falls back to, and for a party's.
     session_id: int | None
+    # A party's own config of a shared type, which overrides its sessions' and the global one.
+    party_id: int | None
     enabled: bool
     # Minimum minutes between two events of this type in a session; null: the event's own cooldown.
     frequency_minutes: int | None
@@ -51,6 +62,20 @@ class SaveEventConfigBody(RequestDto):
     frequency_minutes: int | None = None
     # Missing: the global config.
     session_key: str | None = Field(default=None, min_length=1)
+
+
+class SavePartyEventConfigBody(RequestDto):
+    """Set whether a shared event type is enabled for a whole party, over its sessions' own configs."""
+
+    party_id: int
+    event_type: SharedEventType
+    enabled: bool
+    # Null or missing keeps the stored frequency.
+    frequency_minutes: int | None = None
+
+
+class PartyQuery(RequestDto):
+    party_id: int
 
 
 class UpdateEventConfigBody(RequestDto):

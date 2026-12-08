@@ -5,20 +5,28 @@ from back.src.dto.event import (
     EventConfigDto,
     EventDto,
     IngredientOfTheHourDto,
+    PartyQuery,
     SaveEventConfigBody,
+    SavePartyEventConfigBody,
     UpdateEventConfigBody,
 )
 from back.src.dto.session import SessionFilterQuery, SessionKeyQuery
+from back.src.entity.event_config import EventConfig
+from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.interactor.diet import Diet
 from back.src.interactor.events import Events
 from back.src.interactor.ingredient_of_the_hour import IngredientOfTheHour
+from back.src.repository.base_repository import BaseRepository
 from back.src.repository.event_config_repository import EventConfigRepository
 from back.src.repository.session_repository import SessionRepository
 
 
 class EventApi(BaseApi):
-    """A session's event configs are its creator's to change, the global ones an admin's."""
+    """A session's event configs are its creator's to change, a party's whoever manages all its sessions.
+
+    The global ones are an admin's.
+    """
 
     url_prefix = "/events"
 
@@ -27,16 +35,22 @@ class EventApi(BaseApi):
         self.events = Events()
         self.session_repository = SessionRepository()
         self.config_repository = EventConfigRepository()
+        self.party_repository = BaseRepository(Party)
 
     def _session(self, session_key: str) -> RaclottoSession:
         return found(self.session_repository.by_key(session_key), "Session")
 
-    def _configurable(self, session: RaclottoSession | None) -> None:
+    def _party(self, party_id: int) -> Party:
+        return found(self.party_repository.by_id(party_id), "Party")
+
+    def _configurable(self, config: EventConfig) -> None:
         with guarded():
-            if session is None:
-                permissions().change_global()
+            if config.party is not None:
+                permissions().manage_party(config.party)
+            elif config.session is not None:
+                permissions().manage_session(config.session)
             else:
-                permissions().manage_session(session)
+                permissions().change_global()
 
     @BaseApi.endpoint(
         "", ["GET"], query=SessionKeyQuery, response=list[EventDto], operation_id="listEvents", errors=(404,)
@@ -90,8 +104,44 @@ class EventApi(BaseApi):
     def create_event_config(self, body: SaveEventConfigBody) -> EventConfigDto:
         """Create or change the config of an event type, the session's own or the global one."""
         session = self._session(body.session_key) if body.session_key is not None else None
-        self._configurable(session)
-        config = self.events.configure(body.event_type, body.enabled, body.frequency_minutes, session)
+        with guarded():
+            if session is None:
+                permissions().change_global()
+            else:
+                permissions().manage_session(session)
+        config = self.events.configure(body.event_type, body.enabled, body.frequency_minutes, session=session)
+        return EventConfigDto.model_validate(config)
+
+    @BaseApi.endpoint(
+        "/party-configs",
+        ["GET"],
+        query=PartyQuery,
+        response=list[EventConfigDto],
+        operation_id="listPartyEventConfigs",
+        errors=(404,),
+    )
+    @require_auth
+    def get_party_event_configs(self, query: PartyQuery) -> list[EventConfigDto]:
+        """List a party's own configs of the event types it shares."""
+        return [
+            EventConfigDto.model_validate(config) for config in self.events.party_configs(self._party(query.party_id))
+        ]
+
+    @BaseApi.endpoint(
+        "/party-configs",
+        ["POST"],
+        body=SavePartyEventConfigBody,
+        response=EventConfigDto,
+        operation_id="savePartyEventConfig",
+        errors=(403, 404),
+    )
+    @require_auth
+    def save_party_event_config(self, body: SavePartyEventConfigBody) -> EventConfigDto:
+        """Create or change a party's config of a shared event type, which overrides its sessions' own."""
+        party = self._party(body.party_id)
+        with guarded():
+            permissions().manage_party(party)
+        config = self.events.configure(body.event_type, body.enabled, body.frequency_minutes, party=party)
         return EventConfigDto.model_validate(config)
 
     @BaseApi.endpoint(
@@ -106,6 +156,6 @@ class EventApi(BaseApi):
     def update_event_config(self, config_id: int, body: UpdateEventConfigBody) -> EventConfigDto:
         """Change an event config by id."""
         config = found(self.config_repository.by_id(config_id), "Configuration")
-        self._configurable(config.session)
+        self._configurable(config)
         self.events.change_config(config, body.model_dump(include=body.model_fields_set))
         return EventConfigDto.model_validate(config)

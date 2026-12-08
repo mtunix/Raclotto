@@ -1,6 +1,7 @@
 import unittest
 
 from back.src.entity.pan import Pan
+from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.permissions import Forbidden, Permissions
@@ -31,6 +32,18 @@ class PermissionsTest(unittest.TestCase):
         self.assertTrue(Permissions(ANA).may_link_sessions(bens, cleos))
         with self.assertRaises(Forbidden):
             Permissions(BEN).link_sessions(bens, cleos)
+
+    def test_a_partys_shared_events_take_managing_every_session_in_it(self):
+        party = Party(sessions=[RaclottoSession(created_by_user_id=BEN.id), RaclottoSession(created_by_user_id=BEN.id)])
+        mixed = Party(
+            sessions=[RaclottoSession(created_by_user_id=BEN.id), RaclottoSession(created_by_user_id=CLEO.id)]
+        )
+
+        self.assertTrue(Permissions(BEN).may_manage_party(party))
+        self.assertFalse(Permissions(BEN).may_manage_party(mixed))
+        self.assertTrue(Permissions(ANA).may_manage_party(mixed))
+        with self.assertRaises(Forbidden):
+            Permissions(BEN).manage_party(mixed)
 
     def test_a_pan_is_its_authors_to_rename_and_any_admins(self):
         pan = Pan(user_id=BEN.id)

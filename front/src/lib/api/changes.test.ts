@@ -6,6 +6,7 @@ import {
     useGetIngredientOfTheHour,
     useListEventConfigs,
     useListEvents,
+    useListPartyEventConfigs,
 } from "../../api/generated/endpoints/events/events";
 import { useGetImageGeneration, useGetProfilePictureHistory } from "../../api/generated/endpoints/images/images";
 import { useGetAvailableCounts, useListIngredients } from "../../api/generated/endpoints/ingredients/ingredients";
@@ -72,6 +73,7 @@ const cached = {
     counts: probe(() => useGetAvailableCounts({ session_key: key }), "/ingredients/available-counts", availableCounts),
     prepTypes: probe(() => useListPreparationTypes({ session_key: key }), "/preparation_type", prepTypes),
     eventConfigs: probe(() => useListEventConfigs({ session_key: key }), "/events/configs", eventConfigs),
+    partyEventConfigs: probe(() => useListPartyEventConfigs({ party_id: 1 }), "/events/party-configs", eventConfigs),
     events: probe(() => useListEvents({ session_key: key }), "/events", events),
     ingredientOfTheHour: probe(
         () => useGetIngredientOfTheHour({ session_key: key }),
@@ -126,6 +128,7 @@ const table: [string, Change, Cached[]][] = [
     ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts"]],
     ["a preparation type change", { type: "preparationTypesChanged", sessionKey: key }, ["prepTypes"]],
     ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs"]],
+    ["a party's event config change", { type: "partyEventConfigsChanged" }, ["eventConfigs", "partyEventConfigs"]],
     ["a dismissed event", { type: "eventDismissed", sessionKey: key }, ["events"]],
     ["a renamed session", { type: "sessionRenamed", sessionKey: key }, ["session", "sessions"]],
     [

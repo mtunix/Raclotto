@@ -6,6 +6,7 @@ from back.src.driver.database import db
 from back.src.dto.event import EventConfigDto, EventDto
 from back.src.entity.event import Event
 from back.src.entity.event_config import EventConfig
+from back.src.interactor.parties import Parties
 from back.test.support import AppTest
 
 
@@ -129,6 +130,7 @@ class EventApiTest(AppTest):
                 "id": own.id,
                 "event_type": "pan_swap",
                 "session_id": self.session.id,
+                "party_id": None,
                 "enabled": False,
                 "frequency_minutes": 30,
             },
@@ -230,3 +232,63 @@ class EventApiTest(AppTest):
             self.call("PATCH", f"/events/configs/{config.id}", self.ana, body={"enabled": None}).status_code, 400
         )
         self.assertEqual(self.call("PATCH", "/events/configs/999", self.ana, body={"enabled": True}).status_code, 404)
+
+
+class PartyConfigApiTest(AppTest):
+    def setUp(self):
+        super().setUp()
+        self.ana = self.make_user("ana")
+        self.ben = self.make_user("ben")
+        self.kitchen = self.make_session("kitchen", creator=self.ana)
+        self.garden = self.make_session("garden", creator=self.ana)
+        self.party = Parties().link(self.kitchen, self.garden)
+        db.session.commit()
+
+    def save(self, user, **body):
+        return self.call("POST", "/events/party-configs", user, body={"party_id": self.party.id, **body})
+
+    def test_saving_and_listing_a_partys_config(self):
+        response = self.save(self.ana, event_type="twin_pan", enabled=False, frequency_minutes=20)
+
+        self.assertEqual(response.status_code, 200, response.json)
+        config = response.json
+        self.assertEqual(
+            {key: config[key] for key in ("event_type", "session_id", "party_id", "enabled", "frequency_minutes")},
+            {
+                "event_type": "twin_pan",
+                "session_id": None,
+                "party_id": self.party.id,
+                "enabled": False,
+                "frequency_minutes": 20,
+            },
+        )
+        listed = self.call("GET", "/events/party-configs", self.ben, query={"party_id": self.party.id})
+        self.assertEqual(listed.json, [config])
+        effective = self.call("GET", "/events/configs", self.ana, query={"session_key": "garden"})
+        self.assertEqual([c["id"] for c in effective.json], [config["id"]])
+
+    def test_only_whoever_manages_every_session_of_the_party_changes_its_configs(self):
+        bens = self.make_session("bens", creator=self.ben)
+        Parties().link(bens, self.kitchen)
+        db.session.commit()
+
+        self.assertEqual(self.save(self.ana, event_type="twin_pan", enabled=False).status_code, 403)
+        self.assertEqual(self.save(self.ben, event_type="twin_pan", enabled=False).status_code, 403)
+        root = self.make_user("root", is_admin=True)
+        config = self.save(root, event_type="twin_pan", enabled=False).json
+        patch = self.call("PATCH", f"/events/configs/{config['id']}", self.ana, body={"enabled": True})
+        self.assertEqual(patch.status_code, 403)
+        self.assertEqual(
+            self.call("PATCH", f"/events/configs/{config['id']}", root, body={"enabled": True}).status_code, 200
+        )
+
+    def test_a_party_configures_only_the_types_it_shares(self):
+        response = self.save(self.ana, event_type="pan_swap", enabled=False)
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual([e["source"]["pointer"] for e in response.json["errors"]], ["/body/event_type"])
+
+    def test_an_unknown_party_is_404(self):
+        body = {"party_id": 999, "event_type": "twin_pan", "enabled": False}
+        self.assertEqual(self.call("POST", "/events/party-configs", self.ana, body=body).status_code, 404)
+        self.assertEqual(self.call("GET", "/events/party-configs", self.ana, query={"party_id": 999}).status_code, 404)

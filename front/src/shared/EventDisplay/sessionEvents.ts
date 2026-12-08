@@ -35,6 +35,13 @@ export function eventMessage({ event_type, data }: Pick<EventDto, "event_type" |
             return t("events.types.pan_swap.message", { first, second, count });
         }
     }
+    if (event_type === EventType.twin_pan && data) {
+        const { pan1_user_name: first, pan1_session_name: firstPlace, pan2_user_name: second, pan2_session_name: secondPlace } = data;
+        const count = data.time_window_minutes;
+        if (isText(first) && isText(firstPlace) && isText(second) && isText(secondPlace) && typeof count === "number") {
+            return t("events.types.twin_pan.message", { first, firstPlace, second, secondPlace, count });
+        }
+    }
     if (event_type === EventType.ingredient_of_the_hour && data && isText(data.ingredient_name)) {
         return t("events.types.ingredient_of_the_hour.message", { ingredient: displayName(data.ingredient_name, t) });
     }

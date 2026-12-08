@@ -1,5 +1,5 @@
 import { me, panPage, session } from "../lib/api/__fixtures__/backendResponses";
-import { canChangeAdmin, canDeletePan, canInvite, canManageAdmins, canManageSession } from "./permissions";
+import { canChangeAdmin, canDeletePan, canInvite, canManageAdmins, canManageParty, canManageSession } from "./permissions";
 
 const other = { ...me, id: me.id + 100 };
 
@@ -22,6 +22,20 @@ describe("canManageSession", () => {
   it("answers no while the user or the session is unknown", () => {
     expect(canManageSession(null, session)).toBe(false);
     expect(canManageSession(me, null)).toBe(false);
+  });
+});
+
+describe("canManageParty", () => {
+  const place = (created_by_user_id: number | null) => ({ id: 1, key: "k", name: "n", active: true, created_by_user_id });
+
+  it("takes managing every session of the party", () => {
+    expect(canManageParty(me, { id: 1, sessions: [place(me.id), place(me.id)] })).toBe(true);
+    expect(canManageParty(me, { id: 1, sessions: [place(me.id), place(other.id)] })).toBe(false);
+    expect(canManageParty({ ...other, is_admin: true }, { id: 1, sessions: [place(me.id), place(null)] })).toBe(true);
+  });
+
+  it("answers no without a party", () => {
+    expect(canManageParty(me, null)).toBe(false);
   });
 });
 

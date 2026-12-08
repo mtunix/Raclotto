@@ -75,10 +75,11 @@ The deep modules in `interactor/` and what they own:
   and are registered by the achievement's `key` (`AchievementKey`), which also names its texts in the
   frontend. Never special-case an achievement by key or title outside its evaluator. `record` flushes;
   the request commits it together with the change the fact reports.
-- **`events.py` — `Events.record(fact) -> list[Event]`**: session events (pan swap) from the same
-  facts; evaluators declare `event_type`, `reacts_to` and a default `cooldown`. Owns the
-  enabled/frequency config, saved (`configure`) and changed (`change_config`) through it (a
-  session's own overrides the global one). A new event type also goes
+- **`events.py` — `Events.record(fact) -> list[Event]`**: session events (pan swap, twin pan) from the
+  same facts; evaluators declare `event_type`, `reacts_to` and a default `cooldown`, and a shared type
+  (`SHARED_EVENT_TYPES`) may announce in each place of the party (`Triggered.session`). Owns the
+  enabled/frequency config, saved (`configure`) and changed (`change_config`) through it (for a
+  shared type a party's overrides a session's own, which overrides the global one). A new event type also goes
   into `EventType` in `dto/event.py`, and its name and message, filled from the event's `data`, into
   the frontend's `events.types.<type>`.
 - **`accounts.py` — `Accounts`**: invites (issue, look up, revoke), creating users, by
@@ -89,7 +90,7 @@ The deep modules in `interactor/` and what they own:
   starts at the lowest level.
 - **`permissions.py` — `Permissions(user)`**: who may change what. A session is its creator's to
   rename, close, reactivate, delete, configure events for and take out of its party (linking two
-  takes managing both); a pan its author's; the global event
+  takes managing both, a party's shared events managing all of its sessions); a pan its author's; the global event
   configs and default preparation types an admin's. Admins may do all of it except delete someone
   else's pan (only its author may, since its ratings go with it), and grant or revoke admin for
   anyone but themselves, so the last admin can't be lost. A guest generates no pictures until they
@@ -106,8 +107,8 @@ The deep modules in `interactor/` and what they own:
   ingredient of the hour and the achievements that ask for every fill or sauce read it; never
   filter ingredients for drawing anywhere else.
 - **`ingredient_of_the_hour.py` — `IngredientOfTheHour`**: the session's current pick, read from
-  its latest `ingredient_of_the_hour` event (which `Events` fires); `PanRoll` adds it, `Levels`
-  pays its bonus.
+  its latest `ingredient_of_the_hour` event (which `Events` fires; in a party, one name drawable in
+  every place, `shared_candidates`); `PanRoll` adds it, `Levels` pays its bonus.
 - **`parties.py` — `Parties`**: link sessions into a party (one joins the other's, or both form
   one) and unlink them; a party left with fewer than two sessions is dissolved, also when one of them
   is deleted. Who may is `Permissions.link_sessions` / `manage_session`.

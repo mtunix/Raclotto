@@ -4,6 +4,7 @@ import {
     getGetIngredientOfTheHourKey,
     getListEventConfigsKey,
     getListEventsKey,
+    getListPartyEventConfigsKey,
 } from "../../api/generated/endpoints/events/events";
 import {
     getGetImageGenerationKey,
@@ -36,6 +37,8 @@ export type Change =
     | { type: "catalogChanged"; sessionKey: string }
     | { type: "preparationTypesChanged"; sessionKey: string }
     | { type: "eventConfigsChanged"; sessionKey: string }
+    /** A party's own configs, which every session of it shows as its effective ones. */
+    | { type: "partyEventConfigsChanged" }
     | { type: "eventDismissed"; sessionKey: string }
     | { type: "sessionRenamed"; sessionKey: string }
     /** Sessions linked into a party or taken out of one; every session of the party before and after. */
@@ -116,6 +119,8 @@ function refetches(change: Change): Promise<unknown>[] {
             return [swr(getListPreparationTypesKey({ session_key: change.sessionKey }))];
         case "eventConfigsChanged":
             return [swr(getListEventConfigsKey({ session_key: change.sessionKey }))];
+        case "partyEventConfigsChanged":
+            return [byPath(getListEventConfigsKey()[0], getListPartyEventConfigsKey({ party_id: 0 })[0])];
         case "eventDismissed":
             return [swr(getListEventsKey({ session_key: change.sessionKey }))];
         case "sessionRenamed":

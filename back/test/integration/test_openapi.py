@@ -148,6 +148,7 @@ class LevelsSpecTest(unittest.TestCase):
                 "/events/ingredient-of-the-hour",
                 "/events/configs",
                 "/events/configs/{config_id}",
+                "/events/party-configs",
                 "/images/generation",
                 "/images/profile-picture-history/{user_id}",
                 "/images/generate-banana",
@@ -428,6 +429,8 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
                 ("/events/configs", "get"): ("listEventConfigs", [200, 400, 401]),
                 ("/events/configs", "post"): ("saveEventConfig", [200, 400, 401, 403, 404]),
                 ("/events/configs/{config_id}", "patch"): ("updateEventConfig", [200, 400, 401, 403, 404]),
+                ("/events/party-configs", "get"): ("listPartyEventConfigs", [200, 400, 401, 404]),
+                ("/events/party-configs", "post"): ("savePartyEventConfig", [200, 400, 401, 403, 404]),
                 ("/images/generation", "get"): ("getImageGeneration", [200, 401]),
                 ("/images/profile-picture-history/{user_id}", "get"): ("getProfilePictureHistory", [200, 401, 404]),
                 ("/images/generate-banana", "post"): ("generateImage", [200, 400, 401, 403, 429, 500, 503]),
@@ -455,7 +458,7 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         self.assertEqual(
             self.schemas["SaveEventConfigBody"]["properties"]["event_type"], {"$ref": "#/components/schemas/EventType"}
         )
-        self.assertEqual(self.schemas["EventType"]["enum"], ["pan_swap", "ingredient_of_the_hour"])
+        self.assertEqual(self.schemas["EventType"]["enum"], ["pan_swap", "ingredient_of_the_hour", "twin_pan"])
         self.assertEqual(self.schemas["SaveEventConfigBody"]["required"], ["event_type", "enabled"])
         self.assertNotIn("required", self.schemas["UpdateEventConfigBody"])
 

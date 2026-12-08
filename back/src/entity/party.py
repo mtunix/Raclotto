@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from back.src.driver.database import Base
 
 if TYPE_CHECKING:
+    from back.src.entity.event_config import EventConfig
     from back.src.entity.raclotto_session import RaclottoSession
 
 
@@ -30,3 +31,4 @@ class Party(Base):
     sessions: Mapped[list[RaclottoSession]] = relationship(
         secondary=party_sessions, back_populates="party", order_by="RaclottoSession.id"
     )
+    event_configs: Mapped[list[EventConfig]] = relationship(back_populates="party", cascade="all, delete-orphan")

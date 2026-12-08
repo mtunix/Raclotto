@@ -24,7 +24,9 @@ import type {
   IngredientOfTheHourDto,
   ListEventConfigsParams,
   ListEventsParams,
+  ListPartyEventConfigsParams,
   SaveEventConfigBody,
+  SavePartyEventConfigBody,
   UpdateEventConfigBody
 } from '../../model';
 
@@ -232,6 +234,88 @@ export const useGetIngredientOfTheHour = <TError = ErrorType<ErrorResponseDto>>(
   const swrFn = () => getIngredientOfTheHour(params)
 
   const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary List a party's own configs of the event types it shares.
+ */
+export const listPartyEventConfigs = (
+    params: ListPartyEventConfigsParams,
+ ) => {
+    return orvalMutator<EventConfigDto[]>(
+    {url: `/events/party-configs`, method: 'GET',
+        params
+    },
+    );
+  }
+
+
+
+export const getListPartyEventConfigsKey = (params: ListPartyEventConfigsParams,) => [`/events/party-configs`, ...(params ? [params]: [])] as const;
+
+export type ListPartyEventConfigsQueryResult = NonNullable<Awaited<ReturnType<typeof listPartyEventConfigs>>>
+
+/**
+ * @summary List a party's own configs of the event types it shares.
+ */
+export const useListPartyEventConfigs = <TError = ErrorType<ErrorResponseDto>>(
+  params: ListPartyEventConfigsParams, options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof listPartyEventConfigs>>, TError> & { swrKey?: Key, enabled?: boolean },  }
+) => {
+  const {swr: swrOptions} = options ?? {}
+
+  const isEnabled = swrOptions?.enabled !== false
+  const swrKey = swrOptions?.swrKey ?? (() => isEnabled ? getListPartyEventConfigsKey(params) : null);
+  const swrFn = () => listPartyEventConfigs(params)
+
+  const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Create or change a party's config of a shared event type, which overrides its sessions' own.
+ */
+export const savePartyEventConfig = (
+    savePartyEventConfigBody: SavePartyEventConfigBody,
+ ) => {
+    return orvalMutator<EventConfigDto>(
+    {url: `/events/party-configs`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: savePartyEventConfigBody
+    },
+    );
+  }
+
+
+
+export const getSavePartyEventConfigMutationFetcher = ( ) => {
+  return (_: Key, { arg }: { arg: SavePartyEventConfigBody }) => {
+    return savePartyEventConfig(arg);
+  }
+}
+export const getSavePartyEventConfigMutationKey = () => [`/events/party-configs`] as const;
+
+export type SavePartyEventConfigMutationResult = NonNullable<Awaited<ReturnType<typeof savePartyEventConfig>>>
+
+/**
+ * @summary Create or change a party's config of a shared event type, which overrides its sessions' own.
+ */
+export const useSavePartyEventConfig = <TError = ErrorType<ErrorResponseDto>>(
+   options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof savePartyEventConfig>>, TError, Key, SavePartyEventConfigBody, Awaited<ReturnType<typeof savePartyEventConfig>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getSavePartyEventConfigMutationKey();
+  const swrFn = getSavePartyEventConfigMutationFetcher();
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
 
   return {
     swrKey,
