@@ -1,6 +1,5 @@
 import { useState, Fragment } from "react";
 import type { IngredientDto } from "../../../api/generated/model";
-import { VectorGraphics } from "../../../lib/vectorGraphics";
 import { Util } from "../../../lib/util";
 import { overlayClassName } from "./overlay";
 
@@ -56,7 +55,7 @@ export function ShootingIngredientsAnimation(props: ShootingIngredientsAnimation
             let ingredientDisplay: string;
             if (availableIngredients.length > 0 && availableIngredients[i % availableIngredients.length]) {
                 const ing = availableIngredients[i % availableIngredients.length];
-                ingredientDisplay = ing.type === 1 ? VectorGraphics.INGREDIENT : VectorGraphics.SAUCE;
+                ingredientDisplay = ing.type === 1 ? "🥗" : "🍯";
             } else {
                 // Fallback emojis
                 const emojis = ["🍕", "🍔", "🌮", "🥙", "🍖", "🍗", "🥩", "🥓", "🍳", "🧀", "🥚", "🥑"];

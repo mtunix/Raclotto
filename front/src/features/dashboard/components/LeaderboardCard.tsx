@@ -1,8 +1,8 @@
+import { TrophyOutlined } from "@ant-design/icons";
 import { Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { LeaderboardEntryDto } from "../../../api/generated/model";
 import { formatNumber, useLanguage } from "../../../lib/language";
-import { VectorGraphics } from "../../../lib/vectorGraphics";
 import { ItemList, ItemRow } from "../../../shared/ItemList/ItemList";
 import { DashboardCard } from "./DashboardCard";
 
@@ -41,7 +41,7 @@ export function LeaderboardCard({ entries, currentUserId }: { entries: Leaderboa
                                     </Text>
                                 </div>
                                 <div className="dashboard-leader-points">
-                                    <span className="dashboard-leader-points-icon">{VectorGraphics.ACHIEVEMENTS}</span>
+                                    <TrophyOutlined className="dashboard-leader-points-icon" />
                                     <Text type="secondary" className="dashboard-leader-points-value">
                                         {formatNumber(entry.total_points, language)}
                                     </Text>

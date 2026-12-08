@@ -42,7 +42,7 @@ it("highlights every place on a tie", () => {
 
 it("keeps a closed place's figures, and a dash where it has none", () => {
     const [rated, unrated] = cells("dashboard.averageStars");
-    expect(rated).toHaveTextContent(/^4[.,]5 ★$/);
+    expect(rated).toHaveTextContent(/^4[.,]5$/);
     expect(unrated).toHaveTextContent("–");
     expect(leading("dashboard.averageStars")).toEqual([true, false]);
     expect(cells("XP").map((cell) => cell.textContent)).toEqual(["120", "150"]);

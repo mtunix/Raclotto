@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import { Button } from "antd";
-import { VectorGraphics } from "../lib/vectorGraphics";
+import { CloseOutlined } from "@ant-design/icons";
 import "./ConfirmDeleteButton.css";
 
 interface ConfirmDeleteButtonProps {
@@ -8,13 +8,13 @@ interface ConfirmDeleteButtonProps {
     danger?: boolean;
     className?: string;
     confirmationTimeout?: number; // in milliseconds, default 5000
-    icon?: string | ReactNode; // Icon to display, defaults to REMOVE
+    icon?: ReactNode; // defaults to a cross
     /** What a confirmed click does: the button's tooltip and accessible name, since it shows only an icon. */
     label: string;
 }
 
 export function ConfirmDeleteButton(props: ConfirmDeleteButtonProps) {
-    const { onConfirm, danger = true, className = "", confirmationTimeout = 5000, icon = VectorGraphics.REMOVE, label } = props;
+    const { onConfirm, danger = true, className = "", confirmationTimeout = 5000, icon = <CloseOutlined />, label } = props;
     const [isConfirming, setIsConfirming] = useState(false);
     const [progress, setProgress] = useState(0);
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);

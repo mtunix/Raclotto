@@ -192,9 +192,7 @@
 }
 
 .dashboard-standing-rank {
-    min-width: 28px;
-    text-align: center;
-    font-size: var(--rc-font-size-lg);
+    flex-shrink: 0;
 }
 
 .dashboard-standing-who {
@@ -265,15 +263,15 @@
 }
 
 .dashboard-leader-rank-1 {
-    --medal: #d4af37;
+    --medal: var(--rc-color-medal-gold);
 }
 
 .dashboard-leader-rank-2 {
-    --medal: #c0c0c0;
+    --medal: var(--rc-color-medal-silver);
 }
 
 .dashboard-leader-rank-3 {
-    --medal: #cd7f32;
+    --medal: var(--rc-color-medal-bronze);
 }
 
 .dashboard-leader-content {

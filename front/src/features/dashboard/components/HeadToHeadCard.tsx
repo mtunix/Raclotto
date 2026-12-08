@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { PlaceDto } from "../../../api/generated/model";
-import { formatNumber, formatRating, useLanguage } from "../../../lib/language";
+import { formatNumber, useLanguage } from "../../../lib/language";
+import { RatingFigure } from "../../../shared/RatingFigure/RatingFigure";
 import { displayName } from "../../../shared/displayName";
 import { DashboardCard, PlaceTag } from "./DashboardCard";
 
@@ -18,14 +19,14 @@ function leaders(places: PlaceDto[], figure: Figure): Set<number> {
 export function HeadToHeadCard({ places }: { places: PlaceDto[] }) {
     const { t } = useTranslation();
     const language = useLanguage();
-    const figures: { key: string; label: string; value: Figure; show: (value: number | null) => string }[] = [
+    const figures: { key: string; label: string; value: Figure; show: (value: number | null) => ReactNode }[] = [
         { key: "pans", label: t("dashboard.pansTonight"), value: (place) => place.pan_count, show: (n) => formatNumber(n ?? 0, language) },
         { key: "people", label: t("dashboard.atTheTable"), value: (place) => place.people, show: (n) => formatNumber(n ?? 0, language) },
         {
             key: "stars",
             label: t("dashboard.averageStars"),
             value: (place) => place.average_rating,
-            show: (n) => (n === null ? "–" : `${formatRating(n, language)} ★`),
+            show: (n) => (n === null ? "–" : <RatingFigure value={n} language={language} />),
         },
         { key: "xp", label: "XP", value: (place) => place.xp, show: (n) => formatNumber(n ?? 0, language) },
     ];

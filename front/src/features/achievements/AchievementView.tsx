@@ -3,7 +3,7 @@ import {useListAchievements} from "../../api/generated/endpoints/achievements/ac
 import type {AchievementStatusDto} from "../../api/generated/model";
 import {onErrorRetry} from "../../lib/api/swrHooks";
 import { formatNumber, useLanguage } from "../../lib/language";
-import { VectorGraphics } from "../../lib/vectorGraphics";
+import { TrophyFilled, TrophyOutlined } from "@ant-design/icons";
 import { achievementDescription, achievementTitle } from "../../shared/achievementText";
 import { achievementValueColor } from "../../shared/achievementValueColor";
 import {useTranslation} from "react-i18next";
@@ -45,7 +45,7 @@ export function AchievementView() {
                     <Space orientation="vertical" size="small" className="full-width">
                         <div className="achievement-tile-header">
                             <Space>
-                                <span className="achievement-tile-icon">{VectorGraphics.ACHIEVEMENTS}</span>
+                                {isUnlocked ? <TrophyFilled className="achievement-tile-icon" /> : <TrophyOutlined className="achievement-tile-icon" />}
                                 <Title level={5} className="achievement-tile-title">
                                     {displayTitle}
                                 </Title>
@@ -92,9 +92,7 @@ export function AchievementView() {
             ) : (
                 <Card>
                     <div className="empty-state">
-                        <span className="empty-state-icon">
-                            {VectorGraphics.ACHIEVEMENTS}
-                        </span>
+                        <TrophyOutlined className="empty-state-icon" />
                         <Text type="secondary">
                             {t("achievement.noAchievements")}
                         </Text>

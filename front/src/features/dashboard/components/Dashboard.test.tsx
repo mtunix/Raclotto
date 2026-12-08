@@ -88,7 +88,7 @@ describe("the session's live view", () => {
   it("ranks tonight's participants by their XP", async () => {
     renderDashboard();
 
-    await screen.findByText("🥇");
+    await screen.findByText(`${stats.standings[0].xp} XP`);
     const standings = card("dashboard.tonight");
     for (const participant of stats.standings) {
       expect(within(standings).getByText(participant.user.name)).toBeInTheDocument();

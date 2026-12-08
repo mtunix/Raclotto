@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Slider, Typography, Card } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { BrandDie } from '../../shared/BrandLogo/BrandLogo';
 import styles from './GenerateView/GenerateView.module.css';
 
 const { Text } = Typography;
@@ -102,7 +103,7 @@ export function CheeseSlider({ cheeseLevel }: CheeseSliderProps) {
                         styles={SLIDER_STYLES}
                     />
                     <div className={styles.cheeseHandle} style={{ left: `${percentage}%` }}>
-                        🧀
+                        <BrandDie width={30} />
                     </div>
                 </div>
             </div>

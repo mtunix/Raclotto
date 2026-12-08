@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FireOutlined } from "@ant-design/icons";
 import {
   Modal,
   Card,
@@ -122,7 +123,7 @@ export function PanResultModal({
                 )}
                 {pan.ingredient_of_the_hour && (
                   <Text className={styles.leveledUp}>
-                    🔥 {t("ingredientOfTheHour.inThisPan")}
+                    <FireOutlined /> {t("ingredientOfTheHour.inThisPan")}
                   </Text>
                 )}
               </Col>

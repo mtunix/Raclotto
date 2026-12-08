@@ -142,8 +142,7 @@
 .cheeseHandle {
   position: absolute;
   left: 50%;
-  top: 20px;
-  font-size: var(--rc-font-size-xxl);
+  top: 12px;
   line-height: 1;
   pointer-events: none;
   transition: none;
@@ -201,6 +200,7 @@
 .largeIcon {
   font-size: var(--rc-font-size-display);
   line-height: 1;
+  color: var(--ant-color-primary);
 }
 
 @keyframes slotMachineSlide {

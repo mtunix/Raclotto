@@ -8,6 +8,7 @@ import {
   SettingOutlined,
   LogoutOutlined,
   ReadOutlined,
+  ArrowLeftOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useLocation } from "react-router";
@@ -130,8 +131,8 @@ export function Toolbar(props: ToolbarProps) {
                 <Text strong>{sessionName}</Text>
               </Space>
               <Space size="small">
-                <Button type="default" onClick={handleLeaveSession} size="small">
-                  ← {t("session.leave")}
+                <Button type="default" icon={<ArrowLeftOutlined />} onClick={handleLeaveSession} size="small">
+                  {t("session.leave")}
                 </Button>
                 <Button type="default" icon={<ReadOutlined />} onClick={() => navigate("/rules")} size="small">
                   {t("rules.title")}
@@ -169,8 +170,8 @@ export function Toolbar(props: ToolbarProps) {
             </Text>
           </Space>
           <Space size="small" wrap>
-            <Button type="default" onClick={handleLeaveSession} size="small">
-              ← {t("session.leave")}
+            <Button type="default" icon={<ArrowLeftOutlined />} onClick={handleLeaveSession} size="small">
+              {t("session.leave")}
             </Button>
             <Button type="default" icon={<ReadOutlined />} onClick={() => navigate("/rules")} size="small">
               {t("rules.title")}
