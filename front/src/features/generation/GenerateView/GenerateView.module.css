@@ -6,14 +6,6 @@
   margin-bottom: 0;
 }
 
-.cardBody {
-  padding: 24px;
-}
-
-.optionsCardBody {
-  padding: 20px 24px;
-}
-
 .cardBodyLarge {
   padding: 28px;
 }
@@ -70,7 +62,7 @@
 }
 
 .closeButton {
-  height: 56px;
+  height: var(--ant-control-height-lg);
   font-size: var(--rc-font-size-lg);
   font-weight: 500;
 }
@@ -93,45 +85,35 @@
   color: var(--ant-color-text);
 }
 
-.textSecondary {
+.countRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* The label wraps before the stepper does, so every count keeps its stepper on the right. */
+.countText {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.countHint {
+  color: var(--ant-color-text-secondary);
   font-size: var(--rc-font-size-sm);
 }
 
-.incrementButton {
-  flex: 0 0 auto;
-  min-width: 44px;
-  width: 44px;
-  height: 44px;
-  font-size: var(--rc-font-size-xl);
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 500;
-}
-
 .stepper {
-  display: flex;
-  gap: 8px;
+  flex: none;
 }
 
-.optionHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
+.stepperValue {
+  width: calc(var(--ant-control-height) * 1.5);
 }
 
-.optionHeaderSpaced {
-  padding-bottom: 8px;
-}
-
-.inputNumber {
-  flex: 1 1 auto;
+.stepperInput {
   text-align: center;
-  font-size: var(--rc-font-size-lg);
   font-weight: 600;
-  height: 44px;
+  font-variant-numeric: tabular-nums;
 }
 
 .cheeseSliderContainer {

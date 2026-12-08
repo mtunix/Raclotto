@@ -7,7 +7,7 @@ test("rolls a pan, rates it and finds it in the history", async ({ page }) => {
   await addIngredients(page, session, PANTRY);
   await page.goto(`/${session.id}/generate`);
 
-  const plus = page.getByRole("button", { name: "+" });
+  const plus = page.getByRole("button", { name: t("generate.increase") });
   await plus.nth(0).click();
   await plus.nth(0).click();
   await plus.nth(1).click();

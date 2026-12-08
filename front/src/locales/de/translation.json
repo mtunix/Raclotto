@@ -124,6 +124,8 @@
     "availableIngredients": "Verfügbare Zutaten",
     "availableSauces": "Verfügbare Soßen",
     "available": "Verfügbar",
+    "decrease": "Eins weniger",
+    "increase": "Eins mehr",
     "excluded": "ausgeschlossen",
     "rollPreparationType": "Zubereitungsart würfeln",
     "preparationType": "Zubereitungsart",

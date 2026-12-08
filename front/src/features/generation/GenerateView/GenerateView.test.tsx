@@ -81,7 +81,7 @@ it('generates only once something is asked for', async () => {
     await renderView();
     expect(generateButton()).toBeDisabled();
 
-    fireEvent.click(screen.getAllByText('+')[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'generate.increase' })[0]);
 
     expect(countInputs()[0]).toHaveValue('1');
     expect(generateButton()).toBeEnabled();

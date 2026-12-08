@@ -1,6 +1,6 @@
 import { Row, Col, Button } from "antd";
 import { useTranslation } from "react-i18next";
-import { IngredientCountControl } from "./IngredientCountControl";
+import { CountCard } from "./CountStepper";
 import { useGetAvailableCounts } from "../../api/generated/endpoints/ingredients/ingredients";
 import { useAppStore } from "../../AppSlice";
 import { countOr } from "./countOr";
@@ -42,24 +42,26 @@ export function ClassicRollView({
   const totalSauceCountFromApi = countOr(counts?.total_sauce_count, sauce.total);
   return (
     <div className={`${styles.flexColumn} ${styles.paddingVertical8}`}>
-      <Row gutter={[24, 24]}>
+      <Row gutter={[24, 24]} className="mb-24">
         <Col xs={24} sm={24} md={12}>
-          <IngredientCountControl
+          <CountCard
             label={t("ingredient.ingredientCount")}
-            count={fill.count}
-            availableCount={availableFillCount}
-            totalCount={totalFillCountFromApi}
+            hint={`${t("generate.available")}: ${availableFillCount} / ${totalFillCountFromApi}`}
+            value={fill.count}
+            min={0}
+            max={availableFillCount}
             onIncrement={fill.increment}
             onDecrement={fill.decrement}
             onChange={fill.change}
           />
         </Col>
         <Col xs={24} sm={24} md={12}>
-          <IngredientCountControl
+          <CountCard
             label={t("ingredient.sauceCount")}
-            count={sauce.count}
-            availableCount={availableSauceCount}
-            totalCount={totalSauceCountFromApi}
+            hint={`${t("generate.available")}: ${availableSauceCount} / ${totalSauceCountFromApi}`}
+            value={sauce.count}
+            min={0}
+            max={availableSauceCount}
             onIncrement={sauce.increment}
             onDecrement={sauce.decrement}
             onChange={sauce.change}

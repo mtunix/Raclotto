@@ -55,7 +55,7 @@ function renderBandit() {
 /** Spins two columns, the most the fixture's applicable ingredients allow, and lets them stop. */
 async function spin() {
     renderBandit();
-    fireEvent.click(await screen.findByText("−"));
+    fireEvent.click(await screen.findByRole("button", { name: "generate.decrease" }));
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole("button", { name: "generate.banditSpin" }));
     await act(async () => {
@@ -93,7 +93,7 @@ it("rates the result, and offers the level-up picture once it closes", async () 
 it("pulls the lever from the keyboard", async () => {
     const user = userEvent.setup();
     renderBandit();
-    await user.click(await screen.findByText("−"));
+    await user.click(await screen.findByRole("button", { name: "generate.decrease" }));
 
     const lever = screen.getByRole("button", { name: "generate.banditSpin" });
     act(() => lever.focus());
@@ -126,7 +126,7 @@ it("reports a failed roll and offers the lever again", async () => {
         throw Object.assign(new Error("Server error"), { status: 500 });
     });
     renderBandit();
-    fireEvent.click(await screen.findByText("−"));
+    fireEvent.click(await screen.findByRole("button", { name: "generate.decrease" }));
     fireEvent.click(screen.getByRole("button", { name: "generate.banditSpin" }));
 
     expect(await screen.findByText("generate.banditError")).toBeInTheDocument();
@@ -141,7 +141,7 @@ it("says why the roll was refused, such as a closed session", async () => {
         });
     });
     renderBandit();
-    fireEvent.click(await screen.findByText("−"));
+    fireEvent.click(await screen.findByRole("button", { name: "generate.decrease" }));
     fireEvent.click(screen.getByRole("button", { name: "generate.banditSpin" }));
 
     expect(await screen.findByText("apiError.api_error_code.session_closed")).toBeInTheDocument();

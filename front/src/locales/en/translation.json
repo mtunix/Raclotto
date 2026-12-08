@@ -124,6 +124,8 @@
     "availableIngredients": "Available ingredients",
     "availableSauces": "Available sauces",
     "available": "Available",
+    "decrease": "One fewer",
+    "increase": "One more",
     "excluded": "excluded",
     "rollPreparationType": "Roll preparation type",
     "preparationType": "Preparation Type",
