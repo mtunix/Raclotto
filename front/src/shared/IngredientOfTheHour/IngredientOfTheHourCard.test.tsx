@@ -56,3 +56,11 @@ it('lets the user opt in to always getting it, saved on their profile', async ()
     await waitFor(() => expect(toggle).toBeChecked());
     expect(useAuthStore.getState().user?.add_ingredient_of_the_hour).toBe(true);
 });
+
+it('toggles from its text too, a target a finger can hit', async () => {
+    renderRoute(<IngredientOfTheHourCard sessionKey="s1" optIn />);
+
+    fireEvent.click(await screen.findByText('ingredientOfTheHour.alwaysAdd'));
+
+    await waitFor(() => expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ add_ingredient_of_the_hour: true }));
+});

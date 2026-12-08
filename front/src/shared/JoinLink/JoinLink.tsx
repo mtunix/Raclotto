@@ -31,7 +31,6 @@ export function JoinQr({ joinCode, active, size = 200 }: Joinable & { size?: num
                 </Typography.Text>
                 <Button
                     type="text"
-                    size="small"
                     icon={<CopyOutlined />}
                     aria-label={t("settings.copyToClipboard")}
                     onClick={() => void copyToClipboard(link, t)}

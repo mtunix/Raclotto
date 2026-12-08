@@ -160,7 +160,7 @@ export function HistoryView() {
             <Col xs={24} sm={24} md={12} lg={8} key={pan.id}>
                 <PanCard author={author} highlights={pan.highlights}>
                     <Space orientation="vertical" size="small" className="full-width">
-                        <div className="pan-card-header">
+                        <div className="pan-card-header history-card-header">
                             <Space orientation="vertical" size={0} className="pan-card-heading">
                                 <Title level={4} className="pan-card-title">
                                     {displayName(pan.name, t)}
@@ -188,7 +188,7 @@ export function HistoryView() {
                                     {t("history.consumedAt")} {formatDateTime(pan.timestamp, language)}
                                 </Text>
                             </Space>
-                            <div className="pan-card-side">
+                            <div className="pan-card-side history-card-rating">
                                 <Rate
                                     value={userRating ?? 0}
                                     onChange={(rating: number) => onRating(pan.id, rating)}
