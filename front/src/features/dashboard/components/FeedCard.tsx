@@ -1,0 +1,136 @@
+import { useEffect, useState } from "react";
+import { Empty, Flex, Rate, Tag, Typography } from "antd";
+import { FireOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { useTranslation } from "react-i18next";
+import { EventType, IngredientType } from "../../../api/generated/model";
+import type { EventDto, PanDto, SessionSummaryDto } from "../../../api/generated/model";
+import { formatTimeAgo, useLanguage } from "../../../lib/language";
+import { eventMessage } from "../../../shared/EventDisplay/sessionEvents";
+import { IngredientDisplay } from "../../../shared/IngredientDisplay/IngredientDisplay";
+import { displayName } from "../../../shared/displayName";
+import { feedItems } from "../dashboardFeed";
+import { DashboardCard, PlaceTag, UserAvatar } from "./DashboardCard";
+
+const { Text } = Typography;
+
+/** The current time, ticking every half minute, so "3 minutes ago" keeps up without new data. */
+function useNow(): number {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 30000);
+        return () => window.clearInterval(timer);
+    }, []);
+    return now;
+}
+
+function PanFeedItem({ pan, place, now }: { pan: PanDto; place?: SessionSummaryDto; now: number }) {
+    const { t } = useTranslation();
+    const language = useLanguage();
+    const fills = pan.ingredients.filter((ingredient) => ingredient.type === IngredientType.FILL);
+    const sauces = pan.ingredients.filter((ingredient) => ingredient.type === IngredientType.SAUCE);
+
+    return (
+        <li className="dashboard-feed-item dashboard-feed-pan">
+            <UserAvatar user={pan.author} size={44} />
+            <div className="dashboard-feed-content">
+                <Flex justify="space-between" align="baseline" gap={8} wrap="wrap">
+                    <Text className="dashboard-feed-headline">
+                        {t("dashboard.rolled", { name: pan.author?.name ?? "?" })}{" "}
+                        <Text strong>{displayName(pan.name, t)}</Text>
+                    </Text>
+                    <Text type="secondary" className="dashboard-feed-time">
+                        {formatTimeAgo(pan.timestamp, language, now)}
+                    </Text>
+                </Flex>
+                <Flex wrap="wrap" gap={4} className="dashboard-feed-ingredients">
+                    {[...fills, ...sauces].map((ingredient) => (
+                        <IngredientDisplay
+                            key={`${ingredient.type}-${ingredient.id}`}
+                            ingredient={ingredient}
+                            variant="badge"
+                            showTags={false}
+                            showIcon={true}
+                        />
+                    ))}
+                </Flex>
+                <Flex wrap="wrap" align="center" gap={8} className="dashboard-feed-meta">
+                    {place && <PlaceTag place={place} />}
+                    {pan.ratings.length > 0 ? (
+                        <>
+                            <Rate value={pan.rating} disabled allowHalf className="dashboard-rating" />
+                            <Text type="secondary">{t("recap.ratingCount", { count: pan.ratings.length })}</Text>
+                        </>
+                    ) : (
+                        <Text type="secondary">{t("dashboard.notRatedYet")}</Text>
+                    )}
+                    {pan.ingredient_of_the_hour && (
+                        <Tag color="gold" icon={<FireOutlined />}>
+                            {t("ingredientOfTheHour.title")}
+                        </Tag>
+                    )}
+                    {pan.preparation_type && <Tag>{pan.preparation_type.name}</Tag>}
+                </Flex>
+            </div>
+        </li>
+    );
+}
+
+function EventFeedItem({ event, place, now }: { event: EventDto; place?: SessionSummaryDto; now: number }) {
+    const { t } = useTranslation();
+    const language = useLanguage();
+    const hour = event.event_type === EventType.ingredient_of_the_hour;
+
+    return (
+        <li className={`dashboard-feed-item dashboard-feed-event ${hour ? "dashboard-feed-event-hour" : ""}`}>
+            <span className="dashboard-feed-event-icon" aria-hidden>
+                {hour ? <FireOutlined /> : <ThunderboltOutlined />}
+            </span>
+            <Flex justify="space-between" align="baseline" gap={8} wrap="wrap" className="dashboard-feed-content">
+                <Flex align="center" gap={8} wrap="wrap">
+                    {place && <PlaceTag place={place} />}
+                    <Text strong>{eventMessage(event, t)}</Text>
+                </Flex>
+                <Text type="secondary" className="dashboard-feed-time">
+                    {formatTimeAgo(event.created_at, language, now)}
+                </Text>
+            </Flex>
+        </li>
+    );
+}
+
+/**
+ * The newest pans and events, newest first; `places` (a party's sessions) tags each with where it
+ * happened, and is left out where there is only one place.
+ */
+export function FeedCard({ pans, events, places, live }: {
+    pans: PanDto[];
+    events: EventDto[];
+    places?: SessionSummaryDto[];
+    live: boolean;
+}) {
+    const { t } = useTranslation();
+    const now = useNow();
+    const items = feedItems(pans, events);
+    const placeOf = (sessionId: number) => places?.find((place) => place.id === sessionId);
+
+    return (
+        <DashboardCard
+            title={live ? t("dashboard.liveFeed") : t("dashboard.pans")}
+            extra={<span className="dashboard-live-dot" aria-label={t("dashboard.live")} />}
+        >
+            {items.length === 0 ? (
+                <Empty description={t("dashboard.feedEmpty")} />
+            ) : (
+                <ul className="dashboard-feed" aria-live="polite">
+                    {items.map((item) =>
+                        item.kind === "pan" ? (
+                            <PanFeedItem key={item.key} pan={item.pan} place={placeOf(item.pan.session_id)} now={now} />
+                        ) : (
+                            <EventFeedItem key={item.key} event={item.event} place={placeOf(item.event.session_id)} now={now} />
+                        ),
+                    )}
+                </ul>
+            )}
+        </DashboardCard>
+    );
+}

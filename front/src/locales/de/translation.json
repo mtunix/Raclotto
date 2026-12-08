@@ -293,7 +293,6 @@
     "you": "Du",
     "points": "Punkte",
     "achievements": "Errungenschaften",
-    "global": "Alle Sessions",
     "session": "Diese Session",
     "pans": "Pfannen",
     "removeWidthCap": "Volle Breite",
@@ -313,7 +312,11 @@
     "live": "Aktualisiert sich live",
     "tonight": "Heute Abend",
     "fullscreen": "Vollbild",
-    "exitFullscreen": "Vollbild beenden"
+    "exitFullscreen": "Vollbild beenden",
+    "party": "Party",
+    "allTime": "Gesamt",
+    "places": "Orte:",
+    "closed": "beendet"
   },
   "auth": {
     "login": "Anmelden",

@@ -38,7 +38,8 @@ own catalog, join link, events, ingredient of the hour and recap; a session belo
 party, closed ones stay in it. Linking takes managing both sessions, unlinking managing the one
 taken out; a party left with fewer than two sessions (unlinked or deleted) is dissolved.
 Code: `Party`, `PartyDto`, `Parties` (`link`, `unlink`), `Permissions.link_sessions`,
-`linkSessions` / `unlinkSession`.
+`linkSessions` / `unlinkSession`. UI: on the dashboard its sessions are its places
+(`Place`, `PlaceDto`); the party view tags each pan and event with its place.
 _Avoid_: group, event (that is the announcement below)
 
 **Participant**:

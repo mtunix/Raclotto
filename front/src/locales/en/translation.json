@@ -293,7 +293,6 @@
     "you": "You",
     "points": "Points",
     "achievements": "Achievements",
-    "global": "All sessions",
     "session": "This session",
     "pans": "Pans",
     "removeWidthCap": "Remove Width Cap",
@@ -313,7 +312,11 @@
     "live": "Updates live",
     "tonight": "Tonight",
     "fullscreen": "Fullscreen",
-    "exitFullscreen": "Exit fullscreen"
+    "exitFullscreen": "Exit fullscreen",
+    "party": "Party",
+    "allTime": "All time",
+    "places": "Places:",
+    "closed": "closed"
   },
   "auth": {
     "login": "Login",

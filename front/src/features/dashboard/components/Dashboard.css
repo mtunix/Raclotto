@@ -334,3 +334,13 @@
     font-size: 0.8rem;
     font-weight: 500;
 }
+
+.dashboard-place {
+    margin-inline-end: 0;
+    font-weight: 600;
+}
+
+.dashboard-place-closed {
+    opacity: 0.6;
+    font-style: italic;
+}

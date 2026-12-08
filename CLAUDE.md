@@ -88,7 +88,8 @@ The deep modules in `interactor/` and what they own:
   which bumps the user's `token_version` and so revokes every token issued before; a new user
   starts at the lowest level.
 - **`permissions.py` — `Permissions(user)`**: who may change what. A session is its creator's to
-  rename, close, reactivate, delete and configure events for; a pan its author's; the global event
+  rename, close, reactivate, delete, configure events for and take out of its party (linking two
+  takes managing both); a pan its author's; the global event
   configs and default preparation types an admin's. Admins may do all of it except delete someone
   else's pan (only its author may, since its ratings go with it), and grant or revoke admin for
   anyone but themselves, so the last admin can't be lost. A guest generates no pictures until they
@@ -107,11 +108,15 @@ The deep modules in `interactor/` and what they own:
 - **`ingredient_of_the_hour.py` — `IngredientOfTheHour`**: the session's current pick, read from
   its latest `ingredient_of_the_hour` event (which `Events` fires); `PanRoll` adds it, `Levels`
   pays its bonus.
+- **`parties.py` — `Parties`**: link sessions into a party (one joins the other's, or both form
+  one) and unlink them; a party left with fewer than two sessions is dissolved, also when one of them
+  is deleted. Who may is `Permissions.link_sessions` / `manage_session`.
 - **`session_recap.py` — `SessionRecaps().of(session)`**: the recap a session closes with (best,
   worst and boldest pan, favorite ingredient, each participant's pans, XP and stars); read-only.
-- **`stats.py` — `Stats().of(session_key)`**: the dashboard of one session or all (newest pans,
-  best rated and most used ingredients, a session's recent events for its feed) and the global
-  leaderboard; read-only.
+- **`stats.py` — `Stats().of(scope)`**: the dashboard of one session, a party or all time
+  (`SessionScope`, `PartyScope`, `ALL_TIME`), the same figures over a different set of sessions:
+  newest pans and events, counters, tonight's standings, each place's figures, ingredients merged by
+  name across catalogs, and the all-time leaderboard; read-only.
 - **`levels.py` — `Levels`**: the XP a pan earns and the level it reaches (`award -> Reward`),
   the progress a profile shows, and the level new users start at.
 - **`pan_history.py` — `PanHistory`**: the pans of a session or user, sorted, filtered and paged in
@@ -135,7 +140,7 @@ The deep modules in `interactor/` and what they own:
 | `lib/api/transport.ts`, `orvalMutator.ts` | The seam: generated code calls the mutator, which calls `transport()`. Auth hooks are registered by `AuthSlice`. |
 | `lib/api/changes.ts` | Cache invalidation: callers `report` what happened (`panRolled`, `panRated`, …), never which keys to refetch; it refetches what the change alters and tells listeners (`onChange`, e.g. `usePanPages`). |
 | `lib/api/swrHooks.ts` | SWR retry policy. |
-| `model/diet.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/rating/ratePan.ts`, `features/ingredients/ingredientCatalog.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/settings/ingredientImport.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
+| `model/diet.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/rating/ratePan.ts`, `features/ingredients/ingredientCatalog.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/dashboard/dashboardScope.ts`, `features/settings/ingredientImport.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
 | `features/`, `shared/` | Feature views and shared components. `shared/` never imports `features/`. |
 | `AuthSlice.ts`, `AppSlice.ts` | Zustand stores (signed-in user, current session). The auth store is the one copy of the signed-in user (nothing caches `/auth/me`); `logout` also drops the current session and the SWR cache. |
 | `i18n.ts` | Translations; the language last shown is kept in `localStorage`, and `followUserLanguage()` (started in `index.tsx`) switches to the signed-in user's. |
