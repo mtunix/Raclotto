@@ -7,7 +7,6 @@ export interface PanCardStyle {
   card: CSSProperties;
   /** Set for a textured border: border-image can't round corners, so a padded wrapper draws it. */
   wrapper?: CSSProperties;
-  glow: boolean;
 }
 
 const BORDER_WIDTH = "5px";
@@ -21,18 +20,18 @@ function rgb(hex: string): [number, number, number] {
 function glowShadow(color: string): string {
   const [r, g, b] = rgb(color);
   const rgba = (alpha: number) => `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  return `0 0 25px 6px ${rgba(1)}, 0 0 40px 10px ${rgba(0.7)}, 0 0 60px 15px ${rgba(0.4)}`;
+  // Narrower than the grid's gutter, so neighbouring cards' glows don't run into each other.
+  return `0 0 8px 2px ${rgba(0.9)}, 0 0 16px 4px ${rgba(0.4)}`;
 }
 
 /** How a pan card shows its author: their border colour, style or texture, and glow. */
 export function panCardStyle(author: UserSummaryDto | null): PanCardStyle {
   const color = author?.color || DEFAULT_COLOR;
   const texture = textureUrl(author?.border_texture);
-  const glow = Boolean(author?.glow_effect);
-  const shadow = glow ? { boxShadow: glowShadow(color) } : {};
+  const shadow = author?.glow_effect ? { boxShadow: glowShadow(color) } : {};
 
   if (!texture) {
-    return { card: { border: `${BORDER_WIDTH} ${author?.border_style ?? "solid"} ${color}`, ...shadow }, glow };
+    return { card: { border: `${BORDER_WIDTH} ${author?.border_style ?? "solid"} ${color}`, ...shadow } };
   }
-  return { card: shadow, wrapper: { backgroundImage: `url(${texture})`, ...shadow }, glow };
+  return { card: {}, wrapper: { backgroundImage: `url(${texture})`, ...shadow } };
 }

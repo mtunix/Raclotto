@@ -9,18 +9,17 @@ import "./PanCard.css";
 /** A pan's card, framed in its author's border, texture and glow. */
 export function PanCard({ author, children }: { author: UserSummaryDto | null; children: ReactNode }) {
   const style = panCardStyle(author);
-  const glow = style.glow ? " pan-card-glow-card" : "";
 
   if (!style.wrapper) {
     return (
-      <Card className={`pan-card${glow}`} style={style.card} classNames={{ body: "pan-card-body" }}>
+      <Card className="pan-card" style={style.card} classNames={{ body: "pan-card-body" }}>
         {children}
       </Card>
     );
   }
   return (
-    <div className={`pan-card-texture${style.glow ? " pan-card-glow-wrapper" : ""}`} style={style.wrapper}>
-      <Card className={`pan-card pan-card-textured${glow}`} style={style.card} classNames={{ body: "pan-card-body" }}>
+    <div className="pan-card-texture" style={style.wrapper}>
+      <Card className="pan-card pan-card-textured" style={style.card} classNames={{ body: "pan-card-body" }}>
         {children}
       </Card>
     </div>

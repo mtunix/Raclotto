@@ -13,7 +13,7 @@ const author: UserSummaryDto = {
 };
 
 it("draws a plain border in the author's colour and style", () => {
-  expect(panCardStyle(author)).toEqual({ card: { border: "5px dashed #ff8800" }, glow: false });
+  expect(panCardStyle(author)).toEqual({ card: { border: "5px dashed #ff8800" } });
 });
 
 it("draws a pan without an author in the theme's border colour", () => {
@@ -27,16 +27,15 @@ it("draws a texture with a wrapper around a borderless card", () => {
   expect(style.card.border).toBeUndefined();
 });
 
-it("lets a glowing author's card glow in their colour", () => {
-  const style = panCardStyle({ ...author, border_texture: "bread", glow_effect: true });
-  const shadow =
-    "0 0 25px 6px rgba(255, 136, 0, 1), 0 0 40px 10px rgba(255, 136, 0, 0.7), 0 0 60px 15px rgba(255, 136, 0, 0.4)";
+it("lets a glowing author's card glow in their colour, around the texture if it has one", () => {
+  const shadow = "0 0 8px 2px rgba(255, 136, 0, 0.9), 0 0 16px 4px rgba(255, 136, 0, 0.4)";
+  const textured = panCardStyle({ ...author, border_texture: "bread", glow_effect: true });
 
-  expect(style.card.boxShadow).toBe(shadow);
-  expect(style.wrapper?.boxShadow).toBe(shadow);
-  expect(style.glow).toBe(true);
+  expect(panCardStyle({ ...author, glow_effect: true }).card.boxShadow).toBe(shadow);
+  expect(textured.wrapper?.boxShadow).toBe(shadow);
+  expect(textured.card.boxShadow).toBeUndefined();
 });
 
 it("glows grey for a colour that is no hex colour", () => {
-  expect(panCardStyle({ ...author, color: "red", glow_effect: true }).card.boxShadow).toContain("rgba(217, 217, 217, 1)");
+  expect(panCardStyle({ ...author, color: "red", glow_effect: true }).card.boxShadow).toContain("rgba(217, 217, 217, 0.9)");
 });
