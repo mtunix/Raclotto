@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from typing import Any
 
 from sqlalchemy import Row, func
@@ -51,26 +52,16 @@ class IngredientRepository(BaseRepository[Ingredient]):
 
         return query.all()
 
-    def get_top_rated(self, session_id: int | None = None, limit: int = 10) -> list[Row[Ingredient, float]]:
-        """Get top-rated ingredients by average rating."""
+    def pan_links(self, session_ids: Collection[int] | None) -> list[tuple[int, str | None, IngredientType, int]]:
+        """(ingredient id, name, type, pan id) for each ingredient in a pan of these sessions, or of all (None)."""
+        from back.src.entity.pan import pan_ingredients
 
-        from back.src.entity.pan import Pan, pan_ingredients
-        from back.src.entity.rating import Rating
-
-        query = (
-            db.session.query(Ingredient, func.avg(Rating.rating).label("avg_rating"))
-            .join(pan_ingredients, pan_ingredients.c.ingredient_id == Ingredient.id)
-            .join(Pan, Pan.id == pan_ingredients.c.pan_id)
-            .join(Rating, Rating.pan_id == Pan.id)
+        query = db.session.query(Ingredient.id, Ingredient.name, Ingredient.type, pan_ingredients.c.pan_id).join(
+            pan_ingredients, pan_ingredients.c.ingredient_id == Ingredient.id
         )
-
-        if session_id:
-            query = query.filter(Ingredient.session_id == session_id)
-
-        rows: list[Row[Ingredient, float]] = (
-            query.group_by(Ingredient.id).order_by(func.avg(Rating.rating).desc()).limit(limit).all()
-        )
-        return rows
+        if session_ids is not None:
+            query = query.filter(Ingredient.session_id.in_(session_ids))
+        return [(row[0], row[1], row[2], row[3]) for row in query.order_by(Ingredient.id)]
 
     def best_rated_in_pans(self, pan_ids: list[int]) -> Row[Ingredient, float] | None:
         """The ingredient with the highest average rating over the given pans it was in, and that average."""
@@ -90,22 +81,6 @@ class IngredientRepository(BaseRepository[Ingredient]):
             .first()
         )
         return row
-
-    def get_most_used(self, session_id: int | None = None, limit: int = 10) -> list[Row[Ingredient, int]]:
-        """Get most-used ingredients by pan count."""
-
-        from back.src.entity.pan import Pan, pan_ingredients
-
-        query = (
-            db.session.query(Ingredient, func.count(Pan.id).label("pan_count"))
-            .join(pan_ingredients, pan_ingredients.c.ingredient_id == Ingredient.id)
-            .join(Pan, Pan.id == pan_ingredients.c.pan_id)
-        )
-
-        if session_id:
-            query = query.filter(Ingredient.session_id == session_id)
-
-        return query.group_by(Ingredient.id).order_by(func.count(Pan.id).desc()).limit(limit).all()
 
     def bulk_create(self, ingredients_data: list[dict[str, Any]], session_id: int) -> list[Ingredient]:
         from back.src.entity.raclotto_session import RaclottoSession

@@ -1,9 +1,9 @@
 from back.src.driver.database import db
-from back.src.dto.ingredient import IngredientDto
 from back.src.dto.pan import PanDto
 from back.src.dto.stats import StatsDto
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.rating import Rating
+from back.src.interactor.parties import Parties
 from back.src.repository.achievement_repository import AchievementRepository
 from back.test.support import AppTest
 
@@ -33,14 +33,65 @@ class StatsApiTest(AppTest):
         author = stats.pans[1].author
         assert author is not None
         self.assertEqual((author.name, author.color), ("ana", "#ff8800"))
-        [top] = stats.ingredients_top_rated
-        self.assertEqual((top.ingredient, top.avg_rating), (IngredientDto.model_validate(self.potato), 4.0))
-        most_used = stats.ingredients_most_used[0]
-        self.assertEqual((most_used.ingredient, most_used.pan_count), (IngredientDto.model_validate(self.potato), 2))
+        self.assertEqual(
+            response.json["ingredients_top_rated"],
+            [{"ingredient": {"name": "Potato", "type": 1}, "avg_rating": 4.0}],
+        )
+        self.assertEqual(
+            response.json["ingredients_most_used"][0],
+            {"ingredient": {"name": "Potato", "type": 1}, "pan_count": 2},
+        )
+        self.assertEqual(response.json["counters"], {"pan_count": 2, "rating_count": 1, "people": 2})
+        self.assertEqual([(p.user.name, p.pan_count) for p in stats.standings], [("ana", 1), ("ben", 1)])
+        self.assertEqual(
+            response.json["places"],
+            [
+                {
+                    "session": {
+                        "id": self.s1.id,
+                        "key": "s1",
+                        "name": "s1",
+                        "active": True,
+                        "created_by_user_id": self.ana.id,
+                    },
+                    "pan_count": 2,
+                    "people": 2,
+                    "xp": stats.standings[0].xp + stats.standings[1].xp,
+                    "average_rating": 4.0,
+                    "ingredient_of_the_hour": None,
+                }
+            ],
+        )
         self.assertEqual([(e.name, e.rank) for e in stats.leaderboard], [("ana", 1), ("ben", 2)])
 
-    def test_stats_need_auth_and_a_non_empty_key(self):
+    def test_a_partys_dashboard_and_all_times(self):
+        s2 = self.make_session("s2", creator=self.ana)
+        self.make_pan(self.ben, s2, [], minutes_ago=0)
+        Parties().link(self.s1, s2)
+        db.session.commit()
+
+        assert self.s1.party is not None
+        party = self.call("GET", "/stats", self.ana, query={"party_id": str(self.s1.party.id)})
+        everything = self.call("GET", "/stats", self.ana)
+
+        self.assertEqual(party.status_code, 200, party.json)
+        self.assertEqual([place["session"]["key"] for place in party.json["places"]], ["s1", "s2"])
+        self.assertEqual(party.json["counters"]["pan_count"], 3)
+        self.assertEqual(everything.status_code, 200, everything.json)
+        self.assertEqual((everything.json["places"], everything.json["standings"]), ([], []))
+
+    def test_stats_need_auth_a_non_empty_key_and_at_most_one_scope(self):
         self.assertEqual(self.call("GET", "/stats").status_code, 401)
         response = self.call("GET", "/stats", self.ana, query={"session_key": ""})
         self.assertEqual(response.status_code, 400)
         self.assertEqual([e["source"]["pointer"] for e in response.json["errors"]], ["/query/session_key"])
+        both = self.call("GET", "/stats", self.ana, query={"session_key": "s1", "party_id": "1"})
+        self.assertEqual(both.status_code, 400)
+        self.assertEqual(self.call("GET", "/stats", self.ana, query={"party_id": "x"}).status_code, 400)
+
+    def test_an_unknown_party_has_only_the_leaderboard(self):
+        response = self.call("GET", "/stats", self.ana, query={"party_id": "999"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual((response.json["pans"], response.json["places"]), ([], []))
+        self.assertEqual(len(response.json["leaderboard"]), 2)

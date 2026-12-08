@@ -16,10 +16,10 @@ import { useGetSessionRecap } from "../../../api/generated/endpoints/sessions/se
 import { EventType, IngredientType } from "../../../api/generated/model";
 import type {
   EventDto,
-  IngredientDto,
-  IngredientRatingDto,
-  IngredientUsageDto,
   LeaderboardEntryDto,
+  NamedIngredientDto,
+  NamedIngredientRatingDto,
+  NamedIngredientUsageDto,
   PanDto,
   ParticipantRecapDto,
   UserSummaryDto,
@@ -228,7 +228,7 @@ function Standings({ participants, currentUserId }: { participants: ParticipantR
   );
 }
 
-function IngredientStatRow({ ingredient, children }: { ingredient: IngredientDto; children: ReactNode }) {
+function IngredientStatRow({ ingredient, children }: { ingredient: NamedIngredientDto; children: ReactNode }) {
   const { t } = useTranslation();
   const fill = ingredient.type === IngredientType.FILL;
 
@@ -245,7 +245,7 @@ function IngredientStatRow({ ingredient, children }: { ingredient: IngredientDto
   );
 }
 
-function IngredientRankings({ rated, used }: { rated: IngredientRatingDto[]; used: IngredientUsageDto[] }) {
+function IngredientRankings({ rated, used }: { rated: NamedIngredientRatingDto[]; used: NamedIngredientUsageDto[] }) {
   const { t } = useTranslation();
   const language = useLanguage();
 
@@ -259,8 +259,8 @@ function IngredientRankings({ rated, used }: { rated: IngredientRatingDto[]; use
           children: (
             <ItemList
               items={rated.slice(0, 5)}
-              rowKey={(entry) => entry.ingredient.id}
-              renderItem={(entry: IngredientRatingDto) => (
+              rowKey={(entry) => `${entry.ingredient.type}-${entry.ingredient.name}`}
+              renderItem={(entry: NamedIngredientRatingDto) => (
                 <IngredientStatRow ingredient={entry.ingredient}>
                   <Rate value={entry.avg_rating} disabled allowHalf className="dashboard-rating" />
                 </IngredientStatRow>
@@ -274,8 +274,8 @@ function IngredientRankings({ rated, used }: { rated: IngredientRatingDto[]; use
           children: (
             <ItemList
               items={used.slice(0, 5)}
-              rowKey={(entry) => entry.ingredient.id}
-              renderItem={(entry: IngredientUsageDto) => (
+              rowKey={(entry) => `${entry.ingredient.type}-${entry.ingredient.name}`}
+              renderItem={(entry: NamedIngredientUsageDto) => (
                 <IngredientStatRow ingredient={entry.ingredient}>
                   <span className="dashboard-ingredient-count">{formatNumber(entry.pan_count, language)}</span>
                 </IngredientStatRow>

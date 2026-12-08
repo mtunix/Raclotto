@@ -6,8 +6,7 @@ from back.src.driver.database import db
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.pan import PanDto
 from back.src.dto.session import SessionDto
-from back.src.dto.session_recap import BoldestPanDto, ParticipantRecapDto, SessionRecapDto
-from back.src.dto.stats import IngredientUsageDto
+from back.src.dto.session_recap import BoldestPanDto, IngredientUsageDto, ParticipantRecapDto, SessionRecapDto
 from back.src.dto.user import UserSummaryDto
 from back.src.entity.achievement import AchievementKey
 from back.src.entity.event import Event

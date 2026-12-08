@@ -24,7 +24,7 @@ import type { ErrorType } from '../../../../lib/api/orvalMutator';
 
 
  /**
- * @summary Newest pans, best rated and most used ingredients and the leaderboard, of one session or all.
+ * @summary The dashboard of one session, a party or all time: feed, counters, standings, places and ingredients.
  */
 export const getStats = (
     params?: GetStatsParams,
@@ -43,7 +43,7 @@ export const getGetStatsKey = (params?: GetStatsParams,) => [`/stats`, ...(param
 export type GetStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getStats>>>
 
 /**
- * @summary Newest pans, best rated and most used ingredients and the leaderboard, of one session or all.
+ * @summary The dashboard of one session, a party or all time: feed, counters, standings, places and ingredients.
  */
 export const useGetStats = <TError = ErrorType<ErrorResponseDto>>(
   params?: GetStatsParams, options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof getStats>>, TError> & { swrKey?: Key, enabled?: boolean },  }

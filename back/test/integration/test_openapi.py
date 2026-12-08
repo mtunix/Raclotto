@@ -463,7 +463,10 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         stats = self.schemas["StatsDto"]["properties"]
 
         self.assertEqual(stats["pans"]["items"], {"$ref": "#/components/schemas/PanDto"})
-        self.assertEqual(stats["ingredients_top_rated"]["items"], {"$ref": "#/components/schemas/IngredientRatingDto"})
+        self.assertEqual(
+            stats["ingredients_top_rated"]["items"], {"$ref": "#/components/schemas/NamedIngredientRatingDto"}
+        )
+        self.assertEqual(stats["standings"]["items"], {"$ref": "#/components/schemas/ParticipantRecapDto"})
         self.assertEqual(
             self.schemas["IngredientUsageDto"]["properties"]["ingredient"],
             {"$ref": "#/components/schemas/IngredientDto"},

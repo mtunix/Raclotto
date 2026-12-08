@@ -1685,6 +1685,65 @@
         "title": "MeDto",
         "type": "object"
       },
+      "NamedIngredientDto": {
+        "description": "The ingredients of one name and type across the sessions' catalogs.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IngredientType"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "NamedIngredientDto",
+        "type": "object"
+      },
+      "NamedIngredientRatingDto": {
+        "properties": {
+          "avg_rating": {
+            "title": "Avg Rating",
+            "type": "number"
+          },
+          "ingredient": {
+            "$ref": "#/components/schemas/NamedIngredientDto"
+          }
+        },
+        "required": [
+          "ingredient",
+          "avg_rating"
+        ],
+        "title": "NamedIngredientRatingDto",
+        "type": "object"
+      },
+      "NamedIngredientUsageDto": {
+        "properties": {
+          "ingredient": {
+            "$ref": "#/components/schemas/NamedIngredientDto"
+          },
+          "pan_count": {
+            "title": "Pan Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ingredient",
+          "pan_count"
+        ],
+        "title": "NamedIngredientUsageDto",
+        "type": "object"
+      },
       "PanDto": {
         "properties": {
           "author": {
@@ -1948,6 +2007,57 @@
           "sessions"
         ],
         "title": "PartyDto",
+        "type": "object"
+      },
+      "PlaceDto": {
+        "description": "One session of the dashboard, closed ones included (`session.active`), with its own figures.",
+        "properties": {
+          "average_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Rating"
+          },
+          "ingredient_of_the_hour": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pan_count": {
+            "title": "Pan Count",
+            "type": "integer"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionSummaryDto"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session",
+          "pan_count",
+          "people",
+          "xp",
+          "average_rating",
+          "ingredient_of_the_hour"
+        ],
+        "title": "PlaceDto",
         "type": "object"
       },
       "PrepTypeDto": {
@@ -2581,9 +2691,35 @@
         "title": "SessionSummaryDto",
         "type": "object"
       },
-      "StatsDto": {
-        "description": "The dashboard: of one session, or of all sessions; the leaderboard is always global.",
+      "StatsCountersDto": {
         "properties": {
+          "pan_count": {
+            "title": "Pan Count",
+            "type": "integer"
+          },
+          "people": {
+            "title": "People",
+            "type": "integer"
+          },
+          "rating_count": {
+            "title": "Rating Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pan_count",
+          "rating_count",
+          "people"
+        ],
+        "title": "StatsCountersDto",
+        "type": "object"
+      },
+      "StatsDto": {
+        "description": "The dashboard of one session, a party or all time; the leaderboard is always all time's.",
+        "properties": {
+          "counters": {
+            "$ref": "#/components/schemas/StatsCountersDto"
+          },
           "events": {
             "items": {
               "$ref": "#/components/schemas/EventDto"
@@ -2593,14 +2729,14 @@
           },
           "ingredients_most_used": {
             "items": {
-              "$ref": "#/components/schemas/IngredientUsageDto"
+              "$ref": "#/components/schemas/NamedIngredientUsageDto"
             },
             "title": "Ingredients Most Used",
             "type": "array"
           },
           "ingredients_top_rated": {
             "items": {
-              "$ref": "#/components/schemas/IngredientRatingDto"
+              "$ref": "#/components/schemas/NamedIngredientRatingDto"
             },
             "title": "Ingredients Top Rated",
             "type": "array"
@@ -2618,14 +2754,31 @@
             },
             "title": "Pans",
             "type": "array"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceDto"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "standings": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantRecapDto"
+            },
+            "title": "Standings",
+            "type": "array"
           }
         },
         "required": [
           "pans",
+          "events",
+          "counters",
+          "standings",
+          "places",
           "ingredients_top_rated",
           "ingredients_most_used",
-          "leaderboard",
-          "events"
+          "leaderboard"
         ],
         "title": "StatsDto",
         "type": "object"
@@ -7806,6 +7959,23 @@
               "default": null,
               "title": "Session Key"
             }
+          },
+          {
+            "in": "query",
+            "name": "party_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Party Id"
+            }
           }
         ],
         "responses": {
@@ -7845,7 +8015,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Newest pans, best rated and most used ingredients and the leaderboard, of one session or all.",
+        "summary": "The dashboard of one session, a party or all time: feed, counters, standings, places and ingredients.",
         "tags": [
           "stats"
         ]
