@@ -1,4 +1,13 @@
-import { AchievementKey, ApiErrorCode, EventType } from "../api/generated/model";
+import {
+  AchievementKey,
+  ApiErrorCode,
+  EventType,
+  FrameOptionDtoSeason,
+  PanDtoHighlightsItem,
+  UserSummaryDtoBorderEffect,
+  UserSummaryDtoBorderStyle,
+  UserSummaryDtoBorderTexture,
+} from "../api/generated/model";
 import de from "./de/translation.json";
 import en from "./en/translation.json";
 
@@ -70,6 +79,12 @@ const serverTexts = {
   ]),
   events: Object.values(EventType).flatMap((type) => [`events.types.${type}.name`, `events.types.${type}.message`]),
   apiError: [...Object.values(ApiErrorCode).map((code) => `apiError.${code}`), "apiError.unknown"],
+  "frame.style": Object.values(UserSummaryDtoBorderStyle).map((style) => `frame.style.${style}`),
+  // "none": the frontend's own swatch for taking the texture off.
+  "frame.texture": [...Object.values(UserSummaryDtoBorderTexture), "none"].map((texture) => `frame.texture.${texture}`),
+  "frame.effect": Object.values(UserSummaryDtoBorderEffect).map((effect) => `frame.effect.${effect}`),
+  "frame.season": Object.values(FrameOptionDtoSeason).map((season) => `frame.season.${season}`),
+  "panCard.highlight": Object.values(PanDtoHighlightsItem).map((highlight) => `panCard.highlight.${highlight}`),
 };
 
 it.each(Object.entries(serverTexts))("translates every %s identifier the backend sends", (_, keys) => {

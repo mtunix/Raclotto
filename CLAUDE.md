@@ -118,6 +118,11 @@ The deep modules in `interactor/` and what they own:
   (`SessionScope`, `PartyScope`, `ALL_TIME`), the same figures over a different set of sessions:
   newest pans and events, counters, tonight's standings, each place's figures, ingredients merged by
   name across catalogs, and the all-time leaderboard; read-only.
+- **`card_frames.py` — `CardFrames`**: the card frame's options (ring style, accent texture, effect),
+  what unlocks each (a level, a permanent achievement, a season) and the refusal of a locked one
+  (`FrameLocked`, 403 `frame_locked`); `shown_texture` hides a seasonal texture out of its season.
+- **`pan_highlights.py` — `PanHighlights`**: what makes a pan stand out (top rated, ingredient of the
+  hour, pan swap, twin pan), for many pans in one query; `PanDto.many` asks it.
 - **`levels.py` — `Levels`**: the XP a pan earns and the level it reaches (`award -> Reward`),
   the progress a profile shows, and the level new users start at.
 - **`pan_history.py` — `PanHistory`**: the pans of a session or user, sorted, filtered and paged in
@@ -141,7 +146,7 @@ The deep modules in `interactor/` and what they own:
 | `lib/api/transport.ts`, `orvalMutator.ts` | The seam: generated code calls the mutator, which calls `transport()`. Auth hooks are registered by `AuthSlice`. |
 | `lib/api/changes.ts` | Cache invalidation: callers `report` what happened (`panRolled`, `panRated`, …), never which keys to refetch; it refetches what the change alters and tells listeners (`onChange`, e.g. `usePanPages`). |
 | `lib/api/swrHooks.ts` | SWR retry policy. |
-| `model/diet.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/rating/ratePan.ts`, `features/ingredients/ingredientCatalog.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/dashboard/dashboardScope.ts`, `features/settings/ingredientImport.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
+| `model/diet.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `model/cardFrames.ts`, `shared/PanCard/panFrame.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/rating/ratePan.ts`, `features/ingredients/ingredientCatalog.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/dashboard/dashboardScope.ts`, `features/settings/ingredientImport.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
 | `features/`, `shared/` | Feature views and shared components. `shared/` never imports `features/`. |
 | `AuthSlice.ts`, `AppSlice.ts` | Zustand stores (signed-in user, current session). The auth store is the one copy of the signed-in user (nothing caches `/auth/me`); `logout` also drops the current session and the SWR cache. |
 | `i18n.ts` | Translations; the language last shown is kept in `localStorage`, and `followUserLanguage()` (started in `index.tsx`) switches to the signed-in user's. |

@@ -7,6 +7,7 @@ from back.src.entity.invite_token import InviteToken
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User, user_sessions
 from back.src.interactor.accounts import AccountError, Accounts
+from back.src.interactor.card_frames import FrameLocked
 from back.src.interactor.sessions import ClosedSessionError
 from back.src.repository.level_repository import LevelRepository
 from back.test.support import AppTest
@@ -218,13 +219,19 @@ class RevokeTest(AccountsTest):
 
 class UpdateProfileTest(AccountsTest):
     def test_given_fields_change_and_the_others_stay(self):
-        self.accounts.update_profile(self.ana, {"name": "ana b", "color": "#123456", "glow_effect": True})
+        self.accounts.update_profile(self.ana, {"name": "ana b", "color": "#123456", "border_effect": "none"})
 
         self.assertEqual(
-            (self.ana.name, self.ana.color, self.ana.glow_effect, self.ana.language, self.ana.email),
-            ("ana b", "#123456", True, "de", "ana@example.com"),
+            (self.ana.name, self.ana.color, self.ana.border_effect, self.ana.language, self.ana.email),
+            ("ana b", "#123456", "none", "de", "ana@example.com"),
         )
         self.assertEqual(self.history(self.ana), [])
+
+    def test_a_locked_frame_option_refuses_the_whole_change(self):
+        with self.assertRaises(FrameLocked):
+            self.accounts.update_profile(self.ana, {"name": "ana b", "border_effect": "glow"})
+
+        self.assertEqual((self.ana.name, self.ana.border_effect), ("ana", "none"))
 
     def test_diet_is_normalized(self):
         cases = (

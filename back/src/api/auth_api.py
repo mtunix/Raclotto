@@ -19,9 +19,10 @@ from back.src.dto.auth import (
 )
 from back.src.dto.invite import InviteLookupDto
 from back.src.dto.session import SessionDto
-from back.src.dto.user import MeDto, UpdateMeBody
+from back.src.dto.user import FrameOptionDto, MeDto, UpdateMeBody
 from back.src.entity.user import User
 from back.src.interactor.accounts import AccountError, Accounts
+from back.src.interactor.card_frames import CardFrames, FrameLocked
 from back.src.interactor.levels import Levels
 
 
@@ -186,13 +187,22 @@ class AuthApi(BaseApi):
             ) from e
         return InviteLookupDto.model_validate(invite)
 
-    @BaseApi.endpoint("/me", ["PATCH"], body=UpdateMeBody, response=MeDto, operation_id="updateMe", errors=(409,))
+    @BaseApi.endpoint("/me", ["PATCH"], body=UpdateMeBody, response=MeDto, operation_id="updateMe", errors=(403, 409))
     @require_auth
     def update_me(self, body: UpdateMeBody) -> MeDto:
-        """Change the signed-in user's name, diet, language, picture or card decoration."""
+        """Change the signed-in user's name, diet, language, picture or card frame."""
         user = get_current_user()
-        Accounts().update_profile(user, body.model_dump(include=body.model_fields_set))
+        try:
+            Accounts().update_profile(user, body.model_dump(include=body.model_fields_set))
+        except FrameLocked as e:
+            raise ApiError(ApiErrorCode.frame_locked, status=403, title="Frame locked", detail=str(e)) from e
         return _me(user)
+
+    @BaseApi.endpoint("/me/frames", ["GET"], response=list[FrameOptionDto], operation_id="listCardFrames")
+    @require_auth
+    def list_card_frames(self) -> list[FrameOptionDto]:
+        """Every card frame option and what it takes the signed-in user to wear it."""
+        return [FrameOptionDto.of(option) for option in CardFrames().options(get_current_user())]
 
     @BaseApi.endpoint(
         "/password", ["POST"], body=ChangePasswordBody, response=TokenDto, operation_id="changePassword", errors=(400,)

@@ -69,6 +69,15 @@ it("shows the signed-in user's own profile with their email, statistics and pans
     expect(fake.last("GET", "/pans")?.query).toMatchObject({ user_id: [me.id] });
 });
 
+it("names the place each pan was rolled in, since a profile's pans come from many", async () => {
+    fake.on("GET", "/pans", { ...panPage, has_more: false });
+    renderRoutes([{ path: "/profile/:userId?", element: <ProfileView /> }], "/profile");
+
+    const title = await screen.findByRole("heading", { level: 4, name: panPage.items[0].name ?? "" });
+    const card = title.closest(".pan-card") as HTMLElement;
+    expect(within(card).getByLabelText("profile.place").parentElement).toHaveTextContent(panPage.items[0].session_name);
+});
+
 it("shows someone else's profile without their email or picture actions", async () => {
     fake.on("GET", "/users/5", { ...userProfile, id: 5, name: "Bob" })
         .on("GET", "/users/5/stats", userStats);

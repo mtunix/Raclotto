@@ -16,8 +16,9 @@ An invite is usable by whoever has its link until it is used or expires. Only it
 revoke it, until it is used. A session's join code makes anyone a guest member of that session
 while it is active (``refuse_if_closed``): an account without a password, so it can't sign in
 again until its owner claims it by setting one. A new user starts at the lowest level, and their
-first picture is the one generation starts from. A profile change keeps the diet normalized and
-puts a new picture into the history. The endpoint commits the request's transaction (ADR 0008).
+first picture is the one generation starts from. A profile change keeps the diet normalized,
+puts a new picture into the history and wears only the card frame options ``CardFrames``
+unlocks. The endpoint commits the request's transaction (ADR 0008).
 Changing the password bumps the user's token version, which signs out every other device.
 """
 
@@ -28,6 +29,7 @@ from back.src.driver.database import db
 from back.src.entity.invite_token import InviteToken
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
+from back.src.interactor.card_frames import CardFrames
 from back.src.interactor.diet import Diet
 from back.src.interactor.levels import Levels
 from back.src.interactor.profile_pictures import ProfilePictures
@@ -59,9 +61,15 @@ class AccountError(Exception):
 
 
 class Accounts:
-    def __init__(self, pictures: ProfilePictures | None = None, sessions: Sessions | None = None):
+    def __init__(
+        self,
+        pictures: ProfilePictures | None = None,
+        sessions: Sessions | None = None,
+        frames: CardFrames | None = None,
+    ):
         self._pictures = pictures or ProfilePictures()
         self._sessions = sessions or Sessions()
+        self._frames = frames or CardFrames()
         self._invites = InviteTokenRepository()
         self._session_records = SessionRepository()
         self._users = UserRepository()
@@ -137,7 +145,11 @@ class Accounts:
         db.session.flush()
 
     def update_profile(self, user: User, changes: dict[str, Any]) -> None:
-        """Set the given profile fields; a ``profile_picture`` among them, None included, replaces the picture."""
+        """Set the given profile fields; a ``profile_picture`` among them, None included, replaces the picture.
+
+        Raises ``FrameLocked``, changing nothing, for a card frame option the user may not wear.
+        """
+        self._frames.refuse_locked(user, changes)
         for field, value in changes.items():
             if field != "profile_picture":
                 setattr(user, field, value)

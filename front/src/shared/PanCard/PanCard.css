@@ -1,29 +1,105 @@
+/* The frame is shared with the settings' swatches: `.pan-frame` takes the variables panFrame() sets. */
+.pan-frame {
+    --frame-radius: 14px;
+    --frame-glow: color-mix(in srgb, var(--frame-color) 60%, transparent);
+    position: relative;
+}
+
+.pan-frame-accent {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    overflow: hidden;
+    border-radius: calc(var(--frame-radius) - var(--frame-ring-width)) calc(var(--frame-radius) - var(--frame-ring-width)) 0 0;
+    pointer-events: none;
+}
+
+/* Every effect glows; two classes outrank App.css's card shadow. */
+.pan-frame.pan-frame-glows {
+    box-shadow: 0 4px 16px -4px var(--frame-glow), 0 0 0 1px color-mix(in srgb, var(--frame-color) 25%, transparent);
+    transition: box-shadow 0.2s ease;
+}
+
+.pan-frame.pan-frame-glows:is(:hover, :focus-within) {
+    box-shadow: 0 6px 22px -4px var(--frame-glow), 0 0 0 1px color-mix(in srgb, var(--frame-color) 40%, transparent);
+}
+
+.pan-frame-shimmer .pan-frame-accent::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 35%, rgb(255 255 255 / 70%) 50%, transparent 65%) 0 0 / 300% 100%;
+    animation: pan-frame-sheen 5s ease-in-out infinite;
+}
+
+.pan-frame-aurora .pan-frame-accent {
+    animation: pan-frame-hue 12s linear infinite;
+}
+
+@keyframes pan-frame-sheen {
+    0%, 60% { background-position: 100% 0; }
+    100% { background-position: 0 0; }
+}
+
+@keyframes pan-frame-hue {
+    from { filter: hue-rotate(0deg); }
+    to { filter: hue-rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pan-frame-shimmer .pan-frame-accent::after,
+    .pan-frame-aurora .pan-frame-accent {
+        animation: none;
+    }
+}
+
 /* Two classes: App.css takes every card's border away. */
 .pan-card.ant-card {
     height: 100%;
-    margin-bottom: 16px;
-    border-radius: 18px;
-}
-
-.pan-card.pan-card-textured.ant-card {
-    margin-bottom: 0;
-    border: none;
-    position: relative;
+    border-radius: var(--frame-radius);
+    border: var(--frame-ring-width) var(--frame-ring-style) var(--frame-color);
+    background: color-mix(in srgb, var(--frame-color) 5%, var(--ant-color-bg-container));
 }
 
 .pan-card-body.ant-card-body {
-    padding: 12px;
+    padding: 20px 14px 14px;
 }
 
-.pan-card-texture {
-    border-radius: 18px;
-    padding: 5px;
-    background-size: auto;
-    background-repeat: repeat;
-    margin-bottom: 16px;
-    position: relative;
-    overflow: hidden;
+/* On the top edge, over the accent strip; the grid's gutter leaves them room above. */
+.pan-card-highlights {
+    position: absolute;
+    top: -11px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
 }
+
+.pan-card-highlight {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 20px;
+    color: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
+}
+
+.pan-card-highlight-top_rated { background: #d48806; }
+.pan-card-highlight-ingredient_of_the_hour { background: #d4380d; }
+.pan-card-highlight-pan_swap { background: #1677ff; }
+.pan-card-highlight-twin_pan { background: #722ed1; }
 
 .pan-card-header {
     display: flex;
@@ -33,6 +109,7 @@
 
 .pan-card-heading {
     flex: 1;
+    min-width: 0;
 }
 
 .pan-card-title.ant-typography {
@@ -51,6 +128,7 @@
 
 .pan-card-score.ant-tag {
     font-size: 0.7rem;
+    margin-inline-end: 0;
 }
 
 .pan-card-empty.ant-typography {

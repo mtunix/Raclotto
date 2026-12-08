@@ -145,26 +145,32 @@ class TestUpdateMe(AuthTest):
     def update(self, body: dict, user=None):
         return self.call("PATCH", "/auth/me", self.ana if user is None else user, body=body)
 
+    def reach(self, rank: int) -> None:
+        level = self.levels[rank - 1]
+        self.ana.experience_points, self.ana.level_id = level.required_experience, level.id
+        db.session.commit()
+
     def test_update_returns_the_whole_user(self):
-        response = self.update({"name": "ana b", "color": "#123456", "language": "en", "glow_effect": True})
+        response = self.update({"name": "ana b", "color": "#123456", "language": "en", "border_effect": "none"})
 
         self.assertEqual(response.status_code, 200, response.json)
         me = MeDto.model_validate(response.json)
-        self.assertEqual((me.name, me.color, me.language, me.glow_effect), ("ana b", "#123456", "en", True))
+        self.assertEqual((me.name, me.color, me.language, me.border_effect), ("ana b", "#123456", "en", "none"))
         assert me.level is not None
         self.assertEqual(me.level.id, self.levels[1].id)
         stored = self.stored(self.ana.id)
         self.assertEqual(
-            (stored.name, stored.color, stored.language, stored.glow_effect), ("ana b", "#123456", "en", True)
+            (stored.name, stored.color, stored.language, stored.border_effect), ("ana b", "#123456", "en", "none")
         )
 
     def test_omitted_fields_stay(self):
-        self.update({"border_style": "dotted"})
+        self.update({"language": "en"})
 
         stored = self.stored(self.ana.id)
-        self.assertEqual((stored.name, stored.border_style, stored.language), ("ana", "dotted", "de"))
+        self.assertEqual((stored.name, stored.border_style, stored.language), ("ana", "solid", "en"))
 
     def test_border_style_texture_and_language_must_be_offered(self):
+        self.reach(len(self.levels))
         self.assertEqual(self.pointers(self.update({"border_style": "ridge"})), ["/body/border_style"])
         self.assertEqual(self.pointers(self.update({"border_texture": "crispy"})), ["/body/border_texture"])
         self.assertEqual(self.pointers(self.update({"language": "fr"})), ["/body/language"])
@@ -173,6 +179,21 @@ class TestUpdateMe(AuthTest):
         self.update({"border_texture": "cheese"})
         self.assertEqual(self.update({"border_texture": None}).json["border_texture"], None)
         self.assertIsNone(self.stored(self.ana.id).border_texture)
+
+    def test_a_locked_frame_option_is_forbidden(self):
+        response = self.update({"border_effect": "glow"})
+
+        self.assertEqual(response.status_code, 403, response.json)
+        self.assertEqual(response.json["errors"][0]["code"], "api_error_code.frame_locked")
+
+    def test_an_unlocked_frame_option_is_worn(self):
+        self.reach(7)
+
+        response = self.update({"border_style": "double", "border_texture": "bread", "border_effect": "glow"})
+
+        self.assertEqual(response.status_code, 200, response.json)
+        me = MeDto.model_validate(response.json)
+        self.assertEqual((me.border_style, me.border_texture, me.border_effect), ("double", "bread", "glow"))
 
     def test_body_must_change_something_known(self):
         self.assertEqual(self.pointers(self.update({})), ["/body"])
@@ -203,6 +224,25 @@ class TestUpdateMe(AuthTest):
         stored = self.stored(self.ana.id)
         self.assertEqual((stored.name, stored.color), ("ana", None))
         self.assertEqual(db.session.query(ProfilePictureHistory).count(), 0)
+
+
+class TestCardFrames(AuthTest):
+    def test_lists_every_option_with_what_unlocks_it(self):
+        response = self.call("GET", "/auth/me/frames", self.ana)
+
+        self.assertEqual(response.status_code, 200, response.json)
+        options = {(option["slot"], option["value"]): option for option in response.json}
+        self.assertEqual(
+            options[("style", "solid")],
+            {"slot": "style", "value": "solid", "unlocked": True, "level": None, "achievement": None, "season": None},
+        )
+        glow = options[("effect", "glow")]
+        self.assertEqual((glow["unlocked"], glow["level"]["id"]), (False, self.levels[6].id))
+        self.assertEqual(options[("texture", "sparkle")]["achievement"], "pantastic")
+        self.assertEqual(options[("texture", "frost")]["season"], "winter")
+
+    def test_needs_a_signed_in_user(self):
+        self.assertEqual(self.client.get("/api/auth/me/frames").status_code, 401)
 
 
 class TestChangePassword(AuthTest):

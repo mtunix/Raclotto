@@ -4,6 +4,7 @@
  * Raclotto API
  * OpenAPI spec version: 1.0.0
  */
+import type { UserAccountDtoBorderEffect } from './userAccountDtoBorderEffect';
 import type { UserAccountDtoBorderStyle } from './userAccountDtoBorderStyle';
 import type { UserAccountDtoBorderTexture } from './userAccountDtoBorderTexture';
 
@@ -11,10 +12,10 @@ import type { UserAccountDtoBorderTexture } from './userAccountDtoBorderTexture'
  * A user as admins see them to grant or revoke admin.
  */
 export interface UserAccountDto {
+  border_effect: UserAccountDtoBorderEffect;
   border_style: UserAccountDtoBorderStyle;
   border_texture: UserAccountDtoBorderTexture;
   color: string;
-  glow_effect: boolean;
   id: number;
   is_admin: boolean;
   name: string;

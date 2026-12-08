@@ -2,6 +2,7 @@ import { type ReactNode, createElement } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { mutate, SWRConfig } from "swr";
 import { useListAchievements } from "../../api/generated/endpoints/achievements/achievements";
+import { useListCardFrames } from "../../api/generated/endpoints/auth/auth";
 import {
     useGetIngredientOfTheHour,
     useListEventConfigs,
@@ -23,6 +24,7 @@ import { EventType, type PanDto } from "../../api/generated/model";
 import {
     achievementStatuses,
     availableCounts,
+    cardFrames,
     eventConfigs,
     events,
     imageGeneration,
@@ -60,6 +62,7 @@ const cached = {
     stats: probe(() => useGetStats({ session_key: key }), "/stats", stats),
     recap: probe(() => useGetSessionRecap({ session_key: key }), "/sessions/recap", sessionRecap),
     achievements: probe(() => useListAchievements(), "/achievements", achievementStatuses),
+    frames: probe(() => useListCardFrames(), "/auth/me/frames", cardFrames),
     authorProfile: probe(() => useGetUserProfile(author), `/users/${author}`, userProfile),
     authorStats: probe(() => useGetUserStats(author), `/users/${author}/stats`, userStats),
     raterProfile: probe(() => useGetUserProfile(rater), `/users/${rater}`, userProfile),
@@ -94,7 +97,7 @@ const table: [string, Change, Cached[]][] = [
     [
         "a roll without events",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "session", "sessions"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "session", "sessions"],
     ],
     [
         "a roll that picked the ingredient of the hour",
@@ -104,19 +107,22 @@ const table: [string, Change, Cached[]][] = [
             outcome: { ...rolled, events: [{ ...event, event_type: EventType.ingredient_of_the_hour }] },
         },
         [
-            "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "session", "sessions",
+            "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "session", "sessions",
             "events", "ingredientOfTheHour",
         ],
     ],
     [
         "a roll with another event",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [{ ...event, event_type: EventType.pan_swap }] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "stats", "recap", "session", "sessions", "events"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "session", "sessions", "events"],
     ],
     [
         "a rating",
         { type: "panRated", pan, raterId: rater },
-        ["pans", "filters", "achievements", "stats", "recap", "authorProfile", "authorStats", "raterProfile", "raterStats"],
+        [
+            "pans", "filters", "achievements", "frames", "stats", "recap", "authorProfile", "authorStats", "raterProfile",
+            "raterStats",
+        ],
     ],
     [
         "a deleted pan",

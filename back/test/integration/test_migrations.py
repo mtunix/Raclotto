@@ -171,6 +171,24 @@ class MigrateTest(unittest.TestCase):
         )
         self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
 
+    def test_a_glowing_card_keeps_its_glow_as_the_frames_effect(self):
+        self.given_database(
+            'ALTER TABLE "user" DROP COLUMN border_effect',
+            'ALTER TABLE "user" ADD COLUMN glow_effect BOOLEAN',
+            'INSERT INTO "user" (name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose, gluten, '
+            "language, experience_points, is_admin, token_version, glow_effect) VALUES "
+            "('ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0, 1), "
+            "('ben', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0, 0), "
+            "('cy', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0, NULL)",
+        )
+
+        migrate(db)
+
+        self.assertEqual(
+            self.query('SELECT name, border_effect FROM "user" ORDER BY name'),
+            [("ana", "glow"), ("ben", "none"), ("cy", "none")],
+        )
+
     def test_a_database_from_before_achievement_keys_gets_them_by_title_and_keeps_descriptions(self):
         self.given_database(
             "DROP INDEX ix_achievement_key",
@@ -249,12 +267,12 @@ class MigrateTest(unittest.TestCase):
         )
 
     def test_other_missing_columns_stop_startup_with_their_names(self):
-        self.given_database('ALTER TABLE "user" DROP COLUMN glow_effect')
+        self.given_database('ALTER TABLE "user" DROP COLUMN border_style')
 
         with self.assertRaises(SchemaDriftError) as raised:
             migrate(db)
 
-        self.assertIn("user.glow_effect", str(raised.exception))
+        self.assertIn("user.border_style", str(raised.exception))
 
 
 class RetiredColumnsTest(unittest.TestCase):

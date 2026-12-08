@@ -47,7 +47,7 @@ class _Recorder(AppTest):
             color="#ff8800",
             border_style="dashed",
             border_texture="cheese",
-            glow_effect=True,
+            border_effect="glow",
         )
         ana.email = "ada@example.com"
         ana.password = hash_password("secret")
@@ -76,6 +76,7 @@ class _Recorder(AppTest):
         filter_options = self.ok(self.call("GET", "/pans/filters", ana, query=query))
         login = self.ok(self.call("POST", "/auth/login", body={"name_or_email": "Ada", "password": "secret"}))
         me = self.ok(self.call("GET", "/auth/me", ana))
+        frames = self.ok(self.call("GET", "/auth/me/frames", ana))
         profile = self.ok(self.call("GET", f"/users/{ana.id}", ben))
         stats = self.ok(self.call("GET", f"/users/{ana.id}/stats", ben))
         invite = self.ok(self.call("POST", "/invites", ana))
@@ -198,6 +199,8 @@ class _Recorder(AppTest):
         assert page["has_more"] and page["items"][0]["ratings"], page
         assert len(filter_options["users"]) == 2 and filter_options["ratings"], filter_options
         assert me["level"] == roll["reward"]["level"] and me["next_level"], me
+        assert {f["unlocked"] for f in frames} == {True, False} and any(f["level"] for f in frames), frames
+        assert "pan_swap" in roll["pan"]["highlights"], roll
         assert profile["achievements"] and "email" not in profile, profile
         assert stats["best_rated_ingredient"] and stats["most_ingredients_pan"], stats
         assert {p["session_id"] for p in prep_types} == {None}, prep_types
@@ -217,6 +220,7 @@ class _Recorder(AppTest):
             "panFilterOptions": ("PanFilterOptionsDto", filter_options),
             "loginResult": ("AuthResultDto", login),
             "me": ("MeDto", me),
+            "cardFrames": ("FrameOptionDto[]", frames),
             "userProfile": ("UserProfileDto", profile),
             "userStats": ("UserStatsDto", stats),
             "invite": ("InviteDto", invite),

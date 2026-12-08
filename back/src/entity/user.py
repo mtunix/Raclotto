@@ -64,14 +64,10 @@ class User(Base):
     # Tokens signed with an older version are rejected; a password change bumps it.
     token_version: Mapped[int] = mapped_column(default=0)
 
-    # Border customization
-    border_style: Mapped[str | None] = mapped_column(
-        default="solid"
-    )  # CSS border style: solid, dashed, dotted, double, ridge, groove, inset, outset
-    border_texture: Mapped[str | None] = mapped_column(
-        default=None
-    )  # Texture name: cheese, bread, crispy, sauce, grilled, herbs, spices, or null
-    glow_effect: Mapped[bool | None] = mapped_column(default=False)  # Card glow effect (unlocked at level 7)
+    # The pan card frame; `CardFrames` says which values exist and who may wear them.
+    border_style: Mapped[str | None] = mapped_column(default="solid")
+    border_texture: Mapped[str | None] = mapped_column(default=None)
+    border_effect: Mapped[str] = mapped_column(default="none", server_default="none")
 
     # Leveling system
     experience_points: Mapped[int] = mapped_column(default=0)
