@@ -234,6 +234,7 @@ export function KitchenManagement() {
                                     }
                                 ]}
                                 block
+                                className="kitchen-segmented"
                                 classNames={{ label: "kitchen-segmented-label" }}
                             />
                         </div>
