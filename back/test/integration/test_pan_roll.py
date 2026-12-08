@@ -359,7 +359,7 @@ class TestRollRoutes(AppTest):
                         profile_picture=None,
                         border_style="solid",
                         border_texture="cheese",
-                        glow_effect=False,
+                        border_effect="none",
                     ),
                 )
 

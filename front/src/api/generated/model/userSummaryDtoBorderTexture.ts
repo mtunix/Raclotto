@@ -15,4 +15,12 @@ export const UserSummaryDtoBorderTexture = {
   'sauce-02': 'sauce-02',
   'herbs-01': 'herbs-01',
   'herbs-02': 'herbs-02',
+  'two-tone': 'two-tone',
+  sparkle: 'sparkle',
+  stack: 'stack',
+  grill: 'grill',
+  leaf: 'leaf',
+  confetti: 'confetti',
+  frost: 'frost',
+  fireworks: 'fireworks',
 } as const;

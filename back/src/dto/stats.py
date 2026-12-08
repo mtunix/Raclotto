@@ -107,7 +107,7 @@ class StatsDto(ResponseDto):
     @classmethod
     def of(cls, dashboard: Dashboard) -> StatsDto:
         return cls(
-            pans=[PanDto.of(pan, dashboard.authors.get(pan.user_id)) for pan in dashboard.pans],
+            pans=PanDto.many(dashboard.pans, dashboard.authors),
             events=[EventDto.model_validate(event) for event in dashboard.events],
             counters=StatsCountersDto(
                 pan_count=dashboard.pan_count, rating_count=dashboard.rating_count, people=dashboard.people

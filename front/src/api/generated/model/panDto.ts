@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { IngredientDto } from './ingredientDto';
+import type { PanDtoHighlightsItem } from './panDtoHighlightsItem';
 import type { PrepTypeDto } from './prepTypeDto';
 import type { RatingDto } from './ratingDto';
 import type { UserSummaryDto } from './userSummaryDto';
@@ -12,6 +13,7 @@ import type { UserSummaryDto } from './userSummaryDto';
 export interface PanDto {
   author: UserSummaryDto | null;
   cheese_level: number | null;
+  highlights: PanDtoHighlightsItem[];
   id: number;
   ingredient_of_the_hour: boolean;
   ingredients: IngredientDto[];
@@ -23,6 +25,7 @@ export interface PanDto {
   rolled_cheese: boolean;
   rolled_preparation_type: boolean;
   session_id: number;
+  session_name: string;
   timestamp: string;
   user_id: number;
 }

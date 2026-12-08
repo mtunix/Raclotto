@@ -176,6 +176,7 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
             self.call("PATCH", "/auth/me", body={"name": "x"}),
             self.call("PATCH", "/auth/me", self.ana, body={}),
             self.call("PATCH", "/auth/me", self.ana, body={"name": "ben"}),
+            self.call("PATCH", "/auth/me", self.ana, body={"border_effect": "aurora"}),
         )
 
     def test_revoke_invite(self):

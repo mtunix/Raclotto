@@ -144,24 +144,8 @@
   },
   "settings": {
     "iAm": "Ich bin",
-    "color": "Farbe",
     "language": "Sprache",
     "languageDescription": "Wählen Sie Ihre bevorzugte Sprache",
-    "borderStyle": "Rahmenstil",
-    "borderTexture": "Rahmentextur",
-    "borderStyleUnlocked": "Auf Stufe 3 freigeschaltet",
-    "borderTextureUnlocked": "Auf Stufe 5 freigeschaltet",
-    "borderStyleLocked": "Gesperrt - Erreichen Sie Stufe 3 zum Freischalten",
-    "borderTextureLocked": "Gesperrt - Erreichen Sie Stufe 5 zum Freischalten",
-    "glowEffect": "Karten-Gloweffekt",
-    "glowEffectUnlocked": "Auf Stufe 7 freigeschaltet",
-    "glowEffectLocked": "Gesperrt - Erreichen Sie Stufe 7 zum Freischalten",
-    "noTexture": "Keine Textur",
-    "borderCustomization": "Rahmenanpassung",
-    "borderCustomizationInfo": "Hinweis: Wenn eine Textur ausgewählt ist, werden Stileinstellungen nicht angewendet.",
-    "disabledWithTexture": "Deaktiviert wenn Textur aktiv ist",
-    "colorDisabledInfo": "Farbe wird nicht angewendet, wenn eine Textur ausgewählt ist.",
-    "styleDisabledInfo": "Stil wird nicht angewendet, wenn eine Textur ausgewählt ist.",
     "allOkToSnack": "Alles OK zum Snacken",
     "loadFailed": "Einstellungen konnten nicht geladen werden",
     "saveFailed": "Einstellungen konnten nicht gespeichert werden",
@@ -430,7 +414,8 @@
     "ingredients": "Zutaten",
     "viewProfilePicture": "Profilbild ansehen",
     "noHistoryYet": "Noch kein Verlauf",
-    "regenerateFailed": "Profilbild konnte nicht neu generiert werden"
+    "regenerateFailed": "Profilbild konnte nicht neu generiert werden",
+    "place": "Ort"
   },
   "achievement": {
     "points": "Pkt",
@@ -473,27 +458,6 @@
     "levelUp": "Level aufgestiegen!",
     "reached": "{{level}} erreicht",
     "progressTo": "Fortschritt zu {{level}}"
-  },
-  "borderStyle": {
-    "solid": "Solid",
-    "dashed": "Gestrichelt",
-    "dotted": "Gepunktet",
-    "double": "Doppelt",
-    "ridge": "Erhaben",
-    "groove": "Vertieft",
-    "inset": "Eingesetzt",
-    "outset": "Hervorgehoben"
-  },
-  "texture": {
-    "cheese": "Käse",
-    "bread": "Brot",
-    "crispy": "Knusprig",
-    "sauce01": "Soße 1",
-    "sauce02": "Soße 2",
-    "grilled": "Gegrillt",
-    "herbs01": "Kräuter 1",
-    "herbs02": "Kräuter 2",
-    "spices": "Gewürze"
   },
   "image": {
     "generatingProfilePicture": "Generiere dein neues Profilbild...",
@@ -752,7 +716,8 @@
       "image_generation_unavailable": "Dieser Server kann keine Bilder erzeugen.",
       "image_generation_failed": "Das Bild konnte nicht erzeugt werden. Bitte versuchen Sie es erneut.",
       "internal_error": "Auf dem Server ist etwas schiefgelaufen.",
-      "party_conflict": "Diese Sessions lassen sich nicht verknüpfen: Sie gehören schon zu verschiedenen Partys."
+      "party_conflict": "Diese Sessions lassen sich nicht verknüpfen: Sie gehören schon zu verschiedenen Partys.",
+      "frame_locked": "Diesen Rahmen hast du noch nicht freigeschaltet."
     }
   },
   "join": {
@@ -795,5 +760,59 @@
     "unlinked": "Session gelöst",
     "linkFailed": "Die Sessions konnten nicht verknüpft werden",
     "unlinkFailed": "Die Session konnte nicht gelöst werden"
+  },
+  "frame": {
+    "title": "Pfannenrahmen",
+    "previewPan": "Deine nächste Pfanne",
+    "loadFailed": "Die Rahmen konnten nicht geladen werden.",
+    "needsLevel": "Stufe {{number}}: {{name}}",
+    "slot": {
+      "color": "Farbe",
+      "style": "Ring",
+      "texture": "Akzent",
+      "effect": "Effekt"
+    },
+    "style": {
+      "solid": "Durchgehend",
+      "dashed": "Gestrichelt",
+      "dotted": "Gepunktet",
+      "double": "Doppelt"
+    },
+    "texture": {
+      "none": "Deine Farbe",
+      "cheese": "Käse",
+      "bread": "Brot",
+      "sauce-01": "Tomatensauce",
+      "sauce-02": "Aioli",
+      "herbs-01": "Petersilie",
+      "herbs-02": "Getrocknete Kräuter",
+      "two-tone": "Zweifarbig",
+      "sparkle": "Goldfunkeln",
+      "stack": "Schichten",
+      "grill": "Grillstreifen",
+      "leaf": "Blätter",
+      "confetti": "Konfetti",
+      "frost": "Frost",
+      "fireworks": "Feuerwerk"
+    },
+    "effect": {
+      "none": "Keiner",
+      "glow": "Leuchten",
+      "shimmer": "Schimmer",
+      "aurora": "Polarlicht"
+    },
+    "season": {
+      "winter": "Nur im Winter",
+      "new_year": "Nur zu Neujahr"
+    }
+  },
+  "panCard": {
+    "highlights": "Was heraussticht",
+    "highlight": {
+      "top_rated": "Top bewertet",
+      "ingredient_of_the_hour": "Zutat der Stunde",
+      "pan_swap": "Tausch",
+      "twin_pan": "Zwilling"
+    }
   }
 }

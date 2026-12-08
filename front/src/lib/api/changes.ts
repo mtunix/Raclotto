@@ -1,5 +1,6 @@
 import { mutate } from "swr";
 import { getListAchievementsKey } from "../../api/generated/endpoints/achievements/achievements";
+import { getListCardFramesKey } from "../../api/generated/endpoints/auth/auth";
 import {
     getGetIngredientOfTheHourKey,
     getListEventConfigsKey,
@@ -75,6 +76,8 @@ function refetches(change: Change): Promise<unknown>[] {
                 swr(getGetUserProfileKey(roller)),
                 swr(getGetUserStatsKey(roller)),
                 swr(getListAchievementsKey()),
+                // A level or an achievement unlocks frame options.
+                swr(getListCardFramesKey()),
                 sessionFigures(),
                 // A first pan makes the roller a member, who sees the session's join code from then on.
                 ...theSession(sessionKey),
@@ -89,6 +92,7 @@ function refetches(change: Change): Promise<unknown>[] {
             return [
                 panLists(),
                 swr(getListAchievementsKey()),
+                swr(getListCardFramesKey()),
                 sessionFigures(),
                 ...[...people].flatMap((id) => [swr(getGetUserProfileKey(id)), swr(getGetUserStatsKey(id))]),
             ];

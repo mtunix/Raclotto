@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { LevelDto } from './levelDto';
+import type { MeDtoBorderEffect } from './meDtoBorderEffect';
 import type { MeDtoBorderStyle } from './meDtoBorderStyle';
 import type { MeDtoBorderTexture } from './meDtoBorderTexture';
 import type { MeDtoLanguage } from './meDtoLanguage';
@@ -14,6 +15,7 @@ import type { MeDtoLanguage } from './meDtoLanguage';
  */
 export interface MeDto {
   add_ingredient_of_the_hour: boolean;
+  border_effect: MeDtoBorderEffect;
   border_style: MeDtoBorderStyle;
   border_texture: MeDtoBorderTexture;
   color: string;
@@ -21,7 +23,6 @@ export interface MeDto {
   experience_points: number;
   fish: boolean;
   fructose: boolean;
-  glow_effect: boolean;
   gluten: boolean;
   histamine: boolean;
   id: number;

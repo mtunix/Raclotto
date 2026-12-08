@@ -204,10 +204,21 @@ _Avoid_: points (those are achievement points)
 
 **Level**:
 A named rank reached at a required amount of XP; there are 20. New users start at the lowest.
-Higher levels unlock pan card decorations (border style at 3, texture at 5, glow at 7), and each
-level-up offers a new generated profile picture, where the server can generate one.
+Higher levels unlock options of the card frame, and each level-up offers a new generated profile picture, where the server can generate one.
 Code: `Level`, `LevelDto` (`name` is a translation key, `label_en` / `label_de`), `Levels`.
 _Avoid_: rank
+
+**Card frame**:
+How a user's pan cards are framed: a ring in their colour and style, an accent strip (their colour or
+a texture) and an effect (glow, shimmer, aurora). Each option is free, unlocked by a level or by an
+achievement that can't be lost, or seasonal: anyone's, shown only in its season.
+Code: `CardFrames`, `FrameOptionDto`, `User.border_style` / `border_texture` / `border_effect`. UI: "Pfannenrahmen".
+_Avoid_: border, decoration
+
+**Highlight**:
+What makes a pan stand out on its card: top rated (4.5 stars or more from at least two ratings), the
+ingredient of the hour, or a pan swap or twin pan it took part in.
+Code: `PanHighlights`, `PanDto.highlights`.
 
 **Reward**:
 What a roll earned its roller: XP before and after, the previous, current and next level, and

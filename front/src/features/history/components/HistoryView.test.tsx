@@ -86,6 +86,20 @@ it("lists the session's pans with their author, ingredients and average rating",
     expect(within(card).getByText('4,5')).toBeInTheDocument();
 });
 
+it('marks what makes a pan stand out on its card', async () => {
+    fake.on('GET', '/pans', { ...panPage, items: [pan(1, { highlights: ['top_rated', 'twin_pan'] }), pan(2, { highlights: [] })] });
+    renderHistory();
+
+    const highlights = within(await screen.findByText('Pan 1').then(() => cardOf('Pan 1'))).getByRole('list', {
+        name: 'panCard.highlights',
+    });
+    expect(within(highlights).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        'panCard.highlight.top_rated',
+        'panCard.highlight.twin_pan',
+    ]);
+    expect(within(cardOf('Pan 2')).queryByRole('list', { name: 'panCard.highlights' })).not.toBeInTheDocument();
+});
+
 it('loads the next page on demand', async () => {
     fake.on('GET', '/pans', backend(14));
     renderHistory();

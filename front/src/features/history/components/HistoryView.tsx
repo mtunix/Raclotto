@@ -158,7 +158,7 @@ export function HistoryView() {
 
         return (
             <Col xs={24} sm={24} md={12} lg={8} key={pan.id}>
-                <PanCard author={author}>
+                <PanCard author={author} highlights={pan.highlights}>
                     <Space orientation="vertical" size="small" className="full-width">
                         <div className="pan-card-header">
                             <Space orientation="vertical" size={0} className="pan-card-heading">
@@ -211,7 +211,7 @@ export function HistoryView() {
                             block
                             size="small"
                             className="history-clone-button"
-                            // The author's colour, as their border has it.
+                            // The author's colour, as their frame has it.
                             style={authorColor ? { backgroundColor: authorColor, borderColor: authorColor, color: contrastColor(authorColor) } : undefined}
                             onClick={() => handleCloneClick(pan)}
                             loading={cloningPanId === pan.id}

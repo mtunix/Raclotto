@@ -127,7 +127,7 @@ class PanApi(BaseApi):
         pans, total = PanHistory().page(pan_filter, query.sort, query.direction, query.limit, query.offset)
         authors = self.users.by_ids(pan.user_id for pan in pans)
         return PanPageDto(
-            items=[PanDto.of(pan, authors.get(pan.user_id)) for pan in pans],
+            items=PanDto.many(pans, authors),
             total=total,
             limit=query.limit,
             offset=query.offset,

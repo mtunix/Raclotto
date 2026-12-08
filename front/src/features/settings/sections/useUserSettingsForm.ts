@@ -3,13 +3,14 @@ import { message } from "antd";
 import { useTranslation } from "react-i18next";
 import { updateMe } from "../../../api/generated/endpoints/auth/auth";
 import type { MeDto } from "../../../api/generated/model";
+import type { FrameChoice } from "../../../model/cardFrames";
 import { useAuthStore } from "../../../AuthSlice";
 import { report } from "../../../lib/api/changes";
 import { type DietPreferences, normalizeDiet } from "../../../model/diet";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 
 /** The user tab's fields besides the diet; saved together with it. */
-export type Profile = Pick<MeDto, "name" | "color" | "language" | "border_style" | "border_texture" | "glow_effect">;
+export type Profile = Pick<MeDto, "name" | "color" | "language" | "border_style" | "border_texture" | "border_effect">;
 
 interface Saved {
     profile: Profile;
@@ -17,10 +18,10 @@ interface Saved {
 }
 
 function savedOf(me: MeDto): Saved {
-    const { name, color, language, border_style, border_texture, glow_effect } = me;
+    const { name, color, language, border_style, border_texture, border_effect } = me;
     const { meat, vegetarian, vegan, fish, gluten, histamine, fructose, lactose } = me;
     return {
-        profile: { name, color, language, border_style, border_texture, glow_effect },
+        profile: { name, color, language, border_style, border_texture, border_effect },
         diet: { meat, vegetarian, vegan, fish, gluten, histamine, fructose, lactose },
     };
 }
@@ -71,6 +72,10 @@ export function useUserSettingsForm() {
         setProfile((current) => (current ? { ...current, [field]: value } : current));
     }
 
+    function changeFrame(frame: FrameChoice) {
+        setProfile((current) => (current ? { ...current, ...frame } : current));
+    }
+
     function save() {
         if (!dirty || saving || !profile || !saved) return;
         setSaving(true);
@@ -89,5 +94,5 @@ export function useUserSettingsForm() {
             .finally(() => setSaving(false));
     }
 
-    return { me, loading: me === null, saving, profile, diet, dirty, change, setChecked, save };
+    return { me, loading: me === null, saving, profile, diet, dirty, change, changeFrame, setChecked, save };
 }

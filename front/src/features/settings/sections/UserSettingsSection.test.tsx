@@ -1,7 +1,7 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useAuthStore } from '../../../AuthSlice';
-import type { LevelDto, MeDto } from '../../../api/generated/model';
-import { me } from '../../../lib/api/__fixtures__/backendResponses';
+import type { MeDto } from '../../../api/generated/model';
+import { cardFrames, me } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderRoute } from '../../../testUtils';
@@ -13,6 +13,7 @@ let previous: Transport;
 beforeEach(() => {
     fake = new FakeTransport();
     previous = setTransport(fake);
+    fake.on('GET', '/auth/me/frames', cardFrames);
     useAuthStore.setState({ user: me, userLoadFailed: false });
 });
 
@@ -20,13 +21,8 @@ afterEach(() => {
     setTransport(previous);
 });
 
-const level: LevelDto = { id: 1, name: 'level.test', label_de: 'Test', label_en: 'Test', required_experience: 0 };
-const atLevel = (id: number, changes: Partial<MeDto> = {}): MeDto => ({ ...me, level: { ...level, id }, ...changes });
-const field = (label: string) => screen.getByText(label).closest('.ant-form-item') as HTMLElement;
-const select = (label: string) => within(field(label)).getByRole('combobox');
 const nameInput = () => screen.getByPlaceholderText('common.enterName');
 const saveButton = () => screen.getByRole('button', { name: 'common.save' });
-const glowSwitch = () => within(field('settings.glowEffect')).getByRole('switch');
 
 async function renderSection(user: MeDto = me) {
     useAuthStore.setState({ user });
@@ -68,64 +64,16 @@ it('offers saving only while something differs from what was loaded', async () =
     expect(saveButton()).toBeDisabled();
 });
 
-describe('card decorations', () => {
-    it('are all locked below level 3', async () => {
-        await renderSection(atLevel(2, { border_texture: null }));
+it('saves a frame option chosen in the frame section', async () => {
+    fake.on('GET', '/auth/me/frames', cardFrames.map((option) => ({ ...option, unlocked: true })));
+    fake.on('PATCH', '/auth/me', { ...me, border_effect: 'shimmer' });
+    await renderSection({ ...me, border_effect: 'none' });
 
-        expect(select('settings.borderStyle')).toBeDisabled();
-        expect(select('settings.borderTexture')).toBeDisabled();
-        expect(glowSwitch()).toBeDisabled();
-        expect(screen.getByText('settings.borderStyleLocked')).toBeInTheDocument();
-        expect(screen.getByText('settings.borderTextureLocked')).toBeInTheDocument();
-        expect(screen.getByText('settings.glowEffectLocked')).toBeInTheDocument();
-    });
+    fireEvent.click(await screen.findByRole('button', { name: /frame\.effect\.shimmer/ }));
+    fireEvent.click(saveButton());
 
-    it('unlock the border style at level 3', async () => {
-        await renderSection(atLevel(3, { border_texture: null }));
-        expect(select('settings.borderStyle')).toBeEnabled();
-        expect(screen.getByText('settings.borderStyleUnlocked')).toBeInTheDocument();
-        expect(select('settings.borderTexture')).toBeDisabled();
-        expect(glowSwitch()).toBeDisabled();
-    });
-
-    it('unlock the texture at level 5', async () => {
-        await renderSection(atLevel(5, { border_texture: null }));
-
-        expect(select('settings.borderTexture')).toBeEnabled();
-        expect(screen.getByText('settings.borderTextureUnlocked')).toBeInTheDocument();
-        expect(glowSwitch()).toBeDisabled();
-    });
-
-    it('unlock the glow at level 7', async () => {
-        await renderSection(atLevel(7, { glow_effect: false }));
-
-        expect(glowSwitch()).toBeEnabled();
-        expect(screen.getByText('settings.glowEffectUnlocked')).toBeInTheDocument();
-        fireEvent.click(glowSwitch());
-        expect(saveButton()).toBeEnabled();
-    });
-
-    it('lock the border style once a texture is chosen, which is then saved', async () => {
-        fake.on('PATCH', '/auth/me', atLevel(5, { border_texture: 'bread' }));
-        await renderSection(atLevel(5, { border_texture: null }));
-        expect(select('settings.borderStyle')).toBeEnabled();
-
-        fireEvent.mouseDown(select('settings.borderTexture'));
-        fireEvent.click(await screen.findByText('texture.bread'));
-
-        expect(select('settings.borderStyle')).toBeDisabled();
-        fireEvent.click(saveButton());
-        expect(await screen.findByText('common.saved')).toBeInTheDocument();
-        expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ border_texture: 'bread' });
-    });
-
-    it('leave the border style to the texture while one is chosen', async () => {
-        await renderSection(atLevel(7, { border_texture: 'cheese' }));
-
-        expect(select('settings.borderStyle')).toBeDisabled();
-        expect(screen.getByText('(settings.disabledWithTexture)')).toBeInTheDocument();
-        expect(screen.getByText('settings.styleDisabledInfo')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('common.saved')).toBeInTheDocument();
+    expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ border_effect: 'shimmer' });
 });
 
 it('limits the name to what the backend takes', async () => {
@@ -160,16 +108,15 @@ it('saves what changed in the profile with the diet as the backend keeps it, and
 });
 
 it('leaves a color stored before the backend checked colors out of the save', async () => {
-    const legacy = atLevel(7, { color: '#1890ff80', glow_effect: false });
-    fake.on('PATCH', '/auth/me', { ...legacy, glow_effect: true });
+    const legacy: MeDto = { ...me, color: '#1890ff80' };
+    fake.on('PATCH', '/auth/me', { ...legacy, name: 'Grace' });
     await renderSection(legacy);
 
-    fireEvent.click(glowSwitch());
+    fireEvent.change(nameInput(), { target: { value: 'Grace' } });
     fireEvent.click(saveButton());
 
     expect(await screen.findByText('common.saved')).toBeInTheDocument();
     expect(fake.last('PATCH', '/auth/me')?.body).not.toHaveProperty('color');
-    expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ glow_effect: true });
 });
 
 it('keeps the changes when saving fails', async () => {

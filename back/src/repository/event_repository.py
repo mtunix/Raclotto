@@ -41,6 +41,12 @@ class EventRepository(BaseRepository[Event]):
             .all()
         )
 
+    def of_types(self, session_ids: Collection[int], event_types: Collection[str]) -> list[Event]:
+        """Every event of these types in these sessions."""
+        return (
+            db.session.query(Event).filter(Event.session_id.in_(session_ids), Event.event_type.in_(event_types)).all()
+        )
+
     def fired_since(self, session_id: int, event_type: str, since: datetime) -> bool:
         """Whether the event fired in the session after `since`."""
         return (

@@ -1,3 +1,4 @@
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 
 from pydantic import Field
@@ -14,6 +15,7 @@ from back.src.entity.level import Level
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
 from back.src.interactor.levels import Reward
+from back.src.interactor.pan_highlights import PanHighlight, PanHighlights
 from back.src.interactor.pan_history import FilterOptions, IngredientCountRange, PanSort, SortDirection
 from back.src.interactor.pan_roll import RollOutcome
 
@@ -24,6 +26,8 @@ class PanDto(ResponseDto):
     name: str | None
     user_id: int
     session_id: int
+    # The place it was rolled in.
+    session_name: str
     timestamp: datetime
     preparation_type_id: int | None
     preparation_type: PrepTypeDto | None
@@ -38,14 +42,27 @@ class PanDto(ResponseDto):
     ingredients: list[IngredientDto]
     # Null only when the author's user row is gone.
     author: UserSummaryDto | None
+    # What makes it stand out, in a fixed order (`PanHighlights`).
+    highlights: list[PanHighlight]
 
     @classmethod
     def of(cls, pan: Pan, author: User | None) -> PanDto:
+        return cls.many([pan], {pan.user_id: author} if author is not None else {})[0]
+
+    @classmethod
+    def many(cls, pans: Sequence[Pan], authors: Mapping[int, User]) -> list[PanDto]:
+        """The pans in order, by their authors' ids; their highlights in one query."""
+        highlights = PanHighlights().of(pans)
+        return [cls._of(pan, authors.get(pan.user_id), highlights[pan.id]) for pan in pans]
+
+    @classmethod
+    def _of(cls, pan: Pan, author: User | None, highlights: list[PanHighlight]) -> PanDto:
         return cls(
             id=pan.id,
             name=pan.name,
             user_id=pan.user_id,
             session_id=pan.session_id,
+            session_name=pan.session.name,
             timestamp=pan.timestamp,
             preparation_type_id=pan.preparation_type_id,
             preparation_type=PrepTypeDto.model_validate(pan.preparation_type) if pan.preparation_type else None,
@@ -57,6 +74,7 @@ class PanDto(ResponseDto):
             ratings=[RatingDto.model_validate(rating) for rating in pan.ratings],
             ingredients=[IngredientDto.model_validate(ingredient) for ingredient in pan.ingredients],
             author=UserSummaryDto.of(author) if author is not None else None,
+            highlights=highlights,
         )
 
 

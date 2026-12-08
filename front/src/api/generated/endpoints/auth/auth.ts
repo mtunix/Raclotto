@@ -21,6 +21,7 @@ import type {
   ChangePasswordBody,
   ClaimAccountBody,
   ErrorResponseDto,
+  FrameOptionDto,
   InviteLookupDto,
   JoinBody,
   JoinLookupDto,
@@ -283,7 +284,7 @@ export const useGetMe = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Change the signed-in user's name, diet, language, picture or card decoration.
+ * @summary Change the signed-in user's name, diet, language, picture or card frame.
  */
 export const updateMe = (
     updateMeBody: UpdateMeBody,
@@ -308,7 +309,7 @@ export const getUpdateMeMutationKey = () => [`/auth/me`] as const;
 export type UpdateMeMutationResult = NonNullable<Awaited<ReturnType<typeof updateMe>>>
 
 /**
- * @summary Change the signed-in user's name, diet, language, picture or card decoration.
+ * @summary Change the signed-in user's name, diet, language, picture or card frame.
  */
 export const useUpdateMe = <TError = ErrorType<ErrorResponseDto>>(
    options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof updateMe>>, TError, Key, UpdateMeBody, Awaited<ReturnType<typeof updateMe>>> & { swrKey?: string }, }
@@ -320,6 +321,43 @@ export const useUpdateMe = <TError = ErrorType<ErrorResponseDto>>(
   const swrFn = getUpdateMeMutationFetcher();
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Every card frame option and what it takes the signed-in user to wear it.
+ */
+export const listCardFrames = (
+
+ ) => {
+    return orvalMutator<FrameOptionDto[]>(
+    {url: `/auth/me/frames`, method: 'GET'
+    },
+    );
+  }
+
+
+
+export const getListCardFramesKey = () => [`/auth/me/frames`] as const;
+
+export type ListCardFramesQueryResult = NonNullable<Awaited<ReturnType<typeof listCardFrames>>>
+
+/**
+ * @summary Every card frame option and what it takes the signed-in user to wear it.
+ */
+export const useListCardFrames = <TError = ErrorType<ErrorResponseDto>>(
+   options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof listCardFrames>>, TError> & { swrKey?: Key, enabled?: boolean },  }
+) => {
+  const {swr: swrOptions} = options ?? {}
+
+  const isEnabled = swrOptions?.enabled !== false
+  const swrKey = swrOptions?.swrKey ?? (() => isEnabled ? getListCardFramesKey() : null);
+  const swrFn = () => listCardFrames()
+
+  const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
 
   return {
     swrKey,

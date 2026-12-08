@@ -1,5 +1,6 @@
 import base64
 import binascii
+from datetime import date
 from typing import Annotated, Any, Literal, TypeIs, get_args
 
 from pydantic import AfterValidator, StringConstraints, model_validator
@@ -7,21 +8,30 @@ from pydantic import AfterValidator, StringConstraints, model_validator
 from back.src.dto.achievement import AchievementDto
 from back.src.dto.base import Name, RequestDto, ResponseDto, omittable
 from back.src.dto.level import LevelDto
+from back.src.entity.achievement import AchievementKey
 from back.src.entity.level import Level
 from back.src.entity.user import User
+from back.src.interactor.card_frames import (
+    BORDER_EFFECTS,
+    BORDER_STYLES,
+    DEFAULT_BORDER_EFFECT,
+    DEFAULT_BORDER_STYLE,
+    BorderEffect,
+    BorderStyle,
+    BorderTexture,
+    FrameOption,
+    FrameSlot,
+    Season,
+    shown_texture,
+)
 from back.src.interactor.levels import LevelProgress
 
-BorderStyle = Literal["solid", "dashed", "dotted", "double"]
-BorderTexture = Literal["cheese", "bread", "sauce-01", "sauce-02", "herbs-01", "herbs-02"]
 # The languages the frontend ships translations for.
 Language = Literal["de", "en"]
 
-BORDER_STYLES: tuple[str, ...] = get_args(BorderStyle)
-BORDER_TEXTURES: tuple[str, ...] = get_args(BorderTexture)
 LANGUAGES: tuple[str, ...] = get_args(Language)
 
 DEFAULT_COLOR = "#1890ff"
-DEFAULT_BORDER_STYLE: BorderStyle = "solid"
 DEFAULT_LANGUAGE: Language = "de"
 
 MAX_PICTURE_BYTES = 2 * 1024 * 1024
@@ -59,8 +69,9 @@ class _UserCard(ResponseDto):
     color: str
     profile_picture: str | None
     border_style: BorderStyle
+    # Null: the accent strip in the user's color; a seasonal texture is null out of its season.
     border_texture: BorderTexture | None
-    glow_effect: bool
+    border_effect: BorderEffect
 
 
 def _card(user: User) -> dict[str, Any]:
@@ -72,8 +83,8 @@ def _card(user: User) -> dict[str, Any]:
         "color": user.color or DEFAULT_COLOR,
         "profile_picture": user.get_profile_picture(),
         "border_style": user.border_style if user.border_style in BORDER_STYLES else DEFAULT_BORDER_STYLE,
-        "border_texture": user.border_texture if user.border_texture in BORDER_TEXTURES else None,
-        "glow_effect": bool(user.glow_effect),
+        "border_texture": shown_texture(user.border_texture, date.today()),
+        "border_effect": user.border_effect if user.border_effect in BORDER_EFFECTS else DEFAULT_BORDER_EFFECT,
     }
 
 
@@ -191,8 +202,9 @@ class UpdateMeBody(RequestDto):
     # Null removes the picture.
     profile_picture: UploadedPicture | None = None
     border_style: BorderStyle = omittable()
+    # Null takes the texture off. A locked style, texture or effect is refused with 403 `frame_locked`.
     border_texture: BorderTexture | None = None
-    glow_effect: bool = omittable()
+    border_effect: BorderEffect = omittable()
     add_ingredient_of_the_hour: bool = omittable()
 
     @model_validator(mode="after")
@@ -200,6 +212,32 @@ class UpdateMeBody(RequestDto):
         if not self.model_fields_set:
             raise ValueError("Give at least one field to change")
         return self
+
+
+class FrameOptionDto(ResponseDto):
+    """One option of a card frame's slot, and what it takes to wear it; all three null: anyone may."""
+
+    slot: FrameSlot
+    value: BorderStyle | BorderTexture | BorderEffect
+    # Whether the signed-in user may wear it now.
+    unlocked: bool
+    # Reaching this level unlocks it.
+    level: LevelDto | None
+    # Holding this achievement unlocks it.
+    achievement: AchievementKey | None
+    # Anyone may wear it, but only in this season.
+    season: Season | None
+
+    @classmethod
+    def of(cls, option: FrameOption) -> FrameOptionDto:
+        return cls(
+            slot=option.slot,
+            value=option.value,  # type: ignore[arg-type]  # the catalog's values are the literals'
+            unlocked=option.unlocked,
+            level=_level(option.level),
+            achievement=option.achievement,
+            season=option.season,
+        )
 
 
 class UpdateUserBody(RequestDto):

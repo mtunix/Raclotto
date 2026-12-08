@@ -4,6 +4,7 @@
  * Raclotto API
  * OpenAPI spec version: 1.0.0
  */
+import type { UpdateMeBodyBorderEffect } from './updateMeBodyBorderEffect';
 import type { UpdateMeBodyBorderStyle } from './updateMeBodyBorderStyle';
 import type { UpdateMeBodyBorderTexture } from './updateMeBodyBorderTexture';
 import type { UpdateMeBodyLanguage } from './updateMeBodyLanguage';
@@ -13,12 +14,12 @@ import type { UpdateMeBodyLanguage } from './updateMeBodyLanguage';
  */
 export interface UpdateMeBody {
   add_ingredient_of_the_hour?: boolean;
+  border_effect?: UpdateMeBodyBorderEffect;
   border_style?: UpdateMeBodyBorderStyle;
   border_texture?: UpdateMeBodyBorderTexture;
   color?: string | null;
   fish?: boolean;
   fructose?: boolean;
-  glow_effect?: boolean;
   gluten?: boolean;
   histamine?: boolean;
   lactose?: boolean;

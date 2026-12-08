@@ -144,24 +144,8 @@
   },
   "settings": {
     "iAm": "I am",
-    "color": "Color",
     "language": "Language",
     "languageDescription": "Select your preferred language",
-    "borderStyle": "Border Style",
-    "borderTexture": "Border Texture",
-    "borderStyleUnlocked": "Unlocked at level 3",
-    "borderTextureUnlocked": "Unlocked at level 5",
-    "borderStyleLocked": "Locked - Reach level 3 to unlock",
-    "borderTextureLocked": "Locked - Reach level 5 to unlock",
-    "glowEffect": "Card Glow Effect",
-    "glowEffectUnlocked": "Unlocked at level 7",
-    "glowEffectLocked": "Locked - Reach level 7 to unlock",
-    "noTexture": "No texture",
-    "borderCustomization": "Border Customization",
-    "borderCustomizationInfo": "Note: When a texture is selected, style settings are not applied.",
-    "disabledWithTexture": "Disabled when texture is active",
-    "colorDisabledInfo": "Color is not applied when a texture is selected.",
-    "styleDisabledInfo": "Style is not applied when a texture is selected.",
     "allOkToSnack": "All OK to Snack",
     "loadFailed": "Failed to load settings",
     "saveFailed": "Failed to save settings",
@@ -430,7 +414,8 @@
     "ingredients": "Ingredients",
     "viewProfilePicture": "View Profile Picture",
     "noHistoryYet": "No history yet",
-    "regenerateFailed": "Failed to regenerate profile picture"
+    "regenerateFailed": "Failed to regenerate profile picture",
+    "place": "Place"
   },
   "achievement": {
     "points": "pts",
@@ -473,27 +458,6 @@
     "levelUp": "Level Up!",
     "reached": "Reached {{level}}",
     "progressTo": "Progress to {{level}}"
-  },
-  "borderStyle": {
-    "solid": "Solid",
-    "dashed": "Dashed",
-    "dotted": "Dotted",
-    "double": "Double",
-    "ridge": "Ridge",
-    "groove": "Groove",
-    "inset": "Inset",
-    "outset": "Outset"
-  },
-  "texture": {
-    "cheese": "Cheese",
-    "bread": "Bread",
-    "crispy": "Crispy",
-    "sauce01": "Sauce 1",
-    "sauce02": "Sauce 2",
-    "grilled": "Grilled",
-    "herbs01": "Herbs 1",
-    "herbs02": "Herbs 2",
-    "spices": "Spices"
   },
   "image": {
     "generatingProfilePicture": "Generating your new profile picture...",
@@ -752,7 +716,8 @@
       "image_generation_unavailable": "This server can't generate pictures.",
       "image_generation_failed": "The picture could not be generated. Please try again.",
       "internal_error": "Something went wrong on the server.",
-      "party_conflict": "These sessions can't be linked: they already belong to different parties."
+      "party_conflict": "These sessions can't be linked: they already belong to different parties.",
+      "frame_locked": "That frame isn't unlocked for you yet."
     }
   },
   "join": {
@@ -795,5 +760,59 @@
     "unlinked": "Session unlinked",
     "linkFailed": "The sessions could not be linked",
     "unlinkFailed": "The session could not be unlinked"
+  },
+  "frame": {
+    "title": "Pan card frame",
+    "previewPan": "Your next pan",
+    "loadFailed": "The frame options could not be loaded.",
+    "needsLevel": "Level {{number}}: {{name}}",
+    "slot": {
+      "color": "Colour",
+      "style": "Ring",
+      "texture": "Accent",
+      "effect": "Effect"
+    },
+    "style": {
+      "solid": "Solid",
+      "dashed": "Dashed",
+      "dotted": "Dotted",
+      "double": "Double"
+    },
+    "texture": {
+      "none": "Your colour",
+      "cheese": "Cheese",
+      "bread": "Bread",
+      "sauce-01": "Tomato sauce",
+      "sauce-02": "Aioli",
+      "herbs-01": "Parsley",
+      "herbs-02": "Dried herbs",
+      "two-tone": "Two-tone",
+      "sparkle": "Gold sparkle",
+      "stack": "Layers",
+      "grill": "Grill marks",
+      "leaf": "Leaves",
+      "confetti": "Confetti",
+      "frost": "Frost",
+      "fireworks": "Fireworks"
+    },
+    "effect": {
+      "none": "None",
+      "glow": "Glow",
+      "shimmer": "Shimmer",
+      "aurora": "Aurora"
+    },
+    "season": {
+      "winter": "Winter only",
+      "new_year": "New Year only"
+    }
+  },
+  "panCard": {
+    "highlights": "What stands out",
+    "highlight": {
+      "top_rated": "Top rated",
+      "ingredient_of_the_hour": "Ingredient of the hour",
+      "pan_swap": "Swap",
+      "twin_pan": "Twin"
+    }
   }
 }

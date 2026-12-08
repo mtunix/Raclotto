@@ -4,6 +4,7 @@
  * Raclotto API
  * OpenAPI spec version: 1.0.0
  */
+import type { UserSummaryDtoBorderEffect } from './userSummaryDtoBorderEffect';
 import type { UserSummaryDtoBorderStyle } from './userSummaryDtoBorderStyle';
 import type { UserSummaryDtoBorderTexture } from './userSummaryDtoBorderTexture';
 
@@ -11,10 +12,10 @@ import type { UserSummaryDtoBorderTexture } from './userSummaryDtoBorderTexture'
  * A user as shown next to their content: name, avatar and card decoration.
  */
 export interface UserSummaryDto {
+  border_effect: UserSummaryDtoBorderEffect;
   border_style: UserSummaryDtoBorderStyle;
   border_texture: UserSummaryDtoBorderTexture;
   color: string;
-  glow_effect: boolean;
   id: number;
   name: string;
   profile_picture: string | null;

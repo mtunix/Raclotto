@@ -15,7 +15,7 @@ from back.test.support import AppTest
 class TestPanApi(AppTest):
     def setUp(self):
         super().setUp()
-        self.ana = self.make_user("ana", color="#00ff00", border_style="dashed", glow_effect=True)
+        self.ana = self.make_user("ana", color="#00ff00", border_style="dashed", border_effect="glow")
         self.ben = self.make_user("ben")
         self.s1 = self.make_session("s1", creator=self.ana)
         self.s2 = self.make_session("s2", creator=self.ben)
@@ -108,15 +108,24 @@ class TestPanApi(AppTest):
                 "profile_picture": "/pics/ana.png",
                 "border_style": "dashed",
                 "border_texture": None,
-                "glow_effect": True,
+                "border_effect": "glow",
             },
         )
+
+    def test_a_listed_pan_names_its_place_and_highlights(self):
+        pan = self.make_pan(self.ana, self.s1, [self.potato])
+        pan.ingredient_of_the_hour = True
+        db.session.commit()
+
+        [listed] = self.page(session_key="s1").items
+
+        self.assertEqual((listed.session_name, listed.highlights), (self.s1.name, ["ingredient_of_the_hour"]))
 
     def test_author_defaults_cover_missing_and_retired_styles(self):
         self.ben.color = None
         self.ben.border_style = "ridge"
         self.ben.border_texture = "crispy"
-        self.ben.glow_effect = None
+        self.ben.border_effect = "sparkles"
         db.session.commit()
         self.make_pan(self.ben, self.s2, [self.leek])
 
@@ -124,8 +133,8 @@ class TestPanApi(AppTest):
 
         assert pan.author is not None
         self.assertEqual(
-            (pan.author.color, pan.author.border_style, pan.author.border_texture, pan.author.glow_effect),
-            ("#1890ff", "solid", None, False),
+            (pan.author.color, pan.author.border_style, pan.author.border_texture, pan.author.border_effect),
+            ("#1890ff", "solid", None, "none"),
         )
 
     def test_listing_loads_authors_together(self):

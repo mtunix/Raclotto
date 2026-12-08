@@ -6,6 +6,7 @@
  */
 import type { AchievementDto } from './achievementDto';
 import type { LevelDto } from './levelDto';
+import type { UserProfileDtoBorderEffect } from './userProfileDtoBorderEffect';
 import type { UserProfileDtoBorderStyle } from './userProfileDtoBorderStyle';
 import type { UserProfileDtoBorderTexture } from './userProfileDtoBorderTexture';
 
@@ -14,11 +15,11 @@ import type { UserProfileDtoBorderTexture } from './userProfileDtoBorderTexture'
  */
 export interface UserProfileDto {
   achievements: AchievementDto[];
+  border_effect: UserProfileDtoBorderEffect;
   border_style: UserProfileDtoBorderStyle;
   border_texture: UserProfileDtoBorderTexture;
   color: string;
   experience_points: number;
-  glow_effect: boolean;
   id: number;
   level: LevelDto | null;
   name: string;

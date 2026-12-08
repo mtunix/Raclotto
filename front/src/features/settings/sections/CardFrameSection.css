@@ -1,0 +1,88 @@
+.frame-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Room for the highlights on the card's top edge. */
+.frame-preview {
+    max-width: 360px;
+    padding-top: 12px;
+}
+
+.frame-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.frame-slot-label.ant-typography {
+    font-size: 0.9rem;
+}
+
+.frame-swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 8px;
+}
+
+.frame-swatch {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid var(--ant-color-border-secondary);
+    border-radius: 10px;
+    background: var(--ant-color-bg-container);
+    color: var(--ant-color-text);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.frame-swatch:hover:not(:disabled) {
+    border-color: var(--ant-color-primary-hover);
+}
+
+.frame-swatch:focus-visible {
+    outline: 2px solid var(--ant-color-primary);
+    outline-offset: 2px;
+}
+
+.frame-swatch-selected {
+    border-color: var(--ant-color-primary);
+    box-shadow: 0 0 0 1px var(--ant-color-primary);
+}
+
+.frame-swatch:disabled {
+    cursor: not-allowed;
+    color: var(--ant-color-text-tertiary);
+}
+
+.frame-swatch:disabled .frame-swatch-sample {
+    opacity: 0.45;
+    filter: grayscale(0.6);
+}
+
+/* A card in miniature, framed like the pan cards. */
+.frame-swatch-sample {
+    --frame-radius: 8px;
+    display: block;
+    height: 30px;
+    border: var(--frame-ring-width) var(--frame-ring-style) var(--frame-color);
+    border-radius: var(--frame-radius);
+    background: color-mix(in srgb, var(--frame-color) 5%, var(--ant-color-bg-container));
+}
+
+.frame-swatch-name {
+    font-size: 0.75rem;
+    line-height: 1.2;
+}
+
+.frame-swatch-need {
+    font-size: 0.65rem;
+    line-height: 1.2;
+    color: var(--ant-color-text-tertiary);
+}
