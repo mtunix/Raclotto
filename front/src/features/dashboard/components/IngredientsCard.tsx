@@ -8,6 +8,8 @@ import { IngredientIcon, SauceIcon } from "../../../shared/icons/DomainIcons";
 import { ItemList, ItemRow } from "../../../shared/ItemList/ItemList";
 import { displayName } from "../../../shared/displayName";
 import { DashboardCard } from "./DashboardCard";
+import { EmptyState } from "../../../shared/EmptyState/EmptyState";
+import { StarOutlined } from "@ant-design/icons";
 
 const key = (ingredient: NamedIngredientDto) => `${ingredient.type}-${ingredient.name}`;
 
@@ -45,6 +47,7 @@ export function IngredientsCard({ rated, used }: { rated: NamedIngredientRatingD
                             <ItemList
                                 items={rated.slice(0, 5)}
                                 rowKey={(entry) => key(entry.ingredient)}
+                                empty={<EmptyState compact icon={<StarOutlined />} title={t("dashboard.noRatedIngredients")} />}
                                 renderItem={(entry) => (
                                     <IngredientStatRow ingredient={entry.ingredient}>
                                         <Rate value={entry.avg_rating} disabled allowHalf className="dashboard-rating" />
@@ -60,6 +63,7 @@ export function IngredientsCard({ rated, used }: { rated: NamedIngredientRatingD
                             <ItemList
                                 items={used.slice(0, 5)}
                                 rowKey={(entry) => key(entry.ingredient)}
+                                empty={<EmptyState compact icon={<IngredientIcon />} title={t("dashboard.noUsedIngredients")} />}
                                 renderItem={(entry) => (
                                     <IngredientStatRow ingredient={entry.ingredient}>
                                         <span className="dashboard-ingredient-count">{formatNumber(entry.pan_count, language)}</span>

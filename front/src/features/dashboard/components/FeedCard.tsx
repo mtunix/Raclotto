@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Empty, Flex, Rate, Tag, Typography } from "antd";
+import { Flex, Rate, Tag, Typography } from "antd";
 import { FireOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { EventType, IngredientType } from "../../../api/generated/model";
@@ -10,6 +10,8 @@ import { IngredientDisplay } from "../../../shared/IngredientDisplay/IngredientD
 import { displayName } from "../../../shared/displayName";
 import { feedItems } from "../dashboardFeed";
 import { DashboardCard, PlaceTag, UserAvatar } from "./DashboardCard";
+import { EmptyState } from "../../../shared/EmptyState/EmptyState";
+import { PanIcon } from "../../../shared/icons/DomainIcons";
 
 const { Text } = Typography;
 
@@ -119,7 +121,7 @@ export function FeedCard({ pans, events, places, live }: {
             extra={<span className="dashboard-live-dot" aria-label={t("dashboard.live")} />}
         >
             {items.length === 0 ? (
-                <Empty description={t("dashboard.feedEmpty")} />
+                <EmptyState compact icon={<PanIcon />} title={t("dashboard.feedEmpty")} />
             ) : (
                 <ul className="dashboard-feed" aria-live="polite">
                     {items.map((item) =>

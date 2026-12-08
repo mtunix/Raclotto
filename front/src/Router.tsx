@@ -6,7 +6,7 @@ import {MainScreen} from "./shared/MainScreen/MainScreen";
 import {LoginView} from "./features/auth/components/LoginView";
 import {ProtectedRoute} from "./features/auth/components/ProtectedRoute";
 import {SessionLayout} from "./shared/SessionLayout";
-import {SpinnerContainer} from "./shared/Spinner/Spinner";
+import {LoadingPage} from "./shared/Loading/Loading";
 
 export const RaclottoRouter = createBrowserRouter([
     {
@@ -14,7 +14,7 @@ export const RaclottoRouter = createBrowserRouter([
         element: <App/>,
         errorElement: <ErrorPage/>,
         // Shown while the first page's code loads; the feature pages are split out of the main bundle.
-        hydrateFallbackElement: <SpinnerContainer/>,
+        hydrateFallbackElement: <LoadingPage/>,
         children: [
             {
                 path: "login",

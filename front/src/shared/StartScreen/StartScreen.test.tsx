@@ -61,11 +61,11 @@ describe('StartScreen', () => {
 });
 
 describe('JoinSession', () => {
-    it('shows a spinner while the sessions load', () => {
+    it('says the sessions are loading while they do', () => {
         fake.on('GET', '/sessions', () => new Promise(() => {}));
         renderRoute(<JoinSession />);
 
-        expect(screen.getByRole('status')).toBeInTheDocument();
+        expect(screen.getByRole('status', { name: 'common.loading' })).toBeInTheDocument();
     });
 
     it('shows the error page when the sessions fail to load', async () => {

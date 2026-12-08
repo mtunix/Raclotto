@@ -1,4 +1,4 @@
-import {Spin, Card, Row, Col, Tag, Typography, Space, Progress} from "antd";
+import {Card, Row, Col, Tag, Typography, Space, Progress} from "antd";
 import {useListAchievements} from "../../api/generated/endpoints/achievements/achievements";
 import type {AchievementStatusDto} from "../../api/generated/model";
 import {onErrorRetry} from "../../lib/api/swrHooks";
@@ -9,6 +9,8 @@ import { achievementValueColor } from "../../shared/achievementValueColor";
 import {useTranslation} from "react-i18next";
 import { PROGRESS_GRADIENT } from "../../shared/progressGradient";
 import "./AchievementView.css";
+import { LoadingCards } from "../../shared/Loading/Loading";
+import { EmptyState } from "../../shared/EmptyState/EmptyState";
 
 const {Title, Text} = Typography;
 
@@ -19,13 +21,7 @@ export function AchievementView() {
         swr: { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true },
     });
 
-    if (waiting) {
-        return (
-            <div className="loading-block">
-                <Spin size="large" />
-            </div>
-        );
-    }
+    if (waiting) return <LoadingCards count={6} rows={2} />;
 
     const renderAchievementCard = (achievement: AchievementStatusDto) => {
         const isHidden = achievement.hidden;
@@ -91,12 +87,7 @@ export function AchievementView() {
                 </Row>
             ) : (
                 <Card>
-                    <div className="empty-state">
-                        <TrophyOutlined className="empty-state-icon" />
-                        <Text type="secondary">
-                            {t("achievement.noAchievements")}
-                        </Text>
-                    </div>
+                    <EmptyState icon={<TrophyOutlined />} title={t("achievement.noAchievements")} />
                 </Card>
             )}
         </div>

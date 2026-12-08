@@ -1,11 +1,11 @@
 import { useState } from "react";
 import {createPan, useGetPanFilterOptions} from "../../../api/generated/endpoints/pans/pans";
 import type {PanDto} from "../../../api/generated/model";
-import {Card, Row, Col, Rate, Spin, Button, Typography, Space, Tag, message, Avatar, Grid} from "antd";
+import {Card, Row, Col, Rate, Button, Typography, Space, Tag, message, Avatar, Grid} from "antd";
 import {useTranslation} from "react-i18next";
 import {useAppStore} from "../../../AppSlice";
 import {useAuthStore} from "../../../AuthSlice";
-import {DownOutlined, HistoryOutlined, UpOutlined} from "@ant-design/icons";
+import {DownOutlined, SwapOutlined, UpOutlined} from "@ant-design/icons";
 import {useNavigate, useParams} from "react-router";
 import { PanCard, PanCardIngredients } from "../../../shared/PanCard/PanCard";
 import "./HistoryView.css";
@@ -23,6 +23,9 @@ import {displayName} from "../../../shared/displayName";
 import {onErrorRetry} from "../../../lib/api/swrHooks";
 import {failureMessage} from "../../../lib/api/failedRequest";
 import {formatDateTime, formatRating, useLanguage} from "../../../lib/language";
+import { LoadingCards } from "../../../shared/Loading/Loading";
+import { EmptyState } from "../../../shared/EmptyState/EmptyState";
+import { PanIcon } from "../../../shared/icons/DomainIcons";
 
 const {Title, Text} = Typography;
 
@@ -299,9 +302,7 @@ export function HistoryView() {
             )}
 
             {waiting && pans.length === 0 ? (
-                <div className="loading-block">
-                    <Spin size="large" />
-                </div>
+                <LoadingCards count={6} rows={4} />
             ) : pans.length > 0 ? (
                 <>
                     <Row gutter={[16, 16]}>
@@ -322,12 +323,15 @@ export function HistoryView() {
                 </>
             ) : (
                 <Card>
-                    <div className="empty-state">
-                        <HistoryOutlined className="empty-state-icon" />
-                        <Text type="secondary">
-                            {t("history.noPans")}
-                        </Text>
-                    </div>
+                    <EmptyState
+                        icon={<PanIcon />}
+                        title={t("history.noPans")}
+                        action={
+                            <Button type="primary" icon={<SwapOutlined />} onClick={() => void navigate(`/${sessionId}/generate`)}>
+                                {t("history.rollFirst")}
+                            </Button>
+                        }
+                    />
                 </Card>
             )}
         </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import {Segmented, Card, Row, Col, message, Button, Input, Space, Empty, Spin, Typography} from "antd";
+import {Segmented, Card, Row, Col, message, Button, Input, Space, Typography} from "antd";
 import {useTranslation} from "react-i18next";
 import {failureMessage} from "../../../lib/api/failedRequest";
 import { report } from "../../../lib/api/changes";
@@ -26,6 +26,9 @@ import {ItemList, ItemRow} from "../../../shared/ItemList/ItemList";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../../../shared/MainScreen/MainScreen.css";
 import "./KitchenManagement.css";
+import { LoadingBlock } from "../../../shared/Loading/Loading";
+import { EmptyState } from "../../../shared/EmptyState/EmptyState";
+import { PanIcon } from "../../../shared/icons/DomainIcons";
 
 const {Text} = Typography;
 
@@ -134,15 +137,9 @@ export function KitchenManagement() {
         return (
             <>
                 {loadingPrepTypes ? (
-                    <div className="empty-state">
-                        <Spin size="large" />
-                    </div>
+                    <LoadingBlock rows={4} />
                 ) : prepTypes.length === 0 ? (
-                    <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description={t("ingredient.noPrepTypes")}
-                        className="kitchen-empty"
-                    />
+                    <EmptyState compact icon={<PanIcon />} title={t("ingredient.noPrepTypes")} />
                 ) : (
                     <>
                         <ItemList

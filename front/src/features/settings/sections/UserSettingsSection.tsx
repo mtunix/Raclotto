@@ -7,6 +7,7 @@ import { KeepAccountSection } from "./KeepAccountSection";
 import { useUserSettingsForm } from "./useUserSettingsForm";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
+import { LoadingBlock } from "../../../shared/Loading/Loading";
 
 const { Text } = Typography;
 
@@ -28,13 +29,9 @@ export function UserSettingsSection() {
     return (
         <div className="settings-user-tab">
             {loading || !profile ? (
-                <div className="empty-state">
-                    <Button type="text" disabled>
-                        <span className="settings-loading-label">
-                            <Text>{t("common.loading")}</Text>
-                        </span>
-                    </Button>
-                </div>
+                <Card className="settings-card">
+                    <LoadingBlock rows={6} />
+                </Card>
             ) : (
                 <Card 
                     className="settings-card"

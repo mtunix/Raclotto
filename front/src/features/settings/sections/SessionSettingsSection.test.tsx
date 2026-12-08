@@ -173,10 +173,10 @@ it('shows the prompt for generating ingredients and copies it', async () => {
     expect(await screen.findByText('settings.copiedToClipboard')).toBeInTheDocument();
 });
 
-it('shows a spinner while the session loads', () => {
+it('says the session is loading while it does', () => {
     fake.on('GET', '/sessions/by-key', () => new Promise(() => {}));
     renderRoute(<SessionSettingsSection />);
 
     expect(screen.queryByPlaceholderText('common.enterName')).not.toBeInTheDocument();
-    expect(document.querySelector('.ant-spin')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'common.loading' })).toBeInTheDocument();
 });

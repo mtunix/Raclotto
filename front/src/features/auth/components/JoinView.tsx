@@ -7,7 +7,7 @@ import type { JoinLookupDto } from "../../../api/generated/model";
 import { useAppStore } from "../../../AppSlice";
 import { signInNewAccount, useAuthStore } from "../../../AuthSlice";
 import { failedStatus, failureMessage } from "../../../lib/api/failedRequest";
-import { SpinnerContainer } from "../../../shared/Spinner/Spinner";
+import { LoadingPage } from "../../../shared/Loading/Loading";
 import { TagChipGroup } from "../../../shared/TagChipGroup";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
@@ -75,7 +75,7 @@ export function JoinView() {
   }
 
   if (lookup.state === "loading") {
-    return <SpinnerContainer />;
+    return <LoadingPage />;
   }
 
   const signInInstead = (

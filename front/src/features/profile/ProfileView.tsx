@@ -1,4 +1,4 @@
-import { Card, Empty, Spin } from "antd";
+import { Card, Empty } from "antd";
 import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../AuthSlice";
@@ -11,6 +11,7 @@ import { ProfileHeader } from "./sections/ProfileHeader";
 import { ProfileHighlights } from "./sections/ProfileHighlights";
 import { ProfileStatistics } from "./sections/ProfileStatistics";
 import "./profile.css";
+import { LoadingCards } from "../../shared/Loading/Loading";
 
 export function ProfileView() {
   const { t } = useTranslation();
@@ -21,13 +22,7 @@ export function ProfileView() {
   // Asked for alongside the profile rather than once it has loaded.
   const { pans, hasMore, loadMore, isLoading: loadingPans } = usePanPages({ user_id: userId ? [userId] : [] });
 
-  if (loading) {
-    return (
-      <div className="loading-block profile-loading">
-        <Spin size="large" />
-      </div>
-    );
-  }
+  if (loading) return <LoadingCards count={3} rows={4} />;
 
   if (error || !profile) {
     return (

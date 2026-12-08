@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Avatar, Button, Card, Col, Empty, Flex, Rate, Row, Table, Tag, Typography } from "antd";
+import { Avatar, Button, Card, Col, Flex, Rate, Row, Table, Tag, Typography } from "antd";
 import { ArrowLeftOutlined, FireOutlined, FrownOutlined, StarOutlined, TrophyOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
@@ -13,8 +13,10 @@ import { displayName } from "../../shared/displayName";
 import { KeyFigures } from "../../shared/KeyFigures/KeyFigures";
 import { PageHeader } from "../../shared/PageHeader/PageHeader";
 import { IngredientDisplay } from "../../shared/IngredientDisplay/IngredientDisplay";
-import { SpinnerContainer } from "../../shared/Spinner/Spinner";
+import { LoadingPage } from "../../shared/Loading/Loading";
 import "./RecapView.css";
+import { EmptyState } from "../../shared/EmptyState/EmptyState";
+import { PanIcon } from "../../shared/icons/DomainIcons";
 
 const { Title, Text } = Typography;
 
@@ -74,7 +76,7 @@ export function RecapView() {
         </Button>
     );
 
-    if (isLoading) return <SpinnerContainer />;
+    if (isLoading) return <LoadingPage />;
     if (error || !recap) {
         return (
             <div className="recap-page">
@@ -128,7 +130,7 @@ export function RecapView() {
             />
 
             {recap.pan_count === 0 ? (
-                <Card><Empty description={t("recap.nothingRolled")} /></Card>
+                <Card><EmptyState icon={<PanIcon />} title={t("recap.nothingRolled")} /></Card>
             ) : (
                 <>
                     <Row gutter={[16, 16]} className="mb-24">

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Card, Button } from 'antd';
 import { Outlet, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { SpinnerContainer } from './Spinner/Spinner';
+import { LoadingPage } from './Loading/Loading';
 import { useRouteSession } from './useRouteSession';
 
 export function SessionLayout() {
@@ -26,7 +26,7 @@ export function SessionLayout() {
     }
 
     if (status === "loading") {
-        return <SpinnerContainer/>;
+        return <LoadingPage/>;
     }
 
     return (

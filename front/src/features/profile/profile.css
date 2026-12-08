@@ -2,10 +2,6 @@
     padding: 24px 0;
 }
 
-.profile-loading {
-    min-height: 400px;
-}
-
 .profile-picture-row {
     width: 100%;
     display: flex;

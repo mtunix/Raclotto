@@ -1,10 +1,12 @@
-import { Card, Col, Empty, Row, Tag, Typography } from "antd";
+import { Card, Col, Row, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { AchievementDto } from "../../../api/generated/model";
 import { formatNumber, useLanguage } from "../../../lib/language";
 import { achievementDescription, achievementTitle } from "../../../shared/achievementText";
 import { achievementValueColor } from "../../../shared/achievementValueColor";
 import "../profile.css";
+import { EmptyState } from "../../../shared/EmptyState/EmptyState";
+import { TrophyOutlined } from "@ant-design/icons";
 
 const { Title, Text } = Typography;
 
@@ -37,10 +39,7 @@ export function AchievementList({ achievements }: { achievements: AchievementDto
           ))}
         </Row>
       ) : (
-        <Empty
-          description={t("profile.noAchievements")}
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-        />
+        <EmptyState compact icon={<TrophyOutlined />} title={t("profile.noAchievements")} />
       )}
     </Card>
   );

@@ -34,7 +34,7 @@ it('shows a loading state until the user is loaded, with the password form alrea
     useAuthStore.setState({ user: null });
     renderRoute(<UserSettingsSection />);
 
-    expect(screen.getByText('common.loading')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'common.loading' })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText('common.enterName')).not.toBeInTheDocument();
     expect(screen.getByLabelText('settings.currentPassword')).toBeInTheDocument();
 
