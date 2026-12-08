@@ -8,10 +8,12 @@ interface ItemListProps<T> {
     /** One `ItemRow` per item. */
     renderItem: (item: T, index: number) => ReactNode;
     loading?: boolean;
+    /** What it shows without items; antd's "No data" unless given. */
+    empty?: ReactNode;
 }
 
-/** Rows split by a line, and antd's "No data" when there are none: what antd's deprecated List drew, as plain markup. */
-export function ItemList<T>({ items, rowKey, renderItem, loading = false }: ItemListProps<T>) {
+/** Rows split by a line, and what is missing when there are none: what antd's deprecated List drew, as plain markup. */
+export function ItemList<T>({ items, rowKey, renderItem, loading = false, empty }: ItemListProps<T>) {
     return (
         <div className={loading ? "item-list item-list-loading" : "item-list"}>
             <Spin spinning={loading}>
@@ -24,7 +26,7 @@ export function ItemList<T>({ items, rowKey, renderItem, loading = false }: Item
                 ) : (
                     !loading && (
                         <div className="item-list-empty">
-                            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+                            {empty ?? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />}
                         </div>
                     )
                 )}

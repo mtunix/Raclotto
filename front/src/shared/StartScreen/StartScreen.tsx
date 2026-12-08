@@ -1,5 +1,5 @@
 import {Button, Form, Input, Select, Card, Row, Col, Space, Tag, message} from "antd";
-import {SpinnerContainer} from "../Spinner/Spinner";
+import {LoadingBlock} from "../Loading/Loading";
 import ErrorPage from "../ErrorPage/ErrorPage";
 import {
     createSession,
@@ -75,7 +75,13 @@ export function JoinSession() {
         if (sortedSessions.length > 0) setSelectedIndex(0);
     }
 
-    if (isLoading) return <SpinnerContainer/>;
+    if (isLoading) {
+        return (
+            <Card title={t("session.joinExisting")}>
+                <LoadingBlock rows={2} />
+            </Card>
+        );
+    }
     if (error) return <ErrorPage/>;
     if (!sortedSessions || sortedSessions.length === 0) {
         return (

@@ -1,10 +1,12 @@
-import { Empty, Flex, Tag, Typography } from "antd";
+import { Flex, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ParticipantRecapDto } from "../../../api/generated/model";
 import { formatNumber, useLanguage } from "../../../lib/language";
 import { RankMedal } from "../../../shared/RankMedal/RankMedal";
 import { RatingFigure } from "../../../shared/RatingFigure/RatingFigure";
 import { DashboardCard, UserAvatar } from "./DashboardCard";
+import { EmptyState } from "../../../shared/EmptyState/EmptyState";
+import { TeamOutlined } from "@ant-design/icons";
 
 const { Text } = Typography;
 
@@ -16,7 +18,7 @@ export function StandingsCard({ participants, currentUserId }: { participants: P
     return (
         <DashboardCard title={t("dashboard.tonight")}>
             {participants.length === 0 ? (
-                <Empty description={t("dashboard.nobodyYet")} />
+                <EmptyState compact icon={<TeamOutlined />} title={t("dashboard.nobodyYet")} />
             ) : (
                 <ol className="dashboard-standings">
                     {participants.map((participant, index) => (

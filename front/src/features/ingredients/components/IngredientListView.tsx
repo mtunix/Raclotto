@@ -1,10 +1,13 @@
-import {Collapse, Space, Empty, Badge, Spin} from "antd";
+import {Collapse, Space, Badge} from "antd";
 import {IngredientType} from "../../../api/generated/model";
 import type {IngredientForUserDto} from "../../../api/generated/model";
 import {useTranslation} from "react-i18next";
 import {ItemList} from "../../../shared/ItemList/ItemList";
 import {IngredientListGroupItem} from "./IngredientListGroupItem";
 import "./IngredientList.css";
+import { LoadingBlock } from "../../../shared/Loading/Loading";
+import { EmptyState } from "../../../shared/EmptyState/EmptyState";
+import { IngredientIcon, SauceIcon } from "../../../shared/icons/DomainIcons";
 
 interface IngredientListViewProps {
     ingredients: IngredientForUserDto[];
@@ -94,17 +97,12 @@ export function IngredientListView(props: IngredientListViewProps) {
         return (
             <>
                 {loading ? (
-                    <div className="empty-state">
-                        <Spin size="large" />
-                    </div>
+                    <LoadingBlock rows={4} />
                 ) : availableApplicable.length === 0 && collapseItems.length === 0 ? (
-                    <Empty
-                        image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description={type === IngredientType.FILL 
-                            ? t("ingredient.noIngredients")
-                            : t("ingredient.noSauces")
-                        }
-                        className="ingredient-list-empty"
+                    <EmptyState
+                        compact
+                        icon={type === IngredientType.FILL ? <IngredientIcon /> : <SauceIcon />}
+                        title={type === IngredientType.FILL ? t("ingredient.noIngredients") : t("ingredient.noSauces")}
                     />
                 ) : (
                     <>

@@ -1,9 +1,12 @@
 import type { ReactNode } from "react";
-import { Button, Card, Col, Empty, Row, Spin } from "antd";
+import { Button, Card, Col, Row } from "antd";
 import { useTranslation } from "react-i18next";
 import type { PanDto } from "../../../api/generated/model";
 import { ProfilePanCard } from "./ProfilePanCard";
 import "../profile.css";
+import { LoadingCards } from "../../../shared/Loading/Loading";
+import { EmptyState } from "../../../shared/EmptyState/EmptyState";
+import { PanIcon } from "../../../shared/icons/DomainIcons";
 
 interface PanHistoryProps {
   pans: PanDto[];
@@ -18,14 +21,10 @@ export function PanHistory({ pans, hasMore, loadMore, loading }: PanHistoryProps
 
   let content: ReactNode;
   if (loading && pans.length === 0) {
-    content = (
-      <div className="loading-block">
-        <Spin size="large" />
-      </div>
-    );
+    content = <LoadingCards count={3} rows={3} />;
   } else if (pans.length === 0) {
     content = (
-      <Empty description={t("history.noPans")} image={Empty.PRESENTED_IMAGE_SIMPLE} />
+      <EmptyState compact icon={<PanIcon />} title={t("history.noPans")} />
     );
   } else {
     content = (

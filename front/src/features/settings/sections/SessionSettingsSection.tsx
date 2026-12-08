@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, Card, Form, Input, message, Modal, Spin } from "antd";
+import { Alert, Button, Card, Form, Input, message, Modal } from "antd";
 import { BarChartOutlined, BgColorsOutlined, CopyOutlined, UploadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
@@ -20,6 +20,7 @@ import { ImportIngredientsModal } from "./ImportIngredientsModal";
 import { PartySettingsCard } from "./PartySettingsCard";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
+import { LoadingBlock } from "../../../shared/Loading/Loading";
 
 /** The current session: its name, its ingredient catalog as a file, its party, its recap and its end. */
 export function SessionSettingsSection() {
@@ -78,8 +79,8 @@ export function SessionSettingsSection() {
 
     if (isLoading) {
         return (
-            <div className="settings-session-tab settings-loading">
-                <Spin size="large" />
+            <div className="settings-session-tab">
+                <LoadingBlock rows={5} />
             </div>
         );
     }

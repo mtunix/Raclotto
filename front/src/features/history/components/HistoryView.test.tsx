@@ -51,19 +51,21 @@ function renderHistory(search = ''): SessionDto & { router: ReturnType<typeof re
 
 const cardOf = (name: string) => screen.getByText(name).closest('.ant-card') as HTMLElement;
 
-it('shows a spinner while the first page loads', async () => {
+it('says the first page is loading while it does', async () => {
     fake.on('GET', '/pans', () => new Promise(() => {}));
     renderHistory();
 
-    expect(document.querySelector('.ant-spin')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'common.loading' })).toBeInTheDocument();
     await settle();
 });
 
-it('says so when the session has no pans yet', async () => {
+it('says so when the session has no pans yet, and leads to rolling the first', async () => {
     fake.on('GET', '/pans', { ...panPage, items: [], total: 0, has_more: false });
-    renderHistory();
+    const current = renderHistory();
 
     expect(await screen.findByText('history.noPans')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /history\.rollFirst/ }));
+    expect(current.router.state.location.pathname).toBe(`/${current.id}/generate`);
 });
 
 it("lists the session's pans with their author, ingredients and average rating", async () => {

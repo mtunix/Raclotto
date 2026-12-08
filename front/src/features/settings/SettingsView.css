@@ -68,10 +68,6 @@
     display: block;
 }
 
-.settings-loading-label {
-    margin-right: 8px;
-}
-
 .settings-alert-spacing {
     margin-bottom: 24px;
 }
@@ -104,12 +100,6 @@
     font-size: var(--rc-font-size-md);
     font-weight: 500;
     border-radius: var(--ant-border-radius);
-}
-
-.settings-loading {
-    display: flex;
-    justify-content: center;
-    min-height: 200px;
 }
 
 .settings-wide-button.ant-btn {
