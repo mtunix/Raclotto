@@ -18,10 +18,8 @@ import type { IngredientForUserDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import { JoinLinkButton } from "../JoinLink/JoinLink";
+import { BrandLogo } from "../BrandLogo/BrandLogo";
 import "./Toolbar.css";
-
-// Import image from src directory
-import raclotto from "../../raclotto-vibe.png";
 
 const { Text } = Typography;
 
@@ -125,11 +123,7 @@ export function Toolbar(props: ToolbarProps) {
       <Row align="middle" gutter={16} className="toolbar-session-row-desktop">
         <Col span={24}>
           <Flex align="center" gap="middle" className="full-width">
-            <img
-              src={raclotto}
-              alt="Raclotto"
-              className="brand-logo toolbar-logo-desktop"
-            />
+            <BrandLogo width={220} dieWidth={72} className="toolbar-logo-desktop" />
             <Flex vertical gap={4}>
               <Space>
                 <Text type="secondary">{t("session.session")}:</Text>
@@ -167,11 +161,7 @@ export function Toolbar(props: ToolbarProps) {
         align="center"
         gap={8}
       >
-        <img
-          src={raclotto}
-          alt="Raclotto"
-          className="brand-logo toolbar-logo-mobile"
-        />
+        <BrandLogo width={220} dieWidth={52} className="toolbar-logo-mobile" />
         <Flex vertical gap={4} align="flex-start" className="flex-1">
           <Space size="small">
             <Text strong className="toolbar-session-name">

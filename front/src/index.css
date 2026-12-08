@@ -17,14 +17,6 @@ body {
     background-color: #17130e;
     color-scheme: dark;
   }
-
-  /* The logo's pot is black on transparent: it sits on a light plate. */
-  .brand-logo {
-    background-color: #fffbf0;
-    border-radius: var(--ant-border-radius-lg);
-    padding: 4px;
-    box-sizing: border-box;
-  }
 }
 
 code {
