@@ -18,7 +18,7 @@
     color: var(--tag);
     font-size: var(--rc-font-size-sm);
     padding: 4px 10px;
-    border-radius: var(--ant-border-radius-sm);
+    border-radius: 999px;
     font-weight: 500;
     border: none;
     white-space: nowrap;
@@ -32,7 +32,7 @@
     margin-bottom: 6px;
     margin-right: 6px;
     padding: 6px 12px;
-    border-radius: var(--ant-border-radius);
+    border-radius: 999px;
     font-weight: 500;
     border: none;
 }

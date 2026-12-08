@@ -36,6 +36,19 @@ h1, h2, h3, h4, h5, h6 {
     color: var(--ant-color-text);
 }
 
+/* Names and numbers speak in the display face; reading and controls stay in Inter. */
+h1, h2, h3, h4,
+.ant-card-head-title,
+.ant-modal-title,
+.ant-statistic-content,
+.pan-card-title.ant-typography {
+    font-family: var(--rc-font-display);
+    font-weight: 800;
+    /* The display cut's character shows at large optical sizes; titles are big enough to carry it. */
+    font-variation-settings: "opsz" 72;
+    letter-spacing: -0.01em;
+}
+
 .item-list-row {
     border-radius: var(--ant-border-radius);
     transition: background-color var(--rc-duration-fast) var(--rc-ease);

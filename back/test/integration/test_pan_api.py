@@ -134,7 +134,7 @@ class TestPanApi(AppTest):
         assert pan.author is not None
         self.assertEqual(
             (pan.author.color, pan.author.border_style, pan.author.border_texture, pan.author.border_effect),
-            ("#1890ff", "solid", None, "none"),
+            ("#b45309", "solid", None, "none"),
         )
 
     def test_listing_loads_authors_together(self):

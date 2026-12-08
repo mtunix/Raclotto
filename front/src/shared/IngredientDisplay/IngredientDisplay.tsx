@@ -54,8 +54,7 @@ export function IngredientDisplay(props: IngredientDisplayProps) {
     if (variant === "badge") {
         // Simple badge style for compact displays (like Dashboard)
         return (
-            <Tag 
-                color={isFill ? "blue" : "default"} 
+            <Tag
                 key={`ingredient-${ingredient.id}`} 
                 className={`ingredient-display-badge ${isFill ? "ingredient-fill" : "ingredient-sauce"}`}
             >

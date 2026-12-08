@@ -104,7 +104,7 @@ class RequestLimitsTest(AppTest):
             with self.subTest(color=accepted):
                 response = self.update_me(color=accepted)
                 self.assertEqual(response.status_code, 200, response.json)
-                self.assertEqual(response.json["color"], accepted or "#1890ff")
+                self.assertEqual(response.json["color"], accepted or "#b45309")
 
     def test_an_uploaded_picture_is_a_png_jpeg_or_webp_data_url_up_to_2_mb(self):
         for picture in (
