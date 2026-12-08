@@ -64,11 +64,11 @@ it("shows the session's toolbar and loads its ingredients and events", async () 
     expect(fake.last('GET', '/events')?.query).toEqual({ session_key: current.key });
 });
 
-it('frames a view in a card titled after its route', async () => {
+it("heads a view with its route's title", async () => {
     const current = inSession();
     renderRoutes(routes, `/${current.id}/history`, { sharedCache: true });
 
-    expect(screen.getByText('toolbar.historyTitle')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'toolbar.historyTitle' })).toBeInTheDocument();
     expect(screen.getByText('pans')).toBeInTheDocument();
     await settle();
 });

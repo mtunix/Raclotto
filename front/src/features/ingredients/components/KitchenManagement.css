@@ -18,6 +18,22 @@
     max-width: 600px;
 }
 
+/* Three labels side by side need the whole width a phone has. */
+@media (max-width: 575px) {
+    .kitchen-card-body.ant-card-body {
+        padding: 16px;
+    }
+
+    .kitchen-segments {
+        margin-bottom: 24px;
+    }
+
+    .kitchen-segmented.ant-segmented .ant-segmented-item-label {
+        padding-inline: 6px;
+        font-size: var(--rc-font-size-sm);
+    }
+}
+
 .kitchen-panel {
     transition: opacity 0.2s var(--rc-ease);
     min-height: 200px;

@@ -1,13 +1,19 @@
 .main-screen-page {
-    padding: 40px 24px;
-    max-width: 1440px;
+    padding: var(--rc-page-top) var(--rc-page-gutter) var(--rc-page-bottom);
+    max-width: var(--rc-page-width);
     margin: 0 auto;
-}
-
-.main-screen-page-loaded {
-    padding-bottom: 48px;
 }
 
 .main-screen-page-wide {
     max-width: none;
+}
+
+.main-screen-content {
+    margin-top: 24px;
+}
+
+@media (max-width: 575px) {
+    .main-screen-content {
+        margin-top: 16px;
+    }
 }

@@ -41,6 +41,7 @@ h1, h2, h3, h4,
 .ant-card-head-title,
 .ant-modal-title,
 .ant-statistic-content,
+.page-header-title.ant-typography,
 .pan-card-title.ant-typography {
     font-family: var(--rc-font-display);
     font-weight: 800;

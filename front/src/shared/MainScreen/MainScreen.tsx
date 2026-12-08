@@ -10,6 +10,8 @@ import {useAppStore} from "../../AppSlice";
 import {useAuthStore} from "../../AuthSlice";
 import {useNavigate, useParams, Outlet, useLocation} from "react-router";
 import {useTranslation} from "react-i18next";
+import type {TFunction} from "i18next";
+import {PageHeader} from "../PageHeader/PageHeader";
 import "./MainScreen.css";
 
 
@@ -59,6 +61,7 @@ export function MainScreen(props: MainScreenProps) {
 
 
     const removeWidthCap = useAppStore((state) => state.removeWidthCap);
+    const title = pageTitle(location.pathname, t);
 
     // Show loading state if session is not yet available
     // SessionLayout should have validated it, but it might still be loading from API on refresh
@@ -77,7 +80,7 @@ export function MainScreen(props: MainScreenProps) {
     }
 
     return (
-        <div className={removeWidthCap ? "main-screen-page main-screen-page-loaded main-screen-page-wide" : "main-screen-page main-screen-page-loaded"}>
+        <div className={removeWidthCap ? "main-screen-page main-screen-page-wide" : "main-screen-page"}>
             <RulesIntroModal/>
             <Row gutter={[0, 24]}>
                 <Col span={24}>
@@ -113,45 +116,26 @@ export function MainScreen(props: MainScreenProps) {
                     />
                 </Col>
             </Row>
-            <Row gutter={[0, 24]} className="mt-8">
-                <Col span={24}>
-                    {(() => {
-                        const path = location.pathname;
-                        
-                        // Determine title based on route
-                        let title: string | undefined;
-                        if (path.includes("/generate")) {
-                            title = t("toolbar.generateTitle");
-                        } else if (path.includes("/settings")) {
-                            title = t("toolbar.userSettingsTitle");
-                        } else if (path.includes("/history")) {
-                            title = t("toolbar.historyTitle");
-                        } else if (path.includes("/add")) {
-                            title = t("ingredient.ingredients");
-                        } else if (path.includes("/achievements")) {
-                            title = t("toolbar.achievementsTitle");
-                        } else if (path.includes("/dashboard")) {
-                            title = t("toolbar.dashboardTitle");
-                        } else if (path.includes("/profile")) {
-                            title = t("profile.title");
-                        }
-                        
-                        // If there's a title, wrap the Outlet in a Card
-                        if (title) {
-                            return (
-                                <Card
-                                    title={<span className="page-title">{title}</span>}
-                                >
-                                    <Outlet/>
-                                </Card>
-                            );
-                        }
-                        
-                        // Base route or no title - just render Outlet (which will be empty for base route)
-                        return <Outlet/>;
-                    })()}
-                </Col>
-            </Row>
+            <div className="main-screen-content">
+                {title !== undefined && <PageHeader title={title} />}
+                <Outlet/>
+            </div>
         </div>
     );
+}
+
+const PAGE_TITLES: [string, string][] = [
+    ["/generate", "toolbar.generateTitle"],
+    ["/settings", "common.settings"],
+    ["/history", "toolbar.historyTitle"],
+    ["/add", "ingredient.ingredients"],
+    ["/achievements", "toolbar.achievementsTitle"],
+    ["/dashboard", "toolbar.dashboardTitle"],
+    ["/profile", "profile.title"],
+];
+
+/** The title of the session's page at `path`; its start page has none. */
+function pageTitle(path: string, t: TFunction): string | undefined {
+    const match = PAGE_TITLES.find(([segment]) => path.includes(segment));
+    return match && t(match[1]);
 }

@@ -1,7 +1,7 @@
 .rules-page {
-    max-width: 800px;
+    max-width: var(--rc-page-width-reading);
     margin: 0 auto;
-    padding: 40px 16px 48px;
+    padding: var(--rc-page-top) var(--rc-page-gutter) var(--rc-page-bottom);
 }
 
 .rules-intro {
