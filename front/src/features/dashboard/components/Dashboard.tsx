@@ -11,6 +11,7 @@ import { effectiveScope, scopesOf, statsParams, type DashboardScope } from "../d
 import { useFullscreen } from "../useFullscreen";
 import { CountersCard } from "./CountersCard";
 import { FeedCard } from "./FeedCard";
+import { HeadToHeadCard } from "./HeadToHeadCard";
 import { IngredientsCard } from "./IngredientsCard";
 import { JoinCard } from "./JoinCard";
 import { LeaderboardCard } from "./LeaderboardCard";
@@ -79,7 +80,8 @@ export function Dashboard() {
                 <Row gutter={[16, 16]} className="dashboard-hero">
                     <Col xs={24} lg={session.join_code ? 16 : 24}>
                         <Flex vertical gap={16} className="full-height">
-                            <CountersCard counters={stats?.counters} favorite={stats?.ingredients_most_used[0]} places={places} />
+                            <CountersCard counters={stats?.counters} favorite={stats?.ingredients_most_used[0]} />
+                            {scope === "party" && stats && <HeadToHeadCard places={stats.places} />}
                             <IngredientOfTheHourCard sessionKey={session.key} />
                         </Flex>
                     </Col>

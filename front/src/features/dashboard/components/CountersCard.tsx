@@ -1,18 +1,13 @@
 import { Card, Col, Flex, Row, Statistic, Typography } from "antd";
 import { useTranslation } from "react-i18next";
-import type { NamedIngredientUsageDto, SessionSummaryDto, StatsCountersDto } from "../../../api/generated/model";
+import type { NamedIngredientUsageDto, StatsCountersDto } from "../../../api/generated/model";
 import { numberFormatter, useLanguage } from "../../../lib/language";
 import { displayName } from "../../../shared/displayName";
-import { PlaceTag } from "./DashboardCard";
 
-/**
- * Pans, people and ratings of the session or of the whole party, and the favorite so far; a party
- * also names its places, closed ones marked.
- */
-export function CountersCard({ counters, favorite, places }: {
+/** Pans, people and ratings of the session or of the whole party, and the favorite so far. */
+export function CountersCard({ counters, favorite }: {
     counters: StatsCountersDto | undefined;
     favorite: NamedIngredientUsageDto | undefined;
-    places?: SessionSummaryDto[];
 }) {
     const { t } = useTranslation();
     const language = useLanguage();
@@ -33,14 +28,6 @@ export function CountersCard({ counters, favorite, places }: {
                     </Col>
                 ))}
             </Row>
-            {places && (
-                <Flex align="center" gap={4} wrap="wrap" className="dashboard-places">
-                    <Typography.Text type="secondary">{t("dashboard.places")}</Typography.Text>
-                    {places.map((place) => (
-                        <PlaceTag key={place.id} place={place} />
-                    ))}
-                </Flex>
-            )}
             {favorite && (
                 <Typography.Text type="secondary">
                     {t("dashboard.favorite", { ingredient: displayName(favorite.ingredient.name, t), count: favorite.pan_count })}

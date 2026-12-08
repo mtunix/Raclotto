@@ -344,3 +344,36 @@
     opacity: 0.6;
     font-style: italic;
 }
+
+.dashboard-h2h-scroll {
+    overflow-x: auto;
+}
+
+.dashboard-h2h-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.dashboard-h2h-table th,
+.dashboard-h2h-table td {
+    padding: 6px 8px;
+    text-align: center;
+    border-bottom: 1px solid var(--ant-color-split, rgba(5, 5, 5, 0.06));
+}
+
+.dashboard-h2h-table .dashboard-h2h-label {
+    text-align: start;
+    font-weight: 400;
+    color: var(--ant-color-text-secondary, rgba(0, 0, 0, 0.45));
+    white-space: nowrap;
+}
+
+.dashboard-h2h-lead {
+    font-weight: 700;
+    color: var(--ant-color-primary, #1677ff);
+}
+
+.dashboard-h2h-hour {
+    font-size: 0.875rem;
+}

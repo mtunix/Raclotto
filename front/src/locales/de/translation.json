@@ -315,8 +315,9 @@
     "exitFullscreen": "Vollbild beenden",
     "party": "Party",
     "allTime": "Gesamt",
-    "places": "Orte:",
-    "closed": "beendet"
+    "closed": "beendet",
+    "headToHead": "Kopf an Kopf",
+    "averageStars": "Ø Sterne"
   },
   "auth": {
     "login": "Anmelden",

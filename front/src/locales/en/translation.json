@@ -315,8 +315,9 @@
     "exitFullscreen": "Exit fullscreen",
     "party": "Party",
     "allTime": "All time",
-    "places": "Places:",
-    "closed": "closed"
+    "closed": "closed",
+    "headToHead": "Head to head",
+    "averageStars": "Average stars"
   },
   "auth": {
     "login": "Login",
