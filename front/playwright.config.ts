@@ -13,6 +13,10 @@ const port = Number(process.env.E2E_PORT ?? 8091);
 export default defineConfig({
   testDir: "e2e",
   outputDir: path.join(runDir, "results"),
+  // Committed baselines are Playwright's Chromium on CI; another browser keeps its own in E2E_SCREENSHOT_DIR.
+  snapshotPathTemplate: process.env.E2E_SCREENSHOT_DIR
+    ? path.join(path.resolve(process.env.E2E_SCREENSHOT_DIR), "{arg}{ext}")
+    : "{testDir}/__screenshots__/{arg}{ext}",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",

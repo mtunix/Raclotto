@@ -311,6 +311,12 @@ images (patch and digest only), pip and npm; Node, Python and TypeScript major l
   dev server. `support.ts`: `t(key)` for UI text (the app runs in German), `createSession`,
   `addIngredients(page, session, PANTRY)` to seed through the API; every test fails on a page error or
   a console error it didn't allow (`test.use({ allowedConsoleErrors })`). Each test makes its own session.
+- **Screenshots** (`e2e/screenshots.spec.ts`): the key screens, phone (touch) and desktop, light and dark,
+  seeded with fixed names and hand-picked pans; dates (`<time>`), join codes and rolled names are masked.
+  The baselines in `e2e/__screenshots__/` are Playwright's Chromium on CI: after a deliberate change to
+  the look, run `gh workflow run screenshots.yml --ref <branch>`, which commits the new ones to that
+  branch. Other browsers skip the spec; to check a refactor locally, point `E2E_SCREENSHOT_DIR` at a
+  folder, run once with `--update-snapshots` before the change and once without after it.
 - **Test at the closest seam.** A domain rule is tested at its module (`interactor/`, or the
   frontend's domain module); a route test keeps only what the route owns (auth, DTO validation, error
   kind → status and `code`, response shape, throttling), and a view test what the view shows and

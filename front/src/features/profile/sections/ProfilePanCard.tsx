@@ -23,7 +23,7 @@ export function ProfilePanCard({ pan }: { pan: PanDto }) {
               {displayName(pan.name, t)}
             </Title>
             <Text type="secondary" className="pan-card-meta">
-              <EnvironmentOutlined aria-label={t("profile.place")} /> {pan.session_name} · {formatDateTime(pan.timestamp, language)}
+              <EnvironmentOutlined aria-label={t("profile.place")} /> {pan.session_name} · <time dateTime={pan.timestamp}>{formatDateTime(pan.timestamp, language)}</time>
             </Text>
           </Space>
           {pan.rating > 0 && (

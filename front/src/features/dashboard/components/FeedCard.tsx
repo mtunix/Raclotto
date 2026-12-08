@@ -41,7 +41,7 @@ function PanFeedItem({ pan, place, now }: { pan: PanDto; place?: SessionSummaryD
                         <Text strong>{displayName(pan.name, t)}</Text>
                     </Text>
                     <Text type="secondary" className="dashboard-feed-time">
-                        {formatTimeAgo(pan.timestamp, language, now)}
+                        <time dateTime={pan.timestamp}>{formatTimeAgo(pan.timestamp, language, now)}</time>
                     </Text>
                 </Flex>
                 <Flex wrap="wrap" gap={4} className="dashboard-feed-ingredients">
