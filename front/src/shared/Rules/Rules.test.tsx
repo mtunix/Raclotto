@@ -9,7 +9,7 @@ describe('RulesIntroModal', () => {
     it('shows the rules on the first visit only', async () => {
         const first = renderRoutes([{ path: '/', element: <RulesIntroModal /> }], '/');
         expect(await screen.findByText('rules.firstVisitTitle')).toBeInTheDocument();
-        expect(screen.getByText('rules.xpBonusWildcard')).toBeInTheDocument();
+        expect(screen.getByText('rules.xpBody')).toBeInTheDocument();
 
         fireEvent.click(screen.getByText('rules.gotIt'));
         first.unmount();
