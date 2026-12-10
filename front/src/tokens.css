@@ -35,7 +35,8 @@
   /* Pages: one margin around every page, and the widths their content keeps to. */
   --rc-page-gutter: 32px;
 
-  /* The phone's bottom tab bar, without the safe area below it. */
+  /* The app bar on top (from 992px on), and the phone's bottom tab bar without the safe area below it. */
+  --rc-app-bar-height: 60px;
   --rc-tab-bar-height: 57px;
   --rc-page-top: 24px;
   --rc-page-bottom: 40px;

@@ -37,7 +37,8 @@ function AlwaysAddSwitch() {
 
     return (
         // A label, so the text toggles the switch too: a target a finger can hit.
-        <Flex component="label" align="center" gap={8} className="ingredient-of-the-hour-switch">
+        <Flex component="label" align="center" justify="space-between" gap={12} className="ingredient-of-the-hour-switch">
+            <Typography.Text>{t("ingredientOfTheHour.alwaysAdd")}</Typography.Text>
             <Switch
                 checked={user?.add_ingredient_of_the_hour ?? false}
                 onChange={onChange}
@@ -45,7 +46,6 @@ function AlwaysAddSwitch() {
                 disabled={!user}
                 aria-label={t("ingredientOfTheHour.alwaysAdd")}
             />
-            <Typography.Text>{t("ingredientOfTheHour.alwaysAdd")}</Typography.Text>
         </Flex>
     );
 }
@@ -78,8 +78,8 @@ export function IngredientOfTheHourCard({ sessionKey, optIn = false }: { session
                         <Typography.Text>{t("ingredientOfTheHour.none")}</Typography.Text>
                     )}
                 </Flex>
-                {optIn && <AlwaysAddSwitch />}
             </Flex>
+            {optIn && <AlwaysAddSwitch />}
         </Card>
     );
 }

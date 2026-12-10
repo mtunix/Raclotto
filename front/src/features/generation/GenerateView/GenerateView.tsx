@@ -93,8 +93,11 @@ export function GenerateView() {
 
       {(state.phase === "idle" || state.phase === "picture") && (
         <div className={styles.page}>
-          <IngredientOfTheHourCard sessionKey={sessionKey} optIn />
+          <aside className={styles.side}>
+            <IngredientOfTheHourCard sessionKey={sessionKey} optIn />
+          </aside>
           <Tabs
+            className={styles.main}
             defaultActiveKey="classic"
             items={[
               {
