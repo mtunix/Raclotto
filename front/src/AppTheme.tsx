@@ -23,11 +23,12 @@ export function usePrefersDark(): boolean {
   return useMediaQuery(DARK_QUERY);
 }
 
-/** The Melt palette: rind orange to press, cheese yellow to reward; tokens.css repeats what CSS outside antd needs. */
+/** The Melt palette: rind orange to press, cheese yellow to reward, herb green for done; tokens.css repeats what CSS outside antd needs. */
 const melt = {
   light: {
     primary: "#B45309",
     onPrimary: "#FFFFFF",
+    success: "#4D7C0F",
     text: "#2A1F14",
     textSecondary: "#6B5D4F",
     layout: "#FFFBF0",
@@ -40,6 +41,7 @@ const melt = {
   dark: {
     primary: "#F59E0B",
     onPrimary: "#1C1305",
+    success: "#8DB33A",
     text: "#F5EEE3",
     textSecondary: "#B3A594",
     layout: "#17130E",
@@ -124,6 +126,7 @@ function colors(p: Palette): ThemeConfig["token"] {
   return {
     colorPrimary: p.primary,
     colorInfo: p.primary,
+    colorSuccess: p.success,
     colorLink: p.primary,
     colorText: p.text,
     colorTextSecondary: p.textSecondary,
