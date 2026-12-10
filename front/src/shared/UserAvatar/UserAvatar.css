@@ -1,0 +1,6 @@
+.user-avatar {
+    flex-shrink: 0;
+    color: var(--rc-color-white);
+    font-weight: 600;
+    background-color: var(--ant-color-primary);
+}

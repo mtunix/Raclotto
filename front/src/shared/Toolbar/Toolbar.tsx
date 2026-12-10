@@ -1,246 +1,154 @@
-import { Button, Space, Row, Col, Flex, Typography, Avatar, Popconfirm } from "antd";
+import type { ReactNode } from "react";
+import { Dropdown, Modal, type MenuProps } from "antd";
 import {
   DashboardOutlined,
-  SwapOutlined,
+  DownOutlined,
   HistoryOutlined,
-  PlusOutlined,
-  TrophyOutlined,
-  SettingOutlined,
   LogoutOutlined,
   ReadOutlined,
+  SettingOutlined,
+  TrophyOutlined,
+  UserOutlined,
   ArrowLeftOutlined,
 } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams, useLocation } from "react-router";
+import { NavLink, useNavigate } from "react-router";
 import { useAuthStore } from "../../AuthSlice";
 import { useAppStore } from "../../AppSlice";
 import { useGetUserProfile } from "../../api/generated/endpoints/users/users";
-import type { IngredientForUserDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
-import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import { JoinLinkButton } from "../JoinLink/JoinLink";
 import { BrandLogo } from "../BrandLogo/BrandLogo";
+import { IngredientIcon, PanIcon } from "../icons/DomainIcons";
+import { UserAvatar } from "../UserAvatar/UserAvatar";
 import "./Toolbar.css";
 
-const { Text } = Typography;
+interface Destination {
+  path: string;
+  label: string;
+  icon: ReactNode;
+}
 
-type ToolbarProps = {
-  ingredients: IngredientForUserDto[];
-  session: string;
-  sessionId: string;
-  sessionClosed: () => void;
-  sessionName?: string;
-};
+/** The session's views, in the order the header and the phone's tab bar list them. */
+function useDestinations(sessionId: number): Destination[] {
+  const { t } = useTranslation();
+  return [
+    { path: `/${sessionId}/dashboard`, label: t("nav.dashboard"), icon: <DashboardOutlined /> },
+    { path: `/${sessionId}/generate`, label: t("nav.draw"), icon: <PanIcon /> },
+    { path: `/${sessionId}/history`, label: t("nav.history"), icon: <HistoryOutlined /> },
+    { path: `/${sessionId}/add`, label: t("nav.ingredients"), icon: <IngredientIcon /> },
+    { path: `/${sessionId}/achievements`, label: t("nav.achievements"), icon: <TrophyOutlined /> },
+  ];
+}
 
-export function Toolbar(props: ToolbarProps) {
+/** The session's header: brand, session, its views (from a tablet up), the invite and the account's menu. */
+export function Toolbar() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
-  const paramsSessionId = useParams<{ sessionId: string }>().sessionId;
-  const sessionId = paramsSessionId || props.sessionId;
+  const [modal, contextHolder] = Modal.useModal();
   const logout = useAuthStore((state) => state.logout);
+  const currentUser = useAuthStore((state) => state.user);
   const clearSession = useAppStore((state) => state.clearSession);
   const session = useAppStore((state) => state.session);
-  const sessionName = props.sessionName || session?.name || "";
-
-  const currentUser = useAuthStore((state) => state.user);
   // The profile, not the signed-in user, is refetched when the picture changes.
   const { data: userProfile } = useGetUserProfile(currentUser?.id ?? 0, {
     swr: { enabled: !!currentUser?.id, onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true },
   });
+  const destinations = useDestinations(session?.id ?? 0);
 
-  const profilePicture =
-    userProfile?.profile_picture || currentUser?.profile_picture;
-  const userName = currentUser?.name;
-
-  const routes: { [key: number]: string } = {
-    0: `/${sessionId}/dashboard`,
-    1: `/${sessionId}/generate`,
-    2: `/${sessionId}/settings`,
-    3: `/${sessionId}/history`,
-    4: `/${sessionId}/add`,
-    5: `/${sessionId}/achievements`,
-  };
-
-  function getActiveRoute(): number {
-    const path = location.pathname;
-    if (path.includes("/dashboard")) return 0;
-    if (path.includes("/generate")) return 1;
-    if (path.includes("/settings")) return 2;
-    if (path.includes("/history")) return 3;
-    if (path.includes("/add")) return 4;
-    if (path.includes("/achievements")) return 5;
-    return -1;
+  if (!session) {
+    return null;
   }
 
-  function handleProfileClick() {
-    const profileRoute = `/${sessionId}/profile${currentUser?.id ? `/${currentUser.id}` : ""}`;
-    void navigate(profileRoute);
-  }
-
-  function onToolbarClicked(id: number) {
-    const route = routes[id];
-    if (route) {
-      // Only navigate if not already on this route
-      // If already active, do nothing (don't deactivate)
-      if (getActiveRoute() !== id) {
-        void navigate(route);
-      }
-    }
-  }
-
-  const activeRoute = getActiveRoute();
-
-  function handleLogout() {
+  const signOut = () => {
     logout();
     void navigate("/login");
-  }
+  };
 
-  function handleLeaveSession() {
-    clearSession();
-    void navigate("/");
-  }
+  const handleLogout = () => {
+    if (!currentUser?.is_guest) {
+      signOut();
+      return;
+    }
+    // A guest can't sign in again: logging out loses the account.
+    void modal.confirm({
+      title: t("guest.logoutWarning"),
+      okText: t("nav.logout"),
+      okButtonProps: { danger: true },
+      cancelText: t("common.cancel"),
+      onOk: signOut,
+    });
+  };
 
-  const buttonProps = [
-    { id: 0, icon: <DashboardOutlined />, label: t("common.dashboard") },
-    { id: 1, icon: <SwapOutlined />, label: t("common.shuffle") },
-    { id: 3, icon: <HistoryOutlined />, label: t("common.history") },
+  const accountMenu: MenuProps["items"] = [
+    { key: "profile", icon: <UserOutlined />, label: t("nav.profile"), onClick: () => void navigate(`/${session.id}/profile/${currentUser?.id ?? ""}`) },
+    { key: "settings", icon: <SettingOutlined />, label: t("nav.settings"), onClick: () => void navigate(`/${session.id}/settings`) },
+    { key: "rules", icon: <ReadOutlined />, label: t("nav.rules"), onClick: () => void navigate("/rules") },
+    { type: "divider" },
     {
-      id: 4,
-      icon: <PlusOutlined />,
-      label: t("ingredient.ingredients"),
+      key: "leave",
+      icon: <ArrowLeftOutlined />,
+      label: t("nav.leave"),
+      onClick: () => {
+        clearSession();
+        void navigate("/");
+      },
     },
-    { id: 5, icon: <TrophyOutlined />, label: t("common.achievements") },
-    { id: 2, icon: <SettingOutlined />, label: t("common.settings") },
+    { key: "logout", icon: <LogoutOutlined />, label: t("nav.logout"), danger: true, onClick: handleLogout },
   ];
 
+  const me = userProfile ?? currentUser;
+
   return (
-    <Space
-      orientation="vertical"
-      size="small"
-      className="full-width mb-0"
-    >
-      {/* Desktop: Session info above toolbar */}
-      <Row align="middle" gutter={16} className="toolbar-session-row-desktop">
-        <Col span={24}>
-          <Flex align="center" gap="middle" className="full-width">
-            <BrandLogo width={220} dieWidth={72} className="toolbar-logo-desktop" />
-            <Flex vertical gap={4}>
-              <Space>
-                <Text type="secondary" className="toolbar-session-title">{t("session.session")}:</Text>
-                <Text strong className="toolbar-session-title">{sessionName}</Text>
-              </Space>
-              <Space size="small">
-                <Button type="default" icon={<ArrowLeftOutlined />} onClick={handleLeaveSession} size="small">
-                  {t("session.leave")}
-                </Button>
-                <Button type="default" icon={<ReadOutlined />} onClick={() => navigate("/rules")} size="small">
-                  {t("rules.title")}
-                </Button>
-                {session?.join_code && <JoinLinkButton joinCode={session.join_code} active={session.active} />}
-              </Space>
-            </Flex>
-            <Avatar
-              src={getProfilePictureUrl(profilePicture)}
-              size={72}
-              className="toolbar-profile-avatar toolbar-profile-avatar-desktop"
-              onClick={handleProfileClick}
-            >
-              {!profilePicture && (
-                <span className="toolbar-profile-avatar-text">
-                  {userName?.charAt(0)?.toUpperCase() || "U"}
-                </span>
-              )}
-            </Avatar>
-          </Flex>
-        </Col>
-      </Row>
+    <header className="app-bar">
+      {contextHolder}
+      <div className="app-bar-inner">
+        <NavLink to={`/${session.id}/dashboard`} className="app-bar-brand" aria-label={t("nav.home")}>
+          <BrandLogo width={124} dieWidth={30} alt="" />
+        </NavLink>
+        <div className="app-bar-session">
+          <span className="app-bar-session-label">{t("session.session")}</span>
+          <span className="app-bar-session-name" title={session.name}>{session.name}</span>
+        </div>
+        <nav className="app-bar-nav" aria-label={t("nav.main")}>
+          {destinations.map(({ path, label }) => (
+            <NavLink key={path} to={path} className="app-bar-link">
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="app-bar-actions">
+          {session.join_code && <JoinLinkButton joinCode={session.join_code} active={session.active} />}
+          <Dropdown menu={{ items: accountMenu }} trigger={["click"]} placement="bottomRight">
+            <button type="button" className="app-bar-account" aria-label={t("nav.account")}>
+              <UserAvatar user={me} size={32} />
+              <span className="app-bar-account-name">{me?.name}</span>
+              <DownOutlined className="app-bar-account-caret" />
+            </button>
+          </Dropdown>
+        </div>
+      </div>
+    </header>
+  );
+}
 
-      {/* Phone: logo, session name, and its actions as icons in one row */}
-      <Flex
-        className="toolbar-session-row-mobile full-width mb-8"
-        align="center"
-        gap={8}
-      >
-        <BrandLogo width={220} dieWidth={52} className="toolbar-logo-mobile" />
-        <Flex vertical gap={4} align="flex-start" className="toolbar-session-mobile">
-          <Text strong ellipsis className="toolbar-session-name">
-            {sessionName}
-          </Text>
-          <Flex gap={8}>
-            <Button type="default" icon={<ArrowLeftOutlined />} onClick={handleLeaveSession} className="toolbar-button">
-              <span className="toolbar-button-label">{t("session.leave")}</span>
-            </Button>
-            <Button type="default" icon={<ReadOutlined />} onClick={() => navigate("/rules")} className="toolbar-button">
-              <span className="toolbar-button-label">{t("rules.title")}</span>
-            </Button>
-            {session?.join_code && <JoinLinkButton joinCode={session.join_code} active={session.active} />}
-          </Flex>
-        </Flex>
-        <Avatar
-          src={getProfilePictureUrl(profilePicture)}
-          size={64}
-          className="toolbar-profile-avatar"
-          onClick={handleProfileClick}
-        >
-          {!profilePicture && (
-            <span className="toolbar-profile-avatar-initial">
-              {userName?.charAt(0)?.toUpperCase() || "U"}
-            </span>
-          )}
-        </Avatar>
-      </Flex>
+/** The session's views as a tab bar at the bottom of a phone's screen, where the thumb reaches them. */
+export function TabBar() {
+  const { t } = useTranslation();
+  const session = useAppStore((state) => state.session);
+  const destinations = useDestinations(session?.id ?? 0);
 
-      {/* Toolbar buttons row */}
-      <Row>
-        <Col span={24}>
-          <Flex
-            wrap="wrap"
-            gap="small"
-            justify="space-between"
-            align="center"
-            className="toolbar-buttons-container full-width"
-          >
-            <div className="toolbar-buttons-space">
-              {buttonProps.map(({ id, icon, label }) => (
-                <Button
-                  key={id}
-                  type={activeRoute === id ? "primary" : "default"}
-                  icon={icon}
-                  onClick={() => onToolbarClicked(id)}
-                  className="toolbar-button"
-                >
-                  <span className="toolbar-button-label">{label}</span>
-                </Button>
-              ))}
-            </div>
-            {currentUser?.is_guest ? (
-              // A guest can't sign in again: logging out loses the account.
-              <Popconfirm
-                title={t("guest.logoutWarning")}
-                okText={t("auth.logout")}
-                okButtonProps={{ danger: true }}
-                cancelText={t("common.cancel")}
-                onConfirm={handleLogout}
-              >
-                <Button type="default" danger icon={<LogoutOutlined />} className="toolbar-logout-button">
-                  <span className="toolbar-button-label">{t("auth.logout")}</span>
-                </Button>
-              </Popconfirm>
-            ) : (
-              <Button
-                type="default"
-                danger
-                icon={<LogoutOutlined />}
-                onClick={handleLogout}
-                className="toolbar-logout-button"
-              >
-                <span className="toolbar-button-label">{t("auth.logout")}</span>
-              </Button>
-            )}
-          </Flex>
-        </Col>
-      </Row>
-    </Space>
+  if (!session) {
+    return null;
+  }
+  return (
+    <nav className="tab-bar" aria-label={t("nav.main")}>
+      {destinations.map(({ path, label, icon }) => (
+        <NavLink key={path} to={path} className="tab-bar-link">
+          <span className="tab-bar-icon" aria-hidden>{icon}</span>
+          <span className="tab-bar-label">{label}</span>
+        </NavLink>
+      ))}
+    </nav>
   );
 }

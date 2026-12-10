@@ -82,13 +82,14 @@ it('saves the diet by its hierarchy', async () => {
     expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ meat: true, vegetarian: true, vegan: true });
 });
 
-it('takes the token from the invite link and locks it', async () => {
+it('takes the token from the invite link, says the user is invited and locks it', async () => {
     const token = 'a/b+c';
     fake.on('GET', `/auth/invite/${encodeURIComponent(token)}`, inviteLookup);
     renderRoutes(routes, `/register?token=${encodeURIComponent(token)}`);
 
     await waitFor(() => expect(field('auth.inviteToken')).toHaveValue(token));
     expect(field('auth.inviteToken')).toBeDisabled();
+    expect(screen.getByText('auth.invited')).toBeInTheDocument();
     await submit();
 
     await waitFor(() => expect(currentPath()).toBe('/'));

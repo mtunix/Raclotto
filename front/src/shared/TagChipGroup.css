@@ -6,33 +6,43 @@
 }
 
 .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     min-height: var(--ant-control-height);
     padding: 4px var(--ant-padding);
     border-radius: var(--ant-border-radius);
     font-size: var(--rc-font-size-sm);
     font-weight: 500;
     border: 1px solid var(--ant-color-border);
-    background-color: var(--ant-color-fill-tertiary);
-    color: var(--ant-color-text-tertiary);
+    background-color: var(--ant-color-bg-container);
+    color: var(--ant-color-text-secondary);
     cursor: pointer;
-    transition: all 0.2s var(--rc-ease);
-    outline: none;
+    transition: border-color var(--rc-duration-fast) var(--rc-ease), background-color var(--rc-duration-fast) var(--rc-ease), color var(--rc-duration-fast) var(--rc-ease);
     font-family: inherit;
     flex-shrink: 0;
 }
 
 .tag-chip:hover:not(:disabled) {
-    background-color: var(--ant-color-fill-secondary);
     border-color: var(--tag, var(--ant-color-text-tertiary));
-    color: var(--tag, var(--ant-color-text-tertiary));
+    color: var(--tag-text, var(--ant-color-text));
 }
 
+.tag-chip:focus-visible {
+    outline: 2px solid var(--ant-color-primary);
+    outline-offset: 2px;
+}
+
+/* On: the tag's tint and a check mark, so the state doesn't rest on colour alone. */
 .tag-chip.tag-chip-on,
 .tag-chip.tag-chip-on:hover:not(:disabled) {
     border-color: var(--tag, var(--ant-color-text-tertiary));
-    background-color: color-mix(in srgb, var(--tag, var(--ant-color-text-tertiary)) 25%, transparent);
-    color: var(--tag, var(--ant-color-text-tertiary));
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--tag, var(--ant-color-text-tertiary)) 20%, transparent);
+    background-color: color-mix(in srgb, var(--tag, var(--ant-color-text-tertiary)) 16%, var(--ant-color-bg-container));
+    color: var(--tag-text, var(--ant-color-text));
+}
+
+.tag-chip-check {
+    font-size: var(--rc-font-size-xs);
 }
 
 .tag-chip:disabled {

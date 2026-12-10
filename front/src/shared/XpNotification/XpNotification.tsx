@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Card, Progress, Tag, Typography } from "antd";
+import { RiseOutlined, TrophyFilled } from "@ant-design/icons";
 import { useAppStore } from "../../AppSlice";
 import { useTranslation } from "react-i18next";
 import type { AchievementDto, LevelDto } from "../../api/generated/model";
 import type { LevelProgress } from "../../model/levelProgress";
 import { formatNumber, useLanguage } from "../../lib/language";
 import { achievementDescription, achievementTitle } from "../achievementText";
-import { achievementValueColor } from "../achievementValueColor";
+import { AchievementPoints } from "../AchievementTile/AchievementTile";
 import { skipTo, xpNotificationFrame, type XpStage } from "./xpNotificationTimeline";
 import "./XpNotification.css";
 import { PROGRESS_GRADIENT } from "../progressGradient";
@@ -90,8 +91,8 @@ export function XpNotification() {
 
     const levelUp = (
         <div className="xp-level-up">
-            <span className="xp-level-up-star">
-                ⭐
+            <span className="xp-level-up-star" aria-hidden>
+                <RiseOutlined />
             </span>
             <Text strong className="xp-level-up-text">
                 {t("xpNotification.levelUp")}
@@ -138,8 +139,8 @@ export function XpNotification() {
     const renderAchievementPage = (achievement: AchievementDto, opacity: number) => (
         <div className="xp-notification-page achievement-page" style={{ opacity }}>
             <div className="achievement-unlocked">
-                <span className="achievement-unlocked-icon">
-                    🏆
+                <span className="achievement-unlocked-icon" aria-hidden>
+                    <TrophyFilled />
                 </span>
                 <Text strong className="achievement-unlocked-text">
                     {t("achievement.unlocked")}
@@ -150,9 +151,7 @@ export function XpNotification() {
                 <Text type="secondary" className="achievement-unlocked-description">
                     {achievementDescription(achievement, t)}
                 </Text>
-                <Tag color={achievementValueColor(achievement.value)} className="xp-tag achievement-unlocked-points">
-                    {formatNumber(achievement.value, language)} {t("achievement.points")}
-                </Tag>
+                <AchievementPoints points={achievement.value} />
             </div>
         </div>
     );

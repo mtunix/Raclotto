@@ -1,16 +1,16 @@
-import { ColorPicker, Space, Spin, Tag, Typography } from "antd";
+import { ColorPicker, Spin, Typography } from "antd";
 import { LockOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useListCardFrames } from "../../../api/generated/endpoints/auth/auth";
 import type { FrameOptionDto, FrameOptionDtoSlot } from "../../../api/generated/model";
-import { formatRating, useLanguage } from "../../../lib/language";
 import { type FrameChoice, type FrameValue, wearing, worn } from "../../../model/cardFrames";
 import { achievementTitle } from "../../../shared/achievementText";
-import { PanCard } from "../../../shared/PanCard/PanCard";
+import { PanCard, PanCardHeader, PanScore } from "../../../shared/PanCard/PanCard";
+import { UserAvatar } from "../../../shared/UserAvatar/UserAvatar";
 import { panFrame } from "../../../shared/PanCard/panFrame";
 import "./CardFrameSection.css";
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 
 const SLOTS: FrameOptionDtoSlot[] = ["style", "texture", "effect"];
 
@@ -30,7 +30,6 @@ interface CardFrameSectionProps {
 /** The pan card frame: a preview of the unsaved choice and every option, locked ones with what unlocks them. */
 export function CardFrameSection({ name, frame, saving, onChange }: CardFrameSectionProps) {
   const { t } = useTranslation();
-  const language = useLanguage();
   const { data: options, error } = useListCardFrames();
 
   const swatches = (slot: FrameOptionDtoSlot): Swatch[] => [
@@ -79,19 +78,16 @@ export function CardFrameSection({ name, frame, saving, onChange }: CardFrameSec
     <div className="frame-section">
       <div className="frame-preview">
         <PanCard author={frame} highlights={["top_rated"]}>
-          <div className="pan-card-header">
-            <Space orientation="vertical" size={0} className="pan-card-heading">
-              <Title level={4} className="pan-card-title">
-                {t("frame.previewPan")}
-              </Title>
-              <Text type="secondary" className="pan-card-meta">
-                {t("history.consumedBy")} <strong>{name}</strong>
-              </Text>
-            </Space>
-            <Tag color="gold" className="pan-card-score">
-              {formatRating(4.5, language)}
-            </Tag>
-          </div>
+          <PanCardHeader
+            title={t("frame.previewPan")}
+            meta={
+              <span className="pan-card-meta-person">
+                <UserAvatar user={{ name, color: frame.color }} size={20} />
+                {name}
+              </span>
+            }
+            extra={<PanScore rating={4.5} />}
+          />
         </PanCard>
       </div>
 

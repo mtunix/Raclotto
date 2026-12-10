@@ -1,4 +1,4 @@
-import { PANTRY, addIngredients, api, createSession, expect, test } from "./support";
+import { PANTRY, addIngredients, api, createSession, expect, t, test } from "./support";
 
 // Only a browser lays the page out; a view wider than a phone scrolls sideways.
 test.describe("on a phone", () => {
@@ -15,5 +15,16 @@ test.describe("on a phone", () => {
       const overflow = Number(await page.evaluate("document.documentElement.scrollWidth - window.innerWidth"));
       expect(overflow, `/${view} is ${overflow}px too wide`).toBeLessThanOrEqual(0);
     }
+  });
+});
+
+// antd's layered reset outweighed the browser's rule for `hidden`, which showed the bare file input.
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("a hidden file input stays hidden", async ({ page }) => {
+    await page.goto("/register");
+    await expect(page.getByRole("button", { name: t("auth.selectImage") })).toBeVisible();
+    await expect(page.locator('input[type="file"]')).toBeHidden();
   });
 });

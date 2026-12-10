@@ -122,6 +122,18 @@ describe("the session's live view", () => {
     await waitFor(() => expect(screen.getByText(shown(newest.name))).toBeInTheDocument());
     expect(within(feed()).getByText("ingredientOfTheHour.title")).toBeInTheDocument();
   });
+
+  it("names a big pan's first four ingredients and counts the rest", async () => {
+    const [newest] = stats.pans;
+    const ingredient = newest.ingredients[0];
+    const six = Array.from({ length: 6 }, (_, i) => ({ ...ingredient, id: 900 + i, name: `Ingredient ${i}` }));
+    fake.on("GET", "/stats", { ...stats, pans: [{ ...newest, ingredients: six }] });
+    renderDashboard();
+
+    await waitFor(() => expect(within(feed()).getByText("Ingredient 3")).toBeInTheDocument());
+    expect(within(feed()).queryByText("Ingredient 4")).not.toBeInTheDocument();
+    expect(within(feed()).getByText("+2")).toBeInTheDocument();
+  });
 });
 
 describe("the party view", () => {

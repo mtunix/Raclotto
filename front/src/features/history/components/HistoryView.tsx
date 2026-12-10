@@ -1,13 +1,14 @@
 import { useState } from "react";
 import {createPan, useGetPanFilterOptions} from "../../../api/generated/endpoints/pans/pans";
 import type {PanDto} from "../../../api/generated/model";
-import {Card, Row, Col, Rate, Button, Typography, Space, Tag, message, Avatar, Grid} from "antd";
+import {Card, Row, Col, Rate, Button, Tag, message, Grid} from "antd";
 import {useTranslation} from "react-i18next";
 import {useAppStore} from "../../../AppSlice";
 import {useAuthStore} from "../../../AuthSlice";
-import {DownOutlined, SwapOutlined, UpOutlined} from "@ant-design/icons";
+import {CopyOutlined, DownOutlined, FilterOutlined, UpOutlined} from "@ant-design/icons";
 import {useNavigate, useParams} from "react-router";
-import { PanCard, PanCardIngredients } from "../../../shared/PanCard/PanCard";
+import { PanCard, PanCardHeader, PanCardIngredients, PanScore } from "../../../shared/PanCard/PanCard";
+import { UserAvatar } from "../../../shared/UserAvatar/UserAvatar";
 import "./HistoryView.css";
 import { HistoryCloneConfirmModal } from "./HistoryCloneConfirmModal";
 import { PanActionsMenu } from "./PanActionsMenu";
@@ -22,20 +23,11 @@ import {FilterControls} from "./FilterControls";
 import {displayName} from "../../../shared/displayName";
 import {onErrorRetry} from "../../../lib/api/swrHooks";
 import {failureMessage} from "../../../lib/api/failedRequest";
-import {formatDateTime, formatRating, useLanguage} from "../../../lib/language";
+import {formatDateTime, formatWhen, useLanguage} from "../../../lib/language";
 import { LoadingCards } from "../../../shared/Loading/Loading";
 import { EmptyState } from "../../../shared/EmptyState/EmptyState";
 import { PanIcon } from "../../../shared/icons/DomainIcons";
 
-const {Title, Text} = Typography;
-
-/** Black or white, whichever reads better on `hexColor`. */
-function contrastColor(hexColor: string): string {
-    const color = hexColor.replace('#', '');
-    const [r, g, b] = [0, 2, 4].map((i) => parseInt(color.slice(i, i + 2), 16));
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return luminance > 0.5 ? '#000000' : '#ffffff';
-}
 
 export function HistoryView() {
     const { t } = useTranslation();
@@ -156,73 +148,57 @@ export function HistoryView() {
 
     const renderPanCard = (pan: PanDto) => {
         const author = pan.author;
-        const authorColor = author?.color || undefined;
         const userRating = currentUser ? pan.ratings.find((r) => r.user_id === currentUser.id)?.rating : undefined;
 
         return (
-            <Col xs={24} sm={24} md={12} lg={8} key={pan.id}>
+            <Col xs={24} md={12} xl={8} key={pan.id}>
                 <PanCard author={author} highlights={pan.highlights}>
-                    <Space orientation="vertical" size="small" className="full-width">
-                        <div className="pan-card-header history-card-header">
-                            <Space orientation="vertical" size={0} className="pan-card-heading">
-                                <Title level={4} className="pan-card-title">
-                                    {displayName(pan.name, t)}
-                                </Title>
-                                <Space size="small" align="center">
-                                    {author && (
-                                        <Avatar
-                                            src={author.profile_picture}
-                                            size={32}
-                                            className="history-author-avatar"
-                                            onClick={() => handleProfileClick(author.id)}
-                                        >
-                                            {!author.profile_picture && (
-                                                <span className="history-author-initial">
-                                                    {author.name.charAt(0).toUpperCase() || 'U'}
-                                                </span>
-                                            )}
-                                        </Avatar>
-                                    )}
-                                    <Text type="secondary" className="history-author">
-                                        {t("history.consumedBy")} <strong>{author?.name ?? t("profile.unknownUser")}</strong>
-                                    </Text>
-                                </Space>
-                                <Text type="secondary" className="pan-card-meta">
-                                    {t("history.consumedAt")} <time dateTime={pan.timestamp}>{formatDateTime(pan.timestamp, language)}</time>
-                                </Text>
-                            </Space>
-                            <div className="pan-card-side history-card-rating">
-                                <Rate
-                                    value={userRating ?? 0}
-                                    onChange={(rating: number) => onRating(pan.id, rating)}
-                                    allowHalf
-                                    className="history-rate"
-                                />
-                                {pan.rating > 0 && (
-                                    <div className="history-score">
-                                        <Tag color="gold" className="pan-card-score">
-                                            {formatRating(pan.rating, language)}
-                                        </Tag>
-                                    </div>
+                    <PanCardHeader
+                        title={displayName(pan.name, t)}
+                        meta={
+                            <>
+                                {author ? (
+                                    <button type="button" className="pan-card-meta-person" onClick={() => handleProfileClick(author.id)}>
+                                        <UserAvatar user={author} size={20} />
+                                        {author.name}
+                                    </button>
+                                ) : (
+                                    <span>{t("profile.unknownUser")}</span>
                                 )}
-                            </div>
-                            <PanActionsMenu pan={pan} />
-                        </div>
-                        <PanCardIngredients ingredients={pan.ingredients} />
+                                <span aria-hidden>·</span>
+                                <time dateTime={pan.timestamp} title={formatDateTime(pan.timestamp, language)}>
+                                    {formatWhen(pan.timestamp, language)}
+                                </time>
+                            </>
+                        }
+                        extra={
+                            <>
+                                <PanScore rating={pan.rating} count={pan.ratings.length} />
+                                <PanActionsMenu pan={pan} />
+                            </>
+                        }
+                    />
+                    <PanCardIngredients ingredients={pan.ingredients} />
+                    <div className="pan-card-footer">
+                        <Rate
+                            value={userRating ?? 0}
+                            onChange={(rating: number) => onRating(pan.id, rating)}
+                            allowHalf
+                            aria-label={t("history.yourRating")}
+                            className="history-rate"
+                        />
                         <Button
-                            type="primary"
-                            block
+                            type="text"
                             size="small"
+                            icon={<CopyOutlined />}
                             className="history-clone-button"
-                            // The author's colour, as their frame has it.
-                            style={authorColor ? { backgroundColor: authorColor, borderColor: authorColor, color: contrastColor(authorColor) } : undefined}
                             onClick={() => handleCloneClick(pan)}
                             loading={cloningPanId === pan.id}
                             disabled={cloningPanId !== null}
                         >
                             {t("history.iWantThisToo")}
                         </Button>
-                    </Space>
+                    </div>
                 </PanCard>
             </Col>
         );
@@ -260,45 +236,32 @@ export function HistoryView() {
                 onClose={cloneRoll.pictureClosed}
             />
             {showControls && (
-                <>
-                    {isMobile ? (
-                        // Mobile view - collapsible
-                        <Card className="mb-16">
-                            <Button 
-                                type="default" 
-                                onClick={() => setFiltersExpanded(!filtersExpanded)}
-                                className="history-filters-toggle"
-                            >
-                                {t("history.sortAndFilters")}
-                                {filtersExpanded ? <UpOutlined className="history-filters-arrow" /> : <DownOutlined className="history-filters-arrow" />}
-                                {filterCount > 0 && (
-                                    <Tag className="ml-8">
-                                        {filterCount}
-                                    </Tag>
-                                )}
-                            </Button>
-                            {filtersExpanded && (
-                                <div className="mt-16">
-                                    {sortingControls}
-                                    <div className="mt-16">
-                                        {filterControls}
-                                    </div>
-                                </div>
-                            )}
-                        </Card>
-                    ) : (
-                        // Desktop view - always visible
-                        <>
-                            <Card className="mb-16">
+                isMobile ? (
+                    <div className="history-toolbar">
+                        <Button
+                            onClick={() => setFiltersExpanded(!filtersExpanded)}
+                            aria-expanded={filtersExpanded}
+                            icon={<FilterOutlined />}
+                            className="history-filters-toggle"
+                        >
+                            {t("history.sortAndFilters")}
+                            {filterCount > 0 && <Tag className="ml-8">{filterCount}</Tag>}
+                            {filtersExpanded ? <UpOutlined className="history-filters-arrow" /> : <DownOutlined className="history-filters-arrow" />}
+                        </Button>
+                        {filtersExpanded && (
+                            <div className="history-toolbar-panel">
                                 {sortingControls}
-                            </Card>
-
-                            <Card className="mb-16">
                                 {filterControls}
-                            </Card>
-                        </>
-                    )}
-                </>
+                            </div>
+                        )}
+                    </div>
+                ) : (
+                    <div className="history-toolbar">
+                        {sortingControls}
+                        <span className="history-toolbar-divider" aria-hidden />
+                        {filterControls}
+                    </div>
+                )
             )}
 
             {waiting && pans.length === 0 ? (
@@ -327,7 +290,7 @@ export function HistoryView() {
                         icon={<PanIcon />}
                         title={t("history.noPans")}
                         action={
-                            <Button type="primary" icon={<SwapOutlined />} onClick={() => void navigate(`/${sessionId}/generate`)}>
+                            <Button type="primary" icon={<PanIcon />} onClick={() => void navigate(`/${sessionId}/generate`)}>
                                 {t("history.rollFirst")}
                             </Button>
                         }

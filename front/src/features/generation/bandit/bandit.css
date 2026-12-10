@@ -260,6 +260,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    gap: 12px;
+}
+
+.slot-machine-die {
+    display: flex;
 }
 
 .slot-machine-title {
@@ -290,7 +295,10 @@
 }
 
 .slot-machine-mystery {
+    color: var(--rc-color-gold);
+    font-family: var(--rc-font-display);
     font-size: var(--rc-font-size-glyph-md);
+    font-weight: 800;
     opacity: 0.6;
     animation: mystery-pulse 2s ease-in-out infinite;
     filter: blur(1px);
@@ -343,4 +351,50 @@
 
 .slot-machine-button:disabled .slot-machine-button-label {
     color: var(--ant-color-text-disabled);
+}
+
+/* A phone keeps the reels in a row, short enough that the lever stays in sight. */
+@media (width <= 575px) {
+    .bandit-reels {
+        min-height: 0;
+    }
+
+    .bandit-reel-body {
+        min-height: 0;
+        padding: 8px;
+    }
+
+    .bandit-reel-window {
+        height: 132px;
+    }
+
+    .bandit-reel-emoji {
+        margin-bottom: 4px;
+        font-size: var(--rc-font-size-glyph-md);
+    }
+
+    .bandit-reel-ingredient {
+        padding: 0 2px;
+    }
+
+    .slot-machine-body {
+        min-height: 0;
+        padding: 20px 16px;
+    }
+
+    .slot-machine-marquee {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        height: 48px;
+    }
+
+    .slot-machine-reels {
+        margin-top: 64px;
+        margin-bottom: 24px;
+    }
+
+    .slot-machine-reel {
+        height: 120px;
+    }
 }

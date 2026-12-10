@@ -73,8 +73,9 @@ export const useIngredientStore = create<IngredientState>()(
             const updateCount = (type: IngredientType, newCount: number, availableCount?: number) =>
                 set({ [countOf[type]]: cap(newCount, availableCount) });
             return {
-                ingredientCount: 0,
-                sauceCount: 0,
+                // A first roll that is worth it; returning users get their last counts.
+                ingredientCount: 3,
+                sauceCount: 1,
                 updateCount,
                 increment: (type, availableCount) => updateCount(type, get()[countOf[type]] + 1, availableCount),
                 decrement: (type) => updateCount(type, get()[countOf[type]] - 1),

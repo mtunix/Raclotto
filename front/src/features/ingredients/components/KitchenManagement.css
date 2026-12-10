@@ -2,10 +2,38 @@
     padding: 8px 0;
 }
 
+.kitchen-columns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+}
+
+/* A column is too narrow for a row of tags to scroll; they wrap below the name. */
+.kitchen-columns .ingredient-display-compact-main,
+.kitchen-columns .ingredient-tags-container {
+    flex-wrap: wrap;
+    overflow: visible;
+}
+
+.kitchen-columns .ingredient-tags-container-inline {
+    margin-left: 0;
+}
+
+/* A heading for the outline, in the look of a card title rather than a page title. */
+.kitchen-column-title {
+    margin: 0;
+    font-family: inherit;
+    font-size: var(--rc-font-size-lg);
+    font-weight: 600;
+    letter-spacing: 0;
+    font-variation-settings: normal;
+}
+
 .kitchen-segments {
     display: flex;
     justify-content: center;
-    margin-bottom: 32px;
+    margin-bottom: 20px;
     width: 100%;
 }
 
@@ -39,18 +67,9 @@
     padding: 40px 0;
 }
 
-/* Above ItemList's own row selector, whose padding and divider these replace. */
+/* Above ItemList's own row selector: a little room at the sides for the hover tint. */
 .item-list .item-list-row.kitchen-prep-type {
-    margin-bottom: 12px;
-    border-radius: var(--ant-border-radius);
-    padding: 16px;
-    background-color: color-mix(in srgb, var(--ant-color-primary) 8%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ant-color-primary) 20%, transparent);
-}
-
-.item-list .item-list-row.kitchen-prep-type-default {
-    background-color: var(--ant-color-fill-quaternary);
-    border-color: var(--ant-color-fill-secondary);
+    padding: 8px 4px 8px 8px;
 }
 
 .kitchen-prep-type-content {
@@ -75,8 +94,4 @@
 
 .kitchen-prep-type-new {
     margin-top: 16px;
-    border-radius: var(--ant-border-radius);
-    padding: 16px;
-    background-color: color-mix(in srgb, var(--ant-color-primary) 8%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ant-color-primary) 20%, transparent);
 }

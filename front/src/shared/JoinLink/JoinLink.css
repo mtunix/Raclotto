@@ -17,7 +17,13 @@
     font-size: var(--rc-font-size-xs);
 }
 
-@media (width <= 575px) {
+/* An icon on a phone, a square target; the label stays as the button's name. */
+@media (width <= 767px) {
+    .join-link-button {
+        width: var(--ant-control-height);
+        padding: 0;
+    }
+
     .join-link-label {
         display: none;
     }

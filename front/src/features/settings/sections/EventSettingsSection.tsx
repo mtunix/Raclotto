@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Card, Switch, InputNumber, Space, message, Typography, Divider, Button, Alert, Tag } from "antd";
+import { Card, Switch, InputNumber, Space, message, Typography, Divider, Alert, Tag } from "antd";
 import { saveEventConfig, useListEventConfigs } from "../../../api/generated/endpoints/events/events";
 import { useTranslation } from "react-i18next";
 import { report } from "../../../lib/api/changes";
@@ -9,9 +9,10 @@ import { useAppStore } from "../../../AppSlice";
 import { useAuthStore } from "../../../AuthSlice";
 import { canManageSession } from "../../../model/permissions";
 import { PartyEventSettingsCard } from "./PartyEventSettingsCard";
+import { SaveBar } from "./SettingsField";
 import "../SettingsView.css";
 
-const { Title, Text } = Typography;
+const { Text } = Typography;
 
 // Every event type the backend evaluates; configs of other types are left out.
 const KNOWN_EVENT_TYPES = Object.values(EventType);
@@ -145,12 +146,10 @@ export function EventSettingsSection() {
     return (
         <div className="settings-session-tab">
             {sessionKey ? (
-                <Card>
-                    <Title level={4} className="settings-events-title">{t("settings.eventSettings")}</Title>
+                <Card title={t("settings.eventSettings")} className="settings-card">
                     <Text type="secondary" className="settings-events-description">
                         {t("settings.eventSettingsDescription")}
                     </Text>
-                    <Divider />
                     
                     {loading ? (
                         <Text>{t("common.loading")}</Text>
@@ -206,22 +205,10 @@ export function EventSettingsSection() {
                                 );
                             })}
                             
-                            <Divider />
-
                             {readOnly ? (
-                                <Alert type="info" showIcon title={t("settings.onlyCreatorManages")} />
+                                <Alert type="info" showIcon title={t("settings.onlyCreatorManages")} className="mt-16" />
                             ) : (
-                            <Button
-                                type="primary"
-                                size="large"
-                                onClick={handleSubmit}
-                                loading={saving}
-                                disabled={!isDirty() || saving}
-                                block
-                                className="settings-save-button-large"
-                            >
-                                {t("common.save")}
-                            </Button>
+                                <SaveBar dirty={isDirty()} saving={saving} onSave={handleSubmit} />
                             )}
                         </>
                     )}

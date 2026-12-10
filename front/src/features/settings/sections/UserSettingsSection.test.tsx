@@ -55,8 +55,10 @@ it('offers saving only while something differs from what was loaded', async () =
 
     fireEvent.change(nameInput(), { target: { value: 'Grace' } });
     expect(saveButton()).toBeEnabled();
+    expect(screen.getByText('settings.unsavedChanges')).toBeInTheDocument();
     fireEvent.change(nameInput(), { target: { value: me.name } });
     expect(saveButton()).toBeDisabled();
+    expect(screen.queryByText('settings.unsavedChanges')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText('tags.gluten'));
     expect(saveButton()).toBeEnabled();

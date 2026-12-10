@@ -3,7 +3,7 @@ import { type RouteObject } from 'react-router';
 import { useAppStore } from '../../AppSlice';
 import { useAuthStore } from '../../AuthSlice';
 import type { SessionDto } from '../../api/generated/model';
-import { events, ingredientsForUser, me, session } from '../../lib/api/__fixtures__/backendResponses';
+import { events, me, session } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { currentPath, renderRoutes, settle } from '../../testUtils';
@@ -16,10 +16,10 @@ let pendingEvents = events;
 beforeEach(() => {
     pendingEvents = events;
     fake = new FakeTransport()
-        .on('GET', '/ingredients', ingredientsForUser)
         .on('GET', '/events', () => pendingEvents);
     previous = setTransport(fake);
     useAuthStore.setState({ user: null });
+    useAppStore.setState({ removeWidthCap: false });
 });
 
 afterEach(() => {
@@ -49,19 +49,27 @@ it('waits for the session the layout is loading', () => {
     useAppStore.setState({ session: null });
     renderRoutes(routes, `/${session.id}`, { sharedCache: true });
 
-    expect(screen.getByText('session.loading')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'common.loading' })).toBeInTheDocument();
     expect(fake.requests).toEqual([]);
 });
 
-it("shows the session's toolbar and loads its ingredients and events", async () => {
+it("shows the session's header and loads its events", async () => {
     const current = inSession();
     renderRoutes(routes, `/${current.id}`, { sharedCache: true });
 
     expect(screen.getAllByText(current.name).length).toBeGreaterThan(0);
     expect(screen.getByText('home')).toBeInTheDocument();
     expect(await screen.findByText('events.types.pan_swap.message')).toBeInTheDocument();
-    expect(fake.last('GET', '/ingredients')?.query).toEqual({ session_key: current.key });
     expect(fake.last('GET', '/events')?.query).toEqual({ session_key: current.key });
+});
+
+it('lifts the width cap when a view asks for it', async () => {
+    const current = inSession();
+    useAppStore.setState({ removeWidthCap: true });
+    const { container } = renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+
+    expect(container.querySelector('.main-screen')).toHaveClass('main-screen-wide');
+    await settle();
 });
 
 it("heads a view with its route's title", async () => {

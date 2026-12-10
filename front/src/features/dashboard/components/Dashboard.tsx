@@ -84,28 +84,29 @@ export function Dashboard() {
                         </Flex>
                     </Col>
                     {session.join_code && (
-                        <Col xs={24} lg={8}>
+                        // Nobody scans their own phone: the QR code is for a screen at the table.
+                        <Col xs={24} lg={8} className={fullscreen ? undefined : "dashboard-join-col"}>
                             <JoinCard joinCode={session.join_code} active={session.active} large={fullscreen} />
                         </Col>
                     )}
                 </Row>
             )}
 
-            <Row gutter={[16, 16]}>
-                <Col xs={24} lg={14}>
+            <div className="dashboard-grid">
+                <div className="dashboard-area-feed">
                     <FeedCard pans={stats?.pans ?? []} events={stats?.events ?? []} places={places} live={tonight} />
-                </Col>
-                <Col xs={24} lg={10}>
-                    <Flex vertical gap={16}>
-                        {tonight ? (
-                            <StandingsCard participants={stats?.standings ?? []} currentUserId={currentUser?.id} />
-                        ) : (
-                            <LeaderboardCard entries={stats?.leaderboard ?? []} currentUserId={currentUser?.id} />
-                        )}
-                        <IngredientsCard rated={stats?.ingredients_top_rated ?? []} used={stats?.ingredients_most_used ?? []} />
-                    </Flex>
-                </Col>
-            </Row>
+                </div>
+                <div className="dashboard-area-standings">
+                    {tonight ? (
+                        <StandingsCard participants={stats?.standings ?? []} currentUserId={currentUser?.id} />
+                    ) : (
+                        <LeaderboardCard entries={stats?.leaderboard ?? []} currentUserId={currentUser?.id} />
+                    )}
+                </div>
+                <div className="dashboard-area-ingredients">
+                    <IngredientsCard rated={stats?.ingredients_top_rated ?? []} used={stats?.ingredients_most_used ?? []} />
+                </div>
+            </div>
         </div>
     );
 }

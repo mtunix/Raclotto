@@ -33,10 +33,13 @@
   --rc-duration-slow: 0.4s;
 
   /* Pages: one margin around every page, and the widths their content keeps to. */
-  --rc-page-gutter: 24px;
+  --rc-page-gutter: 32px;
+
+  /* The phone's bottom tab bar, without the safe area below it. */
+  --rc-tab-bar-height: 57px;
   --rc-page-top: 24px;
   --rc-page-bottom: 40px;
-  --rc-page-width: 1440px;
+  --rc-page-width: 1280px;
   --rc-page-width-report: 1100px;
   --rc-page-width-reading: 800px;
 
@@ -98,7 +101,13 @@
   }
 }
 
-/* A phone keeps more of its width for the content. */
+/* Smaller screens keep more of their width for the content. */
+@media (width <= 991px) {
+  :root {
+    --rc-page-gutter: 24px;
+  }
+}
+
 @media (width <= 575px) {
   :root {
     --rc-page-gutter: 16px;

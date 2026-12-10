@@ -1,82 +1,8 @@
-.card {
-  margin-bottom: 24px;
-}
-
-.cardNoMargin {
-  margin-bottom: 0;
-}
-
-.cardBodyLarge {
-  padding: 28px;
-}
-
-.gradientCard {
-  margin-bottom: 24px;
-  background: var(--ant-color-primary);
-  box-shadow: var(--rc-shadow-2);
-}
-
-.whiteTitle {
-  color: var(--rc-color-on-accent);
-  margin: 0;
-  font-weight: 600;
-  font-size: var(--rc-font-size-xxl);
-  line-height: 1.1;
-  hyphens: auto;
-}
-
-.whiteText {
-  color: var(--rc-color-on-accent);
-  display: block;
-  margin-bottom: 8px;
-  font-size: var(--rc-font-size-sm);
-  font-weight: 500;
-}
-
-.ratingContainer {
-  background-color: color-mix(in srgb, var(--rc-color-white) 20%, transparent);
-  padding: 16px 20px;
-  border-radius: var(--ant-border-radius);
-  border: 1px solid color-mix(in srgb, var(--rc-color-white) 30%, transparent);
-}
-
 /* On touch screens the theme's star size, a finger's width. */
 @media (pointer: fine) {
   .ratingStars {
     font-size: var(--rc-font-size-lg);
   }
-}
-
-.ingredientContainer {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.ingredientName {
-  font-size: var(--rc-font-size-md);
-  font-weight: 500;
-  color: var(--ant-color-text);
-  text-align: center;
-  margin: 0;
-}
-
-.closeButton {
-  height: var(--ant-control-height-lg);
-  font-size: var(--rc-font-size-lg);
-  font-weight: 500;
-}
-
-.marginBottom32 {
-  margin-bottom: 32px;
-}
-
-.paddingVertical8 {
-  padding: 8px 0;
-}
-
-.customDivider {
-  margin: 32px 0;
 }
 
 .subtitle {
@@ -85,10 +11,55 @@
   color: var(--ant-color-text);
 }
 
-.countRow {
+/* The roll's controls as one panel: its rows apart by hairlines, the action last. */
+.page {
+  max-width: 720px;
+}
+
+.rollPanel {
+  margin-bottom: 0;
+}
+
+.rollPanelBody {
+  display: flex;
+  flex-direction: column;
+  padding-block: 8px;
+}
+
+.banditOptions {
+  margin-bottom: 24px;
+}
+
+.countRow,
+.optionRow {
   display: flex;
   align-items: center;
   gap: 16px;
+  padding: 14px 0;
+}
+
+.countRow + .countRow,
+.countRow + .optionRow,
+.optionRow + .optionRow {
+  border-top: 1px solid var(--ant-color-border-secondary);
+}
+
+.optionRow {
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.rollAction {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 8px;
+}
+
+.rollActionHint {
+  font-size: var(--rc-font-size-sm);
+  text-align: center;
 }
 
 /* The label wraps before the stepper does, so every count keeps its stepper on the right. */
@@ -114,6 +85,16 @@
   text-align: center;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.cheeseLevel {
+  padding: 12px 16px 4px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+}
+
+.cheeseLevelLabel {
+  font-size: var(--rc-font-size-xs);
 }
 
 .cheeseSliderContainer {
@@ -145,60 +126,9 @@
   flex-direction: column;
 }
 
-.flexRow {
-  display: flex;
-  flex-direction: row;
-}
-
-.alignCenter {
-  align-items: center;
-}
-
-.gap4 {
-  gap: 4px;
-}
-
-.gap16 {
-  gap: 16px;
-}
-
-.checkbox {
-  font-size: var(--rc-font-size-md);
-  font-weight: 400;
-}
-
-.modalContainer {
-  max-width: 900px;
-}
-
-.modalContainer .modalBody {
-  padding: 32px;
-}
-
-@media (width <= 575px) {
-  /* Room above the card for the close button. */
-  .modalContainer .modalBody {
-    padding: 44px 0 0;
-  }
-
-  .cardBodyLarge {
-    padding: 20px;
-  }
-}
-
 .tabLabel {
   font-size: var(--rc-font-size-md);
   font-weight: 500;
-}
-
-.flex1 {
-  flex: 1;
-}
-
-.largeIcon {
-  font-size: var(--rc-font-size-display);
-  line-height: 1;
-  color: var(--ant-color-primary);
 }
 
 @keyframes slot-machine-slide {
@@ -238,9 +168,3 @@
   animation: slot-machine-slide 0.6s var(--rc-ease-spring) forwards;
 }
 
-.leveledUp {
-  color: var(--rc-color-on-accent);
-  font-size: var(--rc-font-size-md);
-  display: block;
-  margin-top: 8px;
-}

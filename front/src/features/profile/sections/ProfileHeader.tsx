@@ -1,4 +1,4 @@
-import { Button, Card, Col, Row, Space, Typography } from "antd";
+import { Button, Card, Typography } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../AuthSlice";
@@ -28,61 +28,44 @@ export function ProfileHeader({ profile, userId, isOwnProfile, email }: ProfileH
   const mayGenerate = useAuthStore((state) => canGeneratePicture(state.user));
 
   return (
-    <Card className="mb-24">
-      <Row gutter={[24, 24]} align="middle">
-        <Col xs={24} sm={12} md="auto" className="full-width">
-          <Space orientation="vertical" align="center" size="middle" className="full-width">
-            <div className="profile-picture-row">
-              <div className="profile-picture">
-                <ProfilePictureManager
-                  currentPicture={profile.profile_picture}
-                  onPictureChange={change}
-                  disabled={changing || generating}
-                  size={180}
-                  showLabel={isOwnProfile}
-                  userName={profile.name}
-                  isOwnProfile={isOwnProfile}
-                  userId={userId}
-                />
-              </div>
-            </div>
-            {isOwnProfile && (
-              <Button
-                icon={<ReloadOutlined />}
-                onClick={regenerate}
-                loading={generating}
-                disabled={changing || !canGenerate}
-                size="small"
-                className="full-width"
-              >
-                {generating ? t("image.regenerating") : t("image.regeneratePicture")}
-              </Button>
-            )}
-            {isOwnProfile && !canGenerate && (
-              <Text type="secondary" className="profile-level-label">
-                {mayGenerate ? t("image.generationUnavailable") : t("image.generationForKeptAccounts")}
-              </Text>
-            )}
-          </Space>
-        </Col>
-        <Col xs={24} sm={12} md="auto" flex={1} className="text-center">
-          <Title level={2} className="profile-name">
-            {profile.name || t("profile.unknownUser")}
-          </Title>
-          {email && (
-            <Text type="secondary" className="profile-email">
-              {email}
-            </Text>
-          )}
-          {profile.level && (
-            <LevelSummary
-              level={profile.level}
-              nextLevel={profile.next_level}
-              experiencePoints={profile.experience_points}
-            />
-          )}
-        </Col>
-      </Row>
+    <Card classNames={{ body: "profile-header" }}>
+      <div className="profile-picture">
+        <ProfilePictureManager
+          currentPicture={profile.profile_picture}
+          onPictureChange={change}
+          disabled={changing || generating}
+          size={112}
+          showLabel={isOwnProfile}
+          userName={profile.name}
+          userColor={profile.color}
+          isOwnProfile={isOwnProfile}
+          userId={userId}
+        />
+        {isOwnProfile && canGenerate && (
+          <Button type="text" size="small" icon={<ReloadOutlined />} onClick={regenerate} loading={generating} disabled={changing}>
+            {generating ? t("image.regenerating") : t("image.regeneratePicture")}
+          </Button>
+        )}
+        {/* A guest learns what keeping the account brings; a server without image generation needs no word. */}
+        {isOwnProfile && !canGenerate && !mayGenerate && (
+          <Text type="secondary" className="profile-picture-hint">
+            {t("image.generationForKeptAccounts")}
+          </Text>
+        )}
+      </div>
+      <div className="profile-identity">
+        <Title level={2} className="profile-name">
+          {profile.name || t("profile.unknownUser")}
+        </Title>
+        {email && (
+          <Text type="secondary" className="profile-email">
+            {email}
+          </Text>
+        )}
+        {profile.level && (
+          <LevelSummary level={profile.level} nextLevel={profile.next_level} experiencePoints={profile.experience_points} />
+        )}
+      </div>
     </Card>
   );
 }

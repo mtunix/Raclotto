@@ -1,7 +1,6 @@
 {
   "common": {
     "unnamed": "Unnamed",
-    "shuffle": "Shuffle",
     "settings": "Settings",
     "history": "History",
     "achievements": "Achievements",
@@ -83,8 +82,8 @@
     "session": "Session",
     "sessionName": "Session Name",
     "sessionNamePlaceholder": "Enter session name",
-    "eveningOver": "Evening Over",
-    "endSession": "End Session",
+    "eveningOver": "Evening over?",
+    "endSession": "End session",
     "confirmCloseTitle": "End Session?",
     "confirmCloseMessage": "Are you sure you want to end this session? Everyone then sees its recap. You can reopen it later with “$t(session.joinAndReactivate)” on the start screen.",
     "inactive": "(Inactive)",
@@ -94,7 +93,7 @@
     "reactivated": "Session reactivated successfully",
     "reactivateFailed": "Failed to reactivate session",
     "leave": "Leave",
-    "joinExisting": "Join Existing Session",
+    "joinExisting": "Join a session",
     "join": "Join",
     "createNew": "Create New Session",
     "noSessionsAvailable": "No sessions available",
@@ -106,10 +105,10 @@
     "closedMessage": "This session is closed. Only its creator can reopen it, but you can see how it went.",
     "loading": "Loading session...",
     "closeFailed": "Failed to end the session",
-    "errorLoadingSession": "The session could not be loaded."
+    "errorLoadingSession": "The session could not be loaded.",
+    "endDescription": "After that nobody draws any more; the recap stays."
   },
   "toolbar": {
-    "generateTitle": "Generate",
     "historyTitle": "History",
     "addIngredientTitle": "Add Ingredient",
     "achievementsTitle": "Achievements",
@@ -118,7 +117,7 @@
     "dashboardTitle": "Dashboard"
   },
   "generate": {
-    "generateButton": "Generate",
+    "generateButton": "Draw a pan",
     "rollAnotherDice": "Roll Another Dice",
     "restrictionsApplied": "Dietary restrictions applied",
     "availableIngredients": "Available ingredients",
@@ -131,8 +130,8 @@
     "preparationType": "Preparation Type",
     "classicMode": "Classic",
     "banditMode": "Bandit",
-    "banditColumnCount": "Number of Columns",
-    "banditColumnCountHelp": "Choose how many columns to spin",
+    "banditColumnCount": "Reels",
+    "banditColumnCountHelp": "How many reels spin",
     "banditNoItems": "No items",
     "banditSpin": "Pull the lever!",
     "banditSpinning": "Spinning...",
@@ -141,13 +140,18 @@
     "banditError": "Failed to spin the bandit. Please try again.",
     "rollFailed": "Failed to roll a pan. Please try again.",
     "rollCheese": "Roll Cheese",
-    "cheeseLevel": "Cheese Level"
+    "cheeseLevel": "Cheese Level",
+    "pickACount": "Pick at least one ingredient or sauce.",
+    "fills": "Ingredients",
+    "sauces": "Sauces",
+    "yourPan": "Your pan",
+    "rateThisPan": "How does it taste?",
+    "inThisPan": "In the pan"
   },
   "settings": {
     "iAm": "I am",
     "language": "Language",
-    "languageDescription": "Select your preferred language",
-    "allOkToSnack": "All OK to Snack",
+    "allOkToSnack": "Diet",
     "loadFailed": "Failed to load settings",
     "saveFailed": "Failed to save settings",
     "userSettings": "Personal",
@@ -156,14 +160,14 @@
     "export": "Export",
     "import": "Import",
     "reimport": "Reimport",
-    "prompt": "LLM Prompt",
-    "promptDescription": "View the ingredient JSON structure and LLM prompt for chat.",
-    "llmPrompt": "LLM Prompt",
-    "promptModalDescription": "Copy this prompt and paste it into your LLM chat along with your exported ingredients JSON.",
-    "viewPrompt": "View Prompt",
-    "copyPrompt": "Copy Prompt",
-    "exportDescription": "View and copy all ingredients from this session as JSON.",
-    "importDescription": "Import ingredients from JSON. You can review and edit them before importing.",
+    "prompt": "New ingredients with AI",
+    "promptDescription": "Instructions for an AI chat that suggests new ingredients to go with your exported ones.",
+    "llmPrompt": "Instructions for the AI chat",
+    "promptModalDescription": "Copy the instructions and paste them into an AI chat along with your exported ingredients.",
+    "viewPrompt": "Instructions",
+    "copyPrompt": "Copy instructions",
+    "exportDescription": "Every ingredient of this session as JSON.",
+    "importDescription": "Take ingredients from JSON; you review them first.",
     "reimportDescription": "Update existing ingredients from a JSON file and create new ones. Ingredients not in the file are marked unavailable; they stay in the catalog and in their pans.",
     "exportIngredients": "Export Ingredients",
     "importIngredients": "Import Ingredients (New)",
@@ -223,7 +227,12 @@
     "partyEvents": "Party events",
     "partyEventsDescription": "Events the places of this party share. These settings apply to every place at once and override each session's own.",
     "onlyPartyManagersManage": "Only whoever manages every session of the party can change its events.",
-    "setByParty": "Set for the whole party"
+    "setByParty": "Set for the whole party",
+    "unsavedChanges": "Unsaved changes",
+    "frameDescription": "How the others see your pans.",
+    "dietDescription": "You only draw ingredients that fit.",
+    "ingredientsTitle": "Ingredients",
+    "evening": "The evening"
   },
   "events": {
     "dismiss": "Dismiss",
@@ -251,10 +260,10 @@
     "consumedBy": "Consumed by",
     "consumedAt": "Consumed at",
     "iWantThisToo": "I want this too",
-    "panCloned": "Pan cloned successfully",
-    "panCloneFailed": "Failed to clone pan",
-    "cloneConfirmTitle": "Clone Pan?",
-    "cloneConfirmMessage": "Are you sure you want to clone this pan? It is copied as it is, even ingredients your diet doesn't allow.",
+    "panCloned": "The pan is yours too now",
+    "panCloneFailed": "Couldn't take over the pan",
+    "cloneConfirmTitle": "Draw this pan too?",
+    "cloneConfirmMessage": "You get it as it is, even with ingredients your diet doesn't allow.",
     "loadMore": "Load More",
     "noPans": "No pans yet",
     "rollFirst": "Roll the first pan",
@@ -279,7 +288,8 @@
     "deleteConfirmMessage": "Its ratings are deleted with it, and this can't be undone. You keep the XP it earned.",
     "deleteConfirm": "Delete",
     "panDeleted": "Pan deleted",
-    "panDeleteFailed": "Failed to delete pan"
+    "panDeleteFailed": "Failed to delete pan",
+    "yourRating": "Your rating"
   },
   "dashboard": {
     "rating": "Rating",
@@ -361,7 +371,10 @@
     "tooManyAttempts": "Too many failed sign-ins. Please wait 15 minutes and try again.",
     "passwordTooShort": "At least {{count}} characters",
     "loginFailed": "Login failed. Please check your credentials.",
-    "emailOptional": "Optional: lets you sign in with your email, too."
+    "emailOptional": "Optional: lets you sign in with your email, too.",
+    "welcomeBack": "Welcome back",
+    "createAccount": "Create an account",
+    "invited": "You're invited. Set up your account."
   },
   "invite": {
     "generateToken": "Invite someone",
@@ -386,9 +399,9 @@
     "level": "Level",
     "userNotFound": "User not found",
     "unknownUser": "Unknown User",
-    "totalPans": "Total Pans",
-    "totalRatings": "Ratings Given",
-    "averageRating": "Avg Rating",
+    "totalPans": "Pans",
+    "totalRatings": "Ratings given",
+    "averageRating": "Avg. stars received",
     "achievementPoints": "Achievement Points",
     "experiencePoints": "Experience Points",
     "favoriteIngredient": "Favorite Ingredient",
@@ -397,7 +410,7 @@
     "noAchievements": "No achievements unlocked yet",
     "pansHistory": "Pans History",
     "pansAreSessionSpecific": "Pans are displayed per session. Visit a session to see pans.",
-    "clickToChange": "Click to change",
+    "clickToChange": "Change picture",
     "changeProfilePicture": "Change Profile Picture",
     "pictureUpdated": "Profile picture updated successfully",
     "pictureUpdateFailed": "Failed to update profile picture",
@@ -407,29 +420,32 @@
     "defaultAvatar": "U",
     "mostUsedIngredient": "Most Frequent Ingredient",
     "pansEaten": "Pans Eaten",
-    "avgIngredientsPerPan": "Avg Ingredients",
+    "avgIngredientsPerPan": "Avg. ingredients",
     "sessionsParticipated": "Sessions",
     "bestSession": "Best Session",
-    "sessionName": "Session",
-    "pansInSession": "Pans Created",
     "biggestPan": "Biggest Pan",
-    "panName": "Pan Name",
-    "ingredientCount": "Ingredient Count",
     "ingredients": "Ingredients",
     "viewProfilePicture": "View Profile Picture",
     "noHistoryYet": "No history yet",
     "regenerateFailed": "Failed to regenerate profile picture",
-    "place": "Place"
+    "place": "Place",
+    "records": "Records",
+    "panCount_one": "{{count}} pan",
+    "panCount_other": "{{count}} pans"
   },
   "achievement": {
     "points": "pts",
-    "hidden": "Hidden",
-    "visible": "Visible Achievements",
-    "hiddenAchievements": "Hidden Achievements",
-    "hiddenDescription": "These achievements are hidden until unlocked",
     "noAchievements": "No achievements available",
     "unlocked": "Unlocked",
-    "complete": "complete"
+    "summaryCount": "{{unlocked}} of {{total}} unlocked",
+    "summaryLabel": "Achievements unlocked",
+    "groups": {
+      "unlocked": "Unlocked",
+      "open": "Open",
+      "hidden": "Hidden"
+    },
+    "hiddenTitle": "Secret achievement",
+    "hiddenHint": "Shows itself once you unlock it."
   },
   "level": {
     "leveledUp": "Level Up!",
@@ -455,7 +471,7 @@
     "raclottoRegent": "Raclotto Regent",
     "progressTo": "Progress to",
     "experiencePoints": "Experience Points",
-    "maximumLevelReached": "Maximum level reached! 🎉"
+    "maximumLevelReached": "Maximum level reached"
   },
   "xpNotification": {
     "earned": "+{{amount}} XP",
@@ -464,11 +480,11 @@
     "progressTo": "Progress to {{level}}"
   },
   "image": {
-    "generatingProfilePicture": "Generating your new profile picture...",
-    "generatingMessage": "Creating an artistic masterpiece just for you...",
-    "yourNewProfilePicture": "Your New Profile Picture",
+    "generatingProfilePicture": "Painting your new profile picture",
+    "generatingMessage": "This takes a moment.",
+    "yourNewProfilePicture": "Your new profile picture",
     "newAvatarAlt": "Your new avatar",
-    "profilePictureUpdated": "Your profile picture has been updated to reflect your new level!",
+    "profilePictureUpdated": "It shows your new level from now on.",
     "profilePictureGenerationFailed": "Failed to generate profile picture",
     "profilePictureError": "Error generating profile picture",
     "setAsCandidate": "Set as Candidate",
@@ -534,7 +550,7 @@
     "joinTitle": "Grab a seat",
     "joinBody": "Scan the link under “Invite to the table”, pick a name, done: you're in. Under Settings, tell it what you eat (meat, fish, vegetarian, vegan) and what you can't stomach. Chance is crazy, not cruel: it plays along. Only a pan you steal from the History with “$t(history.iWantThisToo)” comes exactly as it is.",
     "rollTitle": "Spin the wheel",
-    "rollBody": "Under Shuffle, roll a pan full of surprises. Say how many fillings and sauces you want, or pull the bandit's lever and let it decide everything. Feeling brave? Roll the preparation and the cheese too.",
+    "rollBody": "Under Draw, roll a pan full of surprises. Say how many fillings and sauces you want, or pull the bandit's lever and let it decide everything. Feeling brave? Roll the preparation and the cheese too.",
     "rateTitle": "Eat. Judge.",
     "rateBody": "Into the pan it goes, whatever it is. Then give it up to five stars: whole ones right after the roll, half ones later in the History. And yes, you get to judge everyone else's pans mercilessly too.",
     "xpTitle": "Grab XP",
@@ -544,7 +560,7 @@
     "achievementsTitle": "Achievements",
     "achievementsBody": "Roll, rate and bring ingredients, and achievements come raining down. Some are secret, some only land when the evening is over. Suspense!",
     "eventsTitle": "Chaos",
-    "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Shuffle. The session's creator can tame the chaos or switch it off.",
+    "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Draw. The session's creator can tame the chaos or switch it off.",
     "endTitle": "Closing time",
     "endBody": "The session's creator (or an admin) ends it under Settings. Then comes the big showdown: best, worst and boldest pan, the favorite ingredient, and who raked in how much."
   },
@@ -728,7 +744,8 @@
     "invalidLink": "This join link is not valid.",
     "haveAccount": "Have an account? Sign in instead",
     "join": "Join",
-    "failed": "Could not join the session"
+    "failed": "Could not join the session",
+    "invite": "Invite"
   },
   "guest": {
     "notice": "You are a guest. Set a password to keep your account, XP and achievements after tonight.",
@@ -812,5 +829,24 @@
       "pan_swap": "Swap",
       "twin_pan": "Twin"
     }
+  },
+  "nav": {
+    "main": "Main navigation",
+    "home": "To the dashboard",
+    "dashboard": "Dashboard",
+    "draw": "Draw",
+    "history": "History",
+    "ingredients": "Ingredients",
+    "achievements": "Achievements",
+    "account": "Account",
+    "profile": "Profile",
+    "settings": "Settings",
+    "rules": "Rules",
+    "leave": "Leave session",
+    "logout": "Log out"
+  },
+  "diet": {
+    "eats": "I eat",
+    "tolerates": "I tolerate"
   }
 }

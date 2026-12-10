@@ -1,6 +1,6 @@
-import { Card, Form, Input, Button, Divider, Select, Typography } from "antd";
+import { Card, Input, Select } from "antd";
 import { useTranslation } from "react-i18next";
-import { TagChipGroup } from "../../../shared/TagChipGroup";
+import { DietPicker } from "../../../shared/DietPicker/DietPicker";
 import { CardFrameSection } from "./CardFrameSection";
 import { ChangePasswordSection } from "./ChangePasswordSection";
 import { KeepAccountSection } from "./KeepAccountSection";
@@ -8,19 +8,9 @@ import { useUserSettingsForm } from "./useUserSettingsForm";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
 import { LoadingBlock } from "../../../shared/Loading/Loading";
+import { SaveBar, SettingsField } from "./SettingsField";
 
-const { Text } = Typography;
 
-const DIET_OPTIONS = [
-    { name: "meat", key: "tags.meat" },
-    { name: "vegetarian", key: "tags.vegetarian" },
-    { name: "vegan", key: "tags.vegan" },
-    { name: "fish", key: "tags.fish" },
-    { name: "histamine", key: "tags.histamine" },
-    { name: "gluten", key: "tags.gluten" },
-    { name: "fructose", key: "tags.fructose" },
-    { name: "lactose", key: "tags.lactose" },
-];
 
 export function UserSettingsSection() {
     const { t } = useTranslation();
@@ -33,16 +23,10 @@ export function UserSettingsSection() {
                     <LoadingBlock rows={6} />
                 </Card>
             ) : (
-                <Card 
-                    className="settings-card"
-                >
-                    <Form.Item 
-                        label={<span className="settings-section-title">{t("settings.iAm")}</span>} 
-                        className="settings-form-item-spacing"
-                        labelCol={{ span: 24 }}
-                        wrapperCol={{ span: 24 }}
-                    >
+                <Card className="settings-card" classNames={{ body: "settings-form" }}>
+                    <SettingsField label={t("settings.iAm")} htmlFor="settings-name">
                         <Input
+                            id="settings-name"
                             size="large"
                             value={profile.name}
                             onChange={(e) => change("name", e.target.value)}
@@ -50,23 +34,15 @@ export function UserSettingsSection() {
                             maxLength={MAX_NAME_LENGTH}
                             disabled={saving}
                         />
-                    </Form.Item>
+                    </SettingsField>
 
-                    <div className="settings-section-divider">
-                        <Divider className="settings-section-divider-inner">
-                            <span className="settings-section-title">{t("frame.title")}</span>
-                        </Divider>
-                    </div>
-                    <CardFrameSection name={profile.name} frame={profile} saving={saving} onChange={changeFrame} />
-                    <Divider />
+                    <SettingsField label={t("frame.title")} help={t("settings.frameDescription")}>
+                        <CardFrameSection name={profile.name} frame={profile} saving={saving} onChange={changeFrame} />
+                    </SettingsField>
 
-                    <Form.Item 
-                        label={<span className="settings-section-title">{t("settings.language")}</span>} 
-                        className="settings-form-item-spacing"
-                        labelCol={{ span: 24 }}
-                        wrapperCol={{ span: 24 }}
-                    >
+                    <SettingsField label={t("settings.language")} htmlFor="settings-language">
                         <Select
+                            id="settings-language"
                             value={profile.language}
                             onChange={(value) => change("language", value)}
                             disabled={saving}
@@ -77,38 +53,13 @@ export function UserSettingsSection() {
                                 { value: "de", label: "Deutsch" },
                             ]}
                         />
-                        <div className="settings-help-text">
-                            <Text type="secondary" className="settings-help-text-small">
-                                {t("settings.languageDescription")}
-                            </Text>
-                        </div>
-                    </Form.Item>
-                    <Form.Item 
-                        label={<span className="settings-section-title">{t("settings.allOkToSnack")}</span>} 
-                        className="settings-form-item-spacing"
-                        labelCol={{ span: 24 }}
-                        wrapperCol={{ span: 24 }}
-                    >
-                        <TagChipGroup
-                            options={DIET_OPTIONS}
-                            values={diet}
-                            onChange={setChecked}
-                            disabled={saving}
-                        />
-                    </Form.Item>
-                    <Form.Item className="mb-0">
-                        <Button
-                            type="primary"
-                            size="large"
-                            onClick={save}
-                            loading={saving}
-                            disabled={!dirty || saving}
-                            block
-                            className="settings-save-button-large"
-                        >
-                            {t("common.save")}
-                        </Button>
-                    </Form.Item>
+                    </SettingsField>
+
+                    <SettingsField label={t("settings.allOkToSnack")} help={t("settings.dietDescription")}>
+                        <DietPicker values={diet} onChange={setChecked} disabled={saving} />
+                    </SettingsField>
+
+                    <SaveBar dirty={dirty} saving={saving} onSave={save} />
                 </Card>
             )}
             {me?.is_guest ? <KeepAccountSection /> : <ChangePasswordSection />}

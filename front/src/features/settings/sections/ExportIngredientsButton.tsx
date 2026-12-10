@@ -30,13 +30,11 @@ export function ExportIngredientsButton({ sessionKey }: { sessionKey: string }) 
     return (
         <>
             <Button
-                size="large"
                 icon={<DownloadOutlined />}
                 onClick={onExport}
                 loading={exporting}
                 disabled={!sessionKey}
-                block
-                className="settings-wide-button"
+                className="settings-action-button"
             >
                 {t("settings.export")}
             </Button>

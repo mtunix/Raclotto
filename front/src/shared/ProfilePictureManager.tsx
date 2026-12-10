@@ -19,8 +19,9 @@ interface ProfilePictureManagerProps {
   directMode?: boolean;
   /** Leave out the avatar, so a direct-mode editor stands alone. */
   hideAvatar?: boolean;
-  /** Whose initial the avatar shows without a picture. */
+  /** Whose initial the avatar shows without a picture, on their colour. */
   userName?: string;
+  userColor?: string | null;
   /** Anyone else's picture opens read-only. */
   isOwnProfile?: boolean;
   /** Whose picture history the dialog shows. */
@@ -37,6 +38,7 @@ export function ProfilePictureManager({
   directMode = false,
   hideAvatar = false,
   userName,
+  userColor,
   isOwnProfile = true,
   userId,
 }: ProfilePictureManagerProps) {
@@ -65,6 +67,7 @@ export function ProfilePictureManager({
           <Avatar
             size={size}
             src={getProfilePictureUrl(picture)}
+            style={picture ? undefined : { backgroundColor: userColor ?? undefined }}
             className={disabled ? "picture-avatar picture-avatar-inline picture-avatar-disabled" : "picture-avatar picture-avatar-inline"}
           >
             {!picture && (

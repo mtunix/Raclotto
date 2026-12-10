@@ -1,4 +1,4 @@
-import {Select, Space, Typography} from 'antd';
+import {Flex, Select, Typography} from 'antd';
 import {useTranslation} from "react-i18next";
 import type {ListPansDirection, ListPansSort} from "../../../api/generated/model";
 import "./HistoryView.css";
@@ -21,9 +21,9 @@ export function SortingControls({
     const {t} = useTranslation();
 
     return (
-        <Space size="middle" align="center" wrap className="full-width">
-            <Text strong className="history-sorting-label">
-                {t("history.sortBy")}:
+        <Flex align="center" gap={8} wrap className="history-controls">
+            <Text type="secondary" className="history-controls-label">
+                {t("history.sortBy")}
             </Text>
             <Select
                 value={sortField}
@@ -44,6 +44,6 @@ export function SortingControls({
                     { value: "asc", label: t("history.ascending") },
                 ]}
             />
-        </Space>
+        </Flex>
     );
 }

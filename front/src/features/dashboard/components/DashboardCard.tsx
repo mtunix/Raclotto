@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
-import { Avatar, Card, Flex, Tag, Typography } from "antd";
+import { Card, Flex, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
-import type { SessionSummaryDto, UserSummaryDto } from "../../../api/generated/model";
-import { getProfilePictureUrl } from "../../../lib/utils/profilePictureUrl";
+import type { SessionSummaryDto } from "../../../api/generated/model";
 
 export function DashboardCard({ title, extra, children, className }: {
     title: ReactNode;
@@ -20,19 +19,6 @@ export function DashboardCard({ title, extra, children, className }: {
             </Flex>
             {children}
         </Card>
-    );
-}
-
-export function UserAvatar({ user, size = 36 }: { user: UserSummaryDto | null | undefined; size?: number }) {
-    return (
-        <Avatar
-            size={size}
-            src={user?.profile_picture ? getProfilePictureUrl(user.profile_picture) : undefined}
-            style={{ backgroundColor: user?.color ?? undefined }}
-            className="dashboard-avatar"
-        >
-            {user?.name.charAt(0).toUpperCase() ?? "?"}
-        </Avatar>
     );
 }
 

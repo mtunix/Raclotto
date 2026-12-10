@@ -92,7 +92,7 @@ export function GenerateView() {
       />
 
       {(state.phase === "idle" || state.phase === "picture") && (
-        <div className={styles.paddingVertical8}>
+        <div className={styles.page}>
           <IngredientOfTheHourCard sessionKey={sessionKey} optIn />
           <Tabs
             defaultActiveKey="classic"

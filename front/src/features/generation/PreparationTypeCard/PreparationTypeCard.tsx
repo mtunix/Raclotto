@@ -1,7 +1,6 @@
-import { Card, Typography } from 'antd';
+import { Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { PanIcon } from '../../../shared/icons/DomainIcons';
-import styles from '../GenerateView/GenerateView.module.css';
 import './PreparationTypeCard.css';
 
 const { Text } = Typography;
@@ -13,25 +12,20 @@ interface PreparationTypeCardProps {
     };
 }
 
+/** How the rolled pan is to be prepared. */
 export function PreparationTypeCard({ preparationType }: PreparationTypeCardProps) {
     const { t } = useTranslation();
     return (
-        <Card
-            className={styles.card}
-        >
-            <div className="preparation-type-card-body">
-                <div className={`${styles.flexRow} ${styles.alignCenter} ${styles.gap16}`}>
-                    <PanIcon className={styles.largeIcon} />
-                    <div className={`${styles.flexColumn} ${styles.gap4} ${styles.flex1}`}>
-                        <Text strong className={styles.subtitle}>
-                            {t("generate.preparationType")}
-                        </Text>
-                        <Text className="preparation-type-name">
-                            {preparationType.name}
-                        </Text>
-                    </div>
-                </div>
+        <div className="preparation-type">
+            <PanIcon className="preparation-type-icon" />
+            <div>
+                <Text type="secondary" className="preparation-type-label">
+                    {t("generate.preparationType")}
+                </Text>
+                <Text strong className="preparation-type-name">
+                    {preparationType.name}
+                </Text>
             </div>
-        </Card>
+        </div>
     );
 }

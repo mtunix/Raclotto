@@ -3,26 +3,11 @@
 }
 
 .app-logo {
-    margin-top: 40px;
-    margin-bottom: 48px;
+    margin: 40px 0 28px;
 }
 
 .app-content {
-    padding: 0;
-    max-width: 1440px;
-    margin-left: auto;
-    margin-right: auto;
     width: 100%;
-}
-
-.app-content.no-max-width {
-    max-width: none;
-}
-
-@media (width >= 992px) {
-    .app-content:not(.no-max-width) {
-        padding: 0 60px;
-    }
 }
 
 @layer base {
@@ -32,7 +17,7 @@
         color: var(--ant-color-text);
     }
 
-    h1, h2, h3, h4 {
+    h1, h2 {
         font-family: var(--rc-font-display);
         font-weight: 800;
         font-variation-settings: "opsz" 72;
@@ -41,12 +26,11 @@
 }
 
 /*
- * Names and numbers speak in the display face; reading and controls stay in Inter. Card, modal and
- * statistic titles get `.display-face` from the theme (AppTheme.tsx).
+ * Page titles and figures speak in the display face; reading, names and controls stay in Inter, as its
+ * "i" reads as an "l" at text sizes. Statistics get `.display-face` from the theme (AppTheme.tsx).
  */
 .display-face,
-.page-header-title,
-.pan-card-title {
+.page-header-title {
     font-family: var(--rc-font-display);
     font-weight: 800;
 

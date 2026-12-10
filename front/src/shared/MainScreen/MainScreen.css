@@ -1,19 +1,20 @@
 .main-screen-page {
-    padding: var(--rc-page-top) var(--rc-page-gutter) var(--rc-page-bottom);
     max-width: var(--rc-page-width);
     margin: 0 auto;
+    padding: var(--rc-page-top) var(--rc-page-gutter) var(--rc-page-bottom);
 }
 
-.main-screen-page-wide {
+.main-screen-wide .main-screen-page {
     max-width: none;
 }
 
-.main-screen-content {
-    margin-top: 24px;
+.main-screen-notice {
+    margin-bottom: 16px;
 }
 
-@media (width <= 575px) {
-    .main-screen-content {
-        margin-top: 16px;
+/* Room under the content for the phone's tab bar (Toolbar.css). */
+@media (width <= 991px) {
+    .main-screen-page {
+        padding-bottom: calc(var(--rc-page-bottom) + var(--rc-tab-bar-height) + env(safe-area-inset-bottom));
     }
 }

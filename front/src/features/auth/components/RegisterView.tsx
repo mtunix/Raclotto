@@ -1,10 +1,10 @@
 import { useState, useEffect } from "react";
 import { Form, Input, Button, Card, Alert } from "antd";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { lookupInvite, register } from "../../../api/generated/endpoints/auth/auth";
 import { signInNewAccount } from "../../../AuthSlice";
 import { useTranslation } from "react-i18next";
-import { TagChipGroup } from "../../../shared/TagChipGroup";
+import { DietPicker } from "../../../shared/DietPicker/DietPicker";
 import { ProfilePictureManager } from "../../../shared/ProfilePictureManager";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
@@ -67,16 +67,6 @@ export function RegisterView() {
     };
   }, [location.search, form, t]);
 
-  const options = [
-    { name: "meat", key: "tags.meat" },
-    { name: "vegetarian", key: "tags.vegetarian" },
-    { name: "vegan", key: "tags.vegan" },
-    { name: "fish", key: "tags.fish" },
-    { name: "histamine", key: "tags.histamine" },
-    { name: "gluten", key: "tags.gluten" },
-    { name: "fructose", key: "tags.fructose" },
-    { name: "lactose", key: "tags.lactose" },
-  ];
 
   const onFinish = (values: {
     token: string;
@@ -109,7 +99,7 @@ export function RegisterView() {
 
   return (
     <div className="auth-page">
-      <Card title={t("auth.register")} className="auth-card">
+      <Card title={t("auth.createAccount")} className="auth-card">
         {error && (
           <Alert
             title={error}
@@ -126,11 +116,16 @@ export function RegisterView() {
           layout="vertical"
           autoComplete="off"
         >
+          {invitePrefilled && (
+            <Alert type="success" showIcon title={t("auth.invited")} className="auth-invited" />
+          )}
+          {/* The link's token needs no typing: the field stays in the form, out of sight. */}
           <Form.Item
             label={t("auth.inviteToken")}
             name="token"
             rules={[{ required: true, message: t("auth.inviteTokenRequired") }]}
             className="mb-24"
+            hidden={invitePrefilled}
           >
             <Input
               size="large"
@@ -217,15 +212,10 @@ export function RegisterView() {
             label={t("settings.allOkToSnack")}
             className="mb-24"
           >
-            <TagChipGroup
-              options={options}
-              values={tagValues}
-              onChange={setChecked}
-              disabled={loading}
-            />
+            <DietPicker values={tagValues} onChange={setChecked} disabled={loading} />
           </Form.Item>
 
-          <Form.Item className="mb-16">
+          <Form.Item className="mb-0">
             <Button
               type="primary"
               htmlType="submit"
@@ -236,19 +226,12 @@ export function RegisterView() {
               {t("auth.register")}
             </Button>
           </Form.Item>
-
-          <Form.Item className="mb-0">
-            <Button
-              type="link"
-              block
-              size="large"
-              onClick={() => navigate("/login")}
-              className="auth-switch"
-            >
-              {t("auth.haveAccount")} {t("auth.login")}
-            </Button>
-          </Form.Item>
         </Form>
+        <div className="auth-links">
+          <span>
+            {t("auth.haveAccount")} <Link to="/login">{t("auth.login")}</Link>
+          </span>
+        </div>
       </Card>
     </div>
   );

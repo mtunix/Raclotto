@@ -67,8 +67,9 @@ it("aims at the rolled pan's ingredients as they come from the server", () => {
 
 it("lays out up to eight reels in a row on large screens", () => {
     expect(columnSpan(1)).toEqual({ xs: 24, sm: 24, md: 24, lg: 24 });
-    expect(columnSpan(3)).toEqual({ xs: 24, sm: 12, md: 8, lg: 8 });
-    expect(columnSpan(5)).toEqual({ xs: 24, sm: 12, md: 6, lg: 4 });
-    expect(columnSpan(8)).toEqual({ xs: 24, sm: 12, md: 3, lg: 3 });
-    expect(columnSpan(12)).toEqual({ xs: 24, sm: 12, md: 3, lg: 3 });
+    expect(columnSpan(3)).toEqual({ xs: 8, sm: 8, md: 8, lg: 8 });
+    expect(columnSpan(4)).toEqual({ xs: 12, sm: 12, md: 6, lg: 6 });
+    expect(columnSpan(5)).toEqual({ xs: 8, sm: 8, md: 6, lg: 4 });
+    expect(columnSpan(8)).toEqual({ xs: 8, sm: 8, md: 3, lg: 3 });
+    expect(columnSpan(12)).toEqual({ xs: 8, sm: 8, md: 3, lg: 3 });
 });

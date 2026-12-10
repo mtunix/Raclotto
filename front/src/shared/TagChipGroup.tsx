@@ -1,4 +1,5 @@
 import {useTranslation} from "react-i18next";
+import {CheckOutlined} from "@ant-design/icons";
 import "./tagColors.css";
 import "./TagChipGroup.css";
 
@@ -23,7 +24,9 @@ function TagChip({option, on, disabled, onClick}: TagChipProps) {
             className={`tag-chip tag-color-${option.name}${on ? " tag-chip-on" : ""}`}
             onClick={onClick}
             disabled={disabled}
+            aria-pressed={on}
         >
+            {on && <CheckOutlined className="tag-chip-check" aria-hidden />}
             {t(option.key)}
         </button>
     );

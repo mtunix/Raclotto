@@ -29,13 +29,63 @@
 }
 
 
-.settings-section-divider {
-    margin-top: 32px;
-    margin-bottom: 24px;
+.settings-form {
+    display: flex;
+    flex-direction: column;
 }
 
-.settings-section-divider-inner {
-    margin-bottom: 16px;
+.settings-field {
+    padding: 20px 0;
+}
+
+.settings-field:first-child {
+    padding-top: 0;
+}
+
+.settings-field + .settings-field {
+    border-top: 1px solid var(--ant-color-border-secondary);
+}
+
+.settings-field-head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 12px;
+}
+
+.settings-field-help {
+    font-size: var(--rc-font-size-sm);
+}
+
+/* Saving stays in reach on a long form: it sticks to the bottom once something changed. */
+.settings-save-bar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    margin: 0 calc(-1 * var(--ant-card-body-padding, 24px)) calc(-1 * var(--ant-card-body-padding, 24px));
+    padding: 12px var(--ant-card-body-padding, 24px);
+    border-top: 1px solid var(--ant-color-border-secondary);
+    border-radius: 0 0 var(--ant-border-radius-lg) var(--ant-border-radius-lg);
+    background: var(--ant-color-bg-container);
+}
+
+.settings-save-bar-dirty {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    box-shadow: var(--rc-shadow-2);
+}
+
+.settings-save-bar-note {
+    flex: 1;
+    font-size: var(--rc-font-size-sm);
+}
+
+@media (width <= 991px) {
+    .settings-save-bar-dirty {
+        bottom: calc(var(--rc-tab-bar-height) + env(safe-area-inset-bottom));
+    }
 }
 
 .settings-section-title {
@@ -82,13 +132,6 @@
 
 .settings-help-text-small {
     font-size: var(--rc-font-size-sm);
-}
-
-.settings-save-button-large {
-    height: var(--ant-control-height-lg);
-    font-size: var(--rc-font-size-lg);
-    font-weight: 500;
-    border-radius: var(--ant-border-radius);
 }
 
 .settings-save-button-medium {
@@ -197,6 +240,45 @@
 }
 
 .settings-tab-label {
-    font-size: var(--rc-font-size-md);
     font-weight: 500;
+}
+
+.settings-action {
+    display: flex;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 16px 0;
+}
+
+.settings-action:first-child {
+    padding-top: 0;
+}
+
+.settings-action:last-child {
+    padding-bottom: 0;
+}
+
+.settings-action + .settings-action {
+    border-top: 1px solid var(--ant-color-border-secondary);
+}
+
+.settings-action-text {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.settings-action-control {
+    flex-shrink: 0;
+}
+
+@media (width <= 575px) {
+    .settings-action {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .settings-action-control > .settings-action-button {
+        width: 100%;
+    }
 }

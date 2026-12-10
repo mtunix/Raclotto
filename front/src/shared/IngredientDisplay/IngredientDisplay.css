@@ -10,12 +10,12 @@
 }
 
 .ingredient-sauce {
-    --ingredient: var(--ant-color-text-tertiary);
+    --ingredient: var(--ant-color-text-secondary);
 }
 
 .ingredient-tag {
-    background-color: color-mix(in srgb, var(--tag) 10%, transparent);
-    color: var(--tag);
+    background-color: color-mix(in srgb, var(--tag) 14%, transparent);
+    color: var(--tag-text);
     font-size: var(--rc-font-size-sm);
     padding: 4px 10px;
     border-radius: var(--rc-radius-pill);

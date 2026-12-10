@@ -50,10 +50,10 @@ export function JoinLinkButton({ joinCode, active }: Joinable) {
                 type="default"
                 icon={<QrcodeOutlined />}
                 onClick={() => setOpen(true)}
-                size="small"
                 aria-label={t("join.inviteToTable")}
+                className="join-link-button"
             >
-                <span className="join-link-label">{t("join.inviteToTable")}</span>
+                <span className="join-link-label">{t("join.invite")}</span>
             </Button>
             <Modal open={open} onCancel={() => setOpen(false)} footer={null} title={t("join.inviteToTable")} centered>
                 <Typography.Paragraph type="secondary">{t("join.scanToJoin")}</Typography.Paragraph>

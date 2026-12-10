@@ -1,15 +1,6 @@
 import { useEffect, useState } from "react";
-import { FireOutlined } from "@ant-design/icons";
-import {
-  Modal,
-  Card,
-  Row,
-  Col,
-  Typography,
-  Rate,
-  Divider,
-  Button,
-} from "antd";
+import { FireOutlined, RiseOutlined } from "@ant-design/icons";
+import { Button, Modal, Rate, Tag, Typography } from "antd";
 import { IngredientDisplay } from "../../shared/IngredientDisplay/IngredientDisplay";
 import { displayName } from "../../shared/displayName";
 import { PreparationTypeCard } from "./PreparationTypeCard/PreparationTypeCard";
@@ -18,6 +9,7 @@ import type { PanDto } from "../../api/generated/model";
 import { IngredientType } from "../../api/generated/model";
 import { useTranslation } from "react-i18next";
 import styles from "./GenerateView/GenerateView.module.css";
+import "./PanResultModal.css";
 
 const { Title, Text } = Typography;
 
@@ -86,132 +78,74 @@ export function PanResultModal({
 
   if (!pan) return null;
 
-  const fillIngredients = pan.ingredients.filter(
-    (i) => i.type === IngredientType.FILL,
-  );
-  const sauceIngredients = pan.ingredients.filter(
-    (i) => i.type === IngredientType.SAUCE,
-  );
+  const revealOrder = [
+    ...pan.ingredients.filter((i) => i.type === IngredientType.FILL),
+    ...pan.ingredients.filter((i) => i.type === IngredientType.SAUCE),
+  ];
 
   return (
-    <>
-      <Modal
-        open={open}
-        onCancel={handleModalClose}
-        footer={null}
-        width="90%"
-        className={`${styles.modalContainer} generate-result-modal`}
-        classNames={{ body: styles.modalBody }}
-        centered
-        closable
-      >
-        <div>
-          <Card className={styles.gradientCard} classNames={{ body: styles.cardBodyLarge }}>
-            <Row align="middle" justify="space-between" gutter={[16, 16]}>
-              <Col flex="auto" xs={24} sm={24} md={16}>
-                <Title level={2} className={styles.whiteTitle}>
-                  {displayName(pan.name, t)}
-                </Title>
-                {hasLeveledUp && (
-                  <Text className={styles.leveledUp}>
-                    🎉 {t("level.leveledUp")}
-                  </Text>
-                )}
-                {pan.ingredient_of_the_hour && (
-                  <Text className={styles.leveledUp}>
-                    <FireOutlined /> {t("ingredientOfTheHour.inThisPan")}
-                  </Text>
-                )}
-              </Col>
-              <Col xs={24} sm={24} md={8}>
-                <div className={styles.ratingContainer}>
-                  <Text strong className={styles.whiteText}>
-                    {t("common.rate")}
-                  </Text>
-                  <Rate onChange={onRating} className={styles.ratingStars} />
-                </div>
-              </Col>
-            </Row>
-          </Card>
-
-          {pan.preparation_type && (
-            <PreparationTypeCard preparationType={pan.preparation_type} />
-          )}
-
-          {rollCheese &&
-            pan.cheese_level !== undefined &&
-            pan.cheese_level !== null && (
-              <CheeseSlider cheeseLevel={pan.cheese_level} />
+    <Modal
+      open={open}
+      onCancel={handleModalClose}
+      footer={
+        <Button size="large" block onClick={handleModalClose}>
+          {t("common.close")}
+        </Button>
+      }
+      width={560}
+      className="roll-result-modal"
+      classNames={{ body: "roll-result-body", footer: "roll-result-footer" }}
+      centered
+      closable
+    >
+      <header className="roll-result-hero">
+        <Text className="roll-result-eyebrow">{t("generate.yourPan")}</Text>
+        <Title level={2} className="roll-result-name">
+          {displayName(pan.name, t)}
+        </Title>
+        {(hasLeveledUp || pan.ingredient_of_the_hour) && (
+          <div className="roll-result-badges">
+            {hasLeveledUp && (
+              <Tag color="gold" icon={<RiseOutlined />} variant="filled">
+                {t("level.leveledUp")}
+              </Tag>
             )}
-
-          <Row gutter={[24, 24]} className={styles.marginBottom32}>
-            <Col xs={24}>
-              <Card className={styles.card}>
-                {fillIngredients.length > 0 || sauceIngredients.length > 0 ? (
-                  <div className={styles.ingredientContainer}>
-                    {fillIngredients.map((ingredient) => {
-                      const isVisible = visibleIngredients.has(ingredient.id);
-                      return (
-                        <div
-                          key={ingredient.id}
-                          className={`${styles.slotMachineItem} ${
-                            isVisible ? styles.slotVisible : styles.slotHidden
-                          }`}
-                        >
-                          <IngredientDisplay
-                            ingredient={ingredient}
-                            variant="card"
-                            showTags={true}
-                            showIcon={true}
-                          />
-                        </div>
-                      );
-                    })}
-                    {sauceIngredients.map((ingredient) => {
-                      const isVisible = visibleIngredients.has(ingredient.id);
-                      return (
-                        <div
-                          key={ingredient.id}
-                          className={`${styles.slotMachineItem} ${
-                            isVisible ? styles.slotVisible : styles.slotHidden
-                          }`}
-                        >
-                          <IngredientDisplay
-                            ingredient={ingredient}
-                            variant="card"
-                            showTags={true}
-                            showIcon={true}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <Text type="secondary" className={styles.subtitle}>
-                    {t("ingredient.noIngredients")}
-                  </Text>
-                )}
-              </Card>
-            </Col>
-          </Row>
-
-          <Divider className={styles.customDivider} />
-
-          <Row>
-            <Col span={24}>
-              <Button
-                type="primary"
-                size="large"
-                block
-                onClick={handleModalClose}
-                className={styles.closeButton}
-              >
-                {t("common.close")}
-              </Button>
-            </Col>
-          </Row>
+            {pan.ingredient_of_the_hour && (
+              <Tag color="volcano" icon={<FireOutlined />} variant="filled">
+                {t("ingredientOfTheHour.inThisPan")}
+              </Tag>
+            )}
+          </div>
+        )}
+        <div className="roll-result-rate">
+          <Text className="roll-result-rate-label">{t("generate.rateThisPan")}</Text>
+          <Rate onChange={onRating} className="roll-result-stars" aria-label={t("common.rate")} />
         </div>
-      </Modal>
-    </>
+      </header>
+
+      {(pan.preparation_type || (rollCheese && pan.cheese_level != null)) && (
+        <div className="roll-result-extras">
+          {pan.preparation_type && <PreparationTypeCard preparationType={pan.preparation_type} />}
+          {rollCheese && pan.cheese_level != null && <CheeseSlider cheeseLevel={pan.cheese_level} />}
+        </div>
+      )}
+
+      <section className="roll-result-ingredients" aria-label={t("generate.inThisPan")}>
+        {revealOrder.length > 0 ? (
+          <ul className="roll-result-list">
+            {revealOrder.map((ingredient) => (
+              <li
+                key={ingredient.id}
+                className={`${styles.slotMachineItem} ${visibleIngredients.has(ingredient.id) ? styles.slotVisible : styles.slotHidden}`}
+              >
+                <IngredientDisplay ingredient={ingredient} variant="compact" showTags={true} showIcon={true} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Text type="secondary">{t("ingredient.noIngredients")}</Text>
+        )}
+      </section>
+    </Modal>
   );
 }

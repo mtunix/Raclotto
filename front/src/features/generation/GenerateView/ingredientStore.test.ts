@@ -18,6 +18,10 @@ function save(state: object) {
 
 const reload = () => useIngredientStore.persist.rehydrate();
 
+it('starts a first roll at three fills and a sauce', () => {
+    expect(useIngredientStore.getInitialState()).toMatchObject({ ingredientCount: 3, sauceCount: 1 });
+});
+
 it('saves the counts under its own key only', () => {
     store().updateCount('fill', 2);
     store().increment('sauce');

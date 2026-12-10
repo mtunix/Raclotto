@@ -138,6 +138,7 @@
 }
 
 .xp-level-up-star {
+    color: var(--rc-color-medal-gold);
     font-size: var(--rc-font-size-display);
     display: block;
     margin-bottom: 8px;
@@ -145,6 +146,7 @@
 }
 
 .achievement-unlocked-icon {
+    color: var(--rc-color-medal-gold);
     font-size: var(--rc-font-size-display);
     display: block;
     margin-bottom: 8px;
@@ -193,3 +195,24 @@
     margin-bottom: 8px;
 }
 
+
+/*
+ * A phone shows it at the top, where it covers the header rather than the roll result's ingredients
+ * and its close button; a tap skips it.
+ */
+@media (width <= 575px) {
+    .xp-notification-container {
+        top: calc(env(safe-area-inset-top) + 8px);
+        bottom: auto;
+        width: calc(100% - 16px);
+    }
+
+    .xp-notification-container.visible {
+        bottom: auto;
+    }
+
+    .xp-notification-card {
+        min-width: 0;
+        max-width: none;
+    }
+}

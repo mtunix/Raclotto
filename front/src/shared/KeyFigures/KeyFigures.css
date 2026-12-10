@@ -1,27 +1,42 @@
 .key-figures {
-    display: flex;
-    padding: 16px 0;
+    padding: 0;
+    overflow: hidden;
 }
 
+/* Each figure draws the hairline on its left and top; the grid's negative margin hides the outer ones. */
+.key-figures-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--key-figures), minmax(0, 1fr));
+    margin: -1px 0 0 -1px;
+}
+
+/* A label that wraps keeps its figure on the line of the others. */
 .key-figure {
-    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     min-width: 0;
-    padding: 0 16px;
-}
-
-.key-figure + .key-figure {
+    padding: 16px 20px;
+    border-top: 1px solid var(--ant-color-border-secondary);
     border-left: 1px solid var(--ant-color-border-secondary);
 }
 
 .key-figure-content {
     font-size: var(--rc-font-size-xxl);
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (width <= 991px) {
+    .key-figures-grid {
+        grid-template-columns: repeat(min(var(--key-figures), 3), minmax(0, 1fr));
+    }
 }
 
 /* Three figures side by side leave a label about 90px on a phone. */
 @media (width <= 575px) {
     .key-figure {
-        padding: 0 8px;
+        padding: 12px 8px;
         text-align: center;
     }
 

@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
-import {Segmented, Card, Row, Col, message, Button, Input, Space, Typography} from "antd";
+import { useState, useEffect, type ReactNode } from "react";
+import {Segmented, Card, Grid, message, Button, Input, Space, Typography} from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import {useTranslation} from "react-i18next";
 import {failureMessage} from "../../../lib/api/failedRequest";
 import { report } from "../../../lib/api/changes";
@@ -32,11 +33,14 @@ import { PanIcon } from "../../../shared/icons/DomainIcons";
 
 const {Text} = Typography;
 
+type Segment = "ingredients" | "sauces" | "prepTypes";
+
 export function KitchenManagement() {
     const { t } = useTranslation();
     const session = useAppStore((state) => state.session);
     const sessionKey = session?.key || "";
-    const [activeSegment, setActiveSegment] = useState<'ingredients' | 'sauces' | 'prepTypes'>('ingredients');
+    const [activeSegment, setActiveSegment] = useState<Segment>('ingredients');
+    const wide = Grid.useBreakpoint().xl ?? false;
     const [editingIngredient, setEditingIngredient] = useState<IngredientForUserDto | null>(null);
     const [isEditModalVisible, setIsEditModalVisible] = useState(false);
     const [isAddIngredientModalVisible, setIsAddIngredientModalVisible] = useState(false);
@@ -205,111 +209,82 @@ export function KitchenManagement() {
         );
     };
 
+    const addButton = (label: string, onClick: () => void) => (
+        <div className="mb-16">
+            <Button type="dashed" size="large" icon={<PlusOutlined />} onClick={onClick} block>
+                {label}
+            </Button>
+        </div>
+    );
+
+    const ingredientPanel = (type: IngredientType) => (
+        <>
+            {type === IngredientType.FILL
+                ? addButton(t("ingredient.addIngredient"), () => handleAddIngredientClick(IngredientType.FILL))
+                : addButton(t("ingredient.addSauce"), () => handleAddIngredientClick(IngredientType.SAUCE))}
+            <IngredientListView
+                ingredients={ingredients}
+                loading={loadingIngredients}
+                onDelete={onDelete}
+                onRefill={onRefill}
+                onEdit={onEdit}
+                type={type}
+            />
+        </>
+    );
+
+    const panels: { key: Segment; label: string; content: ReactNode }[] = [
+        { key: "ingredients", label: t("ingredient.ingredients"), content: ingredientPanel(IngredientType.FILL) },
+        { key: "sauces", label: t("ingredient.sauces"), content: ingredientPanel(IngredientType.SAUCE) },
+        {
+            key: "prepTypes",
+            label: t("ingredient.preparationTypes"),
+            content: (
+                <>
+                    {!isAddingPrepType && addButton(t("ingredient.addPreparationType"), onPrepTypeAddClick)}
+                    {renderPrepTypes()}
+                </>
+            ),
+        },
+    ];
+
     return (
         <div className="kitchen">
-            <Row gutter={[0, 24]}>
-                <Col span={24}>
-                    <Card 
-                        variant="borderless"
-                        classNames={{ body: "kitchen-card-body" }}
-                    >
-                        <div className="kitchen-segments">
-                            <Segmented
-                                value={activeSegment}
-                                onChange={(value) => {
-                                    setActiveSegment(value as 'ingredients' | 'sauces' | 'prepTypes');
-                                }}
-                                options={[
-                                    {
-                                        label: t("ingredient.ingredients"),
-                                        value: 'ingredients'
-                                    },
-                                    {
-                                        label: t("ingredient.sauces"),
-                                        value: 'sauces'
-                                    },
-                                    {
-                                        label: t("ingredient.preparationTypes"),
-                                        value: 'prepTypes'
-                                    }
-                                ]}
-                                block
-                                className="kitchen-segmented"
-                                classNames={{ label: "kitchen-segmented-label" }}
-                            />
-                        </div>
-                        <div className="kitchen-panel">
-                            {activeSegment === 'ingredients' && (
-                                <>
-                                    <div className="mb-16">
-                                        <Button
-                                            type="dashed"
-                                            size="large"
-                                            onClick={() => handleAddIngredientClick(IngredientType.FILL)}
-                                            block
-                                        >
-                                            {t("ingredient.addIngredient")}
-                                        </Button>
-                                    </div>
-                                    <IngredientListView
-                                        ingredients={ingredients}
-                                        loading={loadingIngredients}
-                                        onDelete={onDelete}
-                                        onRefill={onRefill}
-                                        onEdit={onEdit}
-                                        type={IngredientType.FILL}
-                                    />
-                                </>
-                            )}
-                            {activeSegment === 'sauces' && (
-                                <>
-                                    <div className="mb-16">
-                                        <Button
-                                            type="dashed"
-                                            size="large"
-                                            onClick={() => handleAddIngredientClick(IngredientType.SAUCE)}
-                                            block
-                                        >
-                                            {t("ingredient.addSauce")}
-                                        </Button>
-                                    </div>
-                                    <IngredientListView
-                                        ingredients={ingredients}
-                                        loading={loadingIngredients}
-                                        onDelete={onDelete}
-                                        onRefill={onRefill}
-                                        onEdit={onEdit}
-                                        type={IngredientType.SAUCE}
-                                    />
-                                </>
-                            )}
-                            {activeSegment === 'prepTypes' && (
-                                <>
-                                    {!isAddingPrepType && (
-                                        <div className="mb-16">
-                                            <Button
-                                                type="dashed"
-                                                size="large"
-                                                onClick={onPrepTypeAddClick}
-                                                block
-                                            >
-                                                {t("ingredient.addPreparationType")}
-                                            </Button>
-                                        </div>
-                                    )}
-                                    {renderPrepTypes()}
-                                </>
-                            )}
-                        </div>
-                    </Card>
-                </Col>
-            </Row>
+            {/* Wide enough, the three lists stand side by side; narrower, a switch shows one at a time. */}
+            {wide ? (
+                <div className="kitchen-columns">
+                    {panels.map((panel) => (
+                        <Card
+                            key={panel.key}
+                            variant="borderless"
+                            title={<h2 className="kitchen-column-title">{panel.label}</h2>}
+                            classNames={{ body: "kitchen-card-body" }}
+                        >
+                            {panel.content}
+                        </Card>
+                    ))}
+                </div>
+            ) : (
+                <Card variant="borderless" classNames={{ body: "kitchen-card-body" }}>
+                    <div className="kitchen-segments">
+                        <Segmented
+                            value={activeSegment}
+                            onChange={(value) => setActiveSegment(value)}
+                            options={panels.map((panel) => ({ label: panel.label, value: panel.key }))}
+                            block
+                            className="kitchen-segmented"
+                            classNames={{ label: "kitchen-segmented-label" }}
+                        />
+                    </div>
+                    <div className="kitchen-panel">{panels.find((panel) => panel.key === activeSegment)?.content}</div>
+                </Card>
+            )}
 
             <AddIngredientModal
                 visible={isAddIngredientModalVisible}
                 onCancel={() => setIsAddIngredientModalVisible(false)}
                 initialType={addIngredientModalType}
-                context={activeSegment === 'sauces' ? 'sauces' : 'ingredients'}
+                context={addIngredientModalType === IngredientType.SAUCE ? 'sauces' : 'ingredients'}
             />
 
             <EditIngredientModal

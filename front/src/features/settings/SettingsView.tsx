@@ -23,6 +23,7 @@ export function SettingsView() {
     <Tabs
       className="settings-view"
       defaultActiveKey="user"
+      tabBarGutter={24}
       items={[
         tab("user", t("settings.userSettings"), <UserSettingsSection />),
         tab("session", t("settings.sessionSettings"), <SessionSettingsSection />),

@@ -1,5 +1,6 @@
 import type {Key, ReactNode} from "react";
-import {Button, Checkbox, Popover, Space, Tag, Typography} from 'antd';
+import {Badge, Button, Checkbox, Flex, Popover, Space, Typography} from 'antd';
+import {CloseOutlined, DownOutlined} from "@ant-design/icons";
 import {useTranslation} from "react-i18next";
 import type {ListPansIngredientCountItem} from "../../../api/generated/model";
 import {formatNumber, useLanguage} from "../../../lib/language";
@@ -48,9 +49,9 @@ function FilterPopover<T extends Key>({title, label, options, selected, onChange
                 </div>
             }
         >
-            <Button size="middle" type={selected.length > 0 ? 'primary' : 'default'}>
+            <Button className={selected.length > 0 ? 'history-filter history-filter-active' : 'history-filter'}>
                 {label}
-                {selected.length > 0 && <Tag className="ml-4">{selected.length}</Tag>}
+                {selected.length > 0 ? <Badge count={selected.length} size="small" color="var(--ant-color-primary)" /> : <DownOutlined className="history-filter-caret" />}
             </Button>
         </Popover>
     );
@@ -72,8 +73,8 @@ export function FilterControls({
     const language = useLanguage();
 
     return (
-        <Space size="middle" align="center" wrap>
-            <Text strong>{t("history.filters")}:</Text>
+        <Flex align="center" gap={8} wrap className="history-controls">
+            <Text type="secondary" className="history-controls-label">{t("history.filters")}</Text>
             <FilterPopover
                 title={t("history.filterByUser")}
                 label={t("history.users")}
@@ -95,13 +96,11 @@ export function FilterControls({
                 selected={selectedIngredientCounts}
                 onChange={onIngredientCountsChange}
             />
-            <Button
-                size="middle"
-                onClick={onClearFilters}
-                disabled={selectedUsers.length === 0 && selectedRatings.length === 0 && selectedIngredientCounts.length === 0}
-            >
-                {t("history.clearFilters")}
-            </Button>
-        </Space>
+            {(selectedUsers.length > 0 || selectedRatings.length > 0 || selectedIngredientCounts.length > 0) && (
+                <Button type="text" icon={<CloseOutlined />} onClick={onClearFilters}>
+                    {t("history.clearFilters")}
+                </Button>
+            )}
+        </Flex>
     );
 }

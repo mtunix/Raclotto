@@ -1,0 +1,19 @@
+.diet-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.diet-picker-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.diet-picker-label {
+    color: var(--ant-color-text-secondary);
+    font-size: var(--rc-font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}

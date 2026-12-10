@@ -57,6 +57,17 @@ export function formatTimeAgo(value: string, language: string | undefined, now: 
   return format.format(Math.round(hours / 24), "day");
 }
 
+/**
+ * When something happened, as briefly as reads well: how long ago within a day ("vor 3 Stunden"), the
+ * day and time without seconds before that; a value that is no date stays as it is.
+ */
+export function formatWhen(value: string, language: string | undefined, now: number = Date.now()): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  if (Math.abs(now - date.getTime()) < 24 * 60 * 60 * 1000) return formatTimeAgo(value, language, now);
+  return date.toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
+}
+
 /** A day and time as `language` writes it; a value that is no date stays as it is. */
 export function formatDateTime(value: string, language: string | undefined): string {
   const date = new Date(value);

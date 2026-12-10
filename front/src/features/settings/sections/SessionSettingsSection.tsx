@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Alert, Button, Card, Form, Input, message, Modal } from "antd";
-import { BarChartOutlined, BgColorsOutlined, CopyOutlined, UploadOutlined } from "@ant-design/icons";
+import { Alert, Button, Card, Flex, Input, message, Modal } from "antd";
+import { BarChartOutlined, BulbOutlined, CopyOutlined, UploadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import {
@@ -18,6 +18,7 @@ import { INGREDIENT_PROMPT } from "../ingredientPrompt";
 import { ExportIngredientsButton } from "./ExportIngredientsButton";
 import { ImportIngredientsModal } from "./ImportIngredientsModal";
 import { PartySettingsCard } from "./PartySettingsCard";
+import { SettingsAction } from "./SettingsField";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
 import { LoadingBlock } from "../../../shared/Loading/Loading";
@@ -96,13 +97,8 @@ export function SessionSettingsSection() {
                 />
             )}
 
-            <Card className="settings-card mb-24">
-                <Form.Item
-                    label={<span className="settings-section-title">{t("session.sessionName")}</span>}
-                    className="settings-form-item-spacing"
-                    labelCol={{ span: 24 }}
-                    wrapperCol={{ span: 24 }}
-                >
+            <Card title={t("session.sessionName")} className="settings-card mb-24">
+                <Flex gap={8}>
                     <Input
                         size="large"
                         value={name}
@@ -111,96 +107,64 @@ export function SessionSettingsSection() {
                         maxLength={MAX_NAME_LENGTH}
                         onPressEnter={saveName}
                         disabled={!canManage || savingName}
+                        aria-label={t("session.sessionName")}
                     />
-                </Form.Item>
-                {canManage && (
-                    <Form.Item className="mb-0">
+                    {canManage && (
                         <Button
                             type="primary"
                             size="large"
                             onClick={saveName}
                             loading={savingName}
                             disabled={!name.trim() || name === stored?.name}
-                            className="settings-save-button-medium"
                         >
                             {t("common.save")}
                         </Button>
-                    </Form.Item>
-                )}
+                    )}
+                </Flex>
             </Card>
 
-            <Card className="settings-card mb-24">
-                <div className="mb-32">
-                    <div className="settings-section-title mb-8">
-                        {t("settings.prompt")}
-                    </div>
-                    <div className="settings-description">
-                        {t("settings.promptDescription")}
-                    </div>
-                    <Button size="large" icon={<BgColorsOutlined />} onClick={() => setPromptOpen(true)} block className="settings-wide-button">
-                        {t("settings.viewPrompt")}
-                    </Button>
-                </div>
-
-                <div className="mb-32">
-                    <div className="settings-section-title mb-8">
-                        {t("settings.export")}
-                    </div>
-                    <div className="settings-description">
-                        {t("settings.exportDescription")}
-                    </div>
+            <Card title={t("settings.ingredientsTitle")} className="settings-card mb-24">
+                <SettingsAction label={t("settings.export")} help={t("settings.exportDescription")}>
                     <ExportIngredientsButton sessionKey={sessionKey} />
-                </div>
-
-                <div>
-                    <div className="settings-section-title mb-8">
-                        {t("settings.import")}
-                    </div>
-                    <div className="settings-description">
-                        {t("settings.importDescription")}
-                    </div>
+                </SettingsAction>
+                <SettingsAction label={t("settings.import")} help={t("settings.importDescription")}>
                     <Button
-                        size="large"
                         icon={<UploadOutlined />}
                         onClick={() => setImportOpen(true)}
                         disabled={!sessionKey}
-                        block
-                        className="settings-wide-button"
+                        className="settings-action-button"
                     >
                         {t("settings.import")}
                     </Button>
-                </div>
+                </SettingsAction>
+                <SettingsAction label={t("settings.prompt")} help={t("settings.promptDescription")}>
+                    <Button icon={<BulbOutlined />} onClick={() => setPromptOpen(true)} className="settings-action-button">
+                        {t("settings.viewPrompt")}
+                    </Button>
+                </SettingsAction>
             </Card>
 
             {stored && <PartySettingsCard session={stored} />}
 
-            <Card className="settings-card mb-24">
-                <div className="settings-section-title mb-8">
-                    {t("recap.title")}
-                </div>
-                <div className="settings-description">{t("recap.description")}</div>
-                <Button
-                    size="large"
-                    icon={<BarChartOutlined />}
-                    onClick={() => navigate(`/recap/${encodeURIComponent(sessionKey)}`)}
-                    disabled={!sessionKey}
-                    block
-                    className="settings-wide-button"
-                >
-                    {t("recap.show")}
-                </Button>
-            </Card>
-
-            {canManage && (
-                <Card className="settings-card">
-                    <div className="settings-section-title mb-16">
-                        {t("session.eveningOver")}
-                    </div>
-                    <Button type="primary" danger block size="large" onClick={() => setConfirmingEnd(true)} className="settings-wide-button">
-                        {t("session.endSession")}
+            <Card title={t("settings.evening")} className="settings-card">
+                <SettingsAction label={t("recap.title")} help={t("recap.description")}>
+                    <Button
+                        icon={<BarChartOutlined />}
+                        onClick={() => navigate(`/recap/${encodeURIComponent(sessionKey)}`)}
+                        disabled={!sessionKey}
+                        className="settings-action-button"
+                    >
+                        {t("recap.show")}
                     </Button>
-                </Card>
-            )}
+                </SettingsAction>
+                {canManage && (
+                    <SettingsAction label={t("session.eveningOver")} help={t("session.endDescription")}>
+                        <Button danger onClick={() => setConfirmingEnd(true)} className="settings-action-button">
+                            {t("session.endSession")}
+                        </Button>
+                    </SettingsAction>
+                )}
+            </Card>
 
             <ImportIngredientsModal open={importOpen} sessionKey={sessionKey} onClose={() => setImportOpen(false)} />
 

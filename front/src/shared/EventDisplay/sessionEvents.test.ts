@@ -101,7 +101,7 @@ it("reads in German and English through the real translations, plural and all", 
     const hour = { event_type: "ingredient_of_the_hour", data: { ingredient_id: 3, ingredient_name: "Lauch" } };
 
     expect(eventMessage(swap, i18n.getFixedT("de"))).toBe(
-        "Tauschen Sie Ihre Pfannen! Ada und Ben haben innerhalb von 10 Minuten je eine Pfanne gezogen.",
+        "Tauscht eure Pfannen! Ada und Ben haben innerhalb von 10 Minuten je eine Pfanne gezogen.",
     );
     expect(eventMessage({ ...swap, data: { ...swap.data, time_window_minutes: 1 } }, i18n.getFixedT("en"))).toBe(
         "Swap your pans! Ada and Ben rolled pans within 1 minute of each other.",
