@@ -1,4 +1,4 @@
-import { Button, Card } from "antd";
+import { Button } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
@@ -21,9 +21,7 @@ export function RulesView() {
                     </Button>
                 }
             />
-            <Card>
-                <RulesContent />
-            </Card>
+            <RulesContent />
         </div>
     );
 }

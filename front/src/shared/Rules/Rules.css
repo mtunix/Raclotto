@@ -7,4 +7,158 @@
 .rules-intro {
     max-height: 60vh;
     overflow-y: auto;
+
+    /* Room for the cards' shadows and the marks' tilt, which the scroll box would clip. */
+    padding: 4px;
+}
+
+.rules {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.rules-hero {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    border: 1px solid var(--ant-color-warning-border);
+    border-radius: var(--ant-border-radius-lg);
+    background: linear-gradient(120deg, var(--ant-color-warning-bg) 0%, var(--ant-color-bg-container) 80%);
+}
+
+.rules-hero-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    font-size: var(--rc-font-size-xxl);
+    color: var(--rc-color-on-accent);
+    background: var(--ant-color-primary);
+    box-shadow: var(--rc-shadow-2);
+    transform: rotate(-12deg);
+}
+
+.rules-hero-text {
+    margin: 0;
+    font-family: var(--rc-font-display);
+    font-size: var(--rc-font-size-lg);
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.rules-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rules-step {
+    --rules-accent: var(--ant-color-primary);
+
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--ant-color-border-secondary);
+    border-top: 3px solid var(--rules-accent);
+    border-radius: var(--ant-border-radius-lg);
+    background: var(--ant-color-bg-container);
+    box-shadow: var(--rc-shadow-1);
+    transition: transform var(--rc-duration-fast) var(--rc-ease-spring), box-shadow var(--rc-duration-fast) var(--rc-ease);
+}
+
+.rules-step-join { --rules-accent: var(--ant-orange-6); }
+.rules-step-roll { --rules-accent: var(--ant-volcano-6); }
+.rules-step-rate { --rules-accent: var(--ant-gold-6); }
+.rules-step-xp { --rules-accent: var(--ant-lime-6); }
+.rules-step-levels { --rules-accent: var(--ant-cyan-6); }
+.rules-step-achievements { --rules-accent: var(--ant-blue-6); }
+.rules-step-events { --rules-accent: var(--ant-magenta-6); }
+.rules-step-end { --rules-accent: var(--ant-purple-6); }
+
+.rules-step-mark {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--ant-border-radius-lg);
+    font-size: var(--rc-font-size-xl);
+    color: var(--rules-accent);
+    background: color-mix(in srgb, var(--rules-accent) 15%, transparent);
+    transform: rotate(-6deg);
+    transition: transform var(--rc-duration-slow) var(--rc-ease-spring);
+}
+
+.rules-step:nth-child(even) .rules-step-mark {
+    transform: rotate(6deg);
+}
+
+.rules-step-number {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 4px;
+    border-radius: var(--rc-radius-pill);
+    font-family: var(--rc-font-display);
+    font-size: var(--rc-font-size-xs);
+    font-weight: 800;
+    color: var(--rc-color-on-accent);
+    background: var(--rules-accent);
+    box-shadow: 0 0 0 2px var(--ant-color-bg-container);
+}
+
+.rules-step-title {
+    margin: 2px 0 4px;
+    font-size: var(--rc-font-size-lg);
+}
+
+.rules-step-body {
+    margin: 0;
+    color: var(--ant-color-text-secondary);
+}
+
+@media (width <= 575px) {
+    .rules-hero {
+        padding: 16px;
+    }
+
+    .rules-hero-mark {
+        width: 48px;
+        height: 48px;
+        font-size: var(--rc-font-size-xl);
+    }
+}
+
+@media (hover: hover) {
+    .rules-step:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--rc-shadow-2);
+    }
+
+    .rules-step:hover .rules-step-mark {
+        transform: rotate(0deg) scale(1.1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rules-step,
+    .rules-step-mark {
+        transition: none;
+    }
 }
