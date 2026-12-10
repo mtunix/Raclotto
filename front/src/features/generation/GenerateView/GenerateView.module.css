@@ -11,10 +11,43 @@
   color: var(--ant-color-text);
 }
 
-/* The roll's controls as one panel: its rows apart by hairlines, the action last. */
+/*
+ * A wide screen puts the ingredient of the hour beside the controls, which take the rest of the width;
+ * a narrow one stacks it above them. Without an ingredient of the hour the controls stand alone.
+ */
 .page {
-  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
+
+.main {
+  min-width: 0;
+}
+
+.side:empty {
+  display: none;
+}
+
+@media (width >= 992px) {
+  .page {
+    flex-direction: row-reverse;
+    align-items: flex-start;
+    gap: 24px;
+  }
+
+  .main {
+    flex: 1;
+  }
+
+  .side {
+    position: sticky;
+    top: calc(var(--rc-app-bar-height) + 16px);
+    flex: 0 0 340px;
+  }
+}
+
+/* The roll's controls as one panel: its rows apart by hairlines, the action last. */
 
 .rollPanel {
   margin-bottom: 0;

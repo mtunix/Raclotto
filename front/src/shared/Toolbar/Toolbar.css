@@ -12,7 +12,7 @@
     display: flex;
     align-items: center;
     gap: 16px;
-    height: 60px;
+    height: var(--rc-app-bar-height);
     max-width: var(--rc-page-width);
     margin: 0 auto;
     padding: 0 var(--rc-page-gutter);

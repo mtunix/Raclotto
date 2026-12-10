@@ -35,8 +35,11 @@
     font-weight: 600;
 }
 
+/* Its own row below the ingredient, like the draw's option rows. */
 .ingredient-of-the-hour-switch {
-    margin-left: auto;
     min-height: var(--ant-control-height);
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ant-color-border-secondary);
     cursor: pointer;
 }
