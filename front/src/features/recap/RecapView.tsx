@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { UserAvatar } from "../../shared/UserAvatar/UserAvatar";
-import { Button, Card, Col, Flex, Rate, Row, Table, Tag, Typography } from "antd";
+import { Button, Card, Col, Flex, Grid, Rate, Row, Table, Tag, Typography } from "antd";
 import { ArrowLeftOutlined, FireOutlined, FrownOutlined, StarOutlined, TrophyOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
@@ -9,6 +9,7 @@ import type { PanDto, ParticipantRecapDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { formatDate, formatNumber, formatRating, useLanguage } from "../../lib/language";
 import { RankMedal } from "../../shared/RankMedal/RankMedal";
+import { RatingFigure } from "../../shared/RatingFigure/RatingFigure";
 import { displayName } from "../../shared/displayName";
 import { KeyFigures } from "../../shared/KeyFigures/KeyFigures";
 import { PageHeader } from "../../shared/PageHeader/PageHeader";
@@ -24,7 +25,7 @@ function UserBadge({ user }: { user: ParticipantRecapDto["user"] }) {
     return (
         <Flex align="center" gap={8} className="recap-user">
             <UserAvatar user={user} size={32} />
-            <Text strong>{user.name}</Text>
+            <Text strong ellipsis>{user.name}</Text>
         </Flex>
     );
 }
@@ -62,6 +63,7 @@ export function RecapView() {
     const { t } = useTranslation();
     const language = useLanguage();
     const navigate = useNavigate();
+    const phone = !Grid.useBreakpoint().sm;
     const { sessionKey = "" } = useParams<{ sessionKey: string }>();
     const { data: recap, isLoading, error } = useGetSessionRecap(
         { session_key: sessionKey },
@@ -86,23 +88,51 @@ export function RecapView() {
         );
     }
 
-    const columns = [
-        {
-            title: "",
-            key: "rank",
-            width: 48,
-            render: (_: unknown, __: ParticipantRecapDto, index: number) => <RankMedal rank={index + 1} language={language} />,
-        },
-        { title: t("recap.who"), key: "user", render: (p: ParticipantRecapDto) => <UserBadge user={p.user} /> },
-        { title: t("recap.pans"), dataIndex: "pan_count", key: "pans" },
-        { title: "XP", key: "xp", render: (p: ParticipantRecapDto) => formatNumber(p.xp, language) },
-        {
-            title: t("recap.averageRating"),
-            key: "average",
-            render: (p: ParticipantRecapDto) => (p.average_rating === null ? "–" : formatRating(p.average_rating, language)),
-        },
-        { title: t("recap.ratingsGiven"), dataIndex: "ratings_given", key: "given" },
-    ];
+    const rank = {
+        title: "",
+        key: "rank",
+        width: 48,
+        render: (_: unknown, __: ParticipantRecapDto, index: number) => <RankMedal rank={index + 1} language={language} />,
+    };
+    const xp = { title: "XP", key: "xp", width: phone ? 64 : undefined, render: (p: ParticipantRecapDto) => formatNumber(p.xp, language) };
+    // A phone has no room for six columns: the figures go under the name.
+    const columns = phone
+        ? [
+              rank,
+              {
+                  title: t("recap.who"),
+                  key: "user",
+                  render: (p: ParticipantRecapDto) => (
+                      <Flex vertical gap={2}>
+                          <UserBadge user={p.user} />
+                          <Text type="secondary" className="recap-user-detail">
+                              <span className="recap-figure">{t("dashboard.panCount", { count: p.pan_count })}</span>
+                              {p.average_rating !== null && (
+                                  <>
+                                      {" · "}
+                                      <span className="recap-figure"><RatingFigure value={p.average_rating} language={language} /></span>
+                                  </>
+                              )}
+                              {" · "}
+                              <span className="recap-figure">{t("recap.ratingsGivenCount", { count: p.ratings_given })}</span>
+                          </Text>
+                      </Flex>
+                  ),
+              },
+              xp,
+          ]
+        : [
+              rank,
+              { title: t("recap.who"), key: "user", render: (p: ParticipantRecapDto) => <UserBadge user={p.user} /> },
+              { title: t("recap.pans"), dataIndex: "pan_count", key: "pans" },
+              xp,
+              {
+                  title: t("recap.averageRating"),
+                  key: "average",
+                  render: (p: ParticipantRecapDto) => (p.average_rating === null ? "–" : formatRating(p.average_rating, language)),
+              },
+              { title: t("recap.ratingsGiven"), dataIndex: "ratings_given", key: "given" },
+          ];
 
     return (
         <div className="recap-page">
@@ -174,7 +204,8 @@ export function RecapView() {
                     dataSource={recap.participants}
                     pagination={false}
                     size="middle"
-                    scroll={{ x: "max-content" }}
+                    scroll={phone ? undefined : { x: "max-content" }}
+                    tableLayout={phone ? "fixed" : undefined}
                 />
             </Card>
         </div>

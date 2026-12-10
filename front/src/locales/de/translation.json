@@ -530,6 +530,8 @@
     "who": "Wer",
     "averageRating": "Durchschnitt Sterne",
     "ratingsGiven": "Vergebene Bewertungen",
+    "ratingsGivenCount_one": "{{count}} Bewertung vergeben",
+    "ratingsGivenCount_other": "{{count}} Bewertungen vergeben",
     "bestPan": "Beste Pfanne",
     "worstPan": "Schlechteste Pfanne",
     "boldestPan": "Mutigste Pfanne",

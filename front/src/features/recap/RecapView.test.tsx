@@ -3,7 +3,7 @@ import type { SessionRecapDto } from '../../api/generated/model';
 import { sessionRecap } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
-import { currentPath, renderRoutes } from '../../testUtils';
+import { currentPath, renderRoutes, setViewportWidth } from '../../testUtils';
 import { RecapView } from './RecapView';
 
 let fake: FakeTransport;
@@ -39,6 +39,18 @@ it('shows the best and the boldest pan and ranks the participants by XP', async 
         expect(within(rows[rank]).getByText(participant.user.name)).toBeInTheDocument();
     });
     expect(within(rows[0]).getAllByRole('cell')[0]).toHaveTextContent(/^1$/);
+});
+
+it('puts the figures under the name on a phone, so the table fits without scrolling', async () => {
+    setViewportWidth(390);
+    renderRecap(sessionRecap);
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(['', 'recap.who', 'XP']);
+    const first = within(table).getAllByRole('row')[1];
+    expect(within(first).getByText(sessionRecap.participants[0].user.name)).toBeInTheDocument();
+    expect(within(first).getByText(/dashboard\.panCount/)).toBeInTheDocument();
+    expect(within(first).getByText(/recap\.ratingsGivenCount/)).toBeInTheDocument();
 });
 
 it('says so when nobody rolled', async () => {

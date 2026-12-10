@@ -530,6 +530,8 @@
     "who": "Who",
     "averageRating": "Average stars",
     "ratingsGiven": "Ratings given",
+    "ratingsGivenCount_one": "{{count}} rating given",
+    "ratingsGivenCount_other": "{{count}} ratings given",
     "bestPan": "Best pan",
     "worstPan": "Worst pan",
     "boldestPan": "Boldest pan",

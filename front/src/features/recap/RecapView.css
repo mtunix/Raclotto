@@ -18,8 +18,19 @@
     font-size: var(--rc-font-size-lg);
 }
 
-/* The table scrolls sideways on a phone rather than breaking a name letter by letter. */
+/* On a wide screen the table scrolls sideways rather than breaking a name letter by letter. */
 .recap-user {
     white-space: nowrap;
+    min-width: 0;
 }
 
+.recap-user-detail {
+    font-size: var(--rc-font-size-xs);
+    padding-left: 40px;
+}
+
+
+/* A figure breaks only at the dots between figures, never inside one. */
+.recap-figure {
+    white-space: nowrap;
+}
