@@ -257,8 +257,6 @@
     }
   },
   "history": {
-    "consumedBy": "Konsumiert von",
-    "consumedAt": "Konsumiert um",
     "iWantThisToo": "Das will ich auch",
     "panCloned": "Die Pfanne gehört jetzt auch dir",
     "panCloneFailed": "Die Pfanne ließ sich nicht übernehmen",

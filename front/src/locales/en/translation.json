@@ -257,8 +257,6 @@
     }
   },
   "history": {
-    "consumedBy": "Consumed by",
-    "consumedAt": "Consumed at",
     "iWantThisToo": "I want this too",
     "panCloned": "The pan is yours too now",
     "panCloneFailed": "Couldn't take over the pan",
