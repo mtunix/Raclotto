@@ -22,6 +22,17 @@ body {
   }
 }
 
+/* Thin, warm scrollbars instead of the platform's; below antd, so its own scrollbar rules still win. */
+@layer base {
+  :root {
+    scrollbar-color: var(--rc-color-scrollbar-thumb) transparent;
+  }
+
+  * {
+    scrollbar-width: thin;
+  }
+}
+
 /* A layered reset (antd's shows a file input) would otherwise outweigh the browser's own rule for `hidden`. */
 [hidden] {
   display: none;

@@ -60,6 +60,7 @@
   /* The body is outside antd's variables; these match its text and layout colours. */
   --rc-color-page-text: #2a1f14;
   --rc-color-page-bg: #fffbf0;
+  --rc-color-scrollbar-thumb: rgb(42 31 20 / 28%);
 
   /* Mixed with `transparent` for veils and glints that look the same on either scheme. */
   --rc-color-white: #fff;
@@ -126,5 +127,6 @@
     --rc-color-on-accent: #1c1305;
     --rc-color-page-text: #f5eee3;
     --rc-color-page-bg: #17130e;
+    --rc-color-scrollbar-thumb: rgb(245 238 227 / 24%);
   }
 }

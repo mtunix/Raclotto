@@ -128,8 +128,6 @@
         flex-wrap: nowrap;
         overflow-x: auto;
         padding-bottom: 2px;
-        scrollbar-width: thin;
-        scrollbar-color: var(--ant-color-fill) transparent;
     }
 }
 
