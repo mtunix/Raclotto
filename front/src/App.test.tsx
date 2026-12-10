@@ -32,10 +32,3 @@ it("leaves the logo to the session toolbar", () => {
   expect(screen.getByText("page")).toBeInTheDocument();
   expect(container.querySelector("img")).not.toBeInTheDocument();
 });
-
-it("lifts the width cap when a view asks for it", () => {
-  useAppStore.setState({ removeWidthCap: true });
-  const { container } = renderAt("/");
-
-  expect(container.querySelector(".app-content")).toHaveClass("no-max-width");
-});

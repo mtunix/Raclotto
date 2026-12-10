@@ -42,6 +42,8 @@
 
 .picture-avatar-inline {
     display: inline-block;
+    background-color: var(--ant-color-primary);
+    color: var(--rc-color-on-accent);
 }
 
 .picture-avatar-disabled {

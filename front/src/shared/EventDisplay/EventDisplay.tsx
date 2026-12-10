@@ -1,45 +1,37 @@
+import type { ReactNode } from "react";
 import { Button } from "antd";
-import { CloseOutlined, BellOutlined } from "@ant-design/icons";
+import { BellOutlined, CloseOutlined, CopyOutlined, FireOutlined, SwapOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import type { EventDto } from "../../api/generated/model";
+import { EventType, type EventDto } from "../../api/generated/model";
 import { eventMessage } from "./sessionEvents";
 import "./EventDisplay.css";
+
+const ICONS: Partial<Record<string, ReactNode>> = {
+    [EventType.pan_swap]: <SwapOutlined />,
+    [EventType.ingredient_of_the_hour]: <FireOutlined />,
+    [EventType.twin_pan]: <CopyOutlined />,
+};
 
 type EventDisplayProps = {
     events: EventDto[];
     onDismiss: (eventId: number) => void;
 };
 
-export function EventDisplay(props: EventDisplayProps) {
+/** The newest event the signed-in user hasn't dismissed, as a notice above the page. */
+export function EventDisplay({ events, onDismiss }: EventDisplayProps) {
     const { t } = useTranslation();
-    if (!props.events || props.events.length === 0) {
+    const event = events.at(0);
+    if (!event) {
         return null;
     }
 
-    // Display the most recent event (first in the list)
-    const event = props.events[0];
-
-    const handleDismiss = () => {
-        props.onDismiss(event.id);
-    };
-
     return (
-        <div className="event-display-container">
-            <div className="event-notification">
-                <div className="event-content">
-                    <BellOutlined className="event-icon" />
-                    <span className="event-message">{eventMessage(event, t)}</span>
-                    <Button
-                        ghost
-                        icon={<CloseOutlined />}
-                        onClick={handleDismiss}
-                        className="event-dismiss-button"
-                    >
-                        {t("events.dismiss")}
-                    </Button>
-                </div>
-            </div>
+        <div className="event-notice" role="status">
+            <span className="event-notice-icon">{ICONS[event.event_type] ?? <BellOutlined />}</span>
+            <span className="event-notice-message">{eventMessage(event, t)}</span>
+            <Button type="text" size="small" icon={<CloseOutlined />} onClick={() => onDismiss(event.id)} className="event-notice-dismiss">
+                <span className="event-notice-dismiss-label">{t("events.dismiss")}</span>
+            </Button>
         </div>
     );
 }
-

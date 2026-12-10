@@ -4,7 +4,8 @@ import type { ParticipantRecapDto } from "../../../api/generated/model";
 import { formatNumber, useLanguage } from "../../../lib/language";
 import { RankMedal } from "../../../shared/RankMedal/RankMedal";
 import { RatingFigure } from "../../../shared/RatingFigure/RatingFigure";
-import { DashboardCard, UserAvatar } from "./DashboardCard";
+import { DashboardCard } from "./DashboardCard";
+import { UserAvatar } from "../../../shared/UserAvatar/UserAvatar";
 import { EmptyState } from "../../../shared/EmptyState/EmptyState";
 import { TeamOutlined } from "@ant-design/icons";
 

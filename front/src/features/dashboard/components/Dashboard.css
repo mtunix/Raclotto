@@ -33,6 +33,41 @@
     height: 100%;
 }
 
+/* The feed beside tonight's standings and the ingredients; a phone puts the standings first. */
+.dashboard-grid {
+    display: grid;
+    grid-template-areas: "standings" "feed" "ingredients";
+    gap: 16px;
+}
+
+.dashboard-area-feed { grid-area: feed; }
+.dashboard-area-standings { grid-area: standings; }
+.dashboard-area-ingredients { grid-area: ingredients; }
+
+@media (width >= 992px) {
+    .dashboard-grid {
+        grid-template:
+            "feed standings" auto
+            "feed ingredients" 1fr
+            / 7fr 5fr;
+        align-items: start;
+    }
+}
+
+@media (width <= 991px) {
+    .dashboard-join-col {
+        display: none;
+    }
+}
+
+.dashboard-feed-more {
+    margin: 0;
+    border: 0;
+    border-radius: var(--rc-radius-pill);
+    background: var(--ant-color-fill-tertiary);
+    color: var(--ant-color-text-secondary);
+}
+
 .dashboard-join-body {
     display: flex;
     flex-direction: column;
@@ -147,10 +182,6 @@
 
 .dashboard-feed-event-hour .dashboard-feed-event-icon {
     color: var(--ant-color-warning);
-}
-
-.dashboard-avatar {
-    flex-shrink: 0;
 }
 
 .dashboard-rating {

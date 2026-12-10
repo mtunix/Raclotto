@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Avatar, Card, Space, Switch, Tag, Typography, message } from "antd";
+import { UserAvatar } from "../../../shared/UserAvatar/UserAvatar";
+import { Card, Space, Switch, Tag, Typography, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { updateUser, useListUsers } from "../../../api/generated/endpoints/users/users";
 import type { UserAccountDto } from "../../../api/generated/model";
 import { useAuthStore } from "../../../AuthSlice";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
-import { getProfilePictureUrl } from "../../../lib/utils/profilePictureUrl";
 import { ItemList, ItemMeta, ItemRow } from "../../../shared/ItemList/ItemList";
 import { canChangeAdmin } from "../../../model/permissions";
 import "../SettingsView.css";
@@ -39,7 +39,7 @@ export function AdminsSection() {
     return (
         <div className="settings-session-tab">
             <Card
-                title={<span className="settings-section-title settings-card-title">{t("settings.adminRights")}</span>}
+                title={t("settings.adminRights")}
                 className="settings-card"
             >
                 <Text type="secondary" className="settings-help-text">{t("settings.adminsDescription")}</Text>
@@ -61,9 +61,7 @@ export function AdminsSection() {
                         >
                             <ItemMeta
                                 avatar={
-                                    <Avatar src={getProfilePictureUrl(user.profile_picture)} style={{ backgroundColor: user.color }}>
-                                        {user.name.charAt(0).toUpperCase()}
-                                    </Avatar>
+                                    <UserAvatar user={user} size={32} />
                                 }
                                 title={
                                     <Space>

@@ -70,8 +70,7 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
     }
 
     return (
-        <Card className="settings-card mb-24">
-            <div className="settings-section-title mb-8">{t("party.title")}</div>
+        <Card title={t("party.title")} className="settings-card mb-24">
             <div className="settings-description">{t("party.description")}</div>
 
             {party ? (

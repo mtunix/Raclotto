@@ -1,97 +1,221 @@
-.toolbar-logo-desktop,
-.toolbar-logo-mobile {
+/* One bar across the top of a session's pages; it stays in view while the page scrolls under it. */
+.app-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: color-mix(in srgb, var(--ant-color-bg-layout) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+
+.app-bar-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 60px;
+    max-width: var(--rc-page-width);
+    margin: 0 auto;
+    padding: 0 var(--rc-page-gutter);
+}
+
+.main-screen-wide .app-bar-inner {
+    max-width: none;
+}
+
+.app-bar-brand {
+    display: flex;
+    flex-shrink: 0;
+    border-radius: var(--ant-border-radius-sm);
+}
+
+.app-bar-brand img {
     display: block;
-    flex-shrink: 0;
 }
 
-.toolbar-session-mobile {
-    flex: 1;
+.app-bar-brand:focus-visible,
+.app-bar-link:focus-visible,
+.app-bar-account:focus-visible,
+.tab-bar-link:focus-visible {
+    outline: 2px solid var(--ant-color-primary);
+    outline-offset: 2px;
+}
+
+.app-bar-session {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
+    padding-left: 16px;
+    border-left: 1px solid var(--ant-color-border-secondary);
+    line-height: 1.25;
 }
 
-.toolbar-session-name {
-    max-width: 100%;
-    font-size: var(--rc-font-size-md);
+.app-bar-session-label {
+    font-size: var(--rc-font-size-xs);
+    color: var(--ant-color-text-tertiary);
 }
 
-.toolbar-profile-avatar {
-    cursor: pointer;
-    border: 2px solid var(--ant-color-border);
-    flex-shrink: 0;
+.app-bar-session-name {
+    max-width: 220px;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.toolbar-profile-avatar-desktop {
+.app-bar-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+}
+
+.app-bar-link {
+    position: relative;
+    padding: 6px 12px;
+    border-radius: var(--ant-border-radius);
+    font-weight: 500;
+    color: var(--ant-color-text-secondary);
+    white-space: nowrap;
+    transition: color var(--rc-duration-fast) var(--rc-ease), background-color var(--rc-duration-fast) var(--rc-ease);
+}
+
+.app-bar-link:hover {
+    color: var(--ant-color-text);
+    background: var(--ant-color-fill-tertiary);
+}
+
+.app-bar-link.active {
+    color: var(--ant-color-primary);
+    background: var(--ant-color-primary-bg);
+    font-weight: 600;
+}
+
+.app-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin-left: auto;
 }
 
-.toolbar-profile-avatar-text,
-.toolbar-profile-avatar-initial {
-    font-size: var(--rc-font-size-lg);
+.app-bar-account {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: var(--ant-control-height);
+    padding: 0 8px 0 2px;
+    border: 0;
+    border-radius: var(--rc-radius-pill);
+    background: transparent;
+    color: var(--ant-color-text);
+    font: inherit;
+    cursor: pointer;
+    transition: background-color var(--rc-duration-fast) var(--rc-ease);
 }
 
-.toolbar-session-row-mobile {
+.app-bar-account:hover,
+.app-bar-account[aria-expanded="true"] {
+    background: var(--ant-color-fill-tertiary);
+}
+
+.app-bar-account-name {
+    max-width: 140px;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-bar-account-caret {
+    font-size: var(--rc-font-size-xs);
+    color: var(--ant-color-text-tertiary);
+}
+
+/* The phone's tab bar; from a laptop up the header lists the views. */
+.tab-bar {
     display: none;
 }
 
-.toolbar-buttons-space {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-@media (width <= 767px) {
-    .toolbar-session-row-desktop {
+@media (width <= 1199px) {
+    .app-bar-account-name,
+    .app-bar-session-label {
         display: none;
     }
 
-    .toolbar-session-row-mobile {
-        display: flex;
+    .app-bar-session-name {
+        max-width: 160px;
+    }
+}
+
+@media (width <= 991px) {
+    .app-bar-nav {
+        display: none;
     }
 
-    .toolbar-buttons-container {
-        width: 100%;
+    .app-bar-inner {
+        height: 56px;
+        gap: 12px;
     }
 
-    .toolbar-buttons-space {
-        gap: 4px;
+    .app-bar-session {
+        padding-left: 12px;
     }
 
-    /* Icon only, a square touch target; the label stays for screen readers. */
-    .toolbar-button,
-    .toolbar-logout-button {
-        width: var(--ant-control-height);
+    .app-bar-session-name {
+        max-width: none;
+    }
+
+    .app-bar-account {
         padding: 0;
+        width: var(--ant-control-height);
+        justify-content: center;
     }
 
-    .toolbar-button-label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+    .app-bar-account-caret {
+        display: none;
     }
-}
 
-@media (width >= 768px) {
-    .toolbar-session-title {
+    .tab-bar {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 100;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        padding: 4px 4px env(safe-area-inset-bottom);
+        background: color-mix(in srgb, var(--ant-color-bg-container) 92%, transparent);
+        backdrop-filter: saturate(1.4) blur(12px);
+        border-top: 1px solid var(--ant-color-border-secondary);
+    }
+
+    .tab-bar-link {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: 52px;
+        border-radius: var(--ant-border-radius);
+        color: var(--ant-color-text-tertiary);
+        font-size: var(--rc-font-size-xs);
+        font-weight: 500;
+        transition: color var(--rc-duration-fast) var(--rc-ease);
+    }
+
+    .tab-bar-icon {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 28px;
+        border-radius: var(--rc-radius-pill);
         font-size: var(--rc-font-size-lg);
+        transition: background-color var(--rc-duration-fast) var(--rc-ease);
     }
 
-    .toolbar-profile-avatar-text {
-        font-size: var(--rc-font-size-xxl);
+    .tab-bar-link.active {
+        color: var(--ant-color-primary);
+        font-weight: 600;
     }
-}
 
-@media (width >= 768px) and (width <= 991px) {
-    .toolbar-button,
-    .toolbar-logout-button {
-        padding: 0 12px;
-    }
-}
-
-@media (width >= 992px) {
-    .toolbar-buttons-space {
-        flex: 1;
+    .tab-bar-link.active .tab-bar-icon {
+        background: var(--ant-color-primary-bg);
     }
 }

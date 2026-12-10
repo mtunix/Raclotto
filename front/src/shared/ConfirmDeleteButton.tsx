@@ -97,7 +97,8 @@ export function ConfirmDeleteButton(props: ConfirmDeleteButtonProps) {
     return (
         <Button
             color={danger ? "danger" : "primary"}
-            variant="outlined"
+            // Quiet until clicked once; then it outlines itself while the circle counts down.
+            variant={isConfirming ? "outlined" : "text"}
             className={`${className} confirm-delete-button`}
             onClick={handleClick}
             title={label}

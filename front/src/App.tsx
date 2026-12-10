@@ -3,24 +3,22 @@ import './antd.css';
 import {Outlet, useLocation} from "react-router";
 import {Row, Col, Layout} from "antd";
 import { BrandLogo } from "./shared/BrandLogo/BrandLogo";
-import {useAppStore} from "./AppSlice";
 import {XpNotification} from "./shared/XpNotification/XpNotification";
 
 const {Content} = Layout;
 
 export function App() {
     const location = useLocation();
-    const removeWidthCap = useAppStore((state) => state.removeWidthCap);
-    // Only show logo on login/register/session selection pages, not on session pages (where Toolbar has it)
-    const showLogo = location.pathname === '/login' || location.pathname === '/register' || location.pathname === '/';
+    // The pages outside a session carry the logo; inside one the app bar does.
+    const showLogo = ['/login', '/register', '/'].includes(location.pathname) || location.pathname.startsWith('/join/');
 
     return (
         <Layout className="app-layout">
-            <Content className={`app-content ${removeWidthCap ? 'no-max-width' : ''}`}>
+            <Content className="app-content">
                 {showLogo && (
                     <Row justify="center" className="app-logo">
                         <Col span={24} className="text-center">
-                            <BrandLogo width={280} alt=""/>
+                            <BrandLogo width={220} alt=""/>
                         </Col>
                     </Row>
                 )}

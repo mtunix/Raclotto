@@ -1,20 +1,10 @@
 import { useEffect, useState } from "react";
-import {
-  Modal,
-  Card,
-  Row,
-  Col,
-  Typography,
-  Divider,
-  Button,
-  Spin,
-  message,
-} from "antd";
+import { Button, Modal, Spin, Typography, message } from "antd";
+import { PictureOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { GeneratedPictureDto } from "../../api/generated/model";
 import { generationFailureMessage } from "../../shared/imageGeneration";
 import { generateMyPicture } from "../../shared/myProfilePicture";
-import styles from "./GenerateView/GenerateView.module.css";
 import "./LevelUpPictureModal.css";
 
 const { Title, Text } = Typography;
@@ -70,81 +60,48 @@ export function LevelUpPictureModal({
 
   return (
     <>
-      {/* Profile Picture Generation Modal */}
       <Modal
         open={open && !newProfilePicture}
         footer={null}
-        width="90%"
-        className={`${styles.modalContainer} profile-picture-spinner-modal`}
+        width={440}
         centered
         closable={false}
         classNames={{ body: "level-up-generating" }}
       >
-        <div className="text-center full-width">
-          <div className="level-up-generating-sparkles">✨🎨✨</div>
-          <Spin
-            description={
-              t("image.generatingProfilePicture")
-            }
-            size="large"
-          />
-          <div className="level-up-generating-message">
-            {t("image.generatingMessage")}
-          </div>
-          <div className="level-up-generating-icons">
-            <span>🌟</span>
-            <span>🎭</span>
-            <span>🖼️</span>
-          </div>
+        <div className="level-up-generating-art" aria-hidden>
+          <PictureOutlined />
         </div>
+        <Spin size="large" />
+        <Title level={3} className="level-up-heading">
+          {t("image.generatingProfilePicture")}
+        </Title>
+        <Text type="secondary">{t("image.generatingMessage")}</Text>
       </Modal>
 
-      {/* Profile Picture Display Modal */}
       {open && newProfilePicture && (
         <Modal
           open={open}
           onCancel={handleClose}
-          footer={null}
-          width="90%"
-          className={`${styles.modalContainer} profile-picture-modal`}
+          width={480}
           centered
           closable
           classNames={{ body: "level-up-picture" }}
+          footer={
+            <Button type="primary" size="large" block onClick={handleClose}>
+              {t("common.close")}
+            </Button>
+          }
         >
-          <div className="text-center">
-            <Card className={styles.gradientCard} classNames={{ body: styles.cardBodyLarge }}>
-              <Title level={2} className={styles.whiteTitle}>
-                {t("image.yourNewProfilePicture")}
-              </Title>
-              <Text className="level-up-picture-updated">
-                {t("image.profilePictureUpdated")}
-              </Text>
-            </Card>
-
-            <Card className="level-up-picture-frame">
-              <img
-                src={`data:${newProfilePicture.mime_type};base64,${newProfilePicture.image_base64}`}
-                alt={t("image.newAvatarAlt")}
-                className="level-up-picture-image"
-              />
-            </Card>
-
-            <Divider className={styles.customDivider} />
-
-            <Row>
-              <Col span={24}>
-                <Button
-                  type="primary"
-                  size="large"
-                  block
-                  onClick={handleClose}
-                  className={styles.closeButton}
-                >
-                  {t("common.close")}
-                </Button>
-              </Col>
-            </Row>
-          </div>
+          <Text className="level-up-eyebrow">{t("level.leveledUp")}</Text>
+          <Title level={2} className="level-up-title">
+            {t("image.yourNewProfilePicture")}
+          </Title>
+          <img
+            src={`data:${newProfilePicture.mime_type};base64,${newProfilePicture.image_base64}`}
+            alt={t("image.newAvatarAlt")}
+            className="level-up-picture-image"
+          />
+          <Text type="secondary">{t("image.profilePictureUpdated")}</Text>
         </Modal>
       )}
     </>

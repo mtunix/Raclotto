@@ -4,7 +4,7 @@ import { IngredientType, type IngredientForUserDto, type SessionDto } from '../.
 import { ingredient, ingredientsForUser, prepType, prepTypes, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
-import { renderRoute } from '../../../testUtils';
+import { renderRoute, setViewportWidth } from '../../../testUtils';
 import { KitchenManagement } from './KitchenManagement';
 
 const [potato, , aioli, leek] = ingredientsForUser;
@@ -201,5 +201,29 @@ describe('preparation types', () => {
 
         expect(screen.getByPlaceholderText('ingredient.preparationTypeName')).toHaveValue('');
         expect(fake.last('POST', '/preparation_type')).toBeUndefined();
+    });
+});
+
+describe('on a wide screen', () => {
+    beforeEach(() => setViewportWidth(1280));
+
+    it('shows the fills, the sauces and the preparation types side by side, without a switch', async () => {
+        await renderKitchen();
+
+        expect(screen.getByRole('heading', { level: 2, name: 'ingredient.ingredients' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'ingredient.sauces' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { level: 2, name: 'ingredient.preparationTypes' })).toBeInTheDocument();
+        expect(document.querySelector('.ant-segmented')).toBeNull();
+        expect(await screen.findByText(defaultPrepType.name)).toBeInTheDocument();
+        expect(screen.getByText(potato.name as string)).toBeInTheDocument();
+    });
+
+    it("adds a sauce from the sauces' column", async () => {
+        await renderKitchen();
+
+        fireEvent.click(buttonWith('ingredient.addSauce'));
+
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByRole('radio', { name: 'ingredient.sauce' })).toBeChecked();
     });
 });

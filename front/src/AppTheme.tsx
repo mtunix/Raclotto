@@ -152,6 +152,8 @@ function config(algorithm: ThemeConfig["algorithm"], p: Palette, d: Density): Th
         defaultGhostBorderColor: p.onPrimary,
       },
       Segmented: { ...sized?.Segmented, trackPadding: 4 },
+      // An empty star stays visible on any surface; antd's default nearly vanishes on cream.
+      Rate: { ...sized?.Rate, starBg: p.border },
     },
   };
 }
@@ -165,10 +167,8 @@ const themes = {
 const card: ConfigProviderProps["card"] = {
   variant: "borderless",
   style: { boxShadow: "var(--rc-shadow-1)" },
-  classNames: { title: "display-face" },
 };
-// Titles and figures in the display face (App.css).
-const modal: ConfigProviderProps["modal"] = { classNames: { title: "display-face" } };
+// Figures in the display face (App.css); titles stay in Inter, where an "i" can't pass for an "l".
 const statistic: ConfigProviderProps["statistic"] = { classNames: { content: "display-face" } };
 
 /**
@@ -180,7 +180,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const scheme = themes[usePrefersDark() ? "dark" : "light"];
   return (
     <StyleProvider layer>
-      <ConfigProvider theme={useMediaQuery(TOUCH_QUERY) ? scheme.touch : scheme.mouse} card={card} modal={modal} statistic={statistic}>
+      <ConfigProvider theme={useMediaQuery(TOUCH_QUERY) ? scheme.touch : scheme.mouse} card={card} statistic={statistic}>
         {children}
       </ConfigProvider>
     </StyleProvider>

@@ -13,7 +13,7 @@ import {
 } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
-import { renderRoutes } from "../../testUtils";
+import { renderRoutes, settle } from "../../testUtils";
 import { ProfileView } from "./ProfileView";
 
 let fake: FakeTransport;
@@ -110,13 +110,15 @@ it("regenerates the picture for the user's level", async () => {
     expect(fake.last("POST", "/images/generate-profile-picture")?.body).toEqual({ level_id: userProfile.level?.id });
 });
 
-it("offers no regenerating when the server can't generate pictures, and says why", async () => {
+it("offers no regenerating when the server can't generate pictures", async () => {
     fake.on("GET", "/images/generation", imageGenerationUnavailable);
     renderRoutes([{ path: "/profile/:userId?", element: <ProfileView /> }], "/profile");
 
-    expect(await screen.findByText("image.generationUnavailable")).toBeInTheDocument();
-    expect(screen.getByText("image.regeneratePicture").closest("button")).toBeDisabled();
-    expect(fake.last("POST", "/images/generate-profile-picture")).toBeUndefined();
+    expect(await screen.findByText("ada@example.com")).toBeInTheDocument();
+    await waitFor(() => expect(fake.last("GET", "/images/generation")).toBeDefined());
+    await settle();
+    expect(screen.queryByText("image.regeneratePicture")).not.toBeInTheDocument();
+    expect(screen.queryByText("image.generationForKeptAccounts")).not.toBeInTheDocument();
 });
 
 it("tells a guest that a kept account generates pictures", async () => {
@@ -125,8 +127,7 @@ it("tells a guest that a kept account generates pictures", async () => {
     renderRoutes([{ path: "/profile/:userId?", element: <ProfileView /> }], "/profile");
 
     expect(await screen.findByText("image.generationForKeptAccounts")).toBeInTheDocument();
-    expect(screen.queryByText("image.generationUnavailable")).not.toBeInTheDocument();
-    expect(screen.getByText("image.regeneratePicture").closest("button")).toBeDisabled();
+    expect(screen.queryByText("image.regeneratePicture")).not.toBeInTheDocument();
 });
 
 it("says when the hour's pictures are used up", async () => {

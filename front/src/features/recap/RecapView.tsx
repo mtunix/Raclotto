@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Avatar, Button, Card, Col, Flex, Rate, Row, Table, Tag, Typography } from "antd";
+import { UserAvatar } from "../../shared/UserAvatar/UserAvatar";
+import { Button, Card, Col, Flex, Rate, Row, Table, Tag, Typography } from "antd";
 import { ArrowLeftOutlined, FireOutlined, FrownOutlined, StarOutlined, TrophyOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
@@ -8,7 +9,6 @@ import type { PanDto, ParticipantRecapDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { formatDate, formatNumber, formatRating, useLanguage } from "../../lib/language";
 import { RankMedal } from "../../shared/RankMedal/RankMedal";
-import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import { displayName } from "../../shared/displayName";
 import { KeyFigures } from "../../shared/KeyFigures/KeyFigures";
 import { PageHeader } from "../../shared/PageHeader/PageHeader";
@@ -23,9 +23,7 @@ const { Title, Text } = Typography;
 function UserBadge({ user }: { user: ParticipantRecapDto["user"] }) {
     return (
         <Flex align="center" gap={8}>
-            <Avatar src={getProfilePictureUrl(user.profile_picture)} style={{ backgroundColor: user.color }}>
-                {user.name.charAt(0).toUpperCase()}
-            </Avatar>
+            <UserAvatar user={user} size={32} />
             <Text strong>{user.name}</Text>
         </Flex>
     );

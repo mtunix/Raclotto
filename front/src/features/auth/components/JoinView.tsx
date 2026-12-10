@@ -8,21 +8,11 @@ import { useAppStore } from "../../../AppSlice";
 import { signInNewAccount, useAuthStore } from "../../../AuthSlice";
 import { failedStatus, failureMessage } from "../../../lib/api/failedRequest";
 import { LoadingPage } from "../../../shared/Loading/Loading";
-import { TagChipGroup } from "../../../shared/TagChipGroup";
+import { DietPicker } from "../../../shared/DietPicker/DietPicker";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./auth.css";
 
-const DIET_OPTIONS = [
-  { name: "meat", key: "tags.meat" },
-  { name: "vegetarian", key: "tags.vegetarian" },
-  { name: "vegan", key: "tags.vegan" },
-  { name: "fish", key: "tags.fish" },
-  { name: "histamine", key: "tags.histamine" },
-  { name: "gluten", key: "tags.gluten" },
-  { name: "fructose", key: "tags.fructose" },
-  { name: "lactose", key: "tags.lactose" },
-];
 
 type Lookup = { state: "loading" } | { state: "invalid" } | { state: "found"; session: JoinLookupDto };
 
@@ -123,7 +113,7 @@ export function JoinView() {
             <Input size="large" placeholder={t("auth.namePlaceholder")} maxLength={MAX_NAME_LENGTH} />
           </Form.Item>
           <Form.Item label={t("settings.allOkToSnack")} className="mb-24">
-            <TagChipGroup options={DIET_OPTIONS} values={prefs} onChange={setChecked} disabled={joining} />
+            <DietPicker values={prefs} onChange={setChecked} disabled={joining} />
           </Form.Item>
           <Form.Item className="mb-16">
             <Button type="primary" htmlType="submit" block size="large" loading={joining}>

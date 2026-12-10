@@ -53,7 +53,7 @@ export function InvitesSection() {
     return (
         <div className="settings-session-tab">
             <Card
-                title={<span className="settings-section-title settings-card-title">{t("invite.generateToken")}</span>}
+                title={t("invite.generateToken")}
                 className="settings-card mb-24"
             >
                 {error && (
@@ -68,18 +68,16 @@ export function InvitesSection() {
                 <Typography.Paragraph type="secondary">{t("invite.explanation")}</Typography.Paragraph>
                 <Button
                     type="primary"
-                    size="large"
                     icon={<LinkOutlined />}
                     onClick={onCreate}
                     loading={creating}
-                    className="settings-save-button-medium"
                 >
                     {t("invite.generate")}
                 </Button>
             </Card>
 
             <Card
-                title={<span className="settings-section-title settings-card-title">{t("invite.myInvites")}</span>}
+                title={t("invite.myInvites")}
                 className="settings-card"
             >
                 <ItemList

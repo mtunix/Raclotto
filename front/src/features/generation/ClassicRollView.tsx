@@ -1,10 +1,11 @@
-import { Row, Col, Button } from "antd";
+import { Button, Card, Typography } from "antd";
 import { useTranslation } from "react-i18next";
-import { CountCard } from "./CountStepper";
+import { CountRow } from "./CountStepper";
 import { useGetAvailableCounts } from "../../api/generated/endpoints/ingredients/ingredients";
 import { useAppStore } from "../../AppSlice";
 import { countOr } from "./countOr";
-import { RollOptionsCard } from "./RollOptionsCard";
+import { RollOptions } from "./RollOptions";
+import { PanIcon } from "../../shared/icons/DomainIcons";
 import styles from "./GenerateView/GenerateView.module.css";
 import type { RollCount } from "./GenerateView/useClassicRollCounts";
 
@@ -41,52 +42,43 @@ export function ClassicRollView({
   const totalFillCountFromApi = countOr(counts?.total_fill_count, fill.total);
   const totalSauceCountFromApi = countOr(counts?.total_sauce_count, sauce.total);
   return (
-    <div className={`${styles.flexColumn} ${styles.paddingVertical8}`}>
-      <Row gutter={[24, 24]} className="mb-24">
-        <Col xs={24} sm={24} md={12}>
-          <CountCard
-            label={t("ingredient.ingredientCount")}
-            hint={`${t("generate.available")}: ${availableFillCount} / ${totalFillCountFromApi}`}
-            value={fill.count}
-            min={0}
-            max={availableFillCount}
-            onIncrement={fill.increment}
-            onDecrement={fill.decrement}
-            onChange={fill.change}
-          />
-        </Col>
-        <Col xs={24} sm={24} md={12}>
-          <CountCard
-            label={t("ingredient.sauceCount")}
-            hint={`${t("generate.available")}: ${availableSauceCount} / ${totalSauceCountFromApi}`}
-            value={sauce.count}
-            min={0}
-            max={availableSauceCount}
-            onIncrement={sauce.increment}
-            onDecrement={sauce.decrement}
-            onChange={sauce.change}
-          />
-        </Col>
-      </Row>
-      <RollOptionsCard
+    <Card className={styles.rollPanel} classNames={{ body: styles.rollPanelBody }}>
+      <CountRow
+        label={t("generate.fills")}
+        hint={`${t("generate.available")}: ${availableFillCount} / ${totalFillCountFromApi}`}
+        value={fill.count}
+        min={0}
+        max={availableFillCount}
+        onIncrement={fill.increment}
+        onDecrement={fill.decrement}
+        onChange={fill.change}
+      />
+      <CountRow
+        label={t("generate.sauces")}
+        hint={`${t("generate.available")}: ${availableSauceCount} / ${totalSauceCountFromApi}`}
+        value={sauce.count}
+        min={0}
+        max={availableSauceCount}
+        onIncrement={sauce.increment}
+        onDecrement={sauce.decrement}
+        onChange={sauce.change}
+      />
+      <RollOptions
         rollPreparationType={rollPreparationType}
         onRollPreparationTypeChange={setRollPreparationType}
         rollCheese={rollCheese}
         onRollCheeseChange={setRollCheese}
       />
-      <Row className="mt-24">
-        <Col span={24}>
-          <Button
-            type="primary"
-            size="large"
-            onClick={onGenerateClicked}
-            disabled={!canGenerate}
-            className="mt-16"
-          >
-            {t("generate.generateButton")}
-          </Button>
-        </Col>
-      </Row>
-    </div>
+      <div className={styles.rollAction}>
+        <Button type="primary" size="large" block icon={<PanIcon />} onClick={onGenerateClicked} disabled={!canGenerate}>
+          {t("generate.generateButton")}
+        </Button>
+        {!canGenerate && (
+          <Typography.Text type="secondary" className={styles.rollActionHint}>
+            {t("generate.pickACount")}
+          </Typography.Text>
+        )}
+      </div>
+    </Card>
   );
 }

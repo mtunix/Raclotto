@@ -10,3 +10,18 @@
 .tag-color-spicy { --tag: var(--rc-color-tag-spicy); }
 .tag-color-wildcard { --tag: var(--rc-color-tag-wildcard); }
 .tag-color-sweet { --tag: var(--rc-color-tag-sweet); }
+
+/* Text in the tag's hue, pulled towards the page's text colour so it reads on the tag's own tint (WCAG AA). */
+.tag-color-meat,
+.tag-color-vegan,
+.tag-color-vegetarian,
+.tag-color-fish,
+.tag-color-histamine,
+.tag-color-gluten,
+.tag-color-lactose,
+.tag-color-fructose,
+.tag-color-spicy,
+.tag-color-wildcard,
+.tag-color-sweet {
+    --tag-text: color-mix(in oklab, var(--tag) 45%, var(--ant-color-text));
+}

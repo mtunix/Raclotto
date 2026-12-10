@@ -172,12 +172,9 @@ test.describe("screens", () => {
     await capture(browser, baseURL!, "roll-result", table.host, `/${table.session.id}/generate`, {
       wholePage: false,
       prepare: async (rolling) => {
-        const plus = rolling.getByRole("button", { name: t("generate.increase") });
-        await plus.nth(0).click();
-        await plus.nth(0).click();
-        await plus.nth(1).click();
+        // A first draw starts at three fills and a sauce.
         await rolling.getByRole("button", { name: t("generate.generateButton") }).click();
-        const result = rolling.getByRole("dialog").filter({ hasText: t("common.rate") });
+        const result = rolling.getByRole("dialog").filter({ hasText: t("generate.rateThisPan") });
         await expect(result).toBeVisible({ timeout: 15_000 });
       },
     });

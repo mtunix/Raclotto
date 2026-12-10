@@ -17,9 +17,9 @@
 }
 
 .start-selector {
-    max-width: 1440px;
+    max-width: 880px;
     margin: 0 auto;
-    padding: 40px 24px;
+    padding: 0 16px 40px;
 }
 
 .start-card {
@@ -34,9 +34,9 @@
 .start-closed-notice {
     margin-bottom: 16px;
     padding: 12px;
-    background-color: var(--ant-orange-1);
-    border-radius: var(--ant-border-radius-sm);
-    border: 1px solid var(--ant-orange-3);
+    border: 1px solid var(--ant-color-warning-border);
+    border-radius: var(--ant-border-radius);
+    background-color: var(--ant-color-warning-bg);
 }
 
 .start-closed-message {

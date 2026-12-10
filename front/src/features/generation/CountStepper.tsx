@@ -1,4 +1,4 @@
-import { Button, Card, InputNumber, Space } from "antd";
+import { Button, InputNumber, Space } from "antd";
 import { MinusOutlined, PlusOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import styles from "./GenerateView/GenerateView.module.css";
@@ -47,17 +47,15 @@ export function CountStepper({ label, value, min, max, disabled = false, onDecre
     );
 }
 
-/** A card that names a count, says what limits it, and holds its stepper on the same row. */
-export function CountCard({ hint, className, ...stepper }: CountStepperProps & { hint?: string; className?: string }) {
+/** A row that names a count, says what limits it, and holds its stepper on the right. */
+export function CountRow({ hint, ...stepper }: CountStepperProps & { hint?: string }) {
     return (
-        <Card className={className}>
-            <div className={styles.countRow}>
-                <div className={styles.countText}>
-                    <div className={styles.subtitle}>{stepper.label}</div>
-                    {hint !== undefined && <div className={styles.countHint}>{hint}</div>}
-                </div>
-                <CountStepper {...stepper} />
+        <div className={styles.countRow}>
+            <div className={styles.countText}>
+                <div className={styles.subtitle}>{stepper.label}</div>
+                {hint !== undefined && <div className={styles.countHint}>{hint}</div>}
             </div>
-        </Card>
+            <CountStepper {...stepper} />
+        </div>
     );
 }

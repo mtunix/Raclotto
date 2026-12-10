@@ -58,6 +58,8 @@
 
 /* Two classes: App.css takes every card's border away. */
 .pan-card {
+    display: flex;
+    flex-direction: column;
     height: 100%;
     border-radius: var(--frame-radius);
     border: var(--frame-ring-width) var(--frame-ring-style) var(--frame-color);
@@ -65,8 +67,13 @@
 }
 
 .pan-card-body {
-    padding: 20px 14px 14px;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 20px 16px 14px;
 }
+
+
 
 /* On the top edge, over the accent strip; the grid's gutter leaves them room above. */
 .pan-card-highlights {
@@ -104,8 +111,8 @@
 
 .pan-card-header {
     display: flex;
-    justify-content: space-between;
     align-items: flex-start;
+    gap: 8px;
 }
 
 .pan-card-heading {
@@ -114,29 +121,91 @@
 }
 
 .pan-card-title {
-    margin: 0 0 4px;
+    margin: 0;
     font-size: var(--rc-font-size-md);
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
 }
 
 .pan-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin-top: 4px;
     font-size: var(--rc-font-size-xs);
+    color: var(--ant-color-text-secondary);
 }
 
-.pan-card-side {
-    text-align: right;
-    margin-left: 8px;
+.pan-card-meta-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ant-color-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.pan-card-meta-person:hover {
+    color: var(--ant-color-primary);
+}
+
+.pan-card-extra {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    margin: -2px -6px 0 0;
 }
 
 .pan-card-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: var(--rc-radius-pill);
+    background: var(--ant-color-warning-bg);
+    color: var(--ant-color-text);
     font-size: var(--rc-font-size-xs);
-    margin-inline-end: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.pan-card-score-star {
+    color: var(--rc-color-gold);
+}
+
+.pan-card-score-count {
+    font-weight: 400;
+    color: var(--ant-color-text-secondary);
+}
+
+.pan-card-ingredients {
+    margin: 12px 0 14px;
 }
 
 .pan-card-empty {
+    display: block;
+    margin: 12px 0 14px;
     font-size: var(--rc-font-size-sm);
 }
 
-.pan-card-header .pan-actions-button {
-    flex: none;
-    margin-left: 4px;
+/* What the reader does with the pan: rate it, want it too. */
+.pan-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+
+    /* At the bottom, whatever the ingredients above it take. */
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid color-mix(in srgb, var(--frame-color) 18%, var(--ant-color-border-secondary));
 }

@@ -1,0 +1,80 @@
+/* The rolled pan: its name and the stars to give it first, then what is in it. */
+.roll-result-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Below the modal's close button. */
+.roll-result-hero {
+    margin: 20px -4px 0;
+    padding: 20px 20px 16px;
+    border-radius: var(--ant-border-radius-lg);
+    background: var(--ant-color-primary-bg);
+    text-align: center;
+}
+
+.roll-result-eyebrow {
+    display: block;
+    font-size: var(--rc-font-size-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ant-color-primary);
+}
+
+.roll-result-name {
+    margin: 4px 0 0;
+    font-size: var(--rc-font-size-xxl);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.roll-result-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.roll-result-rate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: var(--ant-border-radius);
+    background: var(--ant-color-bg-container);
+}
+
+.roll-result-rate-label {
+    font-size: var(--rc-font-size-sm);
+    color: var(--ant-color-text-secondary);
+}
+
+@media (pointer: fine) {
+    .roll-result-stars {
+        font-size: var(--rc-font-size-xl);
+    }
+}
+
+.roll-result-extras {
+    display: grid;
+    gap: 12px;
+}
+
+.roll-result-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.roll-result-list > li {
+    padding: 10px 2px;
+}
+
+.roll-result-list > li + li {
+    border-top: 1px solid var(--ant-color-border-secondary);
+}

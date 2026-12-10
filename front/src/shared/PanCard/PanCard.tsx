@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { Card, Space, Typography } from "antd";
+import { Card, Flex, Typography } from "antd";
 import { ClockCircleFilled, CopyFilled, StarFilled, SwapOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { IngredientDto, PanDtoHighlightsItem } from "../../api/generated/model";
 import { IngredientDisplay } from "../IngredientDisplay/IngredientDisplay";
 import type { FrameChoice } from "../../model/cardFrames";
+import { formatRating, useLanguage } from "../../lib/language";
 import { panFrame } from "./panFrame";
 import "./PanCard.css";
 
@@ -44,16 +45,45 @@ export function PanCard({ author, highlights = [], children }: PanCardProps) {
   );
 }
 
+/** The pan's name, one line about it, and what sits in the card's corner (its score, its menu). */
+export function PanCardHeader({ title, meta, extra }: { title: ReactNode; meta?: ReactNode; extra?: ReactNode }) {
+  return (
+    <div className="pan-card-header">
+      <div className="pan-card-heading">
+        <Typography.Title level={4} className="pan-card-title">
+          {title}
+        </Typography.Title>
+        {meta !== undefined && <div className="pan-card-meta">{meta}</div>}
+      </div>
+      {extra !== undefined && <div className="pan-card-extra">{extra}</div>}
+    </div>
+  );
+}
+
+/** The pan's average rating, and how many gave it, where there is one. */
+export function PanScore({ rating, count }: { rating: number; count?: number }) {
+  const { t } = useTranslation();
+  const language = useLanguage();
+  if (rating <= 0) return null;
+  return (
+    <span className="pan-card-score" title={count === undefined ? undefined : t("recap.ratingCount", { count })}>
+      <StarFilled aria-hidden className="pan-card-score-star" />
+      {formatRating(rating, language)}
+      {count !== undefined && <span className="pan-card-score-count">({count})</span>}
+    </span>
+  );
+}
+
 /** A pan's ingredients as badges, or that it has none. */
 export function PanCardIngredients({ ingredients }: { ingredients: IngredientDto[] }) {
   const { t } = useTranslation();
 
   return ingredients.length > 0 ? (
-    <Space wrap size={4}>
+    <Flex wrap gap={6} className="pan-card-ingredients">
       {ingredients.map((ingredient) => (
         <IngredientDisplay key={ingredient.id} ingredient={ingredient} variant="badge" showTags={false} showIcon={true} />
       ))}
-    </Space>
+    </Flex>
   ) : (
     <Typography.Text type="secondary" className="pan-card-empty">
       {t("ingredient.noIngredients")}

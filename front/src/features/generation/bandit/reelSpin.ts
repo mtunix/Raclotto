@@ -105,23 +105,23 @@ export function spinDuration(spins: readonly ReelSpin[]): number {
     return Math.max(0, ...spins.map((spin) => spin.stopsAt));
 }
 
-/** Grid spans per breakpoint for `count` reels side by side. */
+/** Grid spans per breakpoint for `count` reels side by side; a phone fits up to three in a row. */
 export function columnSpan(count: number): { xs: number; sm: number; md: number; lg: number } {
     switch (count) {
         case 1:
             return { xs: 24, sm: 24, md: 24, lg: 24 };
         case 2:
-            return { xs: 24, sm: 12, md: 12, lg: 12 };
+            return { xs: 12, sm: 12, md: 12, lg: 12 };
         case 3:
-            return { xs: 24, sm: 12, md: 8, lg: 8 };
+            return { xs: 8, sm: 8, md: 8, lg: 8 };
         case 4:
-            return { xs: 24, sm: 12, md: 6, lg: 6 };
+            return { xs: 12, sm: 12, md: 6, lg: 6 };
         case 5:
         case 6:
-            return { xs: 24, sm: 12, md: 6, lg: 4 };
+            return { xs: 8, sm: 8, md: 6, lg: 4 };
         default: {
             const span = Math.floor(24 / Math.min(count, 8));
-            return { xs: 24, sm: 12, md: span, lg: span };
+            return { xs: 8, sm: 8, md: span, lg: span };
         }
     }
 }

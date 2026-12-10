@@ -19,7 +19,7 @@ test("a guest joins by the session's link, rolls, and keeps the account", async 
 
   await guest.getByRole("button", { name: t("generate.increase") }).first().click();
   await guest.getByRole("button", { name: t("generate.generateButton") }).click();
-  const result = guest.getByRole("dialog").filter({ hasText: t("common.rate") });
+  const result = guest.getByRole("dialog").filter({ hasText: t("generate.rateThisPan") });
   await expect(result).toBeVisible({ timeout: 15_000 });
   await result.getByRole("button", { name: t("common.close") }).last().click();
   await expect(result).toBeHidden();

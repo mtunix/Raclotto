@@ -1,59 +1,62 @@
-.history-author-avatar {
-    cursor: pointer;
-    border: 2px solid var(--ant-color-border);
-    flex-shrink: 0;
-}
-
-.history-author-initial {
-    font-size: var(--rc-font-size-sm);
-}
-
-.history-author {
-    font-size: var(--rc-font-size-xs);
-}
-
 /* Compact under a mouse; on touch screens the theme's star size, a finger's width. */
 @media (pointer: fine) {
     .history-rate {
-        font-size: var(--rc-font-size-sm);
+        font-size: var(--rc-font-size-md);
     }
 }
 
-.history-score {
-    margin-top: 2px;
-}
-
-/* Finger-sized stars get a row of their own below the name. */
-@media (pointer: coarse) {
-    .history-card-header {
-        flex-wrap: wrap;
-    }
-
-    .history-card-rating {
-        order: 1;
-        flex-basis: 100%;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin: 8px 0 0;
-    }
-
-    .history-card-rating .history-score {
-        margin-top: 0;
-    }
-}
-
+/* At the end of the footer, also when a phone wraps it below the stars. */
 .history-clone-button {
-    margin-top: 4px;
+    margin: 0 -8px 0 auto;
+    color: var(--ant-color-primary);
+}
+
+/* Sorting and filters in one row above the pans; on a phone behind one button. */
+.history-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    margin-bottom: 20px;
+}
+
+.history-toolbar-divider {
+    align-self: stretch;
+    width: 1px;
+    background: var(--ant-color-border-secondary);
+}
+
+.history-toolbar-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    padding: 16px;
+    border-radius: var(--ant-border-radius-lg);
+    background: var(--ant-color-bg-container);
+    box-shadow: var(--rc-shadow-1);
+}
+
+.history-controls-label {
+    font-size: var(--rc-font-size-sm);
+}
+
+.history-filter-caret {
+    font-size: var(--rc-font-size-xs);
+    color: var(--ant-color-text-tertiary);
+}
+
+.history-filter-active {
+    border-color: var(--ant-color-primary);
+    color: var(--ant-color-primary);
 }
 
 .history-filters-toggle {
     width: 100%;
-    text-align: left;
 }
 
 .history-filters-arrow {
-    float: right;
+    margin-left: auto;
 }
 
 .history-more {
@@ -67,18 +70,10 @@
     overflow-y: auto;
 }
 
-.history-sorting-label {
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-}
-
 .history-sort-field {
-    flex: 2;
     min-width: 150px;
 }
 
 .history-sort-direction {
-    flex: 1;
-    min-width: 80px;
+    min-width: 120px;
 }

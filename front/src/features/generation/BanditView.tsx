@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { IngredientForUserDto } from "../../api/generated/model";
 import { useGetAvailableCounts } from "../../api/generated/endpoints/ingredients/ingredients";
 import { LevelUpPictureModal } from "./LevelUpPictureModal";
-import { RollOptionsCard } from "./RollOptionsCard";
+import { Card } from "antd";
+import { RollOptions } from "./RollOptions";
 import { BanditResultModal } from "./bandit/BanditResultModal";
 import { banditLimits } from "./bandit/banditLimits";
 import { ColumnCountControl } from "./bandit/ColumnCountControl";
@@ -33,15 +34,16 @@ export function BanditView(props: BanditViewProps) {
     return (
         <div>
             <RestrictionsAlert fills={fills} sauces={sauces} />
-            <ColumnCountControl value={columns} max={maxColumns} onChange={setColumns} disabled={spinning} />
-            <RollOptionsCard
-                rollPreparationType={rollPreparationType}
-                onRollPreparationTypeChange={props.onRollPreparationTypeChange}
-                rollCheese={rollCheese}
-                onRollCheeseChange={props.onRollCheeseChange}
-                disabled={spinning}
-                className={styles.marginBottom32}
-            />
+            <Card className={`${styles.rollPanel} ${styles.banditOptions}`} classNames={{ body: styles.rollPanelBody }}>
+                <ColumnCountControl value={columns} max={maxColumns} onChange={setColumns} disabled={spinning} />
+                <RollOptions
+                    rollPreparationType={rollPreparationType}
+                    onRollPreparationTypeChange={props.onRollPreparationTypeChange}
+                    rollCheese={rollCheese}
+                    onRollCheeseChange={props.onRollCheeseChange}
+                    disabled={spinning}
+                />
+            </Card>
             <SlotMachine columns={columns} canSpin={canSpin} onSpin={bandit.spin} />
 
             <BanditResultModal

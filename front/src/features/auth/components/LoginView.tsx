@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Form, Input, Button, Card, Alert } from "antd";
-import { useNavigate, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { login } from "../../../api/generated/endpoints/auth/auth";
 import { UnauthorizedError } from "../../../lib/api/transport";
 import { failedStatus, failureMessage } from "../../../lib/api/failedRequest";
@@ -41,7 +41,7 @@ export function LoginView() {
 
   return (
     <div className="auth-page">
-      <Card title={t("auth.login")} className="auth-card">
+      <Card title={t("auth.welcomeBack")} className="auth-card">
         {error && (
           <Alert
             title={error}
@@ -81,7 +81,7 @@ export function LoginView() {
             />
           </Form.Item>
 
-          <Form.Item className="mb-16">
+          <Form.Item className="mb-0">
             <Button
               type="primary"
               htmlType="submit"
@@ -92,22 +92,13 @@ export function LoginView() {
               {t("auth.login")}
             </Button>
           </Form.Item>
-
-          <Form.Item className="mb-0">
-            <Button
-              type="link"
-              block
-              size="large"
-              onClick={() => navigate("/register")}
-              className="auth-switch"
-            >
-              {t("auth.noAccount")} {t("auth.register")}
-            </Button>
-            <Button type="link" block onClick={() => navigate("/rules")}>
-              {t("rules.newHere")}
-            </Button>
-          </Form.Item>
         </Form>
+        <div className="auth-links">
+          <span>
+            {t("auth.noAccount")} <Link to="/register">{t("auth.register")}</Link>
+          </span>
+          <Link to="/rules">{t("rules.newHere")}</Link>
+        </div>
       </Card>
     </div>
   );

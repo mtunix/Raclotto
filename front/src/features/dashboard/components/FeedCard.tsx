@@ -4,16 +4,20 @@ import { FireOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { EventType, IngredientType } from "../../../api/generated/model";
 import type { EventDto, PanDto, SessionSummaryDto } from "../../../api/generated/model";
-import { formatTimeAgo, useLanguage } from "../../../lib/language";
+import { formatNumber, formatTimeAgo, useLanguage } from "../../../lib/language";
 import { eventMessage } from "../../../shared/EventDisplay/sessionEvents";
 import { IngredientDisplay } from "../../../shared/IngredientDisplay/IngredientDisplay";
 import { displayName } from "../../../shared/displayName";
 import { feedItems } from "../dashboardFeed";
-import { DashboardCard, PlaceTag, UserAvatar } from "./DashboardCard";
+import { DashboardCard, PlaceTag } from "./DashboardCard";
+import { UserAvatar } from "../../../shared/UserAvatar/UserAvatar";
 import { EmptyState } from "../../../shared/EmptyState/EmptyState";
 import { PanIcon } from "../../../shared/icons/DomainIcons";
 
 const { Text } = Typography;
+
+/** A feed entry names this many ingredients and counts the rest, so a big pan stays one short entry. */
+const FEED_INGREDIENTS = 4;
 
 /** The current time, ticking every half minute, so "3 minutes ago" keeps up without new data. */
 function useNow(): number {
@@ -45,7 +49,7 @@ function PanFeedItem({ pan, place, now }: { pan: PanDto; place?: SessionSummaryD
                     </Text>
                 </Flex>
                 <Flex wrap="wrap" gap={4} className="dashboard-feed-ingredients">
-                    {[...fills, ...sauces].map((ingredient) => (
+                    {[...fills, ...sauces].slice(0, FEED_INGREDIENTS).map((ingredient) => (
                         <IngredientDisplay
                             key={`${ingredient.type}-${ingredient.id}`}
                             ingredient={ingredient}
@@ -54,6 +58,9 @@ function PanFeedItem({ pan, place, now }: { pan: PanDto; place?: SessionSummaryD
                             showIcon={true}
                         />
                     ))}
+                    {pan.ingredients.length > FEED_INGREDIENTS && (
+                        <Tag className="dashboard-feed-more">+{formatNumber(pan.ingredients.length - FEED_INGREDIENTS, language)}</Tag>
+                    )}
                 </Flex>
                 <Flex wrap="wrap" align="center" gap={8} className="dashboard-feed-meta">
                     {place && <PlaceTag place={place} />}

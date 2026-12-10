@@ -185,7 +185,7 @@ export function SessionSelector() {
 
     return (
         <div className="start-selector">
-            <Row gutter={[32, 32]}>
+            <Row gutter={[24, 24]}>
                 <Col xs={24} sm={24} md={12}>
                     <Card title={t("session.createNew")} className="start-card">
                         <Form layout="vertical">

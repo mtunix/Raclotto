@@ -1,5 +1,6 @@
 import { Card, Col, Row, Typography } from "antd";
 import { useTranslation } from "react-i18next";
+import { BrandDie } from "../../../shared/BrandLogo/BrandLogo";
 import { columnSpan } from "./reelSpin";
 import "./bandit.css";
 
@@ -23,14 +24,16 @@ export function SlotMachine({ columns, canSpin, onSpin }: SlotMachineProps) {
             onClick={canSpin ? onSpin : undefined}
         >
             <div className="slot-machine-marquee">
-                <Text className="slot-machine-title">🎰 RACLOTTO 🎰</Text>
+                <BrandDie width={28} className="slot-machine-die" />
+                <Text className="slot-machine-title">RACLOTTO</Text>
+                <BrandDie width={28} className="slot-machine-die" />
             </div>
 
             <Row gutter={16} className="slot-machine-reels">
                 {Array.from({ length: columns }, (_, index) => (
                     <Col key={index} {...span}>
                         <div className="slot-machine-reel">
-                            <div className="slot-machine-mystery">{index % 2 === 0 ? "❓" : "✨"}</div>
+                            <div className="slot-machine-mystery" aria-hidden>?</div>
                             <div className="slot-machine-shine" />
                         </div>
                     </Col>

@@ -1,60 +1,44 @@
-/* Two classes: App.css takes every card's border away. */
-.achievement-tile {
-    height: 100%;
-    margin-bottom: 16px;
-    border: 1px solid var(--ant-color-border);
-}
-
-.achievement-tile-unlocked {
-    border: 2px solid var(--rc-color-gold);
-    background-color: color-mix(in srgb, var(--rc-color-gold) 12%, var(--ant-color-bg-container));
-}
-
-.achievement-tile-hidden {
-    border: 2px dashed var(--ant-color-border);
-    background-color: var(--ant-color-fill-quaternary);
-}
-
-.achievement-tile-body {
-    padding: 16px;
-}
-
-.achievement-tile-header {
+.achievements {
     display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.achievements-summary-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.achievements-summary-figures {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
     justify-content: space-between;
-    align-items: flex-start;
+    gap: 4px 16px;
 }
 
-.achievement-tile-icon {
+.achievements-summary-count {
     font-size: var(--rc-font-size-xl);
-    color: var(--ant-color-text-tertiary);
 }
 
-.achievement-tile-unlocked .achievement-tile-icon {
-    color: var(--ant-color-warning);
-}
-
-.achievement-tile-title {
-    margin: 0;
-    font-size: var(--rc-font-size-md);
-}
-
-.achievement-tile-points {
-    font-size: var(--rc-font-size-sm);
+.achievements-group-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-family: inherit;
+    font-size: var(--rc-font-size-lg);
     font-weight: 600;
+    letter-spacing: 0;
+    font-variation-settings: normal;
 }
 
-.achievement-tile-description {
-    font-size: var(--rc-font-size-sm);
-    display: block;
-}
-
-.achievement-tile-unlocked-tag {
+.achievements-group-count {
+    padding: 0 8px;
+    border-radius: var(--rc-radius-pill);
+    background: var(--ant-color-fill-tertiary);
+    color: var(--ant-color-text-secondary);
     font-size: var(--rc-font-size-xs);
-}
-
-.achievement-tile-progress {
-    font-size: var(--rc-font-size-xs);
-    display: block;
-    margin-top: 4px;
+    line-height: 20px;
 }

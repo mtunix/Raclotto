@@ -9,6 +9,7 @@ import {
   formatRating,
   formatTime,
   formatTimeAgo,
+  formatWhen,
   numberFormatter,
   useLanguage,
 } from "./language";
@@ -67,6 +68,13 @@ it("says how long ago something was, in the language's words", () => {
   expect(formatTimeAgo(ago(120), "en", NOW)).toBe("2 hours ago");
   expect(formatTimeAgo(ago(60 * 24 * 2), "en", NOW)).toBe("2 days ago");
   expect(formatTimeAgo("not a date", "en", NOW)).toBe("not a date");
+});
+
+it("says when something was: how long ago within a day, the day and time before that", () => {
+  expect(formatWhen(ago(3), "de", NOW)).toBe("vor 3 Minuten");
+  expect(formatWhen(ago(60 * 23), "en", NOW)).toBe("23 hours ago");
+  expect(formatWhen(ago(60 * 24 * 2), "de", NOW)).toMatch(/^\d\d\.\d\d\.\d{4}, \d\d:\d\d$/);
+  expect(formatWhen("not a date", "de", NOW)).toBe("not a date");
 });
 
 it("writes a time of day without the date", () => {

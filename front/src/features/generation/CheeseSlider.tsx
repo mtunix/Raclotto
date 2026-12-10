@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Slider, Typography, Card } from 'antd';
+import { Slider, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { BrandDie } from '../../shared/BrandLogo/BrandLogo';
 import styles from './GenerateView/GenerateView.module.css';
@@ -88,9 +88,9 @@ export function CheeseSlider({ cheeseLevel }: CheeseSliderProps) {
     const percentage = (animatedValue / 9) * 100;
 
     return (
-        <Card className={styles.card}>
+        <div className={styles.cheeseLevel}>
             <div className={styles.flexColumn}>
-                <Text strong className={styles.subtitle}>
+                <Text type="secondary" className={styles.cheeseLevelLabel}>
                     {t("generate.cheeseLevel")}
                 </Text>
                 <div className={styles.cheeseSliderContainer}>
@@ -107,6 +107,6 @@ export function CheeseSlider({ cheeseLevel }: CheeseSliderProps) {
                     </div>
                 </div>
             </div>
-        </Card>
+        </div>
     );
 }

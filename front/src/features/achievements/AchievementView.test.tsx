@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 import i18n from '../../i18n';
 import type { AchievementStatusDto } from '../../api/generated/model';
@@ -44,19 +44,34 @@ it('shows every achievement the backend lists', async () => {
     expect(fake.requests).toEqual([{ method: 'GET', path: '/achievements', query: undefined, body: undefined }]);
 });
 
-it('marks unlocked achievements and shows the progress of the others', async () => {
-    renderView([unlocked, inProgress, { ...inProgress, id: 99, key: null, progress: null }]);
+const group = (state: string) => screen.getByRole('region', { name: new RegExp(`achievement\\.groups\\.${state}`) });
+
+it('groups the unlocked, the open furthest along first, and the hidden, and sums up what is unlocked', async () => {
+    const untouched = { ...inProgress, id: 99, key: null, progress: null };
+    const hidden = { ...inProgress, id: 98, hidden: true };
+    renderView([untouched, hidden, inProgress, unlocked]);
 
     await waitFor(() => expect(screen.getByText(title(unlocked))).toBeInTheDocument());
-    expect(screen.getAllByText('achievement.unlocked')).toHaveLength(1);
+    expect(within(group('unlocked')).getByText(title(unlocked))).toBeInTheDocument();
+    const open = within(group('open')).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(open).toEqual([title(inProgress), title(untouched)]);
+    expect(within(group('hidden')).getByText('achievement.hiddenTitle')).toBeInTheDocument();
+    expect(screen.getByText('achievement.summaryCount')).toBeInTheDocument();
+});
+
+it('shows the progress of an open achievement once, and none before there is any', async () => {
+    renderView([inProgress, { ...inProgress, id: 99, key: null, progress: 0 }]);
+
+    await waitFor(() => expect(screen.getAllByRole('progressbar')).toHaveLength(2));
     expect(inProgress.progress).toBe(0.5);
-    expect(screen.getAllByText(/% achievement\.complete/).map((n) => n.textContent)).toEqual(['50\u00a0% achievement.complete']);
+    expect(screen.getAllByText(/^50\s%$/)).toHaveLength(1);
 });
 
 it('hides the title and description of hidden achievements', async () => {
     renderView([{ ...inProgress, hidden: true }]);
 
-    await waitFor(() => expect(screen.getAllByText('???')).toHaveLength(2));
+    await waitFor(() => expect(screen.getByText('achievement.hiddenTitle')).toBeInTheDocument());
+    expect(screen.getByText('achievement.hiddenHint')).toBeInTheDocument();
     expect(screen.queryByText(title(inProgress))).not.toBeInTheDocument();
 });
 

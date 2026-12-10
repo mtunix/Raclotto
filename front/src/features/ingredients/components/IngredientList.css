@@ -1,28 +1,11 @@
-/* Above ItemList's own row selector, whose padding and divider these replace. */
+/* Above ItemList's own row selector: a little room at the sides for the hover tint. */
 .item-list .item-list-row.ingredient-list-item {
-    margin-bottom: 8px;
-    border-radius: var(--ant-border-radius-sm);
-    padding: 12px;
-    border: 1px solid;
+    padding: 8px 4px 8px 8px;
 }
 
-.item-list .item-list-row.ingredient-list-item-fill {
-    background-color: var(--ant-color-primary-bg);
-    border-color: var(--ant-color-primary-border);
-}
-
-.item-list .item-list-row.ingredient-list-item-sauce {
-    background-color: var(--ant-color-fill-secondary);
-    border-color: var(--ant-color-border);
-}
-
-.item-list .item-list-row.ingredient-list-item-unavailable {
-    background-color: var(--ant-color-error-bg);
-    border-color: var(--ant-color-error-border);
-}
-
-.ingredient-list-item-muted {
-    opacity: 0.6;
+.item-list .item-list-row.ingredient-list-item-unavailable .ingredient-list-item-main,
+.ingredient-list-item-muted .ingredient-list-item-main {
+    opacity: 0.55;
 }
 
 .ingredient-list-item-content {

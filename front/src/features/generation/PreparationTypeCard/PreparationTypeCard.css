@@ -1,9 +1,22 @@
-.preparation-type-card-body {
-    padding: 24px;
+.preparation-type {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--ant-color-border-secondary);
+    border-radius: var(--ant-border-radius-lg);
+}
+
+.preparation-type-icon {
+    font-size: var(--rc-font-size-xxl);
+    color: var(--ant-color-primary);
+}
+
+.preparation-type-label {
+    display: block;
+    font-size: var(--rc-font-size-xs);
 }
 
 .preparation-type-name {
-    font-size: var(--rc-font-size-lg);
-    font-weight: 500;
-    color: var(--ant-color-text);
+    font-size: var(--rc-font-size-md);
 }

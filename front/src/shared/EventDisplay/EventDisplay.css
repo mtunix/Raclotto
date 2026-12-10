@@ -1,12 +1,42 @@
-.event-display-container {
-    margin-top: 16px;
-    position: relative;
-    animation: slide-in-down var(--rc-duration-slow) var(--rc-ease);
+.event-notice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 10px 10px 10px 12px;
+    border: 1px solid var(--ant-color-primary-border);
+    border-radius: var(--ant-border-radius-lg);
+    background: var(--ant-color-primary-bg);
+    color: var(--ant-color-text);
+    animation: event-notice-in var(--rc-duration-slow) var(--rc-ease);
 }
 
-@keyframes slide-in-down {
+.event-notice-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--rc-radius-pill);
+    background: var(--ant-color-primary);
+    color: var(--rc-color-on-accent);
+    font-size: var(--rc-font-size-md);
+}
+
+.event-notice-message {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+}
+
+.event-notice-dismiss {
+    flex-shrink: 0;
+    color: var(--ant-color-text-secondary);
+}
+
+@keyframes event-notice-in {
     from {
-        transform: translateY(-20px);
+        transform: translateY(-8px);
         opacity: 0;
     }
 
@@ -16,33 +46,25 @@
     }
 }
 
-.event-notification {
-    background: var(--ant-color-primary);
-    border-radius: var(--ant-border-radius-lg);
-    padding: 16px 20px;
-    box-shadow: var(--rc-shadow-2);
+@media (prefers-reduced-motion: reduce) {
+    .event-notice {
+        animation: none;
+    }
 }
 
-.event-content {
-    position: relative;
-    z-index: 1;
-    color: var(--rc-color-on-accent);
-    font-weight: 500;
-    font-size: var(--rc-font-size-md);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 16px;
-}
+/* On a phone the dismiss button keeps only its cross; the label stays for screen readers. */
+@media (width <= 575px) {
+    .event-notice {
+        align-items: flex-start;
+        font-size: var(--rc-font-size-sm);
+    }
 
-.event-icon {
-    font-size: var(--rc-font-size-xl);
-}
-
-.event-message {
-    flex: 1 1 12em;
-}
-
-.event-dismiss-button {
-    margin-left: auto;
+    .event-notice-dismiss-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }

@@ -37,8 +37,7 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
                 <div className="ingredient-list-item-actions">
                     {props.onEdit && (
                         <Button
-                            color="primary"
-                            variant="outlined"
+                            type="text"
                             icon={<EditOutlined />}
                             onClick={props.onEdit}
                             title={t("common.edit")}
