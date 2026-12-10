@@ -202,6 +202,19 @@ describe('preparation types', () => {
         expect(screen.getByPlaceholderText('ingredient.preparationTypeName')).toHaveValue('');
         expect(fake.last('POST', '/preparation_type')).toBeUndefined();
     });
+
+    it('drops an unsaved preparation type on Escape', async () => {
+        await renderKitchen();
+        await openTab('ingredient.preparationTypes');
+
+        fireEvent.click(buttonWith('ingredient.addPreparationType'));
+        const name = screen.getByPlaceholderText('ingredient.preparationTypeName');
+        fireEvent.change(name, { target: { value: 'Grill' } });
+        fireEvent.keyDown(name, { key: 'Escape' });
+
+        expect(screen.queryByPlaceholderText('ingredient.preparationTypeName')).not.toBeInTheDocument();
+        expect(buttonWith('ingredient.addPreparationType')).toBeInTheDocument();
+    });
 });
 
 describe('on a wide screen', () => {

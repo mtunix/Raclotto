@@ -1,5 +1,5 @@
 import { useState, useEffect, type ReactNode } from "react";
-import {Segmented, Card, Grid, message, Button, Input, Space, Typography} from "antd";
+import {Segmented, Card, Grid, message, Button, Input, Flex, Typography} from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import {useTranslation} from "react-i18next";
 import {failureMessage} from "../../../lib/api/failedRequest";
@@ -175,32 +175,30 @@ export function KitchenManagement() {
                         />
                         {isAddingPrepType && (
                             <div className="kitchen-prep-type-new">
-                                <Space.Compact className="full-width">
-                                    <Input
-                                        size="large"
-                                        placeholder={t("ingredient.preparationTypeName")}
-                                        maxLength={MAX_NAME_LENGTH}
-                                        value={newPrepTypeName}
-                                        onChange={(e) => setNewPrepTypeName(e.target.value)}
-                                        onPressEnter={onPrepTypeAdd}
-                                        // eslint-disable-next-line jsx-a11y-x/no-autofocus -- the field appears because the user asked to add a type
-                                        autoFocus
-                                    />
-                                    <Button 
+                                <Input
+                                    size="large"
+                                    placeholder={t("ingredient.preparationTypeName")}
+                                    aria-label={t("ingredient.preparationTypeName")}
+                                    maxLength={MAX_NAME_LENGTH}
+                                    value={newPrepTypeName}
+                                    onChange={(e) => setNewPrepTypeName(e.target.value)}
+                                    onPressEnter={onPrepTypeAdd}
+                                    onKeyDown={(e) => { if (e.key === "Escape") onPrepTypeAddCancel(); }}
+                                    // eslint-disable-next-line jsx-a11y-x/no-autofocus -- the field appears because the user asked to add a type
+                                    autoFocus
+                                />
+                                <Flex justify="flex-end" gap={8}>
+                                    <Button onClick={onPrepTypeAddCancel}>
+                                        {t("common.cancel")}
+                                    </Button>
+                                    <Button
                                         type="primary"
-                                        size="large"
                                         onClick={onPrepTypeAdd}
                                         disabled={!newPrepTypeName.trim()}
                                     >
                                         {t("common.save")}
                                     </Button>
-                                    <Button 
-                                        size="large"
-                                        onClick={onPrepTypeAddCancel}
-                                    >
-                                        {t("common.cancel")}
-                                    </Button>
-                                </Space.Compact>
+                                </Flex>
                             </div>
                         )}
                     </>
