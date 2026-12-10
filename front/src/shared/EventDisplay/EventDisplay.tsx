@@ -1,9 +1,9 @@
-import type { ReactNode } from "react";
-import { Button } from "antd";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Button, message } from "antd";
 import { BellOutlined, CloseOutlined, CopyOutlined, FireOutlined, SwapOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { EventType, type EventDto } from "../../api/generated/model";
-import { eventMessage } from "./sessionEvents";
+import { dismissSessionEvent, eventMessage, isAnnouncedOnce } from "./sessionEvents";
 import "./EventDisplay.css";
 
 const ICONS: Partial<Record<string, ReactNode>> = {
@@ -17,10 +17,10 @@ type EventDisplayProps = {
     onDismiss: (eventId: number) => void;
 };
 
-/** The newest event the signed-in user hasn't dismissed, as a notice above the page. */
+/** The newest event the signed-in user hasn't dismissed, as a notice above the page; events a card shows are left to `useEventToasts`. */
 export function EventDisplay({ events, onDismiss }: EventDisplayProps) {
     const { t } = useTranslation();
-    const event = events.at(0);
+    const event = events.find((candidate) => !isAnnouncedOnce(candidate));
     if (!event) {
         return null;
     }
@@ -34,4 +34,28 @@ export function EventDisplay({ events, onDismiss }: EventDisplayProps) {
             </Button>
         </div>
     );
+}
+
+/** Announces the newest event a card shows as a toast, once, and dismisses every such event, so none waits in the notice. */
+export function useEventToasts(sessionKey: string, events: EventDto[]) {
+    const { t } = useTranslation();
+    const handledRef = useRef(new Set<number>());
+
+    useEffect(() => {
+        const fresh = events.filter((event) => isAnnouncedOnce(event) && !handledRef.current.has(event.id));
+        const newest = fresh.at(0);
+        if (!newest) return;
+        for (const event of fresh) {
+            handledRef.current.add(event.id);
+            dismissSessionEvent(sessionKey, event.id).catch((error: unknown) => {
+                console.error("Failed to dismiss event:", error);
+            });
+        }
+        void message.open({
+            type: "info",
+            icon: <span className="event-toast-icon">{ICONS[newest.event_type] ?? <BellOutlined />}</span>,
+            content: eventMessage(newest, t),
+            duration: 6,
+        });
+    }, [events, sessionKey, t]);
 }

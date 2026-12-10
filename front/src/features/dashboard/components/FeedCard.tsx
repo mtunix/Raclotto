@@ -4,7 +4,7 @@ import { FireOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { EventType, IngredientType } from "../../../api/generated/model";
 import type { EventDto, PanDto, SessionSummaryDto } from "../../../api/generated/model";
-import { formatNumber, formatTimeAgo, useLanguage } from "../../../lib/language";
+import { formatNumber, formatWhen, useLanguage } from "../../../lib/language";
 import { eventMessage } from "../../../shared/EventDisplay/sessionEvents";
 import { IngredientDisplay } from "../../../shared/IngredientDisplay/IngredientDisplay";
 import { displayName } from "../../../shared/displayName";
@@ -45,7 +45,7 @@ function PanFeedItem({ pan, place, now }: { pan: PanDto; place?: SessionSummaryD
                         <Text strong>{displayName(pan.name, t)}</Text>
                     </Text>
                     <Text type="secondary" className="dashboard-feed-time">
-                        <time dateTime={pan.timestamp}>{formatTimeAgo(pan.timestamp, language, now)}</time>
+                        <time dateTime={pan.timestamp}>{formatWhen(pan.timestamp, language, now)}</time>
                     </Text>
                 </Flex>
                 <Flex wrap="wrap" gap={4} className="dashboard-feed-ingredients">
@@ -100,7 +100,7 @@ function EventFeedItem({ event, place, now }: { event: EventDto; place?: Session
                     <Text strong>{eventMessage(event, t)}</Text>
                 </Flex>
                 <Text type="secondary" className="dashboard-feed-time">
-                    {formatTimeAgo(event.created_at, language, now)}
+                    <time dateTime={event.created_at}>{formatWhen(event.created_at, language, now)}</time>
                 </Text>
             </Flex>
         </li>

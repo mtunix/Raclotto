@@ -109,7 +109,7 @@ export function InvitesSection() {
                                 title={
                                     <Space>
                                         <code>{invite.token}</code>
-                                        {invite.is_used && <Tag color="green">{t("invite.used")}</Tag>}
+                                        {invite.is_used && <Tag>{t("invite.used")}</Tag>}
                                         {!invite.is_used && isExpired(invite) && (
                                             <Tag color="red">{t("invite.expired")}</Tag>
                                         )}

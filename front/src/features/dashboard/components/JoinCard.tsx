@@ -7,7 +7,7 @@ export function JoinCard({ joinCode, active, large }: { joinCode: string; active
     const { t } = useTranslation();
 
     return (
-        <Card className="dashboard-join" classNames={{ body: "dashboard-join-body" }}>
+        <Card classNames={{ body: "dashboard-join-body" }}>
             <Typography.Title level={5} className="dashboard-card-title">
                 {t("join.scanToJoin")}
             </Typography.Title>

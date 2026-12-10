@@ -35,6 +35,7 @@ const melt = {
     elevated: "#FFFFFF",
     border: "#E2D5BF",
     borderSecondary: "#EDE3D1",
+    starEmpty: "#968670",
   },
   dark: {
     primary: "#F59E0B",
@@ -46,6 +47,7 @@ const melt = {
     elevated: "#2C251C",
     border: "#4A3E32",
     borderSecondary: "#3A3027",
+    starEmpty: "#8C7B68",
   },
 };
 
@@ -152,8 +154,8 @@ function config(algorithm: ThemeConfig["algorithm"], p: Palette, d: Density): Th
         defaultGhostBorderColor: p.onPrimary,
       },
       Segmented: { ...sized?.Segmented, trackPadding: 4 },
-      // An empty star stays visible on any surface; antd's default nearly vanishes on cream.
-      Rate: { ...sized?.Rate, starBg: p.border },
+      // An empty star keeps 3:1 against every surface it sits on (WCAG 1.4.11): it is the control's state.
+      Rate: { ...sized?.Rate, starBg: p.starEmpty },
     },
   };
 }

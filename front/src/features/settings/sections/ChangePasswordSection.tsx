@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Button, Card, Form, Input, message } from "antd";
+import { Alert, Button, Card, Flex, Form, Input, message } from "antd";
 import { useTranslation } from "react-i18next";
 import { changePassword } from "../../../api/generated/endpoints/auth/auth";
 import { useAuthStore } from "../../../AuthSlice";
@@ -43,7 +43,7 @@ export function ChangePasswordSection() {
             {error && (
                 <Alert title={error} type="error" showIcon closable={{ onClose: () => setError(null) }} className="mb-16" />
             )}
-            <Form form={form} layout="vertical" onFinish={onFinish} disabled={saving}>
+            <Form form={form} layout="vertical" requiredMark={false} onFinish={onFinish} disabled={saving}>
                 <Form.Item
                     label={t("settings.currentPassword")}
                     name="current_password"
@@ -80,9 +80,12 @@ export function ChangePasswordSection() {
                 <div className="settings-help-text mb-16">
                     {t("settings.changePasswordInfo")}
                 </div>
-                <Button type="primary" htmlType="submit" size="large" block loading={saving}>
-                    {t("settings.changePassword")}
-                </Button>
+                {/* A rare change: it stays quieter than the profile's save. */}
+                <Flex justify="flex-end">
+                    <Button htmlType="submit" size="large" loading={saving}>
+                        {t("settings.changePassword")}
+                    </Button>
+                </Flex>
             </Form>
         </Card>
     );

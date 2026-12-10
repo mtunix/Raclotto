@@ -13,7 +13,13 @@
     margin-top: 0;
 }
 
-.recap-table {
-    overflow-x: auto;
+/* Read-only stars keep one size on every pointer, so five fit beside their count on a phone. */
+.recap-rating {
+    font-size: var(--rc-font-size-lg);
+}
+
+/* The table scrolls sideways on a phone rather than breaking a name letter by letter. */
+.recap-user {
+    white-space: nowrap;
 }
 

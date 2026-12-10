@@ -25,14 +25,6 @@
     }
 }
 
-.dashboard-join {
-    height: 100%;
-}
-
-.full-height {
-    height: 100%;
-}
-
 /* The feed beside tonight's standings and the ingredients; a phone puts the standings first. */
 .dashboard-grid {
     display: grid;
@@ -51,6 +43,17 @@
             "feed ingredients" 1fr
             / 7fr 5fr;
         align-items: start;
+    }
+
+    /* How to join, above the standings; a phone hides it (below), and its fullscreen puts it last. */
+    .dashboard-area-join { grid-area: join; }
+
+    .dashboard-grid-join {
+        grid-template:
+            "feed join" auto
+            "feed standings" auto
+            "feed ingredients" 1fr
+            / 7fr 5fr;
     }
 }
 

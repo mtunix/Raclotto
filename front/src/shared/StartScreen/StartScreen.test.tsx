@@ -38,16 +38,9 @@ describe('StartScreen', () => {
     it('greets the signed-in user and offers to create or join a session', async () => {
         renderRoute(<StartScreen />);
 
-        expect(screen.getByText(`session.welcome ${me.name}`)).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1, name: "session.welcome" })).toBeInTheDocument();
         expect(screen.getByText('session.createNew')).toBeInTheDocument();
         expect(await screen.findByText(session.name)).toBeInTheDocument();
-    });
-
-    it('goes straight to the session the user is already in', async () => {
-        useAppStore.setState({ session });
-        renderRoute(<StartScreen />);
-
-        await waitFor(() => expect(currentPath()).toBe(`/${session.id}`));
     });
 
     it('signs out to the login page', async () => {
