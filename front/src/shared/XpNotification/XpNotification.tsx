@@ -95,7 +95,7 @@ export function XpNotification() {
                 <RiseOutlined />
             </span>
             <Text strong className="xp-level-up-text">
-                {t("xpNotification.levelUp")}
+                {t("level.leveledUp")}
             </Text>
             <Tag color="gold" className="xp-tag">
                 <strong>{levelName}</strong>

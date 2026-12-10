@@ -23,6 +23,11 @@ export async function dismissSessionEvent(sessionKey: string, eventId: number): 
     await report({ type: "eventDismissed", sessionKey });
 }
 
+/** Whether a card shows the event for as long as it lasts (the ingredient of the hour): announced once as a toast, not kept in the notice. */
+export function isAnnouncedOnce({ event_type }: Pick<EventDto, "event_type">): boolean {
+    return event_type === EventType.ingredient_of_the_hour;
+}
+
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 const isText = (value: unknown): value is string => typeof value === "string";

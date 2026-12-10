@@ -12,11 +12,13 @@ import { MainScreen } from './MainScreen';
 let fake: FakeTransport;
 let previous: Transport;
 let pendingEvents = events;
+const hourEvent = events.find((event) => event.event_type === 'ingredient_of_the_hour')!;
 
 beforeEach(() => {
     pendingEvents = events;
     fake = new FakeTransport()
-        .on('GET', '/events', () => pendingEvents);
+        .on('GET', '/events', () => pendingEvents)
+        .on('POST', `/events/${hourEvent.id}/dismiss`, undefined);
     previous = setTransport(fake);
     useAuthStore.setState({ user: null });
     useAppStore.setState({ removeWidthCap: false });
@@ -93,6 +95,16 @@ it('dismisses the newest event and refetches the rest', async () => {
 
     await waitFor(() => expect(screen.queryByText('events.types.pan_swap.message')).not.toBeInTheDocument());
     expect(fake.last('POST', `/events/${events[0].id}/dismiss`)).toBeDefined();
+});
+
+it('announces the ingredient of the hour once as a toast and keeps it out of the notice', async () => {
+    const current = inSession();
+    renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+
+    expect(await screen.findByText('events.types.ingredient_of_the_hour.message')).toBeInTheDocument();
+    await waitFor(() => expect(fake.last('POST', `/events/${hourEvent.id}/dismiss`)).toBeDefined());
+    expect(screen.getByRole('status')).toHaveTextContent('events.types.pan_swap.message');
+    expect(fake.requests.filter((request) => request.method === 'POST')).toHaveLength(1);
 });
 
 it('leaves for the start screen when the URL names another session', async () => {

@@ -15,7 +15,7 @@ import { LoadingCards } from "../../shared/Loading/Loading";
 
 export function ProfileView() {
   const { t } = useTranslation();
-  const { userId: userIdParam } = useParams<{ userId?: string }>();
+  const { userId: userIdParam, sessionId } = useParams<{ userId?: string; sessionId?: string }>();
   const currentUser = useAuthStore((state) => state.user);
   const { userId, isOwnProfile } = profileTarget(userIdParam, currentUser?.id);
   const { profile, stats, loading, error } = useProfile(userId);
@@ -42,7 +42,10 @@ export function ProfileView() {
       />
       <ProfileStatistics stats={stats} />
       <ProfileHighlights stats={stats} />
-      <AchievementList achievements={profile.achievements} />
+      <AchievementList
+        achievements={profile.achievements}
+        allAchievementsPath={isOwnProfile && sessionId ? `/${sessionId}/achievements` : undefined}
+      />
       <PanHistory pans={pans} hasMore={hasMore} loadMore={loadMore} loading={loadingPans} />
     </div>
   );

@@ -121,3 +121,35 @@
     margin: 24px 0;
 }
 
+
+.profile-achievements {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--ant-margin-xs) var(--ant-margin-lg);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.profile-achievement {
+    display: flex;
+    align-items: center;
+    gap: var(--ant-margin-xs);
+    min-width: 0;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--ant-color-border-secondary);
+}
+
+.profile-achievement-icon {
+    flex-shrink: 0;
+    color: var(--rc-color-medal-gold);
+}
+
+.profile-achievement-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

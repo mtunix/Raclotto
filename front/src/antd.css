@@ -7,3 +7,11 @@
     /* stylelint-disable-next-line declaration-no-important -- with the `top` above */
     bottom: 24px !important;
 }
+
+/* Above the tab bar where it shows (Toolbar.css). */
+@media (width <= 991px) {
+    .ant-message {
+        /* stylelint-disable-next-line declaration-no-important -- with the `top` above */
+        bottom: calc(var(--rc-tab-bar-height) + env(safe-area-inset-bottom) + 16px) !important;
+    }
+}

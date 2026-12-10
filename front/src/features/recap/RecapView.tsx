@@ -22,7 +22,7 @@ const { Title, Text } = Typography;
 
 function UserBadge({ user }: { user: ParticipantRecapDto["user"] }) {
     return (
-        <Flex align="center" gap={8}>
+        <Flex align="center" gap={8} className="recap-user">
             <UserAvatar user={user} size={32} />
             <Text strong>{user.name}</Text>
         </Flex>
@@ -44,7 +44,7 @@ function PanHighlight({ icon, title, pan, extra }: HighlightProps) {
             {pan.author && <UserBadge user={pan.author} />}
             {pan.ratings.length > 0 && (
                 <Flex align="center" gap={8} className="mt-12">
-                    <Rate disabled allowHalf value={pan.rating} />
+                    <Rate disabled allowHalf value={pan.rating} className="recap-rating" />
                     <Text type="secondary">{t("recap.ratingCount", { count: pan.ratings.length })}</Text>
                 </Flex>
             )}
@@ -112,7 +112,7 @@ export function RecapView() {
                     <>
                         <time dateTime={recap.session.timestamp}>{formatDate(recap.session.timestamp, language)}</time>
                         {" · "}
-                        {recap.session.active ? <Tag color="green">{t("recap.stillOpen")}</Tag> : <Tag>{t("recap.closed")}</Tag>}
+                        {recap.session.active ? <Tag color="processing">{t("recap.stillOpen")}</Tag> : <Tag>{t("recap.closed")}</Tag>}
                     </>
                 }
                 extra={back}
@@ -168,15 +168,14 @@ export function RecapView() {
             )}
 
             <Card title={t("recap.participants")} className="mt-24">
-                <div className="recap-table">
-                    <Table
-                        rowKey={(p) => p.user.id}
-                        columns={columns}
-                        dataSource={recap.participants}
-                        pagination={false}
-                        size="middle"
-                    />
-                </div>
+                <Table
+                    rowKey={(p) => p.user.id}
+                    columns={columns}
+                    dataSource={recap.participants}
+                    pagination={false}
+                    size="middle"
+                    scroll={{ x: "max-content" }}
+                />
             </Card>
         </div>
     );

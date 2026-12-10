@@ -1,19 +1,20 @@
-.start-screen {
-    padding: 40px 24px;
-}
-
 .start-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin: 0 auto 32px;
-    max-width: 1440px;
+    gap: var(--ant-margin);
+    max-width: 880px;
+    margin: 0 auto var(--ant-margin-lg);
+    padding: 0 16px;
 }
 
 .start-welcome {
+    min-width: 0;
     margin: 0;
-    font-size: var(--rc-font-size-xxl);
-    font-weight: 600;
+    overflow-wrap: anywhere;
+    font-family: var(--rc-font-display);
+    font-size: var(--rc-font-size-xl);
+    font-weight: 700;
 }
 
 .start-selector {

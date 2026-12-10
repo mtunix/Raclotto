@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button, Col, Flex, Row, Segmented } from "antd";
+import { Button, Flex, Segmented } from "antd";
 import { CompressOutlined, ExpandOutlined, FullscreenExitOutlined, FullscreenOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../AuthSlice";
@@ -44,6 +44,7 @@ export function Dashboard() {
     const { data: stats } = useGetStats(statsParams(scope, session), { swr: POLL });
     const tonight = scope !== "allTime";
     const places = scope === "party" ? stats?.places.map((place) => place.session) : undefined;
+    const joinCode = tonight ? session?.join_code : undefined;
 
     return (
         <div ref={containerRef} className={`dashboard ${fullscreen ? "dashboard-fullscreen" : ""}`}>
@@ -75,24 +76,20 @@ export function Dashboard() {
             </Flex>
 
             {tonight && session && (
-                <Row gutter={[16, 16]} className="dashboard-hero">
-                    <Col xs={24} lg={session.join_code ? 16 : 24}>
-                        <Flex vertical gap={16} className="full-height">
-                            <CountersCard counters={stats?.counters} favorite={stats?.ingredients_most_used[0]} />
-                            {scope === "party" && stats && <HeadToHeadCard places={stats.places} />}
-                            <IngredientOfTheHourCard sessionKey={session.key} />
-                        </Flex>
-                    </Col>
-                    {session.join_code && (
-                        // Nobody scans their own phone: the QR code is for a screen at the table.
-                        <Col xs={24} lg={8} className={fullscreen ? undefined : "dashboard-join-col"}>
-                            <JoinCard joinCode={session.join_code} active={session.active} large={fullscreen} />
-                        </Col>
-                    )}
-                </Row>
+                <Flex vertical gap={16}>
+                    <CountersCard counters={stats?.counters} favorite={stats?.ingredients_most_used[0]} />
+                    {scope === "party" && stats && <HeadToHeadCard places={stats.places} />}
+                    <IngredientOfTheHourCard sessionKey={session.key} />
+                </Flex>
             )}
 
-            <div className="dashboard-grid">
+            <div className={joinCode ? "dashboard-grid dashboard-grid-join" : "dashboard-grid"}>
+                {joinCode && (
+                    // Nobody scans their own phone: the QR code is for a screen at the table.
+                    <div className={fullscreen ? "dashboard-area-join" : "dashboard-area-join dashboard-join-col"}>
+                        <JoinCard joinCode={joinCode} active={session?.active ?? false} large={fullscreen} />
+                    </div>
+                )}
                 <div className="dashboard-area-feed">
                     <FeedCard pans={stats?.pans ?? []} events={stats?.events ?? []} places={places} live={tonight} />
                 </div>

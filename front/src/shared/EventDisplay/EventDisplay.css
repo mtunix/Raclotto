@@ -68,3 +68,8 @@
         white-space: nowrap;
     }
 }
+
+.event-toast-icon {
+    margin-inline-end: var(--ant-margin-xs);
+    color: var(--ant-color-primary);
+}

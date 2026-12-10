@@ -1,7 +1,7 @@
 import {createBrowserRouter} from "react-router";
 import ErrorPage from "./shared/ErrorPage/ErrorPage";
 import App from "./App";
-import {SessionSelector} from "./shared/StartScreen/StartScreen";
+import {StartScreen} from "./shared/StartScreen/StartScreen";
 import {MainScreen} from "./shared/MainScreen/MainScreen";
 import {LoginView} from "./features/auth/components/LoginView";
 import {ProtectedRoute} from "./features/auth/components/ProtectedRoute";
@@ -50,7 +50,7 @@ export const RaclottoRouter = createBrowserRouter([
                 path: "",
                 element: (
                     <ProtectedRoute>
-                        <SessionSelector/>
+                        <StartScreen/>
                     </ProtectedRoute>
                 ),
                 errorElement: <ErrorPage/>,

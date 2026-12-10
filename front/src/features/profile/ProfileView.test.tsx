@@ -69,6 +69,23 @@ it("shows the signed-in user's own profile with their email, statistics and pans
     expect(fake.last("GET", "/pans")?.query).toMatchObject({ user_id: [me.id] });
 });
 
+it("leads from the signed-in user's own achievements to all of them, and from no one else's", async () => {
+    fake.on("GET", "/pans", { ...panPage, has_more: false });
+    const routes = [{ path: "/:sessionId/profile/:userId?", element: <ProfileView /> }];
+    const { unmount } = renderRoutes(routes, "/7/profile");
+
+    expect(await screen.findByRole("link", { name: "profile.allAchievements" })).toHaveAttribute("href", "/7/achievements");
+    await settle();
+    unmount();
+
+    const other = me.id + 1;
+    fake.on("GET", `/users/${other}`, { ...userProfile, id: other }).on("GET", `/users/${other}/stats`, userStats);
+    renderRoutes(routes, `/7/profile/${other}`);
+    expect(await screen.findByText("achievements.gotta_eat_em_all.title")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "profile.allAchievements" })).not.toBeInTheDocument();
+    await settle();
+});
+
 it("names the place each pan was rolled in, since a profile's pans come from many", async () => {
     fake.on("GET", "/pans", { ...panPage, has_more: false });
     renderRoutes([{ path: "/profile/:userId?", element: <ProfileView /> }], "/profile");

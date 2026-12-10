@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Dropdown, Modal, type MenuProps } from "antd";
+import { Dropdown, type MenuProps } from "antd";
 import {
   DashboardOutlined,
   DownOutlined,
@@ -21,6 +21,7 @@ import { JoinLinkButton } from "../JoinLink/JoinLink";
 import { BrandLogo } from "../BrandLogo/BrandLogo";
 import { IngredientIcon, PanIcon } from "../icons/DomainIcons";
 import { UserAvatar } from "../UserAvatar/UserAvatar";
+import { useSignOut } from "../useSignOut";
 import "./Toolbar.css";
 
 interface Destination {
@@ -45,8 +46,7 @@ function useDestinations(sessionId: number): Destination[] {
 export function Toolbar() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [modal, contextHolder] = Modal.useModal();
-  const logout = useAuthStore((state) => state.logout);
+  const { signOut, contextHolder } = useSignOut();
   const currentUser = useAuthStore((state) => state.user);
   const clearSession = useAppStore((state) => state.clearSession);
   const session = useAppStore((state) => state.session);
@@ -59,26 +59,6 @@ export function Toolbar() {
   if (!session) {
     return null;
   }
-
-  const signOut = () => {
-    logout();
-    void navigate("/login");
-  };
-
-  const handleLogout = () => {
-    if (!currentUser?.is_guest) {
-      signOut();
-      return;
-    }
-    // A guest can't sign in again: logging out loses the account.
-    void modal.confirm({
-      title: t("guest.logoutWarning"),
-      okText: t("nav.logout"),
-      okButtonProps: { danger: true },
-      cancelText: t("common.cancel"),
-      onOk: signOut,
-    });
-  };
 
   const accountMenu: MenuProps["items"] = [
     { key: "profile", icon: <UserOutlined />, label: t("nav.profile"), onClick: () => void navigate(`/${session.id}/profile/${currentUser?.id ?? ""}`) },
@@ -94,7 +74,7 @@ export function Toolbar() {
         void navigate("/");
       },
     },
-    { key: "logout", icon: <LogoutOutlined />, label: t("nav.logout"), danger: true, onClick: handleLogout },
+    { key: "logout", icon: <LogoutOutlined />, label: t("nav.logout"), danger: true, onClick: signOut },
   ];
 
   const me = userProfile ?? currentUser;

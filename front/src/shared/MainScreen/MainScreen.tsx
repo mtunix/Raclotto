@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {Alert, Button} from "antd";
 import {TabBar, Toolbar} from "../Toolbar/Toolbar";
 import {LoadingBlock} from "../Loading/Loading";
-import {EventDisplay} from "../EventDisplay/EventDisplay";
+import {EventDisplay, useEventToasts} from "../EventDisplay/EventDisplay";
 import {dismissSessionEvent, useSessionEvents} from "../EventDisplay/sessionEvents";
 import {RulesIntroModal} from "../Rules/RulesIntroModal";
 import {useAppStore} from "../../AppSlice";
@@ -26,6 +26,7 @@ export function MainScreen() {
     const [guestNoticeClosed, setGuestNoticeClosed] = useState(false);
     
     const { data: events = [] } = useSessionEvents(sessionKey);
+    useEventToasts(sessionKey, events);
 
     useEffect(() => {
         // Only redirect if we have both session and sessionId and they don't match

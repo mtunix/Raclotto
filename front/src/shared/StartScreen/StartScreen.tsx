@@ -8,13 +8,15 @@ import {
 } from "../../api/generated/endpoints/sessions/sessions";
 import type {SessionDto} from "../../api/generated/model";
 import {onErrorRetry} from "../../lib/api/swrHooks";
-import { useState, useMemo, type ChangeEvent, useEffect } from "react";
+import { useState, useMemo, type ChangeEvent } from "react";
+import { LogoutOutlined } from "@ant-design/icons";
 import {useAppStore} from "../../AppSlice";
 import {useNavigate} from "react-router";
 import {useTranslation} from "react-i18next";
 import {useAuthStore} from "../../AuthSlice";
 import {canManageSession} from "../../model/permissions";
 import { MAX_NAME_LENGTH } from "../../model/limits";
+import { useSignOut } from "../useSignOut";
 import "./StartScreen.css";
 
 export function JoinSession() {
@@ -229,24 +231,18 @@ export function SessionSelector() {
     );
 }
 
+/** The start page: who is signed in, a way out, and the sessions to create or join. */
 export function StartScreen() {
-    const session = useAppStore((state) => state.session);
-    const navigate = useNavigate();
     const { t } = useTranslation();
     const user = useAuthStore((state) => state.user);
-    const logout = useAuthStore((state) => state.logout);
-
-    useEffect(() => {
-        if (session) {
-            void navigate(`/${session.id}`);
-        }
-    }, [session, navigate]);
+    const { signOut, contextHolder } = useSignOut();
 
     return (
         <div className="start-screen">
+            {contextHolder}
             <div className="start-header">
-                <h2 className="start-welcome">{t("session.welcome")} {user?.name}</h2>
-                <Button size="large" onClick={() => { logout(); void navigate("/login"); }}>
+                <h1 className="start-welcome">{t("session.welcome", { name: user?.name ?? "" })}</h1>
+                <Button icon={<LogoutOutlined />} onClick={signOut}>
                     {t("auth.logout")}
                 </Button>
             </div>
