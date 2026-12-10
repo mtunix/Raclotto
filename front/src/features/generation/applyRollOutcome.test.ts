@@ -6,7 +6,7 @@ import { me, rollOutcome } from "../../lib/api/__fixtures__/backendResponses";
 import { type Change, onChange } from "../../lib/api/changes";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
-import { applyRollOutcome } from "./applyRollOutcome";
+import { applyRollOutcome, celebrateRoll } from "./applyRollOutcome";
 
 // The fixture user is the roller after the roll; this is them before it.
 const user: MeDto = {
@@ -69,8 +69,13 @@ it("keeps the known level when the reward has none", () => {
     expect(updated.next_level).toBeNull();
 });
 
-it("shows the XP notification with the unlocked achievements", () => {
-    applyRollOutcome(withReward({ leveled_up: false }), "s1");
+it("leaves the XP notification to the end of the roll", () => {
+    applyRollOutcome(rollOutcome, "s1");
+    expect(useAppStore.getState().xpNotification.visible).toBe(false);
+});
+
+it("celebrates a roll with the XP notification and the unlocked achievements", () => {
+    celebrateRoll(withReward({ leveled_up: false }));
 
     expect(useAppStore.getState().xpNotification).toEqual({
         visible: true,
@@ -84,8 +89,8 @@ it("reports a level-up only when the reward says so", () => {
     expect(applyRollOutcome(withReward({ level: null }), "s1")).toEqual({ leveledUp: false });
 });
 
-it("does not notify when no XP was gained", () => {
-    applyRollOutcome(withReward({ xp_gained: 0 }), "s1");
+it("does not celebrate a roll that gained no XP", () => {
+    celebrateRoll(withReward({ xp_gained: 0 }));
     expect(useAppStore.getState().xpNotification.visible).toBe(false);
 });
 

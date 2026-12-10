@@ -1,8 +1,8 @@
-import { useReducer, useRef } from "react";
+import { type RefObject, useEffect, useReducer, useRef } from "react";
 import type { PanDto, RollOutcomeDto } from "../../api/generated/model";
 import { useImageGeneration } from "../../shared/imageGeneration";
 import { ratePan } from "../rating/ratePan";
-import { applyRollOutcome, type LevelUp } from "./applyRollOutcome";
+import { applyRollOutcome, celebrateRoll, type LevelUp } from "./applyRollOutcome";
 
 /**
  * A roll from the click to the closed result: the request, its outcome applied, the animation
@@ -12,7 +12,8 @@ import { applyRollOutcome, type LevelUp } from "./applyRollOutcome";
  *   idle → rolling → revealing (outcome in, animation playing) → result → picture → idle
  *
  * A roll that needs no animation goes straight from rolling to result. Rolling again from a
- * result keeps a level-up still to offer; a failed roll goes back to where it started.
+ * result keeps a level-up still to offer; a failed roll goes back to where it started. The XP
+ * notification waits until the roll is over, so it never covers the result or the picture.
  */
 export type RollState =
   | { phase: "idle" }
@@ -78,21 +79,35 @@ export interface RollSession {
   pictureClosed: () => void;
 }
 
+function celebrateOnce(uncelebrated: RefObject<RollOutcomeDto | null>) {
+  const outcome = uncelebrated.current;
+  uncelebrated.current = null;
+  if (outcome) celebrateRoll(outcome);
+}
+
 export function useRollSession(sessionKey: string): RollSession {
   const [state, dispatch] = useReducer(rollSession, idle);
   const pictures = useImageGeneration();
   // The same state, for `roll` and `rate`, which may run before the next render.
   const currentRef = useRef(idle);
+  const uncelebratedRef = useRef<RollOutcomeDto | null>(null);
+
+  const celebrate = () => celebrateOnce(uncelebratedRef);
 
   const send = (event: RollEvent) => {
     currentRef.current = rollSession(currentRef.current, event);
     dispatch(event);
+    if (currentRef.current.phase === "idle") celebrate();
   };
+
+  // A view left with its result open still owes the notification.
+  useEffect(() => () => celebrateOnce(uncelebratedRef), []);
 
   const roll = async (request: () => Promise<RollOutcomeDto>, { animated }: { animated: boolean }) => {
     if (currentRef.current.phase !== "idle" && currentRef.current.phase !== "result") {
       throw new Error(`Cannot roll while ${currentRef.current.phase}`);
     }
+    celebrate();
     send({ type: "roll", animated });
     let outcome: RollOutcomeDto;
     try {
@@ -101,6 +116,7 @@ export function useRollSession(sessionKey: string): RollSession {
       send({ type: "failed" });
       throw error;
     }
+    uncelebratedRef.current = outcome;
     send({ type: "rolled", pan: outcome.pan, levelUp: applyRollOutcome(outcome, sessionKey) });
     return outcome.pan;
   };

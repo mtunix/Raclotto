@@ -154,7 +154,8 @@ The deep modules in `interactor/` and what they own:
 
 A roll returns a `RollOutcomeDto` (pan + reward + achievements + events). Views roll through
 `useRollSession` (`features/generation/rollSession.ts`: roll, reveal, rate, level-up picture), which
-applies it with `applyRollOutcome`, never by refetching the user and diffing XP.
+applies it with `applyRollOutcome`, never by refetching the user and diffing XP, and shows its XP
+notification (`celebrateRoll`) once the roll is over, so it never covers the result.
 
 ## Commits
 

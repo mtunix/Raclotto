@@ -11,12 +11,12 @@ export interface LevelUp {
 
 /**
  * Apply everything a pan roll caused to the client state, in one place:
- * the signed-in user's XP/level, the XP notification, and the roll reported
- * as a change. Returns the level-up (if any) so the caller can offer the
- * level-up profile picture.
+ * the signed-in user's XP/level and the roll reported as a change. Returns
+ * the level-up (if any) so the caller can offer the level-up profile picture;
+ * `celebrateRoll` shows its XP once the roll is over.
  */
 export function applyRollOutcome(outcome: RollOutcomeDto, sessionKey: string): LevelUp {
-  const { reward, achievements } = outcome;
+  const { reward } = outcome;
   const { user, setUser } = useAuthStore.getState();
 
   if (user) {
@@ -28,13 +28,16 @@ export function applyRollOutcome(outcome: RollOutcomeDto, sessionKey: string): L
     });
   }
 
-  if (reward.xp_gained > 0 && reward.level) {
-    useAppStore.getState().showXpNotification(reward, achievements);
-  }
-
   void report({ type: "panRolled", sessionKey, outcome });
 
   return reward.leveled_up && reward.level
     ? { leveledUp: true, newLevelId: reward.level.id }
     : { leveledUp: false };
+}
+
+/** The XP notification for a roll, with the achievements it unlocked; none for a roll that earned nothing. */
+export function celebrateRoll({ reward, achievements }: RollOutcomeDto): void {
+  if (reward.xp_gained > 0 && reward.level) {
+    useAppStore.getState().showXpNotification(reward, achievements);
+  }
 }

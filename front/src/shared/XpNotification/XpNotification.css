@@ -196,10 +196,7 @@
 }
 
 
-/*
- * A phone shows it at the top, where it covers the header rather than the roll result's ingredients
- * and its close button; a tap skips it.
- */
+/* A phone shows it at the top, clear of the tab bar; a tap skips it. */
 @media (width <= 575px) {
     .xp-notification-container {
         top: calc(env(safe-area-inset-top) + 8px);

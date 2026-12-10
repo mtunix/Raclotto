@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import type { RollOutcomeDto } from "../../api/generated/model";
 import { useAppStore } from "../../AppSlice";
 import { useAuthStore } from "../../AuthSlice";
-import { applyRollOutcome } from "../../features/generation/applyRollOutcome";
+import { celebrateRoll } from "../../features/generation/applyRollOutcome";
 import { me, rollOutcome } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
@@ -42,7 +42,7 @@ it("fills a level-up's bar from the XP into the previous level", () => {
     render(<XpNotification />);
 
     act(() => {
-        applyRollOutcome(levelUp, "s1");
+        celebrateRoll(levelUp);
     });
 
     expect(screen.getByText("100 / 150 XP")).toBeInTheDocument();
