@@ -56,6 +56,25 @@ class SessionRecapTest(AppTest):
 
         self.assertEqual((recap.best_pan, recap.worst_pan), (second, first))
 
+    def test_the_boldest_pan_is_another_than_the_best(self):
+        plain = self.make_pan(self.ana, self.session, [self.potato], minutes_ago=20)
+        bold = self.make_pan(self.ben, self.session, [self.potato, self.chili], minutes_ago=10)
+        self.rate(bold, self.ana, 5)
+
+        recap = self.recap()
+
+        self.assertEqual((recap.best_pan, recap.boldest_pan), (bold, plain))
+        self.assertEqual(recap.boldest_pan_xp, Levels().xp_for(plain))
+
+    def test_a_boldest_pan_earned_xp(self):
+        picked = self.make_pan(self.ana, self.session, [self.potato, self.chili])
+        picked.hand_picked = True
+        db.session.commit()
+
+        recap = self.recap()
+
+        self.assertEqual((recap.boldest_pan, recap.boldest_pan_xp), (None, 0))
+
     def test_a_worst_pan_needs_two_rated_pans(self):
         rated = self.make_pan(self.ana, self.session, [self.potato])
         self.make_pan(self.ben, self.session, [self.potato])

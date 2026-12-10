@@ -181,7 +181,7 @@ class TestSessionRecap(SessionApiTest):
         chili = self.make_ingredient(session, "Chili", spicy=2, wildcard=True)
         plain = self.make_pan(self.ana, session, [chili], minutes_ago=10)
         bold = self.make_pan(self.ben, session, [chili, self.make_ingredient(session, "Leek")], minutes_ago=5)
-        for pan, rater, stars in ((plain, self.ben, 2), (bold, self.ana, 5)):
+        for pan, rater, stars in ((plain, self.ben, 5), (bold, self.ana, 2)):
             db.session.add(Rating(rating=stars, user_id=rater.id, pan_id=pan.id, session_id=session.id))
         db.session.commit()
 
@@ -195,7 +195,7 @@ class TestSessionRecap(SessionApiTest):
         self.assertEqual(recap.session, SessionDto.of(session, self.ana))
         self.assertEqual((recap.pan_count, recap.rating_count), (2, 2))
         self.assertEqual(response.json["last_pan_at"], bold.timestamp.isoformat())
-        self.assertEqual((recap.best_pan, recap.worst_pan), (bold_dto, PanDto.of(plain, self.ana)))
+        self.assertEqual((recap.best_pan, recap.worst_pan), (PanDto.of(plain, self.ana), bold_dto))
         self.assertEqual(recap.boldest_pan, BoldestPanDto(pan=bold_dto, xp=xp))
         self.assertEqual(
             recap.favorite_ingredient, IngredientUsageDto(ingredient=IngredientDto.model_validate(chili), pan_count=2)
@@ -203,7 +203,7 @@ class TestSessionRecap(SessionApiTest):
         self.assertEqual(
             recap.participants[0],
             ParticipantRecapDto(
-                user=UserSummaryDto.of(self.ben), pan_count=1, xp=xp, average_rating=5.0, ratings_given=1
+                user=UserSummaryDto.of(self.ben), pan_count=1, xp=xp, average_rating=2.0, ratings_given=1
             ),
         )
 

@@ -4,7 +4,8 @@
 
 The best and the worst pan are the rated ones with the highest and the lowest average stars; a
 tie goes to the pan with more ratings, then to the earlier one. A worst pan is named only once two
-pans are rated. The boldest pan is the one that earned the most XP. Participants are the session's
+pans are rated. The boldest pan is the one that earned the most XP, other than the best pan and
+only if it earned some. Participants are the session's
 members and anyone who rolled there, most XP first; their XP is what their pans in this session
 earned. Read-only.
 """
@@ -67,7 +68,9 @@ class SessionRecaps:
         worst = min(
             (pan for pan in rated if pan is not best), key=lambda pan: (pan.rating, -len(pan.ratings)), default=None
         )
-        boldest = max(pans, key=lambda pan: xp[pan.id], default=None)
+        boldest = max(
+            (pan for pan in pans if pan is not best and xp[pan.id] > 0), key=lambda pan: xp[pan.id], default=None
+        )
 
         uses = Counter(ingredient.id for pan in pans for ingredient in pan.ingredients)
         ingredients = {ingredient.id: ingredient for pan in pans for ingredient in pan.ingredients}
