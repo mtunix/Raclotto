@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { useAppStore } from "../../AppSlice";
 import { useAuthStore } from "../../AuthSlice";
 import type { RollOutcomeDto } from "../../api/generated/model";
-import { imageGeneration, imageGenerationUnavailable, me, rollOutcome } from "../../lib/api/__fixtures__/backendResponses";
+import { imageGeneration, imageGenerationUnavailable, me, rating, rollOutcome } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { useRollSession } from "./rollSession";
@@ -21,7 +21,7 @@ function freshCache({ children }: { children: ReactNode }) {
 async function rolled(outcome: RollOutcomeDto) {
     const hook = renderHook(() => useRollSession("s1"), { wrapper: freshCache });
     await waitFor(() => expect(fake.last("GET", "/images/generation")).toBeDefined());
-    await act(() => hook.result.current.roll(() => Promise.resolve(outcome), { animated: false }));
+    await act(() => hook.result.current.roll(() => Promise.resolve(outcome), { animated: false, failure: "generate.rollFailed" }));
     expect(hook.result.current.state.phase).toBe("result");
     return hook;
 }
@@ -77,7 +77,7 @@ it("celebrates the last roll when the next one starts", async () => {
     const { result } = await rolled(noLevelUp);
 
     act(() => {
-        void result.current.roll(() => new Promise<RollOutcomeDto>(() => {}), { animated: true });
+        void result.current.roll(() => new Promise<RollOutcomeDto>(() => {}), { animated: true, failure: "generate.rollFailed" });
     });
 
     expect(result.current.state.phase).toBe("rolling");
@@ -98,4 +98,59 @@ it("celebrates nothing for a roll that earned no XP", async () => {
     act(() => result.current.close());
 
     expect(notified()).toBe(false);
+});
+
+const sessionClosed = () =>
+    Promise.reject(
+        Object.assign(new Error("Request failed with status code 409"), {
+            response: { status: 409, data: { errors: [{ code: "api_error_code.session_closed" }] } },
+        }),
+    );
+
+describe("a roll or a rating that fails", () => {
+    beforeEach(() => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    it("says why the roll was refused and goes back to where it started", async () => {
+        const hook = renderHook(() => useRollSession("s1"), { wrapper: freshCache });
+
+        let pan: unknown = "unset";
+        await act(async () => {
+            pan = await hook.result.current.roll(sessionClosed, { animated: true, failure: "generate.rollFailed" });
+        });
+
+        expect(pan).toBeUndefined();
+        expect(hook.result.current.state.phase).toBe("idle");
+        expect(await screen.findByText("apiError.api_error_code.session_closed")).toBeInTheDocument();
+    });
+
+    it("says what the view names when the server gave no reason", async () => {
+        const hook = renderHook(() => useRollSession("s1"), { wrapper: freshCache });
+
+        await act(() => hook.result.current.roll(() => Promise.reject(new Error("offline")), { animated: false, failure: "history.panCloneFailed" }));
+
+        expect(await screen.findByText("history.panCloneFailed")).toBeInTheDocument();
+    });
+
+    it("says why the rating was refused, and keeps the stars given", async () => {
+        fake.on("POST", "/ratings", sessionClosed);
+        const { result } = await rolled(noLevelUp);
+
+        act(() => result.current.rate(4));
+
+        expect(result.current.rating).toBe(4);
+        expect(await screen.findByText("apiError.api_error_code.session_closed")).toBeInTheDocument();
+    });
+});
+
+it("starts each roll unrated", async () => {
+    fake.on("POST", "/ratings", rating).on("GET", `/pans/${rollOutcome.pan.id}`, rollOutcome.pan);
+    const { result } = await rolled(noLevelUp);
+    act(() => result.current.rate(3));
+    expect(result.current.rating).toBe(3);
+
+    await act(() => result.current.roll(() => Promise.resolve(noLevelUp), { animated: false, failure: "generate.rollFailed" }));
+
+    expect(result.current.rating).toBe(0);
 });

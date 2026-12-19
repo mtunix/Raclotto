@@ -1,16 +1,14 @@
 import { useState } from "react";
-import { message, Tabs } from "antd";
+import { Tabs } from "antd";
 import { BanditView } from "../BanditView";
 import { rollPan } from "../../../api/generated/endpoints/pans/pans";
 import { useListIngredients } from "../../../api/generated/endpoints/ingredients/ingredients";
-import { failureMessage } from "../../../lib/api/failedRequest";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { useTranslation } from "react-i18next";
 import { GenerationAnimation } from "../animations/GenerationAnimation";
-import { LevelUpPictureModal } from "../LevelUpPictureModal";
 import { useRollSession } from "../rollSession";
 import styles from "./GenerateView.module.css";
-import { PanResultModal } from "../PanResultModal";
+import { RollSessionModals } from "../RollSessionModals";
 import { ClassicRollView } from "../ClassicRollView";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { useClassicRollCounts } from "./useClassicRollCounts";
@@ -30,20 +28,12 @@ export function GenerateView() {
 
   const panRoll = useRollSession(sessionKey);
   const { state } = panRoll;
-  const result = state.phase === "result" ? state : null;
   const animation = useRollAnimation(panRoll);
   const availableIngredients = ingredients.filter((i) => i.available && i.applicable !== false);
 
-  function onRating(rating: number) {
-    panRoll.rate(rating).catch((error: unknown) => {
-      console.error("Failed to submit rating:", error);
-      message.error(failureMessage(error, t, t("common.rateFailed")));
-    });
-  }
-
   function onGenerateClicked() {
     animation.start();
-    panRoll
+    void panRoll
       .roll(
         () =>
           rollPan(
@@ -55,13 +45,11 @@ export function GenerateView() {
             },
             { session_key: sessionKey },
           ),
-        { animated: true },
+        { animated: true, failure: "generate.rollFailed" },
       )
-      .then(counts.follow)
-      .catch((error: unknown) => {
-        console.error("Failed to generate pan:", error);
-        animation.cancel();
-        message.error(failureMessage(error, t, t("generate.rollFailed")));
+      .then((pan) => {
+        if (pan) counts.follow(pan);
+        else animation.cancel();
       });
   }
 
@@ -75,20 +63,7 @@ export function GenerateView() {
         />
       )}
 
-      <PanResultModal
-        open={result !== null}
-        pan={result?.pan ?? null}
-        rollCheese={rollCheese}
-        onClose={panRoll.close}
-        onRating={onRating}
-        hasLeveledUp={result?.leveledUp}
-      />
-
-      <LevelUpPictureModal
-        open={state.phase === "picture"}
-        levelId={state.phase === "picture" ? state.levelUpId : undefined}
-        onClose={panRoll.pictureClosed}
-      />
+      <RollSessionModals roll={panRoll} />
 
       {(state.phase === "idle" || state.phase === "picture") && (
         <div className={styles.page}>

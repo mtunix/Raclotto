@@ -11,8 +11,7 @@ import { UserAvatar } from "../../../shared/UserAvatar/UserAvatar";
 import "./HistoryView.css";
 import { HistoryCloneConfirmModal } from "./HistoryCloneConfirmModal";
 import { PanActionsMenu } from "./PanActionsMenu";
-import { PanResultModal } from "../../generation/PanResultModal";
-import { LevelUpPictureModal } from "../../generation/LevelUpPictureModal";
+import { RollSessionModals } from "../../generation/RollSessionModals";
 import { useRollSession } from "../../generation/rollSession";
 import { usePanPages } from "../usePanPages";
 import { useHistoryFilters } from "../useHistoryFilters";
@@ -42,7 +41,6 @@ export function HistoryView() {
     const [cloneConfirmVisible, setCloneConfirmVisible] = useState(false);
     const [selectedPan, setSelectedPan] = useState<PanDto | null>(null);
     const cloneRoll = useRollSession(sessionKey);
-    const clone = cloneRoll.state.phase === "result" ? cloneRoll.state : null;
     const { filters, filterCount, setSort, setDirection, setUsers, setRatings, setIngredientCounts, clearFilters } = useHistoryFilters();
     const [filtersExpanded, setFiltersExpanded] = useState(false);
     const screens = Grid.useBreakpoint();
@@ -73,17 +71,13 @@ export function HistoryView() {
 
     function onClonePan(pan: PanDto) {
         setCloningPanId(pan.id);
-        cloneRoll
+        void cloneRoll
             .roll(
                 () => createPan({ name: pan.name, ingredients: pan.ingredients.map((ing) => ing.id) }, { session_key: sessionKey }),
-                { animated: false },
+                { animated: false, failure: "history.panCloneFailed" },
             )
-            .then(() => {
-                message.success(t("history.panCloned"));
-            })
-            .catch((error) => {
-                console.error("Failed to clone pan:", error);
-                message.error(failureMessage(error, t, t("history.panCloneFailed")));
+            .then((cloned) => {
+                if (cloned) message.success(t("history.panCloned"));
             })
             .finally(() => {
                 setCloningPanId(null);
@@ -107,11 +101,6 @@ export function HistoryView() {
 
     function handleCloneCancel() {
         setCloneConfirmVisible(false);
-    }
-
-    function handleCloneResultClose() {
-        cloneRoll.close();
-        setSelectedPan(null);
     }
 
     function handleProfileClick(userId?: number) {
@@ -214,25 +203,7 @@ export function HistoryView() {
                 }
             />
 
-            <PanResultModal
-                open={clone !== null}
-                pan={clone?.pan ?? null}
-                rollCheese={clone?.pan.rolled_cheese ?? false}
-                onClose={handleCloneResultClose}
-                onRating={(rating) => {
-                    cloneRoll.rate(rating)
-                        .catch((error: unknown) => {
-                            console.error("Failed to submit rating:", error);
-                            message.error(failureMessage(error, t, t("common.rateFailed")));
-                        });
-                }}
-                hasLeveledUp={clone?.leveledUp}
-            />
-            <LevelUpPictureModal
-                open={cloneRoll.state.phase === "picture"}
-                levelId={cloneRoll.state.phase === "picture" ? cloneRoll.state.levelUpId : undefined}
-                onClose={cloneRoll.pictureClosed}
-            />
+            <RollSessionModals roll={cloneRoll} />
             {showControls && (
                 isMobile ? (
                     <div className="history-toolbar">

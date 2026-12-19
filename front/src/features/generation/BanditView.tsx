@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { IngredientForUserDto } from "../../api/generated/model";
 import { useGetAvailableCounts } from "../../api/generated/endpoints/ingredients/ingredients";
-import { LevelUpPictureModal } from "./LevelUpPictureModal";
 import { Card } from "antd";
 import { RollOptions } from "./RollOptions";
+import { RollSessionModals } from "./RollSessionModals";
 import { BanditResultModal } from "./bandit/BanditResultModal";
 import { banditLimits } from "./bandit/banditLimits";
 import { ColumnCountControl } from "./bandit/ColumnCountControl";
@@ -28,7 +28,7 @@ export function BanditView(props: BanditViewProps) {
     const { items, fills, sauces, maxColumns } = banditLimits(ingredients, counts);
     const [columns, setColumns] = useState(3);
     const bandit = useBanditSpin(sessionKey, items, { columns, rollPreparationType, rollCheese });
-    const { state, spinning, result } = bandit;
+    const { roll, spinning, result } = bandit;
     const canSpin = !spinning && items.length > 0 && columns > 0 && columns <= maxColumns;
 
     return (
@@ -51,17 +51,13 @@ export function BanditView(props: BanditViewProps) {
                 spinning={spinning}
                 pan={result?.pan ?? null}
                 reels={bandit.reels}
-                rating={bandit.rating}
-                onRate={bandit.rate}
+                rating={roll.rating}
+                onRate={roll.rate}
                 onSpinAgain={bandit.spin}
-                onClose={bandit.close}
+                onClose={roll.close}
             />
 
-            <LevelUpPictureModal
-                open={state.phase === "picture"}
-                levelId={state.phase === "picture" ? state.levelUpId : undefined}
-                onClose={bandit.pictureClosed}
-            />
+            <RollSessionModals roll={roll} showResult={false} />
         </div>
     );
 }

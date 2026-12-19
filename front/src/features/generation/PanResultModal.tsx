@@ -16,7 +16,8 @@ const { Title, Text } = Typography;
 interface PanResultModalProps {
   open: boolean;
   pan: PanDto | null;
-  rollCheese: boolean;
+  /** The stars given so far. */
+  rating: number;
   onClose: () => void;
   onRating: (rating: number) => void;
   /** Says so in the banner. */
@@ -26,7 +27,7 @@ interface PanResultModalProps {
 export function PanResultModal({
   open,
   pan,
-  rollCheese,
+  rating,
   onClose,
   onRating,
   hasLeveledUp = false,
@@ -119,14 +120,14 @@ export function PanResultModal({
         )}
         <div className="roll-result-rate">
           <Text className="roll-result-rate-label">{t("generate.rateThisPan")}</Text>
-          <Rate onChange={onRating} className="roll-result-stars" aria-label={t("common.rate")} />
+          <Rate value={rating} onChange={onRating} className="roll-result-stars" aria-label={t("common.rate")} />
         </div>
       </header>
 
-      {(pan.preparation_type || (rollCheese && pan.cheese_level != null)) && (
+      {(pan.preparation_type || (pan.rolled_cheese && pan.cheese_level != null)) && (
         <div className="roll-result-extras">
           {pan.preparation_type && <PreparationTypeCard preparationType={pan.preparation_type} />}
-          {rollCheese && pan.cheese_level != null && <CheeseSlider cheeseLevel={pan.cheese_level} />}
+          {pan.rolled_cheese && pan.cheese_level != null && <CheeseSlider cheeseLevel={pan.cheese_level} />}
         </div>
       )}
 

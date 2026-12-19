@@ -16,14 +16,13 @@ afterEach(() => {
 
 interface HarnessProps {
     initialPan?: PanDto | null;
-    rollCheese?: boolean;
     hasLeveledUp?: boolean;
     onClose?: () => void;
     onRating?: (rating: number) => void;
 }
 
 /** The modal as a view uses it: closing it closes it, and the view can reopen it or show another pan. */
-function Harness({ initialPan = pan, rollCheese = false, hasLeveledUp, onClose = () => {}, onRating = () => {} }: HarnessProps) {
+function Harness({ initialPan = pan, hasLeveledUp, onClose = () => {}, onRating = () => {} }: HarnessProps) {
     const [open, setOpen] = useState(true);
     const [shown, setShown] = useState(initialPan);
     return (
@@ -33,7 +32,7 @@ function Harness({ initialPan = pan, rollCheese = false, hasLeveledUp, onClose =
             <PanResultModal
                 open={open}
                 pan={shown}
-                rollCheese={rollCheese}
+                rating={0}
                 hasLeveledUp={hasLeveledUp}
                 onRating={onRating}
                 onClose={() => {
@@ -67,7 +66,7 @@ function renderModal(props: HarnessProps = {}) {
 }
 
 it('shows nothing without a pan', () => {
-    renderRoute(<PanResultModal open pan={null} rollCheese onClose={() => {}} onRating={() => {}} />);
+    renderRoute(<PanResultModal open pan={null} rating={0} onClose={() => {}} onRating={() => {}} />);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
@@ -90,14 +89,14 @@ it('names an unnamed pan as such and has no level-up banner without one', async 
 });
 
 it('shows the rolled cheese when cheese was rolled', async () => {
-    renderModal({ rollCheese: true });
+    renderModal({ initialPan: { ...pan, rolled_cheese: true } });
     await advance(0);
 
     expect(within(dialog()).getByRole('slider')).toBeInTheDocument();
 });
 
 it('shows no cheese when none was rolled', async () => {
-    renderModal({ rollCheese: false });
+    renderModal({ initialPan: { ...pan, rolled_cheese: false } });
     await advance(0);
 
     expect(within(dialog()).queryByRole('slider')).not.toBeInTheDocument();
@@ -148,7 +147,7 @@ it('reveals another pan from the start', async () => {
 
 it('leaves no reveal running once unmounted', async () => {
     vi.useFakeTimers();
-    const { unmount } = renderRoute(<PanResultModal open pan={pan} rollCheese={false} onClose={() => {}} onRating={() => {}} />);
+    const { unmount } = renderRoute(<PanResultModal open pan={pan} rating={0} onClose={() => {}} onRating={() => {}} />);
     await advance(0);
     expect(revealed()).toEqual(['Potato']);
 
