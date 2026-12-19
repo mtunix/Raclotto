@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { message } from "antd";
 import { useTranslation } from "react-i18next";
 import { useGetProfilePictureHistory } from "../../api/generated/endpoints/images/images";
+import { useChange } from "../../lib/api/useChange";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { chooseCandidatePicture } from "../myProfilePicture";
 
@@ -13,19 +13,15 @@ export function usePictureHistory(userId: number | undefined, active: boolean) {
   });
   // The picture being made the candidate, while the request runs.
   const [choosing, setChoosing] = useState<number | null>(null);
+  const { run } = useChange();
 
   function choose(pictureId: number) {
     if (!userId) return;
     setChoosing(pictureId);
-    void chooseCandidatePicture(userId, pictureId)
-      .then(() => {
-        message.success(t("image.candidatePictureSet"));
-      })
-      .catch((error: unknown) => {
-        console.error("Failed to set candidate picture:", error);
-        message.error(t("image.candidatePictureSetFailed"));
-      })
-      .finally(() => setChoosing(null));
+    void run(() => chooseCandidatePicture(userId, pictureId), {
+      failed: t("image.candidatePictureSetFailed"),
+      succeeded: t("image.candidatePictureSet"),
+    }).then(() => setChoosing(null));
   }
 
   return { history, loading, choosing, choose };

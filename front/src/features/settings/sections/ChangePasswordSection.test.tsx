@@ -74,7 +74,7 @@ it('says when the current password is wrong and keeps the old token', async () =
     expect(current()).toBeEnabled();
 });
 
-it('says saving failed for any other failure', async () => {
+it("says what the backend's error code says for any other failure", async () => {
     fake.on('POST', '/auth/password', () => {
         throw answered(500, ApiErrorCode.internal_error);
     });
@@ -82,7 +82,7 @@ it('says saving failed for any other failure', async () => {
 
     changePassword('old-secret', 'new-secret');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('common.saveFailed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('apiError.api_error_code.internal_error');
 });
 
 it('drops the last failure once a retry succeeds', async () => {

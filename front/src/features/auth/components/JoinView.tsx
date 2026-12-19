@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { joinAsGuest, lookupJoinCode } from "../../../api/generated/endpoints/auth/auth";
 import type { JoinLookupDto } from "../../../api/generated/model";
 import { signInNewAccount, useAuthStore } from "../../../AuthSlice";
-import { failedStatus, failureMessage } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import { LoadingPage } from "../../../shared/Loading/Loading";
 import { DietPicker } from "../../../shared/DietPicker/DietPicker";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
@@ -23,7 +23,7 @@ export function JoinView() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const { prefs, setChecked } = useDietPreferences();
   const [lookup, setLookup] = useState<Lookup>({ state: "loading" });
-  const [joining, setJoining] = useState(false);
+  const { pending: joining, run } = useChange();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,16 +47,14 @@ export function JoinView() {
   }, [code, isAuthenticated, navigate]);
 
   function onFinish({ name }: { name: string }) {
-    setJoining(true);
     setError(null);
-    void joinAsGuest({ join_code: code, name: name.trim() })
-      .then((result) => signInNewAccount(result, prefs).then(() => navigate(`/${result.session.id}/generate`)))
-      .catch((e: unknown) => {
-        setError(
-          failedStatus(e) === 429 ? t("auth.tooManyAttempts") : failureMessage(e, t, t("join.failed")),
-        );
-      })
-      .finally(() => setJoining(false));
+    void run(
+      () =>
+        joinAsGuest({ join_code: code, name: name.trim() }).then((result) =>
+          signInNewAccount(result, prefs).then(() => navigate(`/${result.session.id}/generate`)),
+        ),
+      { failed: t("join.failed"), byStatus: { 429: t("auth.tooManyAttempts") }, showFailure: setError },
+    );
   }
 
   if (lookup.state === "loading") {

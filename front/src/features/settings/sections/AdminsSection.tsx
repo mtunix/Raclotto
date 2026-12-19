@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { UserAvatar } from "../../../shared/UserAvatar/UserAvatar";
-import { Card, Space, Switch, Tag, Typography, message } from "antd";
+import { Card, Space, Switch, Tag, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { updateUser, useListUsers } from "../../../api/generated/endpoints/users/users";
 import type { UserAccountDto } from "../../../api/generated/model";
 import { useAuthStore } from "../../../AuthSlice";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
+import { useChange } from "../../../lib/api/useChange";
 import { ItemList, ItemMeta, ItemRow } from "../../../shared/ItemList/ItemList";
 import { canChangeAdmin } from "../../../model/permissions";
 import "../SettingsView.css";
@@ -20,20 +21,20 @@ export function AdminsSection() {
         swr: { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true },
     });
     const [changing, setChanging] = useState<number | null>(null);
+    const { run } = useChange();
 
     function onChange(user: UserAccountDto, isAdmin: boolean) {
         setChanging(user.id);
-        void updateUser(user.id, { is_admin: isAdmin })
-            .then(async (changed) => {
-                await mutate(users.map((u) => (u.id === changed.id ? changed : u)), { revalidate: false });
-                void message.success(
-                    isAdmin ? t("settings.adminGranted", { name: user.name }) : t("settings.adminRevoked", { name: user.name }),
-                );
-            })
-            .catch(() => {
-                void message.error(t("settings.adminChangeFailed"));
-            })
-            .finally(() => setChanging(null));
+        void run(
+            () =>
+                updateUser(user.id, { is_admin: isAdmin }).then((changed) =>
+                    mutate(users.map((u) => (u.id === changed.id ? changed : u)), { revalidate: false }),
+                ),
+            {
+                failed: t("settings.adminChangeFailed"),
+                succeeded: isAdmin ? t("settings.adminGranted", { name: user.name }) : t("settings.adminRevoked", { name: user.name }),
+            },
+        ).then(() => setChanging(null));
     }
 
     return (

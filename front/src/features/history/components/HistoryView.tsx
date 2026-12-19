@@ -20,7 +20,7 @@ import {SortingControls} from "./SortingControls";
 import {FilterControls} from "./FilterControls";
 import {displayName} from "../../../shared/displayName";
 import {onErrorRetry} from "../../../lib/api/swrHooks";
-import {failureMessage} from "../../../lib/api/failedRequest";
+import {useChange} from "../../../lib/api/useChange";
 import {formatDateTime, formatWhen, useLanguage} from "../../../lib/language";
 import { LoadingCards } from "../../../shared/Loading/Loading";
 import { EmptyState } from "../../../shared/EmptyState/EmptyState";
@@ -41,6 +41,7 @@ export function HistoryView() {
     const [cloneConfirmVisible, setCloneConfirmVisible] = useState(false);
     const [selectedPan, setSelectedPan] = useState<PanDto | null>(null);
     const cloneRoll = useRollSession(sessionKey);
+    const ratingChange = useChange();
     const { filters, filterCount, setSort, setDirection, setUsers, setRatings, setIngredientCounts, clearFilters } = useHistoryFilters();
     const [filtersExpanded, setFiltersExpanded] = useState(false);
     const screens = Grid.useBreakpoint();
@@ -62,11 +63,7 @@ export function HistoryView() {
     const showControls = pans.length > 0 || filterCount > 0 || Boolean(filterOptions?.users.length);
 
     function onRating(id: number, rating: number) {
-        ratePan(id, rating)
-            .catch((error: unknown) => {
-                console.error("Failed to submit rating:", error);
-                message.error(failureMessage(error, t, t("common.rateFailed")));
-            });
+        void ratingChange.run(() => ratePan(id, rating), { failed: t("common.rateFailed") });
     }
 
     function onClonePan(pan: PanDto) {

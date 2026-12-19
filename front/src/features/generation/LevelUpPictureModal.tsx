@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Button, Modal, Spin, Typography, message } from "antd";
+import { Button, Modal, Spin, Typography } from "antd";
 import { PictureOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { GeneratedPictureDto } from "../../api/generated/model";
-import { generationFailureMessage } from "../../shared/imageGeneration";
+import { useChange } from "../../lib/api/useChange";
+import { generationRefusals } from "../../shared/imageGeneration";
 import { generateMyPicture } from "../../shared/myProfilePicture";
 import "./LevelUpPictureModal.css";
 
@@ -35,22 +36,24 @@ export function LevelUpPictureModal({
     setNewProfilePicture(null);
   }
 
+  const { run } = useChange();
+
   useEffect(() => {
     if (!open || !levelId) return;
     let cancelled = false;
-    generateMyPicture(levelId)
-      .then((picture) => {
-        if (!cancelled) setNewProfilePicture(picture);
-      })
-      .catch((error: unknown) => {
-        console.error("Error generating profile picture:", error);
-        message.error(generationFailureMessage(error, t, t("image.profilePictureError")));
-        if (!cancelled) onClose();
-      });
+    void run(
+      () =>
+        generateMyPicture(levelId).then((picture) => {
+          if (!cancelled) setNewProfilePicture(picture);
+        }),
+      { failed: t("image.profilePictureError"), byStatus: generationRefusals(t) },
+    ).then((generated) => {
+      if (!generated && !cancelled) onClose();
+    });
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- one generation per open level; a new onClose or t must not start another
+    // eslint-disable-next-line @eslint-react/exhaustive-deps -- one generation per open level; a new onClose, run or t must not start another
   }, [open, levelId]);
 
   const handleClose = () => {

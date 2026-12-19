@@ -8,6 +8,7 @@ import { DietPicker } from "../../../shared/DietPicker/DietPicker";
 import { ProfilePictureManager } from "../../../shared/ProfilePictureManager";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./auth.css";
 
@@ -15,7 +16,9 @@ export function RegisterView() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const [loading, setLoading] = useState(false);
+  const [lookingUp, setLookingUp] = useState(false);
+  const { pending: registering, run } = useChange();
+  const loading = lookingUp || registering;
   const [error, setError] = useState<string | null>(null);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
 
@@ -37,7 +40,7 @@ export function RegisterView() {
     let cancelled = false;
 
     const fetchInvite = async () => {
-      setLoading(true);
+      setLookingUp(true);
       // The generated client puts path parameters into the URL as they are.
       await lookupInvite(encodeURIComponent(token))
         .then(() => {
@@ -55,7 +58,7 @@ export function RegisterView() {
         })
         .finally(() => {
           if (!cancelled) {
-            setLoading(false);
+            setLookingUp(false);
           }
         });
     };
@@ -80,21 +83,18 @@ export function RegisterView() {
       return;
     }
 
-    setLoading(true);
     setError(null);
-    void register({
-      token: values.token,
-      ...(values.email ? { email: values.email } : {}),
-      name: values.name,
-      password: values.password,
-      ...(profilePicture ? { profile_picture: profilePicture } : {}),
-    })
-      .then((result) => signInNewAccount(result, tagValues).then(() => navigate("/")))
-      .catch((err: unknown) => {
-        console.error("Failed to register:", err);
-        setError(t("auth.registrationFailed"));
-      })
-      .finally(() => setLoading(false));
+    void run(
+      () =>
+        register({
+          token: values.token,
+          ...(values.email ? { email: values.email } : {}),
+          name: values.name,
+          password: values.password,
+          ...(profilePicture ? { profile_picture: profilePicture } : {}),
+        }).then((result) => signInNewAccount(result, tagValues).then(() => navigate("/"))),
+      { failed: t("auth.registrationFailed"), showFailure: setError },
+    );
   };
 
   return (

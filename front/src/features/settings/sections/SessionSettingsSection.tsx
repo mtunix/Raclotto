@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Alert, Button, Card, Flex, Input, message, Modal } from "antd";
+import { Alert, Button, Card, Flex, Input, Modal } from "antd";
 import { BarChartOutlined, BulbOutlined, CopyOutlined, UploadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { useAuthStore } from "../../../AuthSlice";
-import { failureMessage } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import { canManageSession } from "../../../model/permissions";
 import { copyToClipboard } from "../../../shared/copyToClipboard";
 import { sessionLifecycle, useCurrentSession } from "../../../shared/currentSession";
@@ -26,7 +26,8 @@ export function SessionSettingsSection() {
     const canManage = canManageSession(user, session);
 
     const [name, setName] = useState(session.name);
-    const [savingName, setSavingName] = useState(false);
+    const renaming = useChange();
+    const closing = useChange();
     const [importOpen, setImportOpen] = useState(false);
     const [promptOpen, setPromptOpen] = useState(false);
     const [confirmingEnd, setConfirmingEnd] = useState(false);
@@ -40,28 +41,21 @@ export function SessionSettingsSection() {
 
     function saveName() {
         if (!name.trim()) return;
-        setSavingName(true);
-        void sessionLifecycle.rename(session, name.trim())
-            .then(() => {
-                message.success(t("common.saved"));
-            })
-            .catch((e: unknown) => {
-                console.error("Failed to update session:", e);
-                message.error(failureMessage(e, t, t("common.saveFailed")));
-            })
-            .finally(() => setSavingName(false));
+        void renaming.run(() => sessionLifecycle.rename(session, name.trim()), {
+            failed: t("common.saveFailed"),
+            succeeded: t("common.saved"),
+        });
     }
 
     function endSession() {
-        sessionLifecycle.close(sessionKey)
-            .then(() => {
-                setConfirmingEnd(false);
-                void navigate(`/recap/${encodeURIComponent(sessionKey)}`);
-            })
-            .catch((e: unknown) => {
-                console.error("Failed to close session:", e);
-                message.error(failureMessage(e, t, t("session.closeFailed")));
-            });
+        void closing.run(
+            () =>
+                sessionLifecycle.close(sessionKey).then(() => {
+                    setConfirmingEnd(false);
+                    void navigate(`/recap/${encodeURIComponent(sessionKey)}`);
+                }),
+            { failed: t("session.closeFailed") },
+        );
     }
 
     return (
@@ -84,7 +78,7 @@ export function SessionSettingsSection() {
                         placeholder={t("common.enterName")}
                         maxLength={MAX_NAME_LENGTH}
                         onPressEnter={saveName}
-                        disabled={!canManage || savingName}
+                        disabled={!canManage || renaming.pending}
                         aria-label={t("session.sessionName")}
                     />
                     {canManage && (
@@ -92,7 +86,7 @@ export function SessionSettingsSection() {
                             type="primary"
                             size="large"
                             onClick={saveName}
-                            loading={savingName}
+                            loading={renaming.pending}
                             disabled={!name.trim() || name === session.name}
                         >
                             {t("common.save")}

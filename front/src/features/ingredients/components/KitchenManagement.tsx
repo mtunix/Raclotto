@@ -2,8 +2,8 @@ import { useState, useEffect, type ReactNode } from "react";
 import {Segmented, Card, Grid, message, Button, Input, Flex, Typography} from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import {useTranslation} from "react-i18next";
-import {failureMessage} from "../../../lib/api/failedRequest";
 import { report } from "../../../lib/api/changes";
+import { useChange } from "../../../lib/api/useChange";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import {useListIngredients} from "../../../api/generated/endpoints/ingredients/ingredients";
 import {
@@ -47,6 +47,7 @@ export function KitchenManagement() {
     const [addIngredientModalType, setAddIngredientModalType] = useState<IngredientType>(IngredientType.FILL);
     const [isAddingPrepType, setIsAddingPrepType] = useState(false);
     const [newPrepTypeName, setNewPrepTypeName] = useState("");
+    const { run } = useChange();
     
     const swr = {onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true};
     const { data: ingredients = [], isLoading: loadingIngredients, error: ingredientsError } =
@@ -61,17 +62,11 @@ export function KitchenManagement() {
     }, [ingredientsError, t]);
 
     const onDelete = (ingredient: IngredientForUserDto) => {
-        ingredientCatalog.remove(sessionKey, ingredient.id).catch((error: unknown) => {
-            console.error("Failed to delete ingredient:", error);
-            message.error(failureMessage(error, t, t("ingredient.updateFailed")));
-        });
+        void run(() => ingredientCatalog.remove(sessionKey, ingredient.id), { failed: t("ingredient.updateFailed") });
     };
 
     const onRefill = (ingredient: IngredientForUserDto) => {
-        ingredientCatalog.refill(sessionKey, ingredient.id).catch((error: unknown) => {
-            console.error("Failed to refill ingredient:", error);
-            message.error(failureMessage(error, t, t("ingredient.updateFailed")));
-        });
+        void run(() => ingredientCatalog.refill(sessionKey, ingredient.id), { failed: t("ingredient.updateFailed") });
     };
 
     const onEdit = (ingredient: IngredientForUserDto) => {
@@ -101,13 +96,10 @@ export function KitchenManagement() {
             return;
         }
         
-        deletePreparationType(type.id).then(() => {
-            message.success(t("ingredient.preparationTypeDeleted"));
-            void report({ type: "preparationTypesChanged", sessionKey });
-        }).catch((error: unknown) => {
-            console.error("Failed to delete prep type:", error);
-            message.error(failureMessage(error, t, t("ingredient.deleteFailed")));
-        });
+        void run(
+            () => deletePreparationType(type.id).then(() => void report({ type: "preparationTypesChanged", sessionKey })),
+            { failed: t("ingredient.deleteFailed"), succeeded: t("ingredient.preparationTypeDeleted") },
+        );
     };
 
     const onPrepTypeAddClick = () => {
@@ -122,14 +114,15 @@ export function KitchenManagement() {
 
     const onPrepTypeAdd = () => {
         if (!newPrepTypeName.trim()) return;
-        createPreparationType({name: newPrepTypeName.trim()}, {session_key: sessionKey}).then(() => {
-            setIsAddingPrepType(false);
-            setNewPrepTypeName("");
-            void report({ type: "preparationTypesChanged", sessionKey });
-        }).catch((error: unknown) => {
-            console.error("Failed to add prep type:", error);
-            message.error(failureMessage(error, t, t("ingredient.preparationTypeAddFailed")));
-        });
+        void run(
+            () =>
+                createPreparationType({name: newPrepTypeName.trim()}, {session_key: sessionKey}).then(() => {
+                    setIsAddingPrepType(false);
+                    setNewPrepTypeName("");
+                    void report({ type: "preparationTypesChanged", sessionKey });
+                }),
+            { failed: t("ingredient.preparationTypeAddFailed") },
+        );
     };
 
     const renderPrepTypes = () => {

@@ -6,6 +6,7 @@ import type { MeDto } from "../../../api/generated/model";
 import type { FrameChoice } from "../../../model/cardFrames";
 import { useAuthStore } from "../../../AuthSlice";
 import { report } from "../../../lib/api/changes";
+import { useChange } from "../../../lib/api/useChange";
 import { type DietPreferences, normalizeDiet } from "../../../model/diet";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 
@@ -48,7 +49,7 @@ export function useUserSettingsForm() {
     const { prefs: diet, setPrefs: setDiet, setChecked } = useDietPreferences();
     const [profile, setProfile] = useState<Profile | null>(null);
     const [saved, setSaved] = useState<Saved | null>(null);
-    const [saving, setSaving] = useState(false);
+    const { pending: saving, run } = useChange();
 
     // Loaded again whenever the user changes, which saving does too.
     const [loadedFrom, setLoadedFrom] = useState<MeDto | null>(null);
@@ -78,20 +79,16 @@ export function useUserSettingsForm() {
 
     function save() {
         if (!dirty || saving || !profile || !saved) return;
-        setSaving(true);
         // Unchanged fields stay out: a name or color stored before the backend's limits would refuse the save.
         // The backend stores the diet with its hierarchy applied; send what it will keep.
-        void updateMe({ ...changed(profile, saved.profile), ...normalizeDiet(diet) })
-            .then((updated) => {
-                setUser(updated);
-                void report({ type: "profileChanged", userId: updated.id });
-                message.success(t("common.saved"));
-            })
-            .catch((e: unknown) => {
-                console.error("Failed to save user settings:", e);
-                message.error(t("settings.saveFailed"));
-            })
-            .finally(() => setSaving(false));
+        void run(
+            () =>
+                updateMe({ ...changed(profile, saved.profile), ...normalizeDiet(diet) }).then((updated) => {
+                    setUser(updated);
+                    void report({ type: "profileChanged", userId: updated.id });
+                }),
+            { failed: t("settings.saveFailed"), succeeded: t("common.saved") },
+        );
     }
 
     return { me, loading: me === null, saving, profile, diet, dirty, change, changeFrame, setChecked, save };

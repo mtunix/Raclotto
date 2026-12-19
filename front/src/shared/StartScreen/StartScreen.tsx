@@ -1,4 +1,4 @@
-import {Button, Form, Input, Select, Card, Row, Col, Space, Tag, message} from "antd";
+import {Button, Form, Input, Select, Card, Row, Col, Space, Tag} from "antd";
 import {LoadingBlock} from "../Loading/Loading";
 import ErrorPage from "../ErrorPage/ErrorPage";
 import {useListSessions} from "../../api/generated/endpoints/sessions/sessions";
@@ -13,7 +13,7 @@ import {canManageSession} from "../../model/permissions";
 import { MAX_NAME_LENGTH } from "../../model/limits";
 import { useSignOut } from "../useSignOut";
 import { sessionLifecycle } from "../currentSession";
-import { failureMessage } from "../../lib/api/failedRequest";
+import { useChange } from "../../lib/api/useChange";
 import "./StartScreen.css";
 
 export function JoinSession() {
@@ -21,7 +21,7 @@ export function JoinSession() {
     const navigate = useNavigate();
     const {data, isLoading, error} = useListSessions({include_inactive: true}, {swr: {onErrorRetry}});
     const [selectedIndex, setSelectedIndex] = useState(0);
-    const [reactivating, setReactivating] = useState(false);
+    const { pending: reactivating, run } = useChange();
     const user = useAuthStore((state) => state.user);
 
     // Sort sessions: active first, then inactive
@@ -43,17 +43,10 @@ export function JoinSession() {
             void navigate(`/${selectedSession.id}/generate`);
             return;
         }
-        setReactivating(true);
-        sessionLifecycle.reactivate(selectedSession.key)
-            .then((reactivated) => {
-                message.success(t("session.reactivated"));
-                void navigate(`/${reactivated.id}/generate`);
-            })
-            .catch((error: unknown) => {
-                console.error("Failed to reactivate session:", error);
-                message.error(failureMessage(error, t, t("session.reactivateFailed")));
-                setReactivating(false);
-            });
+        void run(
+            () => sessionLifecycle.reactivate(selectedSession.key).then((reactivated) => navigate(`/${reactivated.id}/generate`)),
+            { failed: t("session.reactivateFailed"), succeeded: t("session.reactivated") },
+        );
     }
 
     function onSessionSelected(value: number) {
@@ -152,7 +145,7 @@ export function SessionSelector() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const [sessionName, setSessionName] = useState("");
-    const [isCreating, setIsCreating] = useState(false);
+    const { pending: isCreating, run } = useChange();
 
     function onNameChanged(e: ChangeEvent<HTMLInputElement>) {
         setSessionName(e.target.value);
@@ -162,14 +155,8 @@ export function SessionSelector() {
         if (sessionName.trim().length === 0) {
             return;
         }
-        setIsCreating(true);
-        sessionLifecycle.create(sessionName.trim()).then((session) => {
-            setIsCreating(false);
-            void navigate(`/${session.id}`);
-        }).catch((error: unknown) => {
-            console.error("Failed to create session:", error);
-            message.error(failureMessage(error, t, t("session.createFailed")));
-            setIsCreating(false);
+        void run(() => sessionLifecycle.create(sessionName.trim()).then((session) => navigate(`/${session.id}`)), {
+            failed: t("session.createFailed"),
         });
     }
 

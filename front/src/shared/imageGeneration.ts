@@ -1,5 +1,4 @@
 import { useGetImageGeneration } from "../api/generated/endpoints/images/images";
-import { failedStatus, failureMessage } from "../lib/api/failedRequest";
 import { onErrorRetry } from "../lib/api/swrHooks";
 
 /**
@@ -13,17 +12,7 @@ export function useImageGeneration(): boolean {
   return data?.available === true;
 }
 
-/**
- * What to tell the user about a failed generation: a refusal (a guest, or a level not reached yet)
- * and the hourly limit have texts of their own; anything else is what `failureMessage` says.
- */
-export function generationFailureMessage(error: unknown, t: (key: string) => string, fallback: string): string {
-  switch (failedStatus(error)) {
-    case 403:
-      return t("image.generationForbidden");
-    case 429:
-      return t("image.tooManyGenerations");
-    default:
-      return failureMessage(error, t, fallback);
-  }
+/** A refused generation (a guest, or a level not reached yet) and the hourly limit say more than their codes. */
+export function generationRefusals(t: (key: string) => string): Record<number, string> {
+  return { 403: t("image.generationForbidden"), 429: t("image.tooManyGenerations") };
 }

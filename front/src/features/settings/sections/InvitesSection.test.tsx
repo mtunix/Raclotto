@@ -113,6 +113,7 @@ describe('inviting someone', () => {
     });
 
     it('says it failed when no answer carries an error code', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
         fake.on('POST', '/invites', () => {
             throw new Error('Network Error');
         });

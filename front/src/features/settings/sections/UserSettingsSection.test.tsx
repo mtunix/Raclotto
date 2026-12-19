@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useAuthStore } from '../../../AuthSlice';
-import type { MeDto } from '../../../api/generated/model';
+import { ApiErrorCode, type MeDto } from '../../../api/generated/model';
 import { cardFrames, me } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
@@ -76,6 +76,21 @@ it('saves a frame option chosen in the frame section', async () => {
 
     expect(await screen.findByText('common.saved')).toBeInTheDocument();
     expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ border_effect: 'shimmer' });
+});
+
+it("says why a frame option was refused, in the backend's words", async () => {
+    fake.on('GET', '/auth/me/frames', cardFrames.map((option) => ({ ...option, unlocked: true })));
+    fake.on('PATCH', '/auth/me', () => {
+        throw Object.assign(new Error('Request failed with status code 403'), {
+            response: { status: 403, data: { errors: [{ code: ApiErrorCode.frame_locked, title: 'Frame locked' }] } },
+        });
+    });
+    await renderSection({ ...me, border_effect: 'none' });
+
+    fireEvent.click(await screen.findByRole('button', { name: /frame\.effect\.shimmer/ }));
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByText('apiError.api_error_code.frame_locked')).toBeInTheDocument();
 });
 
 it('limits the name to what the backend takes', async () => {

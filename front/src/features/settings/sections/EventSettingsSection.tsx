@@ -4,6 +4,7 @@ import { saveEventConfig, useListEventConfigs } from "../../../api/generated/end
 import { useTranslation } from "react-i18next";
 import { report } from "../../../lib/api/changes";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
+import { useChange } from "../../../lib/api/useChange";
 import { EventType } from "../../../api/generated/model";
 import { useAuthStore } from "../../../AuthSlice";
 import { canManageSession } from "../../../model/permissions";
@@ -40,7 +41,7 @@ export function EventSettingsSection() {
     const sessionKey = session.key;
     const user = useAuthStore((state) => state.user);
     const readOnly = !canManageSession(user, session);
-    const [saving, setSaving] = useState(false);
+    const { pending: saving, run } = useChange();
     const [localConfigs, setLocalConfigs] = useState<Record<string, EventConfigState>>({});
     const [initialConfigs, setInitialConfigs] = useState<Record<string, EventConfigState>>({});
 
@@ -103,33 +104,25 @@ export function EventSettingsSection() {
         return false;
     };
 
-    const handleSubmit = async () => {
+    const handleSubmit = () => {
         if (!isDirty() || saving) return;
-        
-        setSaving(true);
-        
-        try {
-            const ownTypes = KNOWN_EVENT_TYPES.filter(eventType => !configs.some(c => c.event_type === eventType && c.party_id !== null));
-            const updates = ownTypes.filter(eventType => localConfigs[eventType]).map(eventType => {
-                const config = localConfigs[eventType];
-                return saveEventConfig({
-                    event_type: eventType,
-                    enabled: config.enabled,
-                    frequency_minutes: config.frequency_minutes,
-                    session_key: sessionKey
-                });
+        const ownTypes = KNOWN_EVENT_TYPES.filter(eventType => !configs.some(c => c.event_type === eventType && c.party_id !== null));
+        const updates = () => Promise.all(ownTypes.filter(eventType => localConfigs[eventType]).map(eventType => {
+            const config = localConfigs[eventType];
+            return saveEventConfig({
+                event_type: eventType,
+                enabled: config.enabled,
+                frequency_minutes: config.frequency_minutes,
+                session_key: sessionKey
             });
-            
-            await Promise.all(updates);
-            
-            message.success(t("common.saved"));
-            void report({ type: "eventConfigsChanged", sessionKey });
-            setInitialConfigs(localConfigs);
-        } catch (error) {
-            console.error("Failed to save event configs:", error);
-            message.error(t("common.saveFailed"));
-        }
-        setSaving(false);
+        }));
+        void run(
+            () => updates().then(() => {
+                void report({ type: "eventConfigsChanged", sessionKey });
+                setInitialConfigs(localConfigs);
+            }),
+            { failed: t("common.saveFailed"), succeeded: t("common.saved") },
+        );
     };
 
     // Create config entries for all known event types

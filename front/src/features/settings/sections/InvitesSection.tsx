@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Card, Alert, Button, Space, Tag, Typography, message } from "antd";
+import { Card, Alert, Button, Space, Tag, Typography } from "antd";
 import { CopyOutlined, CloseOutlined, LinkOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { createInvite, revokeInvite, useListInvites } from "../../../api/generated/endpoints/invites/invites";
 import type { InviteDto } from "../../../api/generated/model";
-import { failureMessage } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { formatDateTime, useLanguage } from "../../../lib/language";
 import { ConfirmDeleteButton } from "../../../shared/ConfirmDeleteButton";
@@ -23,31 +23,25 @@ export function InvitesSection() {
     const { data: invites = [], isLoading, mutate } = useListInvites({
         swr: { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true },
     });
-    const [creating, setCreating] = useState(false);
+    const creation = useChange();
+    const revocation = useChange();
     const [error, setError] = useState<string | null>(null);
 
     function onCreate() {
-        setCreating(true);
         setError(null);
-        void createInvite()
-            .then(() => {
-                void mutate();
-                message.success(t("invite.tokenCreated"));
-            })
-            .catch((e: unknown) => {
-                setError(failureMessage(e, t, t("invite.creationFailed")));
-            })
-            .finally(() => setCreating(false));
+        void creation.run(() => createInvite().then(() => void mutate()), {
+            failed: t("invite.creationFailed"),
+            succeeded: t("invite.tokenCreated"),
+            showFailure: setError,
+        });
     }
 
-    async function onRevoke(inviteId: number) {
-        try {
-            await revokeInvite(inviteId);
-            void mutate();
-            message.success(t("invite.tokenRevoked"));
-        } catch (e) {
-            setError(failureMessage(e, t, t("invite.revokeFailed")));
-        }
+    function onRevoke(inviteId: number) {
+        return revocation.run(() => revokeInvite(inviteId).then(() => void mutate()), {
+            failed: t("invite.revokeFailed"),
+            succeeded: t("invite.tokenRevoked"),
+            showFailure: setError,
+        });
     }
 
     return (
@@ -70,7 +64,7 @@ export function InvitesSection() {
                     type="primary"
                     icon={<LinkOutlined />}
                     onClick={onCreate}
-                    loading={creating}
+                    loading={creation.pending}
                 >
                     {t("invite.generate")}
                 </Button>

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Alert, Button, Card, Divider, Flex, InputNumber, Switch, Typography, message } from "antd";
+import { Alert, Button, Card, Divider, Flex, InputNumber, Switch, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { savePartyEventConfig, useListPartyEventConfigs } from "../../../api/generated/endpoints/events/events";
 import { SharedEventType, type EventConfigDto, type PartyDto } from "../../../api/generated/model";
 import { useAuthStore } from "../../../AuthSlice";
 import { report } from "../../../lib/api/changes";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
+import { useChange } from "../../../lib/api/useChange";
 import { canManageParty } from "../../../model/permissions";
 
 const { Text, Title } = Typography;
@@ -32,7 +33,7 @@ export function PartyEventSettingsCard({ party }: { party: PartyDto }) {
     const { data } = useListPartyEventConfigs({ party_id: party.id }, { swr: { onErrorRetry, revalidateOnFocus: false } });
     const [draft, setDraft] = useState<Draft | null>(null);
     const [loadedFrom, setLoadedFrom] = useState<typeof data>(undefined);
-    const [saving, setSaving] = useState(false);
+    const { pending: saving, run } = useChange();
 
     if (data && data !== loadedFrom) {
         setLoadedFrom(data);
@@ -47,17 +48,13 @@ export function PartyEventSettingsCard({ party }: { party: PartyDto }) {
 
     function save() {
         if (!draft) return;
-        setSaving(true);
-        void Promise.all(SHARED_TYPES.map((type) => savePartyEventConfig({ party_id: party.id, event_type: type, ...draft[type] })))
-            .then(() => {
-                message.success(t("common.saved"));
-                return report({ type: "partyEventConfigsChanged" });
-            })
-            .catch((e: unknown) => {
-                console.error("Failed to save the party's event configs:", e);
-                message.error(t("common.saveFailed"));
-            })
-            .finally(() => setSaving(false));
+        void run(
+            () =>
+                Promise.all(SHARED_TYPES.map((type) => savePartyEventConfig({ party_id: party.id, event_type: type, ...draft[type] }))).then(
+                    () => report({ type: "partyEventConfigsChanged" }),
+                ),
+            { failed: t("common.saveFailed"), succeeded: t("common.saved") },
+        );
     }
 
     return (

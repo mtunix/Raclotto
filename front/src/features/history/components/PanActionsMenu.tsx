@@ -1,9 +1,9 @@
 import { DeleteOutlined, EllipsisOutlined } from "@ant-design/icons";
-import { Button, Dropdown, Modal, message } from "antd";
+import { Button, Dropdown, Modal } from "antd";
 import { useTranslation } from "react-i18next";
 import type { PanDto } from "../../../api/generated/model";
 import { useAuthStore } from "../../../AuthSlice";
-import { failureMessage } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import { canDeletePan } from "../../../model/permissions";
 import { displayName } from "../../../shared/displayName";
 import { deleteOwnPan } from "../deleteOwnPan";
@@ -17,6 +17,7 @@ export function PanActionsMenu({ pan }: { pan: PanDto }) {
     const { t } = useTranslation();
     const user = useAuthStore((state) => state.user);
     const [modal, contextHolder] = Modal.useModal();
+    const { run } = useChange();
 
     if (!canDeletePan(user, pan)) return null;
 
@@ -30,14 +31,7 @@ export function PanActionsMenu({ pan }: { pan: PanDto }) {
             focusable: { autoFocusButton: "cancel" },
             mask: { closable: false },
             // Resolves either way, so the dialog closes and a failure shows as a message, not a rejection.
-            onOk: () =>
-                deleteOwnPan(pan)
-                    .then(() => {
-                        void message.success(t("history.panDeleted"));
-                    })
-                    .catch((error: unknown) => {
-                        void message.error(failureMessage(error, t, t("history.panDeleteFailed")));
-                    }),
+            onOk: () => run(() => deleteOwnPan(pan), { failed: t("history.panDeleteFailed"), succeeded: t("history.panDeleted") }),
         });
     }
 

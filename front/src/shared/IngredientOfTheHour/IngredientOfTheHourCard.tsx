@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { Card, Flex, Switch, Tag, Typography, message } from "antd";
+import { Card, Flex, Switch, Tag, Typography } from "antd";
 import { FireOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { updateMe } from "../../api/generated/endpoints/auth/auth";
 import { useGetIngredientOfTheHour } from "../../api/generated/endpoints/events/events";
 import { useAuthStore } from "../../AuthSlice";
 import { onErrorRetry } from "../../lib/api/swrHooks";
+import { useChange } from "../../lib/api/useChange";
 import { formatNumber, formatTime, useLanguage } from "../../lib/language";
 import { displayName } from "../displayName";
 import "./IngredientOfTheHourCard.css";
@@ -22,17 +22,10 @@ function AlwaysAddSwitch() {
     const { t } = useTranslation();
     const user = useAuthStore((state) => state.user);
     const setUser = useAuthStore((state) => state.setUser);
-    const [saving, setSaving] = useState(false);
+    const { pending: saving, run } = useChange();
 
     function onChange(checked: boolean) {
-        setSaving(true);
-        void updateMe({ add_ingredient_of_the_hour: checked })
-            .then(setUser)
-            .catch((e: unknown) => {
-                console.error("Failed to save the ingredient of the hour choice:", e);
-                message.error(t("common.saveFailed"));
-            })
-            .finally(() => setSaving(false));
+        void run(() => updateMe({ add_ingredient_of_the_hour: checked }).then(setUser), { failed: t("common.saveFailed") });
     }
 
     return (

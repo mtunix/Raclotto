@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Alert, Button, Card, Form, Input, Typography, message } from "antd";
+import { Alert, Button, Card, Form, Input, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { claimAccount } from "../../../api/generated/endpoints/auth/auth";
 import { useAuthStore } from "../../../AuthSlice";
 import { report } from "../../../lib/api/changes";
-import { failureMessage, MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
+import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import "../SettingsView.css";
 
 interface KeepAccountForm {
@@ -18,22 +19,19 @@ export function KeepAccountSection() {
     const { t } = useTranslation();
     const [form] = Form.useForm<KeepAccountForm>();
     const setUser = useAuthStore((state) => state.setUser);
-    const [saving, setSaving] = useState(false);
+    const { pending: saving, run } = useChange();
     const [error, setError] = useState<string | null>(null);
 
     function onFinish({ email, password }: KeepAccountForm) {
-        setSaving(true);
         setError(null);
-        void claimAccount({ password, ...(email ? { email } : {}) })
-            .then((me) => {
-                setUser(me);
-                message.success(t("guest.kept"));
-                return report({ type: "accountClaimed" });
-            })
-            .catch((e: unknown) => {
-                setError(failureMessage(e, t, t("common.saveFailed")));
-            })
-            .finally(() => setSaving(false));
+        void run(
+            () =>
+                claimAccount({ password, ...(email ? { email } : {}) }).then((me) => {
+                    setUser(me);
+                    void report({ type: "accountClaimed" });
+                }),
+            { failed: t("common.saveFailed"), succeeded: t("guest.kept"), showFailure: setError },
+        );
     }
 
     return (

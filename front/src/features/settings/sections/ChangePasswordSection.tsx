@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Alert, Button, Card, Flex, Form, Input, message } from "antd";
+import { Alert, Button, Card, Flex, Form, Input } from "antd";
 import { useTranslation } from "react-i18next";
 import { changePassword } from "../../../api/generated/endpoints/auth/auth";
 import { useAuthStore } from "../../../AuthSlice";
-import { failedStatus, MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
+import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import "../SettingsView.css";
 
 interface PasswordForm {
@@ -17,22 +18,24 @@ export function ChangePasswordSection() {
     const { t } = useTranslation();
     const [form] = Form.useForm<PasswordForm>();
     const setToken = useAuthStore((state) => state.setToken);
-    const [saving, setSaving] = useState(false);
+    const { pending: saving, run } = useChange();
     const [error, setError] = useState<string | null>(null);
 
     function onFinish({ current_password, new_password }: PasswordForm) {
-        setSaving(true);
         setError(null);
-        void changePassword({ current_password, new_password })
-            .then(({ token }) => {
-                setToken(token);
-                form.resetFields();
-                message.success(t("settings.passwordChanged"));
-            })
-            .catch((e: unknown) => {
-                setError(failedStatus(e) === 400 ? t("settings.wrongPassword") : t("common.saveFailed"));
-            })
-            .finally(() => setSaving(false));
+        void run(
+            () =>
+                changePassword({ current_password, new_password }).then(({ token }) => {
+                    setToken(token);
+                    form.resetFields();
+                }),
+            {
+                failed: t("common.saveFailed"),
+                succeeded: t("settings.passwordChanged"),
+                byStatus: { 400: t("settings.wrongPassword") },
+                showFailure: setError,
+            },
+        );
     }
 
     return (

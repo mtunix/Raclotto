@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Button, Card, Flex, message, Select, Tag, Typography } from "antd";
+import { Button, Card, Flex, Select, Tag, Typography } from "antd";
 import { DisconnectOutlined, LinkOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { linkSessions, unlinkSession, useListSessions } from "../../../api/generated/endpoints/sessions/sessions";
 import type { SessionDto, SessionSummaryDto } from "../../../api/generated/model";
 import { useAuthStore } from "../../../AuthSlice";
 import { report } from "../../../lib/api/changes";
-import { failureMessage } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { canManageSession } from "../../../model/permissions";
 import { ItemList, ItemRow } from "../../../shared/ItemList/ItemList";
@@ -23,7 +23,7 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
         { swr: { enabled: canManage, onErrorRetry } },
     );
     const [chosen, setChosen] = useState<number | null>(null);
-    const [busy, setBusy] = useState(false);
+    const { pending: busy, run } = useChange();
 
     const party = session.party;
     const members = party?.sessions ?? [];
@@ -40,33 +40,22 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
     function link() {
         const other = linkable.find((candidate) => candidate.id === chosen);
         if (!other) return;
-        setBusy(true);
-        void linkSessions(session.id, { session_id: other.id })
-            .then((linked) => {
-                setChosen(null);
-                message.success(t("party.linked"));
-                const otherParty = other.party?.sessions ?? [];
-                return report({ type: "partyChanged", sessionKeys: keysAfter([...(linked.party?.sessions ?? []), ...otherParty]) });
-            })
-            .catch((e: unknown) => {
-                console.error("Failed to link sessions:", e);
-                message.error(failureMessage(e, t, t("party.linkFailed")));
-            })
-            .finally(() => setBusy(false));
+        void run(
+            () =>
+                linkSessions(session.id, { session_id: other.id }).then((linked) => {
+                    setChosen(null);
+                    const otherParty = other.party?.sessions ?? [];
+                    return report({ type: "partyChanged", sessionKeys: keysAfter([...(linked.party?.sessions ?? []), ...otherParty]) });
+                }),
+            { failed: t("party.linkFailed"), succeeded: t("party.linked") },
+        );
     }
 
     function unlink(member: SessionSummaryDto) {
-        setBusy(true);
-        void unlinkSession(member.id)
-            .then(() => {
-                message.success(t("party.unlinked"));
-                return report({ type: "partyChanged", sessionKeys: keysAfter(members) });
-            })
-            .catch((e: unknown) => {
-                console.error("Failed to unlink session:", e);
-                message.error(failureMessage(e, t, t("party.unlinkFailed")));
-            })
-            .finally(() => setBusy(false));
+        void run(
+            () => unlinkSession(member.id).then(() => report({ type: "partyChanged", sessionKeys: keysAfter(members) })),
+            { failed: t("party.unlinkFailed"), succeeded: t("party.unlinked") },
+        );
     }
 
     return (

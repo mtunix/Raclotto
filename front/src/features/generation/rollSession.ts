@@ -1,8 +1,7 @@
 import { type RefObject, useEffect, useReducer, useRef, useState } from "react";
-import { message } from "antd";
 import { useTranslation } from "react-i18next";
 import type { PanDto, RollOutcomeDto } from "../../api/generated/model";
-import { failureMessage } from "../../lib/api/failedRequest";
+import { useChange } from "../../lib/api/useChange";
 import { useImageGeneration } from "../../shared/imageGeneration";
 import { ratePan } from "../rating/ratePan";
 import { applyRollOutcome, celebrateRoll, type LevelUp } from "./applyRollOutcome";
@@ -102,6 +101,7 @@ export function useRollSession(sessionKey: string): RollSession {
   const [state, dispatch] = useReducer(rollSession, idle);
   const [rating, setRating] = useState(0);
   const pictures = useImageGeneration();
+  const { run } = useChange();
   // The same state, for `roll` and `rate`, which may run before the next render.
   const currentRef = useRef(idle);
   const uncelebratedRef = useRef<RollOutcomeDto | null>(null);
@@ -124,29 +124,26 @@ export function useRollSession(sessionKey: string): RollSession {
     celebrate();
     send({ type: "roll", animated });
     setRating(0);
-    return request().then(
-      (outcome) => {
-        uncelebratedRef.current = outcome;
-        send({ type: "rolled", pan: outcome.pan, levelUp: applyRollOutcome(outcome, sessionKey) });
-        return outcome.pan;
-      },
-      (error: unknown) => {
-        console.error("Failed to roll a pan:", error);
-        send({ type: "failed" });
-        message.error(failureMessage(error, t, t(failure)));
-        return undefined;
-      },
-    );
+    let rolled: PanDto | undefined;
+    return run(
+      () =>
+        request().then((outcome) => {
+          uncelebratedRef.current = outcome;
+          send({ type: "rolled", pan: outcome.pan, levelUp: applyRollOutcome(outcome, sessionKey) });
+          rolled = outcome.pan;
+        }),
+      { failed: t(failure) },
+    ).then((succeeded) => {
+      if (!succeeded) send({ type: "failed" });
+      return rolled;
+    });
   };
 
   const rate = (stars: number) => {
     const shown = currentRef.current;
     if (shown.phase !== "result" && shown.phase !== "revealing") return;
     setRating(stars);
-    ratePan(shown.pan.id, stars).catch((error: unknown) => {
-      console.error("Failed to submit rating:", error);
-      message.error(failureMessage(error, t, t("common.rateFailed")));
-    });
+    void run(() => ratePan(shown.pan.id, stars), { failed: t("common.rateFailed") });
   };
 
   return {

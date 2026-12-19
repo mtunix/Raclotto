@@ -1,50 +1,34 @@
-import { useState } from "react";
-import { message } from "antd";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../AuthSlice";
-import { failureMessage } from "../../lib/api/failedRequest";
-import { generationFailureMessage } from "../../shared/imageGeneration";
+import { useChange } from "../../lib/api/useChange";
+import { generationRefusals } from "../../shared/imageGeneration";
 import { changeMyPicture, generateMyPicture } from "../../shared/myProfilePicture";
 
 /** Changing or regenerating the picture on the signed-in user's own profile; does nothing on anyone else's. */
 export function useMyPictureActions(isOwnProfile: boolean, levelId: number | undefined) {
   const { t } = useTranslation();
   const signedIn = useAuthStore((state) => state.user !== null);
-  const [changing, setChanging] = useState(false);
-  const [generating, setGenerating] = useState(false);
+  const changing = useChange();
+  const generating = useChange();
   const allowed = isOwnProfile && signedIn;
 
-  function change(picture: string | null) {
+  function change(picture: string | null): Promise<void> {
     if (!allowed) return Promise.resolve();
-    setChanging(true);
-    return changeMyPicture(picture)
-      .then(() => {
-        message.success(t("profile.pictureUpdated"));
-      })
-      .catch((error: unknown) => {
-        console.error("Failed to update profile picture:", error);
-        message.error(failureMessage(error, t, t("profile.pictureUpdateFailed")));
-      })
-      .finally(() => setChanging(false));
+    return changing
+      .run(() => changeMyPicture(picture), { failed: t("profile.pictureUpdateFailed"), succeeded: t("profile.pictureUpdated") })
+      .then(() => undefined);
   }
 
   function regenerate() {
     if (!allowed) return;
-    setGenerating(true);
-    void generateMyPicture(levelId)
-      .then(({ image_base64 }) => {
-        if (!image_base64) {
-          message.error(t("profile.regenerateFailed"));
-          return;
-        }
-        message.success(t("profile.pictureUpdated"));
-      })
-      .catch((error: unknown) => {
-        console.error("Failed to regenerate profile picture:", error);
-        message.error(generationFailureMessage(error, t, t("profile.regenerateFailed")));
-      })
-      .finally(() => setGenerating(false));
+    void generating.run(
+      () =>
+        generateMyPicture(levelId).then(({ image_base64 }) => {
+          if (!image_base64) throw new Error("The generated picture is empty");
+        }),
+      { failed: t("profile.regenerateFailed"), succeeded: t("profile.pictureUpdated"), byStatus: generationRefusals(t) },
+    );
   }
 
-  return { changing, generating, change, regenerate };
+  return { changing: changing.pending, generating: generating.pending, change, regenerate };
 }

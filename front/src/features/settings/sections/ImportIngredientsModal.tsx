@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { Button, Card, Input, message, Modal, Radio, Space } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ImportedIngredient } from "../../../api/generated/model";
-import { failureMessage } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import { categoryProblem, ingredientCatalog } from "../../ingredients/ingredientCatalog";
 import { isIngredientType, stageExportFile, type StagedIngredient, toImported } from "../ingredientImport";
 import { type StagedFieldChange, StagedIngredientCard } from "./StagedIngredientCard";
@@ -23,7 +23,7 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
     const [mode, setMode] = useState<ImportMode>("import");
     const [json, setJson] = useState("");
     const [staged, setStaged] = useState<StagedIngredient[]>([]);
-    const [submitting, setSubmitting] = useState(false);
+    const { pending: submitting, run } = useChange();
 
     const errors: Record<number, Record<string, string>> = {};
     staged.forEach((ingredient, index) => {
@@ -77,8 +77,7 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
             if (ingredient === null) return;
             ingredients.push(ingredient);
         }
-        setSubmitting(true);
-        const sent =
+        const sent = () =>
             mode === "import"
                 ? ingredientCatalog.import(sessionKey, ingredients).then((result) => {
                       message.success(t("settings.importSuccess", { count: result.created }));
@@ -88,15 +87,9 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
                           t("settings.reimportSuccess", { created: result.created, updated: result.updated, unavailable: result.deleted }),
                       );
                   });
-        void sent
-            .then(close)
-            .catch((e: unknown) => {
-                console.error(`Failed to ${mode} ingredients:`, e);
-                message.error(
-                    failureMessage(e, t, mode === "import" ? t("settings.importFailed") : t("settings.reimportFailed")),
-                );
-            })
-            .finally(() => setSubmitting(false));
+        void run(() => sent().then(close), {
+            failed: mode === "import" ? t("settings.importFailed") : t("settings.reimportFailed"),
+        });
     }
 
     return (

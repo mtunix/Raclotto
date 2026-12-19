@@ -40,6 +40,8 @@ export interface Transport {
 
 /** What a request rejects with when the backend answers 401; the auth state is cleared by then. */
 export class UnauthorizedError extends Error {
+  readonly status = 401;
+
   constructor() {
     super("Unauthorized");
     this.name = "UnauthorizedError";

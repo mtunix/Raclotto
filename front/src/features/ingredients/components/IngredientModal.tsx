@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Modal, Form, Input, Radio, Button, message, Checkbox, Slider, Card } from 'antd';
 import { useTranslation } from "react-i18next";
 import { IngredientType } from "../../../api/generated/model";
 import type { IngredientForUserDto, UpdateIngredientBody } from "../../../api/generated/model";
-import { failureMessage } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import { ingredientCatalog } from "../ingredientCatalog";
 import { ALLERGENS, CATEGORIES, isAllergen, isCategory, useIngredientDraft } from "../ingredientDraft";
 import { ExclusiveTagChipGroup, TagChipGroup } from "../../../shared/TagChipGroup";
@@ -65,7 +65,7 @@ export function IngredientModal(props: IngredientModalProps) {
     const { t } = useTranslation();
     const session = useCurrentSession();
     const sessionKey = session.key;
-    const [loading, setLoading] = useState(false);
+    const { pending: loading, run } = useChange();
     const editing = props.mode === 'edit' ? props.ingredient ?? null : null;
     const newType = props.initialType ?? (props.context === 'sauces' ? IngredientType.SAUCE : IngredientType.FILL);
     const { draft, body, nameMissing, categoryMissing, change, check } = useIngredientDraft(props.visible, editing, newType);
@@ -88,14 +88,9 @@ export function IngredientModal(props: IngredientModalProps) {
         if (!check()) return;
         const saving = save();
         if (!saving) return;
-        setLoading(true);
-        saving
-            .then(() => props.onCancel())
-            .catch((error: unknown) => {
-                console.error(`Failed to ${props.mode} ingredient:`, error);
-                message.error(failureMessage(error, t, props.mode === 'edit' ? t("ingredient.updateFailed") : t("ingredient.addFailed")));
-            })
-            .finally(() => setLoading(false));
+        void run(() => saving.then(() => props.onCancel()), {
+            failed: props.mode === 'edit' ? t("ingredient.updateFailed") : t("ingredient.addFailed"),
+        });
     };
 
     const title = props.mode === 'edit'

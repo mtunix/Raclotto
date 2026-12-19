@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Form, Input, Button, Card, Alert } from "antd";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { login } from "../../../api/generated/endpoints/auth/auth";
-import { UnauthorizedError } from "../../../lib/api/transport";
-import { failedStatus, failureMessage } from "../../../lib/api/failedRequest";
+import { useChange } from "../../../lib/api/useChange";
 import { useAuthStore } from "../../../AuthSlice";
 import { useTranslation } from "react-i18next";
 import "./auth.css";
@@ -16,27 +15,23 @@ export function LoginView() {
   const next = searchParams.get("next");
   const afterSignIn = next?.startsWith("/") && !next.startsWith("//") ? next : "/";
   const signIn = useAuthStore((state) => state.login);
-  const [loading, setLoading] = useState(false);
+  const { pending: loading, run } = useChange();
   const [error, setError] = useState<string | null>(null);
 
   const onFinish = (values: { email: string; password: string }) => {
-    setLoading(true);
     setError(null);
-    void login({ name_or_email: values.email, password: values.password })
-      .then(({ token, user }) => {
-        signIn(token, user);
-        void navigate(afterSignIn);
-      })
-      .catch((err: unknown) => {
-        setError(
-          err instanceof UnauthorizedError
-            ? t("auth.invalidCredentials")
-            : failedStatus(err) === 429
-              ? t("auth.tooManyAttempts")
-              : failureMessage(err, t, t("auth.loginFailed")),
-        );
-      })
-      .finally(() => setLoading(false));
+    void run(
+      () =>
+        login({ name_or_email: values.email, password: values.password }).then(({ token, user }) => {
+          signIn(token, user);
+          void navigate(afterSignIn);
+        }),
+      {
+        failed: t("auth.loginFailed"),
+        byStatus: { 401: t("auth.invalidCredentials"), 429: t("auth.tooManyAttempts") },
+        showFailure: setError,
+      },
+    );
   };
 
   return (
