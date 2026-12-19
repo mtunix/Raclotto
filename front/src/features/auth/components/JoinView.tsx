@@ -4,9 +4,10 @@ import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { joinAsGuest, lookupJoinCode } from "../../../api/generated/endpoints/auth/auth";
 import type { JoinLookupDto } from "../../../api/generated/model";
-import { signInNewAccount, useAuthStore } from "../../../AuthSlice";
+import { useAuthStore } from "../../../AuthSlice";
 import { useChange } from "../../../lib/api/useChange";
 import { LoadingPage } from "../../../shared/Loading/Loading";
+import { myAccount } from "../../../shared/myAccount";
 import { DietPicker } from "../../../shared/DietPicker/DietPicker";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
@@ -51,7 +52,7 @@ export function JoinView() {
     void run(
       () =>
         joinAsGuest({ join_code: code, name: name.trim() }).then((result) =>
-          signInNewAccount(result, prefs).then(() => navigate(`/${result.session.id}/generate`)),
+          myAccount.signInNew(result, prefs).then(() => navigate(`/${result.session.id}/generate`)),
         ),
       { failed: t("join.failed"), byStatus: { 429: t("auth.tooManyAttempts") }, showFailure: setError },
     );

@@ -1,9 +1,8 @@
 import { mutate } from "swr";
 import { create } from "zustand";
-import { getMe, updateMe } from "./api/generated/endpoints/auth/auth";
+import { getMe } from "./api/generated/endpoints/auth/auth";
 import type { MeDto } from "./api/generated/model";
 import { setAuthHooks } from "./lib/api/transport";
-import { type DietPreferences, normalizeDiet } from "./model/diet";
 
 /**
  * The signed-in user. `user` is the app's one copy of them: every response that returns the user
@@ -116,20 +115,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 }));
-
-/**
- * Sign in a user whose account was just created (registered, or joined as a guest) and save the
- * diet they chose, which creating an account doesn't take. A diet that fails to save is only logged.
- */
-export function signInNewAccount({ token, user }: { token: string; user: MeDto }, diet: DietPreferences): Promise<void> {
-  const { login, setUser } = useAuthStore.getState();
-  login(token, user);
-  return updateMe(normalizeDiet(diet))
-    .then(setUser)
-    .catch((error: unknown) => {
-      console.error("Failed to save dietary preferences:", error);
-    });
-}
 
 setAuthHooks({
   token: () => useAuthStore.getState().token,

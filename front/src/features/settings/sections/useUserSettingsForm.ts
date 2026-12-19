@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { message } from "antd";
 import { useTranslation } from "react-i18next";
-import { updateMe } from "../../../api/generated/endpoints/auth/auth";
 import type { MeDto } from "../../../api/generated/model";
 import type { FrameChoice } from "../../../model/cardFrames";
 import { useAuthStore } from "../../../AuthSlice";
-import { report } from "../../../lib/api/changes";
 import { useChange } from "../../../lib/api/useChange";
-import { type DietPreferences, normalizeDiet } from "../../../model/diet";
+import type { DietPreferences } from "../../../model/diet";
+import { myAccount } from "../../../shared/myAccount";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 
 /** The user tab's fields besides the diet; saved together with it. */
@@ -45,7 +44,6 @@ export function useUserSettingsForm() {
     const { t } = useTranslation();
     const me = useAuthStore((state) => state.user);
     const loadFailed = useAuthStore((state) => state.userLoadFailed);
-    const setUser = useAuthStore((state) => state.setUser);
     const { prefs: diet, setPrefs: setDiet, setChecked } = useDietPreferences();
     const [profile, setProfile] = useState<Profile | null>(null);
     const [saved, setSaved] = useState<Saved | null>(null);
@@ -80,15 +78,10 @@ export function useUserSettingsForm() {
     function save() {
         if (!dirty || saving || !profile || !saved) return;
         // Unchanged fields stay out: a name or color stored before the backend's limits would refuse the save.
-        // The backend stores the diet with its hierarchy applied; send what it will keep.
-        void run(
-            () =>
-                updateMe({ ...changed(profile, saved.profile), ...normalizeDiet(diet) }).then((updated) => {
-                    setUser(updated);
-                    void report({ type: "profileChanged", userId: updated.id });
-                }),
-            { failed: t("settings.saveFailed"), succeeded: t("common.saved") },
-        );
+        void run(() => myAccount.update({ ...changed(profile, saved.profile), diet }), {
+            failed: t("settings.saveFailed"),
+            succeeded: t("common.saved"),
+        });
     }
 
     return { me, loading: me === null, saving, profile, diet, dirty, change, changeFrame, setChecked, save };

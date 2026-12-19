@@ -99,16 +99,6 @@ describe('a session in a party', () => {
         expect(await options()).toEqual(['Garden']);
     });
 
-    it('leaves out sessions of another party', async () => {
-        const otherParty = party(2, garden, bens);
-        fake.on('GET', '/sessions', [kitchen, { ...garden, party: otherParty }, attic]);
-        renderRoute(<PartySettingsCard session={{ ...kitchen, party: party(1, kitchen, attic) }} />);
-
-        fireEvent.mouseDown(screen.getByRole('combobox', { name: 'party.choose' }));
-        await waitFor(() => expect(fake.last('GET', '/sessions')).toBeDefined());
-        expect(document.querySelectorAll('.ant-select-item-option')).toHaveLength(0);
-    });
-
     it('unlinks a session', async () => {
         fake.on('DELETE', `/sessions/${attic.id}/party`, undefined);
         renderRoute(<PartySettingsCard session={inParty} />);

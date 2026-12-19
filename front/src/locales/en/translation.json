@@ -44,7 +44,6 @@
     "addPreparationType": "Add Preparation Type",
     "preparationTypeName": "Enter preparation type name",
     "default": "Default",
-    "cannotDeleteDefault": "Cannot delete default preparation types",
     "preparationTypeDeleted": "Preparation type deleted successfully",
     "deleteFailed": "Failed to delete preparation type",
     "editIngredient": "Edit Ingredient",

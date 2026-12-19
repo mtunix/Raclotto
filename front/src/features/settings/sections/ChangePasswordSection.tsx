@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { Alert, Button, Card, Flex, Form, Input } from "antd";
 import { useTranslation } from "react-i18next";
-import { changePassword } from "../../../api/generated/endpoints/auth/auth";
-import { useAuthStore } from "../../../AuthSlice";
 import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
 import { useChange } from "../../../lib/api/useChange";
+import { myAccount } from "../../../shared/myAccount";
 import "../SettingsView.css";
 
 interface PasswordForm {
@@ -17,7 +16,6 @@ interface PasswordForm {
 export function ChangePasswordSection() {
     const { t } = useTranslation();
     const [form] = Form.useForm<PasswordForm>();
-    const setToken = useAuthStore((state) => state.setToken);
     const { pending: saving, run } = useChange();
     const [error, setError] = useState<string | null>(null);
 
@@ -25,10 +23,7 @@ export function ChangePasswordSection() {
         setError(null);
         void run(
             () =>
-                changePassword({ current_password, new_password }).then(({ token }) => {
-                    setToken(token);
-                    form.resetFields();
-                }),
+                myAccount.changePassword({ current_password, new_password }).then(() => form.resetFields()),
             {
                 failed: t("common.saveFailed"),
                 succeeded: t("settings.passwordChanged"),

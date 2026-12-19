@@ -1,13 +1,13 @@
 import { Card, Flex, Switch, Tag, Typography } from "antd";
 import { FireOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { updateMe } from "../../api/generated/endpoints/auth/auth";
 import { useGetIngredientOfTheHour } from "../../api/generated/endpoints/events/events";
 import { useAuthStore } from "../../AuthSlice";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { useChange } from "../../lib/api/useChange";
 import { formatNumber, formatTime, useLanguage } from "../../lib/language";
 import { displayName } from "../displayName";
+import { myAccount } from "../myAccount";
 import "./IngredientOfTheHourCard.css";
 
 /** The session's ingredient of the hour; it changes with the first roll after its hour, so it is polled. */
@@ -21,11 +21,10 @@ export function useIngredientOfTheHour(sessionKey: string) {
 function AlwaysAddSwitch() {
     const { t } = useTranslation();
     const user = useAuthStore((state) => state.user);
-    const setUser = useAuthStore((state) => state.setUser);
     const { pending: saving, run } = useChange();
 
     function onChange(checked: boolean) {
-        void run(() => updateMe({ add_ingredient_of_the_hour: checked }).then(setUser), { failed: t("common.saveFailed") });
+        void run(() => myAccount.update({ add_ingredient_of_the_hour: checked }), { failed: t("common.saveFailed") });
     }
 
     return (

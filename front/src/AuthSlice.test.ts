@@ -3,11 +3,10 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { useListAchievements } from "./api/generated/endpoints/achievements/achievements";
 import type { AchievementStatusDto, MeDto } from "./api/generated/model";
-import { signInNewAccount, useAuthStore } from "./AuthSlice";
+import { useAuthStore } from "./AuthSlice";
 import { achievementStatuses, loginResult } from "./lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "./lib/api/fakeTransport";
 import { setTransport, type Transport } from "./lib/api/transport";
-import { DEFAULT_DIET_PREFERENCES, normalizeDiet } from "./model/diet";
 
 let fake: FakeTransport;
 let previous: Transport;
@@ -107,31 +106,6 @@ describe("loading the user", () => {
 
     expect(useAuthStore.getState()).toMatchObject({ token: "someone-elses-token", user: someoneElse, userId: someoneElse.id });
     expect(localStorage.getItem("auth_user_id")).toBe(String(someoneElse.id));
-  });
-});
-
-describe("signing in a new account", () => {
-  const diet = { ...DEFAULT_DIET_PREFERENCES, meat: false, vegetarian: false, vegan: true };
-
-  it("saves the chosen diet as the backend keeps it and takes the user the save returned", async () => {
-    const saved = { ...loginResult.user, meat: false, vegetarian: false, vegan: true };
-    fake.on("PATCH", "/auth/me", saved);
-
-    await signInNewAccount(loginResult, diet);
-
-    expect(fake.last("PATCH", "/auth/me")?.body).toEqual(normalizeDiet(diet));
-    expect(useAuthStore.getState()).toMatchObject({ token: loginResult.token, user: saved, isAuthenticated: true });
-  });
-
-  it("stays signed in when the diet can't be saved", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    fake.on("PATCH", "/auth/me", () => {
-      throw new Error("offline");
-    });
-
-    await signInNewAccount(loginResult, diet);
-
-    expect(useAuthStore.getState()).toMatchObject({ token: loginResult.token, user: loginResult.user });
   });
 });
 

@@ -2,10 +2,10 @@ import { useState, useEffect } from "react";
 import { Form, Input, Button, Card, Alert } from "antd";
 import { Link, useLocation, useNavigate } from "react-router";
 import { lookupInvite, register } from "../../../api/generated/endpoints/auth/auth";
-import { signInNewAccount } from "../../../AuthSlice";
 import { useTranslation } from "react-i18next";
 import { DietPicker } from "../../../shared/DietPicker/DietPicker";
 import { ProfilePictureManager } from "../../../shared/ProfilePictureManager";
+import { myAccount } from "../../../shared/myAccount";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
 import { useChange } from "../../../lib/api/useChange";
@@ -92,7 +92,7 @@ export function RegisterView() {
           name: values.name,
           password: values.password,
           ...(profilePicture ? { profile_picture: profilePicture } : {}),
-        }).then((result) => signInNewAccount(result, tagValues).then(() => navigate("/"))),
+        }).then((result) => myAccount.signInNew(result, tagValues).then(() => navigate("/"))),
       { failed: t("auth.registrationFailed"), showFailure: setError },
     );
   };

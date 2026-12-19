@@ -44,7 +44,6 @@
     "addPreparationType": "Zubereitungsart hinzufügen",
     "preparationTypeName": "Zubereitungsartname eingeben",
     "default": "Standard",
-    "cannotDeleteDefault": "Standard-Zubereitungsarten können nicht gelöscht werden",
     "preparationTypeDeleted": "Zubereitungsart erfolgreich gelöscht",
     "deleteFailed": "Fehler beim Löschen der Zubereitungsart",
     "editIngredient": "Zutat bearbeiten",

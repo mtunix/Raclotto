@@ -2,15 +2,10 @@ import { useState, useEffect, type ReactNode } from "react";
 import {Segmented, Card, Grid, message, Button, Input, Flex, Typography} from "antd";
 import { PlusOutlined } from "@ant-design/icons";
 import {useTranslation} from "react-i18next";
-import { report } from "../../../lib/api/changes";
 import { useChange } from "../../../lib/api/useChange";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import {useListIngredients} from "../../../api/generated/endpoints/ingredients/ingredients";
-import {
-    createPreparationType,
-    deletePreparationType,
-    useListPreparationTypes,
-} from "../../../api/generated/endpoints/preparation-type/preparation-type";
+import { useListPreparationTypes } from "../../../api/generated/endpoints/preparation-type/preparation-type";
 import {IngredientType} from "../../../api/generated/model";
 import type {
     IngredientForUserDto,
@@ -18,6 +13,7 @@ import type {
     UpdateIngredientBody,
 } from "../../../api/generated/model";
 import {ingredientCatalog} from "../ingredientCatalog";
+import { isDefaultPreparationType, preparationTypes } from "../preparationTypes";
 import {IngredientListView} from "./IngredientListView";
 import {AddIngredientModal} from "./AddIngredientModal";
 import {EditIngredientModal} from "./EditIngredientModal";
@@ -89,17 +85,10 @@ export function KitchenManagement() {
     };
 
     const onPrepTypeDelete = (type: PrepTypeDto) => {
-        
-        // Don't allow deleting default preparation types
-        if (type.session_id === null || type.session_id === undefined) {
-            message.warning(t("ingredient.cannotDeleteDefault"));
-            return;
-        }
-        
-        void run(
-            () => deletePreparationType(type.id).then(() => void report({ type: "preparationTypesChanged", sessionKey })),
-            { failed: t("ingredient.deleteFailed"), succeeded: t("ingredient.preparationTypeDeleted") },
-        );
+        void run(() => preparationTypes.remove(sessionKey, type), {
+            failed: t("ingredient.deleteFailed"),
+            succeeded: t("ingredient.preparationTypeDeleted"),
+        });
     };
 
     const onPrepTypeAddClick = () => {
@@ -116,10 +105,9 @@ export function KitchenManagement() {
         if (!newPrepTypeName.trim()) return;
         void run(
             () =>
-                createPreparationType({name: newPrepTypeName.trim()}, {session_key: sessionKey}).then(() => {
+                preparationTypes.add(sessionKey, newPrepTypeName).then(() => {
                     setIsAddingPrepType(false);
                     setNewPrepTypeName("");
-                    void report({ type: "preparationTypesChanged", sessionKey });
                 }),
             { failed: t("ingredient.preparationTypeAddFailed") },
         );
@@ -139,18 +127,18 @@ export function KitchenManagement() {
                             rowKey={(prepType) => prepType.id}
                             renderItem={(prepType: PrepTypeDto) => (
                                 <ItemRow
-                                    className={prepType.session_id == null ? "kitchen-prep-type kitchen-prep-type-default" : "kitchen-prep-type"}
+                                    className={isDefaultPreparationType(prepType) ? "kitchen-prep-type kitchen-prep-type-default" : "kitchen-prep-type"}
                                 >
                                     <div className="kitchen-prep-type-content">
                                         <span className="kitchen-prep-type-name">
                                             {prepType.name}
-                                            {(prepType.session_id === null || prepType.session_id === undefined) && (
+                                            {isDefaultPreparationType(prepType) && (
                                                 <Text type="secondary" className="kitchen-prep-type-default-note">
                                                     ({t("ingredient.default")})
                                                 </Text>
                                             )}
                                         </span>
-                                        {(prepType.session_id !== null && prepType.session_id !== undefined) && (
+                                        {!isDefaultPreparationType(prepType) && (
                                             <ConfirmDeleteButton
                                                 onConfirm={() => onPrepTypeDelete(prepType)}
                                                 label={t("ingredient.deletePreparationType")}
