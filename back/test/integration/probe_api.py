@@ -1,6 +1,8 @@
 """Test-only endpoints exercising what no production endpoint declares yet."""
 
-from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi
+from enum import Enum
+
+from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, ErrorMap, ErrorSpec
 from back.src.auth.middleware import require_auth
 from back.src.driver.database import db
 from back.src.dto.base import RequestDto, ResponseDto
@@ -26,6 +28,33 @@ class ProbeDto(ResponseDto):
     count: int
     limit: int
     tags: list[str]
+
+
+class ProbeError(Exception):
+    class Kind(Enum):
+        MISSING = "missing"
+        BROKEN = "broken"
+        UNMAPPED = "unmapped"
+
+    def __init__(self, kind: Kind, index: int = 0):
+        super().__init__(f"{kind.value} at {index}")
+        self.kind = kind
+        self.index = index
+
+
+class ProbeRefusal(Exception):
+    pass
+
+
+class NarrowProbeRefusal(ProbeRefusal):
+    pass
+
+
+PROBE_ERRORS: ErrorMap = {
+    ProbeError.Kind.MISSING: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Missing", pointer="/items/{index}/id"),
+    ProbeError.Kind.BROKEN: ErrorSpec(ApiErrorCode.internal_error, 500, "Broken", "Try again"),
+    ProbeRefusal: ErrorSpec(ApiErrorCode.forbidden, 403, "Refused"),
+}
 
 
 class ProbeApi(BaseApi):
@@ -62,6 +91,12 @@ class ProbeApi(BaseApi):
     def write_then_fail(self, body: ProbeKey) -> None:
         _add_session(body.key)
         raise ApiError(ApiErrorCode.conflict, status=409, title="Conflict")
+
+    @BaseApi.endpoint("/raise/<string:kind>", ["POST"], status=204, raises=PROBE_ERRORS)
+    def raise_mapped(self, kind: str) -> None:
+        if kind == "refused":
+            raise NarrowProbeRefusal("Not you")
+        raise ProbeError(ProbeError.Kind(kind), index=2)
 
     @BaseApi.endpoint("/sessions", ["GET"], query=ProbeKey, response=ProbeDto)
     def write_on_read(self, query: ProbeKey) -> ProbeDto:

@@ -9,7 +9,7 @@ membership, achievements, events, XP and level. Sampling makes what the
 user got in their last pans in the session less likely (``RECENT_WEIGHTS``),
 and a generated name (``pan_names``), in the roller's language, keeps its
 adjective unique within the session while the word list lasts. A closed
-session refuses the roll before anything is written (``RollError.SESSION_CLOSED``).
+session refuses the roll before anything is written (``RollError.Kind.SESSION_CLOSED``).
 ``roll`` flushes but never commits: the request's transaction holds all of
 it, so a failure anywhere, building the response included, leaves nothing
 behind. Randomness comes from an injectable ``random.Random`` so tests can
@@ -19,6 +19,7 @@ seed it.
 import random
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
+from enum import Enum
 
 from back.src.driver.database import db
 from back.src.entity.achievement import Achievement
@@ -63,15 +64,16 @@ class RollOptions:
 class RollError(Exception):
     """The roll could not happen. ``kind`` says why."""
 
-    SESSION_NOT_FOUND = "session_not_found"
-    SESSION_CLOSED = "session_closed"
-    PREPARATION_TYPE_NOT_FOUND = "preparation_type_not_found"
-    PREPARATION_TYPE_NOT_IN_SESSION = "preparation_type_not_in_session"
-    NO_INGREDIENTS = "no_ingredients"
-    INGREDIENT_NOT_DRAWABLE = "ingredient_not_drawable"
-    INVALID_OPTIONS = "invalid_options"
+    class Kind(Enum):
+        SESSION_NOT_FOUND = "session_not_found"
+        SESSION_CLOSED = "session_closed"
+        PREPARATION_TYPE_NOT_FOUND = "preparation_type_not_found"
+        PREPARATION_TYPE_NOT_IN_SESSION = "preparation_type_not_in_session"
+        NO_INGREDIENTS = "no_ingredients"
+        INGREDIENT_NOT_DRAWABLE = "ingredient_not_drawable"
+        INVALID_OPTIONS = "invalid_options"
 
-    def __init__(self, kind: str, detail: str):
+    def __init__(self, kind: Kind, detail: str):
         super().__init__(detail)
         self.kind = kind
         self.detail = detail
@@ -142,11 +144,11 @@ class PanRoll:
     def roll(self, user: User, session_key: str, options: RollOptions) -> RollOutcome:
         session = self._sessions.by_key(session_key)
         if not session:
-            raise RollError(RollError.SESSION_NOT_FOUND, "The specified session does not exist")
+            raise RollError(RollError.Kind.SESSION_NOT_FOUND, "The specified session does not exist")
         try:
             refuse_if_closed(session)
         except ClosedSessionError as e:
-            raise RollError(RollError.SESSION_CLOSED, str(e)) from e
+            raise RollError(RollError.Kind.SESSION_CLOSED, str(e)) from e
 
         pick = self._ingredient_of_the_hour.current(session)
         ingredients = self._choose_ingredients(user, session, options, pick)
@@ -197,10 +199,10 @@ class PanRoll:
 
         if options.total_columns is not None:
             if options.total_columns < 1:
-                raise RollError(RollError.INVALID_OPTIONS, "total_columns must be at least 1")
+                raise RollError(RollError.Kind.INVALID_OPTIONS, "total_columns must be at least 1")
             if not fills and not sauces:
                 raise RollError(
-                    RollError.NO_INGREDIENTS,
+                    RollError.Kind.NO_INGREDIENTS,
                     "No available ingredients found for this session",
                 )
             num_fill, num_sauce = split_columns(options.total_columns, len(fills), len(sauces), self._rng)
@@ -210,7 +212,7 @@ class PanRoll:
 
         if num_fill == 0 and num_sauce == 0:
             raise RollError(
-                RollError.NO_INGREDIENTS,
+                RollError.Kind.NO_INGREDIENTS,
                 "At least one fill or sauce ingredient must be selected",
             )
 
@@ -237,13 +239,13 @@ class PanRoll:
     @staticmethod
     def _picked(session: RaclottoSession, ids: Sequence[int]) -> list[Ingredient]:
         if not ids:
-            raise RollError(RollError.INVALID_OPTIONS, "ingredients must be a non-empty list")
+            raise RollError(RollError.Kind.INVALID_OPTIONS, "ingredients must be a non-empty list")
         wanted = set(ids)
         found = Drawable(session).by_ids(wanted)
         if len(found) < len(wanted):
             missing = sorted(wanted - {ingredient.id for ingredient in found})
             raise RollError(
-                RollError.INGREDIENT_NOT_DRAWABLE,
+                RollError.Kind.INGREDIENT_NOT_DRAWABLE,
                 f"Not drawable in this session: ingredients {', '.join(map(str, missing))}",
             )
         return found
@@ -258,12 +260,12 @@ class PanRoll:
             prep_type = self._prep_types.by_id(options.preparation_type_id)
             if not prep_type:
                 raise RollError(
-                    RollError.PREPARATION_TYPE_NOT_FOUND,
+                    RollError.Kind.PREPARATION_TYPE_NOT_FOUND,
                     "The specified preparation type does not exist",
                 )
             if prep_type.session_id is not None and prep_type.session_id != session.id:
                 raise RollError(
-                    RollError.PREPARATION_TYPE_NOT_IN_SESSION,
+                    RollError.Kind.PREPARATION_TYPE_NOT_IN_SESSION,
                     "The specified preparation type is not available for this session",
                 )
             return prep_type.id, False

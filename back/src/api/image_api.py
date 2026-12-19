@@ -1,4 +1,3 @@
-import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from math import ceil
@@ -20,28 +19,34 @@ from back.src.interactor.profile_pictures import MIME_TYPE, PictureError, Profil
 from back.src.repository.profile_picture_history_repository import ProfilePictureHistoryRepository
 from back.src.repository.user_repository import UserRepository
 
-logger = logging.getLogger(__name__)
-
-
 _UNAVAILABLE = ErrorSpec(ApiErrorCode.image_generation_unavailable, 503, "Image generation unavailable")
 _PROMPT_ERRORS = {
-    PictureError.UNAVAILABLE: _UNAVAILABLE,
-    PictureError.NO_IMAGE: ErrorSpec(ApiErrorCode.image_generation_failed, 500, "No image generated"),
+    PictureError.Kind.UNAVAILABLE: _UNAVAILABLE,
+    PictureError.Kind.NO_IMAGE: ErrorSpec(ApiErrorCode.image_generation_failed, 500, "No image generated"),
+    # The generator's exception is logged; its text stays out of the response.
+    PictureError.Kind.FAILED: ErrorSpec(
+        ApiErrorCode.image_generation_failed,
+        500,
+        "Image generation failed",
+        "Image generation failed. Please try again.",
+    ),
 }
-# The generator's exception is logged; its text stays out of the response.
-_PROMPT_FAILED = ErrorSpec(
-    ApiErrorCode.image_generation_failed, 500, "Image generation failed", "Image generation failed. Please try again."
-)
-_NOT_REACHED = ErrorSpec(ApiErrorCode.forbidden, 403, "Forbidden")
 _LEVEL_FAILED = ErrorSpec(
     ApiErrorCode.image_generation_failed,
     500,
     "Profile picture generation failed",
     "Failed to generate profile picture. Please try again.",
 )
+_LEVEL_ERRORS = {
+    PictureError.Kind.UNAVAILABLE: _UNAVAILABLE,
+    PictureError.Kind.UNKNOWN_LEVEL: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Level not found"),
+    PictureError.Kind.NOT_REACHED: ErrorSpec(ApiErrorCode.forbidden, 403, "Forbidden"),
+    PictureError.Kind.NO_IMAGE: _LEVEL_FAILED,
+    PictureError.Kind.FAILED: _LEVEL_FAILED,
+}
 _CANDIDATE_ERRORS = {
-    PictureError.NOT_FOUND: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Picture not found"),
-    PictureError.NOT_YOURS: ErrorSpec(ApiErrorCode.forbidden, 403, "Forbidden"),
+    PictureError.Kind.NOT_FOUND: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Picture not found"),
+    PictureError.Kind.NOT_YOURS: ErrorSpec(ApiErrorCode.forbidden, 403, "Forbidden"),
 }
 
 
@@ -112,17 +117,15 @@ class ImageApi(BaseApi):
         body=GenerateImageBody,
         response=GeneratedPictureDto,
         operation_id="generateImage",
-        errors=(403, 429, 500, 503),
+        errors=(403, 429),
+        raises=_PROMPT_ERRORS,
     )
     @require_auth
     def generate_banana_image(self, body: GenerateImageBody) -> GeneratedPictureDto:
         """Generate an image from a prompt and save it as the signed-in user's profile picture; not for guests."""
         user = get_current_user()
         with _generation(user):
-            try:
-                picture = self.pictures.generate_from_prompt(user, body.prompt)
-            except PictureError as e:
-                raise _PROMPT_ERRORS.get(e.kind, _PROMPT_FAILED).error(e.detail) from e
+            picture = self.pictures.generate_from_prompt(user, body.prompt)
         return _generated(picture)
 
     @BaseApi.endpoint(
@@ -131,22 +134,15 @@ class ImageApi(BaseApi):
         body=GenerateProfilePictureBody,
         response=GeneratedPictureDto,
         operation_id="generateProfilePicture",
-        errors=(403, 429, 500, 503),
+        errors=(403, 429),
+        raises=_LEVEL_ERRORS,
     )
     @require_auth
     def generate_profile_picture(self, body: GenerateProfilePictureBody) -> GeneratedPictureDto:
         """Generate the signed-in user's next profile picture from their candidate picture and a level they reached."""
         user = get_current_user()
         with _generation(user):
-            try:
-                picture = self.pictures.generate_for_level(user, body.level_id)
-            except PictureError as e:
-                if e.kind == PictureError.UNAVAILABLE:
-                    raise _UNAVAILABLE.error(e.detail) from e
-                if e.kind == PictureError.NOT_REACHED:
-                    raise _NOT_REACHED.error(e.detail) from e
-                logger.error("Profile picture generation failed: %s", e.detail)
-                raise _LEVEL_FAILED.error() from e
+            picture = self.pictures.generate_for_level(user, body.level_id)
         return _generated(picture)
 
     @BaseApi.endpoint(
@@ -154,12 +150,9 @@ class ImageApi(BaseApi):
         ["POST"],
         status=204,
         operation_id="setCandidatePicture",
-        errors=(403, 404),
+        raises=_CANDIDATE_ERRORS,
     )
     @require_auth
     def set_candidate_picture(self, picture_id: int) -> None:
         """Make one of the signed-in user's pictures the one the next generation starts from."""
-        try:
-            self.pictures.choose_candidate(get_current_user(), picture_id)
-        except PictureError as e:
-            raise _CANDIDATE_ERRORS[e.kind].error(e.detail) from e
+        self.pictures.choose_candidate(get_current_user(), picture_id)

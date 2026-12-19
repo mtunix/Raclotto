@@ -193,7 +193,7 @@ class TestPanRoll(AppTest):
                 with self.assertRaises(RollError) as raised:
                     self.roll.roll(self.user, "s1", RollOptions(ingredient_ids=[self.pork.id, ingredient_id]))
 
-                self.assertEqual(raised.exception.kind, RollError.INGREDIENT_NOT_DRAWABLE)
+                self.assertEqual(raised.exception.kind, RollError.Kind.INGREDIENT_NOT_DRAWABLE)
                 self.assertEqual(writes, [])
                 self.assertEqual(db.session.query(Pan).count(), 0)
                 self.assertEqual(db.session.query(user_sessions).filter_by(user_id=self.user.id).count(), 0)
@@ -214,7 +214,7 @@ class TestPanRoll(AppTest):
                 with self.assertRaises(RollError) as raised:
                     self.roll.roll(self.user, "s1", options)
 
-                self.assertEqual(raised.exception.kind, RollError.SESSION_CLOSED)
+                self.assertEqual(raised.exception.kind, RollError.Kind.SESSION_CLOSED)
                 self.assertEqual(writes, [])
 
         Sessions().reactivate(self.session)
@@ -279,7 +279,7 @@ class TestPanRoll(AppTest):
     def test_unknown_session_is_a_roll_error(self):
         with self.assertRaises(RollError) as raised:
             self.roll.roll(self.user, "nope", RollOptions(num_fill=1))
-        self.assertEqual(raised.exception.kind, RollError.SESSION_NOT_FOUND)
+        self.assertEqual(raised.exception.kind, RollError.Kind.SESSION_NOT_FOUND)
 
     def test_roll_leaves_the_commit_to_the_request(self):
         self.roll.roll(self.user, "s1", RollOptions(num_fill=1, num_sauce=1))

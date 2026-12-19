@@ -36,16 +36,21 @@ column is still missing. Revisions don't import app code: freeze any data they n
 column the models drop stays in the database, listed in `RETIRED_*` (`driver/migrations.py`) so
 autogenerate leaves it alone; a revision gives a NOT NULL one a server default.
 
-Every endpoint is typed: `BaseApi.endpoint(route, methods, query=, body=, response=, status=, errors=, operation_id=)`.
+Every endpoint is typed: `BaseApi.endpoint(route, methods, query=, body=, response=, status=, raises=, errors=, operation_id=)`.
 
 - Declares `response=XDto` / `list[XDto]`, or `status=204`; anything else fails at class definition.
 - The handler gets `query=` / `body=` as validated DTOs (path params as plain kwargs) and returns the
   response DTO; returning anything else is a 500.
-- `errors=` lists every error status the handler and its callees raise; 400 (invalid DTO) and 401
-  (`@require_auth`) are implied, as is 413 for a body over `MAX_CONTENT_LENGTH` (5 MB, `driver/config.py`;
-  not listed in the spec, like 406/415; waitress refuses past twice that before buffering it). A permission
-  check runs inside `with guarded():` (`api/guard.py`), which turns `Forbidden` into a 403; a
-  `ClosedSessionError` from any module answers 409 `session_closed`.
+- `raises=` maps the module errors the handler lets through to an `ErrorSpec` (code, status, title, optional
+  detail and `pointer`): an error with kinds (a nested `Kind` enum) kind by kind (`RollError.Kind.NO_INGREDIENTS`;
+  the whole class fails at class definition), one without by its class. The machinery answers with the spec,
+  logs a mapped 500 and lists the statuses in the spec; a kind left out is an unexpected, logged 500. A handler
+  catches a module error only for a side effect (the login throttle) and re-raises it.
+- `errors=` lists the statuses the handler and its callees raise as `ApiError` themselves (`found`'s 404);
+  400 (invalid DTO) and 401 (`@require_auth`) are implied, as is 413 for a body over `MAX_CONTENT_LENGTH`
+  (5 MB, `driver/config.py`; not listed in the spec, like 406/415; waitress refuses past twice that before
+  buffering it). A permission check runs inside `with guarded():` (`api/guard.py`), which turns
+  `Forbidden` into a 403; a `ClosedSessionError` from any module answers 409 `session_closed`.
 - One transaction per request: the machinery commits after the handler returns (a GET's rolls
   back) and rolls back if it raises; handlers and modules flush, never commit, except
   `commit_before_slow_work()` (`driver/database.py`) ahead of slow work.
@@ -136,8 +141,8 @@ The deep modules in `interactor/` and what they own:
   default one, and delete a session's own; the defaults stay.
 - **`ingredient_catalog.py`, `profile_pictures.py`, `user_stats.py`**: ingredient changes and
   imports (with their achievement facts), pictures added or generated (behind the `ImageGenerator`
-  seam; only for a level the user reached) and the candidate generation starts from, profile statistics. Routes map their errors to
-  `ApiError`.
+  seam; only for a level the user reached) and the candidate generation starts from, profile statistics. Routes map their errors
+  in `raises=`.
 
 ### Frontend (`front/src/`)
 

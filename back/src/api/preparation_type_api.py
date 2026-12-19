@@ -1,4 +1,4 @@
-from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, found
+from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
 from back.src.api.guard import guarded, permissions
 from back.src.auth.middleware import require_auth
 from back.src.dto.preparation_type import CreatePrepTypeBody, PrepTypeDto
@@ -7,6 +7,13 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.interactor.preparation_types import DefaultPreparationType, PreparationTypes
 from back.src.repository.preparation_type_repository import PreparationTypeRepository
 from back.src.repository.session_repository import SessionRepository
+
+_DEFAULT_TYPE = ErrorSpec(
+    ApiErrorCode.incorrect_parameters,
+    400,
+    "Cannot delete default preparation type",
+    "Default preparation types cannot be deleted",
+)
 
 
 class PreparationTypeApi(BaseApi):
@@ -56,17 +63,14 @@ class PreparationTypeApi(BaseApi):
         return PrepTypeDto.model_validate(PreparationTypes().add(body.name, session))
 
     @BaseApi.endpoint(
-        "/<int:prep_type_id>", ["DELETE"], status=204, operation_id="deletePreparationType", errors=(400, 404, 409)
+        "/<int:prep_type_id>",
+        ["DELETE"],
+        status=204,
+        operation_id="deletePreparationType",
+        errors=(404, 409),
+        raises={DefaultPreparationType: _DEFAULT_TYPE},
     )
     @require_auth
     def delete_preparation_type(self, prep_type_id: int) -> None:
         """Delete a session's preparation type; the default types stay."""
-        try:
-            PreparationTypes().delete(found(self.repository.by_id(prep_type_id), "Preparation type"))
-        except DefaultPreparationType as e:
-            raise ApiError(
-                ApiErrorCode.incorrect_parameters,
-                status=400,
-                title="Cannot delete default preparation type",
-                detail="Default preparation types cannot be deleted",
-            ) from e
+        PreparationTypes().delete(found(self.repository.by_id(prep_type_id), "Preparation type"))

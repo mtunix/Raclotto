@@ -11,6 +11,7 @@ catalog stays as it is (``ClosedSessionError``).
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import Enum
 from typing import Any
 
 from back.src.entity.ingredient import Ingredient, IngredientType
@@ -57,10 +58,11 @@ class AvailableCounts:
 class CatalogError(Exception):
     """An import list item the session cannot take. ``index`` is its position in the list."""
 
-    OTHER_SESSION = "other_session"
-    UNKNOWN_INGREDIENT = "unknown_ingredient"
+    class Kind(Enum):
+        OTHER_SESSION = "other_session"
+        UNKNOWN_INGREDIENT = "unknown_ingredient"
 
-    def __init__(self, kind: str, index: int, detail: str):
+    def __init__(self, kind: Kind, index: int, detail: str):
         super().__init__(detail)
         self.kind = kind
         self.index = index
@@ -120,7 +122,7 @@ class IngredientCatalog:
         for index, item in enumerate(items):
             if item.session_id is not None and item.session_id != session.id:
                 raise CatalogError(
-                    CatalogError.OTHER_SESSION,
+                    CatalogError.Kind.OTHER_SESSION,
                     index,
                     f"ingredients[{index}] belongs to a different session. "
                     f"All ingredients must belong to session_id {session.id}",
@@ -130,7 +132,7 @@ class IngredientCatalog:
                 continue
             if item.id not in current_ids:
                 raise CatalogError(
-                    CatalogError.UNKNOWN_INGREDIENT,
+                    CatalogError.Kind.UNKNOWN_INGREDIENT,
                     index,
                     f"ingredients[{index}] with id {item.id} does not exist in this session",
                 )

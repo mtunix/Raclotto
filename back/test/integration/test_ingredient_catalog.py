@@ -254,7 +254,7 @@ class TestReimport(IngredientCatalogTest):
 
         error = self.rejected([item, CatalogItem(item.fields, id=self.potato.id, session_id=other.session_id)])
 
-        self.assertEqual((error.kind, error.index), (CatalogError.OTHER_SESSION, 1))
+        self.assertEqual((error.kind, error.index), (CatalogError.Kind.OTHER_SESSION, 1))
         self.assertEqual(
             error.detail,
             "ingredients[1] belongs to a different session. "
@@ -267,7 +267,7 @@ class TestReimport(IngredientCatalogTest):
 
         error = self.rejected([CatalogItem(fields("Potato"), id=other.id)])
 
-        self.assertEqual((error.kind, error.index), (CatalogError.UNKNOWN_INGREDIENT, 0))
+        self.assertEqual((error.kind, error.index), (CatalogError.Kind.UNKNOWN_INGREDIENT, 0))
         self.assertEqual(error.detail, f"ingredients[0] with id {other.id} does not exist in this session")
         self.assertEqual(self.stored(other.id).name, "Leek")
         self.assertTrue(self.stored(self.potato.id).available)

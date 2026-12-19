@@ -1,10 +1,16 @@
-from back.src.api.base_api import BaseApi, found, not_found
+from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
 from back.src.auth.middleware import get_current_user, require_auth
 from back.src.dto.rating import CreateRatingBody, ListRatingsQuery, RatingDto, UpdateRatingBody
 from back.src.entity.rating import Rating
 from back.src.interactor.pan_ratings import PanRatings, RatingNotFound
 from back.src.repository.pan_repository import PanRepository
 from back.src.repository.rating_repository import RatingRepository
+
+_RATING_ERRORS = {
+    RatingNotFound: ErrorSpec(
+        ApiErrorCode.resource_not_found, 404, "Rating not found", "The specified rating does not exist"
+    )
+}
 
 
 class RatingApi(BaseApi):
@@ -49,22 +55,19 @@ class RatingApi(BaseApi):
         body=UpdateRatingBody,
         response=RatingDto,
         operation_id="updateRating",
-        errors=(404, 409),
+        errors=(409,),
+        raises=_RATING_ERRORS,
     )
     @require_auth
     def update_rating(self, rating_id: int, body: UpdateRatingBody) -> RatingDto:
         """Change the stars of a rating the signed-in user gave."""
-        try:
-            rating = PanRatings().change(get_current_user(), rating_id, body.rating)
-        except RatingNotFound as e:
-            raise not_found("Rating") from e
+        rating = PanRatings().change(get_current_user(), rating_id, body.rating)
         return RatingDto.model_validate(rating)
 
-    @BaseApi.endpoint("/<int:rating_id>", ["DELETE"], status=204, operation_id="deleteRating", errors=(404, 409))
+    @BaseApi.endpoint(
+        "/<int:rating_id>", ["DELETE"], status=204, operation_id="deleteRating", errors=(409,), raises=_RATING_ERRORS
+    )
     @require_auth
     def delete_rating(self, rating_id: int) -> None:
         """Withdraw a rating the signed-in user gave."""
-        try:
-            PanRatings().withdraw(get_current_user(), rating_id)
-        except RatingNotFound as e:
-            raise not_found("Rating") from e
+        PanRatings().withdraw(get_current_user(), rating_id)

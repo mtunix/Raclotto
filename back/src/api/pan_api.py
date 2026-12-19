@@ -22,15 +22,19 @@ from back.src.repository.pan_repository import PanRepository
 from back.src.repository.user_repository import UserRepository
 
 _ROLL_ERRORS = {
-    RollError.SESSION_NOT_FOUND: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Session not found"),
-    RollError.SESSION_CLOSED: ErrorSpec(ApiErrorCode.session_closed, 409, "Session closed"),
-    RollError.PREPARATION_TYPE_NOT_FOUND: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Preparation type not found"),
-    RollError.PREPARATION_TYPE_NOT_IN_SESSION: ErrorSpec(
+    RollError.Kind.SESSION_NOT_FOUND: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Session not found"),
+    RollError.Kind.SESSION_CLOSED: ErrorSpec(ApiErrorCode.session_closed, 409, "Session closed"),
+    RollError.Kind.PREPARATION_TYPE_NOT_FOUND: ErrorSpec(
+        ApiErrorCode.resource_not_found, 404, "Preparation type not found"
+    ),
+    RollError.Kind.PREPARATION_TYPE_NOT_IN_SESSION: ErrorSpec(
         ApiErrorCode.incorrect_parameters, 400, "Invalid preparation type"
     ),
-    RollError.NO_INGREDIENTS: ErrorSpec(ApiErrorCode.incorrect_parameters, 400, "Invalid ingredient selection"),
-    RollError.INGREDIENT_NOT_DRAWABLE: ErrorSpec(ApiErrorCode.incorrect_parameters, 400, "Ingredient not drawable"),
-    RollError.INVALID_OPTIONS: ErrorSpec(ApiErrorCode.missing_required_body_field, 400, "Invalid roll options"),
+    RollError.Kind.NO_INGREDIENTS: ErrorSpec(ApiErrorCode.incorrect_parameters, 400, "Invalid ingredient selection"),
+    RollError.Kind.INGREDIENT_NOT_DRAWABLE: ErrorSpec(
+        ApiErrorCode.incorrect_parameters, 400, "Ingredient not drawable"
+    ),
+    RollError.Kind.INVALID_OPTIONS: ErrorSpec(ApiErrorCode.missing_required_body_field, 400, "Invalid roll options"),
 }
 
 
@@ -44,11 +48,7 @@ class PanApi(BaseApi):
 
     def _roll(self, query: RollQuery, options: RollOptions) -> RollOutcomeDto:
         user = get_current_user()
-        try:
-            outcome = PanRoll().roll(user, query.session_key, options)
-        except RollError as error:
-            raise _ROLL_ERRORS[error.kind].error(error.detail) from error
-        return RollOutcomeDto.of(outcome, user)
+        return RollOutcomeDto.of(PanRoll().roll(user, query.session_key, options), user)
 
     def _pan(self, pan_id: int) -> Pan:
         return found(self.repository.by_id(pan_id), "Pan")
@@ -63,7 +63,7 @@ class PanApi(BaseApi):
         body=RollPanBody,
         response=RollOutcomeDto,
         operation_id="rollPan",
-        errors=(404, 409),
+        raises=_ROLL_ERRORS,
     )
     @require_auth
     def generate(self, query: RollQuery, body: RollPanBody) -> RollOutcomeDto:
@@ -86,7 +86,7 @@ class PanApi(BaseApi):
         body=RollBanditPanBody,
         response=RollOutcomeDto,
         operation_id="rollBanditPan",
-        errors=(404, 409),
+        raises=_ROLL_ERRORS,
     )
     @require_auth
     def generate_bandit(self, query: RollQuery, body: RollBanditPanBody) -> RollOutcomeDto:
@@ -107,7 +107,7 @@ class PanApi(BaseApi):
         body=CreatePanBody,
         response=RollOutcomeDto,
         operation_id="createPan",
-        errors=(404, 409),
+        raises=_ROLL_ERRORS,
     )
     @require_auth
     def create_pan(self, query: RollQuery, body: CreatePanBody) -> RollOutcomeDto:

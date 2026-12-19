@@ -51,16 +51,16 @@ def _invite_key() -> str:
 
 
 # What a token guess runs into; a taken name is not one.
-_INVITE_GUESSES = {AccountError.UNKNOWN_INVITE, AccountError.SPENT_INVITE}
+_INVITE_GUESSES = {AccountError.Kind.UNKNOWN_INVITE, AccountError.Kind.SPENT_INVITE}
 _INVALID_INVITE = "Invalid invite token"
 _REGISTRATION_ERRORS = {
-    AccountError.UNKNOWN_INVITE: ErrorSpec(
+    AccountError.Kind.UNKNOWN_INVITE: ErrorSpec(
         ApiErrorCode.invalid_token, 400, _INVALID_INVITE, "The provided invite token does not exist"
     ),
-    AccountError.SPENT_INVITE: ErrorSpec(
+    AccountError.Kind.SPENT_INVITE: ErrorSpec(
         ApiErrorCode.invalid_token, 400, _INVALID_INVITE, "The invite token has already been used or has expired"
     ),
-    AccountError.TAKEN: ErrorSpec(
+    AccountError.Kind.TAKEN: ErrorSpec(
         ApiErrorCode.incorrect_parameters, 400, "User already exists", "A user with this email or name already exists"
     ),
 }
@@ -68,14 +68,35 @@ _UNKNOWN_JOIN_CODE = ErrorSpec(
     ApiErrorCode.invalid_token, 400, "Invalid join link", "The join link does not belong to any session"
 )
 _JOIN_ERRORS = {
-    AccountError.UNKNOWN_JOIN_CODE: _UNKNOWN_JOIN_CODE,
-    AccountError.TAKEN: _REGISTRATION_ERRORS[AccountError.TAKEN],
+    AccountError.Kind.UNKNOWN_JOIN_CODE: _UNKNOWN_JOIN_CODE,
+    AccountError.Kind.TAKEN: _REGISTRATION_ERRORS[AccountError.Kind.TAKEN],
 }
+_INVITE_ERRORS = dict.fromkeys(
+    _INVITE_GUESSES,
+    ErrorSpec(
+        ApiErrorCode.invalid_token,
+        400,
+        _INVALID_INVITE,
+        "The invite token does not exist, has been used, or has expired",
+    ),
+)
+_SIGN_IN_ERRORS = {
+    AccountError.Kind.BAD_CREDENTIALS: ErrorSpec(
+        ApiErrorCode.invalid_token, 401, "Invalid credentials", "Invalid email/name or password"
+    )
+}
+# 400, not 401: the frontend signs out on a 401.
+_PASSWORD_ERRORS = {
+    AccountError.Kind.WRONG_PASSWORD: ErrorSpec(
+        ApiErrorCode.incorrect_parameters, 400, "Wrong password", "The current password is wrong"
+    )
+}
+_FRAME_ERRORS = {FrameLocked: ErrorSpec(ApiErrorCode.frame_locked, 403, "Frame locked")}
 _CLAIM_ERRORS = {
-    AccountError.NOT_A_GUEST: ErrorSpec(
+    AccountError.Kind.NOT_A_GUEST: ErrorSpec(
         ApiErrorCode.conflict, 409, "Not a guest", "The account has a password already"
     ),
-    AccountError.TAKEN: ErrorSpec(
+    AccountError.Kind.TAKEN: ErrorSpec(
         ApiErrorCode.incorrect_parameters, 400, "Email taken", "Another user signs in with this email"
     ),
 }
@@ -85,7 +106,13 @@ class AuthApi(BaseApi):
     url_prefix = "/auth"
 
     @BaseApi.endpoint(
-        "/register", ["POST"], body=RegisterBody, response=AuthResultDto, operation_id="register", errors=(429,)
+        "/register",
+        ["POST"],
+        body=RegisterBody,
+        response=AuthResultDto,
+        operation_id="register",
+        errors=(429,),
+        raises=_REGISTRATION_ERRORS,
     )
     def register(self, body: RegisterBody) -> AuthResultDto:
         """Register a new user with an invite token and sign them in; too many wrong tokens pause the address."""
@@ -95,7 +122,7 @@ class AuthApi(BaseApi):
         except AccountError as e:
             if e.kind in _INVITE_GUESSES:
                 login_throttle().failed(_invite_key())
-            raise _REGISTRATION_ERRORS[e.kind].error() from e
+            raise
         return AuthResultDto(token=_token(user), user=_me(user))
 
     @BaseApi.endpoint(
@@ -103,20 +130,27 @@ class AuthApi(BaseApi):
         ["GET"],
         response=JoinLookupDto,
         operation_id="lookupJoinCode",
-        errors=(400, 429),
+        errors=(429,),
+        raises={AccountError.Kind.UNKNOWN_JOIN_CODE: _UNKNOWN_JOIN_CODE},
     )
     def lookup_join_code(self, join_code: str) -> JoinLookupDto:
         """Look up the session a join link opens; too many wrong codes pause the address."""
         _refuse_if_paused(_invite_key(), "join links")
         try:
             session = Accounts().joinable_session(join_code)
-        except AccountError as e:
+        except AccountError:
             login_throttle().failed(_invite_key())
-            raise _UNKNOWN_JOIN_CODE.error() from e
+            raise
         return JoinLookupDto(session_id=session.id, session_name=session.name, active=session.active)
 
     @BaseApi.endpoint(
-        "/join", ["POST"], body=JoinBody, response=JoinResultDto, operation_id="joinAsGuest", errors=(409, 429)
+        "/join",
+        ["POST"],
+        body=JoinBody,
+        response=JoinResultDto,
+        operation_id="joinAsGuest",
+        errors=(409, 429),
+        raises=_JOIN_ERRORS,
     )
     def join(self, body: JoinBody) -> JoinResultDto:
         """Join an active session as a guest and sign in; too many wrong codes pause the address."""
@@ -124,26 +158,29 @@ class AuthApi(BaseApi):
         try:
             user, session = Accounts().join_as_guest(body.join_code, body.name, body.profile_picture)
         except AccountError as e:
-            if e.kind == AccountError.UNKNOWN_JOIN_CODE:
+            if e.kind == AccountError.Kind.UNKNOWN_JOIN_CODE:
                 login_throttle().failed(_invite_key())
-            raise _JOIN_ERRORS[e.kind].error() from e
+            raise
         return JoinResultDto(token=_token(user), user=_me(user), session=SessionDto.of(session, user))
 
     @BaseApi.endpoint(
-        "/claim", ["POST"], body=ClaimAccountBody, response=MeDto, operation_id="claimAccount", errors=(400, 409)
+        "/claim", ["POST"], body=ClaimAccountBody, response=MeDto, operation_id="claimAccount", raises=_CLAIM_ERRORS
     )
     @require_auth
     def claim(self, body: ClaimAccountBody) -> MeDto:
         """Keep the signed-in guest's account by setting a password, so it can sign in again."""
         user = get_current_user()
-        try:
-            Accounts().claim(user, body.password, body.email)
-        except AccountError as e:
-            raise _CLAIM_ERRORS[e.kind].error() from e
+        Accounts().claim(user, body.password, body.email)
         return _me(user)
 
     @BaseApi.endpoint(
-        "/login", ["POST"], body=LoginBody, response=AuthResultDto, operation_id="login", errors=(401, 429)
+        "/login",
+        ["POST"],
+        body=LoginBody,
+        response=AuthResultDto,
+        operation_id="login",
+        errors=(429,),
+        raises=_SIGN_IN_ERRORS,
     )
     def login(self, body: LoginBody) -> AuthResultDto:
         """Sign in with name or email and password; too many failures from one address pause the account there."""
@@ -152,14 +189,9 @@ class AuthApi(BaseApi):
         _refuse_if_paused(key, "sign-ins")
         try:
             user = Accounts().sign_in(body.name_or_email, body.password)
-        except AccountError as e:
+        except AccountError:
             throttle.failed(key)
-            raise ApiError(
-                ApiErrorCode.invalid_token,
-                status=401,
-                title="Invalid credentials",
-                detail="Invalid email/name or password",
-            ) from e
+            raise
         throttle.succeeded(key)
         return AuthResultDto(token=_token(user), user=_me(user))
 
@@ -170,32 +202,37 @@ class AuthApi(BaseApi):
         return _me(get_current_user())
 
     @BaseApi.endpoint(
-        "/invite/<string:token>", ["GET"], response=InviteLookupDto, operation_id="lookupInvite", errors=(400, 429)
+        "/invite/<string:token>",
+        ["GET"],
+        response=InviteLookupDto,
+        operation_id="lookupInvite",
+        errors=(429,),
+        raises=_INVITE_ERRORS,
     )
     def get_invite(self, token: str) -> InviteLookupDto:
         """Look up an unused invite for the registration page; too many wrong tokens pause the address."""
         _refuse_if_paused(_invite_key(), "invite tokens")
         try:
             invite = Accounts().usable_invite(token)
-        except AccountError as e:
+        except AccountError:
             login_throttle().failed(_invite_key())
-            raise ApiError(
-                ApiErrorCode.invalid_token,
-                status=400,
-                title="Invalid invite token",
-                detail="The invite token does not exist, has been used, or has expired",
-            ) from e
+            raise
         return InviteLookupDto.model_validate(invite)
 
-    @BaseApi.endpoint("/me", ["PATCH"], body=UpdateMeBody, response=MeDto, operation_id="updateMe", errors=(403, 409))
+    @BaseApi.endpoint(
+        "/me",
+        ["PATCH"],
+        body=UpdateMeBody,
+        response=MeDto,
+        operation_id="updateMe",
+        errors=(409,),
+        raises=_FRAME_ERRORS,
+    )
     @require_auth
     def update_me(self, body: UpdateMeBody) -> MeDto:
         """Change the signed-in user's name, diet, language, picture or card frame."""
         user = get_current_user()
-        try:
-            Accounts().update_profile(user, body.model_dump(include=body.model_fields_set))
-        except FrameLocked as e:
-            raise ApiError(ApiErrorCode.frame_locked, status=403, title="Frame locked", detail=str(e)) from e
+        Accounts().update_profile(user, body.model_dump(include=body.model_fields_set))
         return _me(user)
 
     @BaseApi.endpoint("/me/frames", ["GET"], response=list[FrameOptionDto], operation_id="listCardFrames")
@@ -205,22 +242,18 @@ class AuthApi(BaseApi):
         return [FrameOptionDto.of(option) for option in CardFrames().options(get_current_user())]
 
     @BaseApi.endpoint(
-        "/password", ["POST"], body=ChangePasswordBody, response=TokenDto, operation_id="changePassword", errors=(400,)
+        "/password",
+        ["POST"],
+        body=ChangePasswordBody,
+        response=TokenDto,
+        operation_id="changePassword",
+        raises=_PASSWORD_ERRORS,
     )
     @require_auth
     def change_password(self, body: ChangePasswordBody) -> TokenDto:
         """Change the signed-in user's password; every other device is signed out, this one gets a new token."""
         user = get_current_user()
-        try:
-            Accounts().change_password(user, body.current_password, body.new_password)
-        except AccountError as e:
-            # 400, not 401: the frontend signs out on a 401.
-            raise ApiError(
-                ApiErrorCode.incorrect_parameters,
-                status=400,
-                title="Wrong password",
-                detail="The current password is wrong",
-            ) from e
+        Accounts().change_password(user, body.current_password, body.new_password)
         return TokenDto(token=_token(user))
 
     @BaseApi.endpoint("/refresh", ["POST"], response=TokenDto, operation_id="refreshToken")

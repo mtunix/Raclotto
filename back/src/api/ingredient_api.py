@@ -26,10 +26,13 @@ from back.src.repository.session_repository import SessionRepository
 # Where an exported ingredient came from; an import does not set these on the ingredient.
 _NOT_IMPORTED = {"id", "session_id"}
 
-# Each names the field of the list item it rejects.
 _REIMPORT_ERRORS = {
-    CatalogError.OTHER_SESSION: (ErrorSpec(ApiErrorCode.incorrect_parameters, 400, "Mixed sessions"), "session_id"),
-    CatalogError.UNKNOWN_INGREDIENT: (ErrorSpec(ApiErrorCode.resource_not_found, 404, "Ingredient not found"), "id"),
+    CatalogError.Kind.OTHER_SESSION: ErrorSpec(
+        ApiErrorCode.incorrect_parameters, 400, "Mixed sessions", pointer="/body/ingredients/{index}/session_id"
+    ),
+    CatalogError.Kind.UNKNOWN_INGREDIENT: ErrorSpec(
+        ApiErrorCode.resource_not_found, 404, "Ingredient not found", pointer="/body/ingredients/{index}/id"
+    ),
 }
 
 
@@ -208,16 +211,13 @@ class IngredientApi(BaseApi):
         response=IngredientReimportDto,
         operation_id="reimportIngredients",
         errors=(404, 409),
+        raises=_REIMPORT_ERRORS,
     )
     @require_auth
     def reimport_ingredients(self, query: SessionKeyQuery, body: ImportIngredientsBody) -> IngredientReimportDto:
         """Make a session's catalog the list: update listed ids, create the rest, mark the unlisted unavailable."""
         session = self._session(query.session_key)
-        try:
-            result = IngredientCatalog().reimport(get_current_user(), session, _items(body))
-        except CatalogError as e:
-            spec, field = _REIMPORT_ERRORS[e.kind]
-            raise spec.error(e.detail, source={"pointer": f"/body/ingredients/{e.index}/{field}"}) from e
+        result = IngredientCatalog().reimport(get_current_user(), session, _items(body))
         return IngredientReimportDto(
             created=result.created,
             updated=result.updated,

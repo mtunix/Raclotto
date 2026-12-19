@@ -8,10 +8,10 @@ from back.src.interactor.accounts import AccountError, Accounts
 from back.src.repository.invite_token_repository import InviteTokenRepository
 
 _REVOKE_ERRORS = {
-    AccountError.USED_INVITE: ErrorSpec(
+    AccountError.Kind.USED_INVITE: ErrorSpec(
         ApiErrorCode.incorrect_parameters, 400, "Cannot revoke used token", "This invite token has already been used"
     ),
-    AccountError.UNKNOWN_INVITE: ErrorSpec(
+    AccountError.Kind.UNKNOWN_INVITE: ErrorSpec(
         ApiErrorCode.resource_not_found,
         404,
         "Invite token not found",
@@ -44,11 +44,8 @@ class InviteApi(BaseApi):
         invites = self.invite_token_repository.by_creator(get_current_user().id)
         return [InviteDto.model_validate(invite) for invite in invites]
 
-    @BaseApi.endpoint("/<int:invite_id>", ["DELETE"], status=204, operation_id="revokeInvite", errors=(400, 404))
+    @BaseApi.endpoint("/<int:invite_id>", ["DELETE"], status=204, operation_id="revokeInvite", raises=_REVOKE_ERRORS)
     @require_auth
     def revoke_invite(self, invite_id: int) -> None:
         """Revoke an unused invite the signed-in user created."""
-        try:
-            Accounts().revoke(get_current_user(), invite_id)
-        except AccountError as e:
-            raise _REVOKE_ERRORS[e.kind].error() from e
+        Accounts().revoke(get_current_user(), invite_id)

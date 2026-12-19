@@ -22,6 +22,7 @@ unlocks. The endpoint commits the request's transaction (ADR 0008).
 Changing the password bumps the user's token version, which signs out every other device.
 """
 
+from enum import Enum
 from typing import Any
 
 from back.src.auth.password import hash_password, verify_password
@@ -42,21 +43,22 @@ from back.src.repository.user_repository import UserRepository
 class AccountError(Exception):
     """No account change. ``kind`` says why."""
 
-    UNKNOWN_INVITE = "unknown_invite"
-    # Used or expired.
-    SPENT_INVITE = "spent_invite"
-    UNKNOWN_JOIN_CODE = "unknown_join_code"
-    # Claiming an account that has a password already.
-    NOT_A_GUEST = "not_a_guest"
-    TAKEN = "taken"
-    # Revoking: someone else's invite is reported as unknown.
-    USED_INVITE = "used_invite"
-    WRONG_PASSWORD = "wrong_password"
-    # Signing in: an unknown account and a wrong password alike.
-    BAD_CREDENTIALS = "bad_credentials"
+    class Kind(Enum):
+        UNKNOWN_INVITE = "unknown_invite"
+        # Used or expired.
+        SPENT_INVITE = "spent_invite"
+        UNKNOWN_JOIN_CODE = "unknown_join_code"
+        # Claiming an account that has a password already.
+        NOT_A_GUEST = "not_a_guest"
+        TAKEN = "taken"
+        # Revoking: someone else's invite is reported as unknown.
+        USED_INVITE = "used_invite"
+        WRONG_PASSWORD = "wrong_password"
+        # Signing in: an unknown account and a wrong password alike.
+        BAD_CREDENTIALS = "bad_credentials"
 
-    def __init__(self, kind: str):
-        super().__init__(kind)
+    def __init__(self, kind: Kind):
+        super().__init__(kind.value)
         self.kind = kind
 
 
@@ -87,9 +89,9 @@ class Accounts:
     def usable_invite(self, token: str) -> InviteToken:
         invite = self._invites.by_token(token)
         if invite is None:
-            raise AccountError(AccountError.UNKNOWN_INVITE)
+            raise AccountError(AccountError.Kind.UNKNOWN_INVITE)
         if not invite.is_valid():
-            raise AccountError(AccountError.SPENT_INVITE)
+            raise AccountError(AccountError.Kind.SPENT_INVITE)
         return invite
 
     def register(self, token: str, name: str, email: str | None, password: str, picture: str | None) -> User:
@@ -105,7 +107,7 @@ class Accounts:
         """The session ``join_code`` opens, whether or not it is still active."""
         session = self._session_records.by_join_code(join_code)
         if session is None:
-            raise AccountError(AccountError.UNKNOWN_JOIN_CODE)
+            raise AccountError(AccountError.Kind.UNKNOWN_JOIN_CODE)
         return session
 
     def join_as_guest(self, join_code: str, name: str, picture: str | None) -> tuple[User, RaclottoSession]:
@@ -121,9 +123,9 @@ class Accounts:
     def claim(self, user: User, password: str, email: str | None) -> None:
         """Keep a guest's account: with a password (and an email, if given) it can sign in again."""
         if user.password is not None:
-            raise AccountError(AccountError.NOT_A_GUEST)
+            raise AccountError(AccountError.Kind.NOT_A_GUEST)
         if email and self._users.by_email(email):
-            raise AccountError(AccountError.TAKEN)
+            raise AccountError(AccountError.Kind.TAKEN)
         user.password = hash_password(password)
         user.email = email or None
         db.session.flush()
@@ -132,15 +134,15 @@ class Accounts:
         """The account named by its name or email, if ``password`` is its; an unknown one takes as long to refuse."""
         user = self._users.by_email_or_name(name_or_email)
         if not verify_password(password, user.password if user else None) or user is None:
-            raise AccountError(AccountError.BAD_CREDENTIALS)
+            raise AccountError(AccountError.Kind.BAD_CREDENTIALS)
         return user
 
     def revoke(self, creator: User, invite_id: int) -> None:
         invite = self._invites.by_id(invite_id)
         if invite is None or invite.created_by_user_id != creator.id:
-            raise AccountError(AccountError.UNKNOWN_INVITE)
+            raise AccountError(AccountError.Kind.UNKNOWN_INVITE)
         if invite.is_used:
-            raise AccountError(AccountError.USED_INVITE)
+            raise AccountError(AccountError.Kind.USED_INVITE)
         db.session.delete(invite)
         db.session.flush()
 
@@ -161,7 +163,7 @@ class Accounts:
     def change_password(self, user: User, current: str, new: str) -> None:
         # A guest has no password to change; claiming the account sets the first one.
         if not verify_password(current, user.password):
-            raise AccountError(AccountError.WRONG_PASSWORD)
+            raise AccountError(AccountError.Kind.WRONG_PASSWORD)
         user.password = hash_password(new)
         user.token_version += 1
         db.session.flush()
@@ -174,7 +176,7 @@ class Accounts:
     def create_user(self, name: str, email: str | None, password: str | None, is_admin: bool = False) -> User:
         """A new user; without a password, a guest."""
         if (email and self._users.by_email(email)) or self._users.by_name(name):
-            raise AccountError(AccountError.TAKEN)
+            raise AccountError(AccountError.Kind.TAKEN)
         first_level = Levels().starting()
         user = User(
             name=name,

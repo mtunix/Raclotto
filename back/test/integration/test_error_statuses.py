@@ -14,6 +14,7 @@ from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
 from back.src.repository.level_repository import LevelRepository
 from back.src.repository.preparation_type_repository import PreparationTypeRepository
+from back.test.integration.probe_api import PROBE_ERRORS
 from back.test.support import AppTest, get_app
 
 
@@ -69,6 +70,10 @@ class ThingApi(BaseApi):
     def lookup(self, token: str):
         pass
 
+    @BaseApi.endpoint("/mapped", ["POST"], status=204, errors=(403, 409), raises=PROBE_ERRORS)
+    def mapped(self):
+        pass
+
 
 class ErrorStatusRulesTest(unittest.TestCase):
     spec: dict[str, Any]
@@ -95,6 +100,9 @@ class ErrorStatusRulesTest(unittest.TestCase):
                 "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponseDto"}}},
             },
         )
+
+    def test_mapped_module_errors_add_their_statuses(self):
+        self.assertEqual(self.statuses("/things/mapped", "post"), ["204", "403", "404", "409", "500"])
 
     def test_request_dtos_imply_400(self):
         self.assertEqual(self.statuses("/things", "get"), ["200", "400"])
@@ -309,6 +317,7 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
                 self.call("POST", "/images/generate-profile-picture", body={}),
                 self.call("POST", "/images/generate-profile-picture", self.ana, body={"level_id": "first"}),
                 self.call("POST", "/images/generate-profile-picture", self.ana, body={"level_id": above}),
+                self.call("POST", "/images/generate-profile-picture", self.ana, body={"level_id": 999}),
                 self.call("POST", "/images/generate-profile-picture", self.ben, body={}),
                 unavailable,
                 self.call("POST", "/images/generate-profile-picture", self.ana, body={}),

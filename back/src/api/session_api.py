@@ -1,4 +1,4 @@
-from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, found
+from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
 from back.src.api.guard import guarded, permissions
 from back.src.auth.middleware import get_current_user, require_auth
 from back.src.dto.session import (
@@ -16,6 +16,8 @@ from back.src.interactor.parties import Parties, PartyConflictError
 from back.src.interactor.session_recap import SessionRecaps
 from back.src.interactor.sessions import Sessions
 from back.src.repository.session_repository import SessionRepository
+
+_PARTY_CONFLICT = ErrorSpec(ApiErrorCode.party_conflict, 409, "Conflict")
 
 
 class SessionApi(BaseApi):
@@ -131,7 +133,8 @@ class SessionApi(BaseApi):
         body=LinkSessionBody,
         response=SessionDto,
         operation_id="linkSessions",
-        errors=(403, 404, 409),
+        errors=(403, 404),
+        raises={PartyConflictError: _PARTY_CONFLICT},
     )
     @require_auth
     def link_sessions(self, session_id: int, body: LinkSessionBody) -> SessionDto:
@@ -140,10 +143,7 @@ class SessionApi(BaseApi):
         other = self._session(body.session_id)
         with guarded():
             permissions().link_sessions(session, other)
-        try:
-            Parties().link(session, other)
-        except PartyConflictError as error:
-            raise ApiError(ApiErrorCode.party_conflict, status=409, title="Conflict", detail=str(error)) from error
+        Parties().link(session, other)
         return SessionDto.of(session, get_current_user())
 
     @BaseApi.endpoint(

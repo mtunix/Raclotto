@@ -111,7 +111,7 @@ class ProfilePicturesTest(AppTest):
         with self.assertRaises(PictureError) as raised:
             self.pictures.generate_for_level(self.ana, self.levels[3].id)
 
-        self.assertEqual(raised.exception.kind, PictureError.NOT_REACHED)
+        self.assertEqual(raised.exception.kind, PictureError.Kind.NOT_REACHED)
         self.assertEqual(len(self.fake.calls), 2)
         self.assertEqual(len(self.history(self.ana)), 2)
 
@@ -166,15 +166,15 @@ class ProfilePicturesTest(AppTest):
 
     def test_a_failed_generation_says_why_and_saves_nothing(self):
         for generator, level_id, kind in (
-            (FakeImageGenerator(image=None), None, PictureError.NO_IMAGE),
-            (self.fake, 999, PictureError.UNKNOWN_LEVEL),
+            (FakeImageGenerator(image=None), None, PictureError.Kind.NO_IMAGE),
+            (self.fake, 999, PictureError.Kind.UNKNOWN_LEVEL),
         ):
             with self.subTest(kind=kind), self.assertRaises(PictureError) as raised:
                 ProfilePictures(generator).generate_for_level(self.ana, level_id)
             self.assertEqual(raised.exception.kind, kind)
         with self.assertRaises(PictureError) as raised:
             ProfilePictures(FakeImageGenerator(image=None)).generate_from_prompt(self.ana, "x")
-        self.assertEqual(raised.exception.kind, PictureError.NO_IMAGE)
+        self.assertEqual(raised.exception.kind, PictureError.Kind.NO_IMAGE)
         # An unknown level fails the prompt before the model is asked.
         self.assertEqual(self.fake.calls, [])
         self.assertEqual(self.history(self.ana), [])
@@ -186,7 +186,7 @@ class ProfilePicturesTest(AppTest):
         ):
             ProfilePictures(RaisingImageGenerator()).generate_from_prompt(self.ana, "x")
 
-        self.assertEqual(raised.exception.kind, PictureError.FAILED)
+        self.assertEqual(raised.exception.kind, PictureError.Kind.FAILED)
         self.assertIn("sk-secret", "\n".join(logs.output))
         self.assertEqual(self.history(self.ana), [])
 
@@ -201,7 +201,7 @@ class ProfilePicturesTest(AppTest):
         ):
             with self.assertRaises(PictureError) as raised:
                 generate()
-            self.assertEqual(raised.exception.kind, PictureError.UNAVAILABLE)
+            self.assertEqual(raised.exception.kind, PictureError.Kind.UNAVAILABLE)
         self.assertEqual(self.history(self.ana), [])
 
     def test_choosing_the_candidate(self):
@@ -218,8 +218,8 @@ class ProfilePicturesTest(AppTest):
         picture = add_picture(self.ana, "/static/a.png", 10)
 
         for user, picture_id, kind in (
-            (self.ben, picture.id, PictureError.NOT_YOURS),
-            (self.ana, 999, PictureError.NOT_FOUND),
+            (self.ben, picture.id, PictureError.Kind.NOT_YOURS),
+            (self.ana, 999, PictureError.Kind.NOT_FOUND),
         ):
             with self.subTest(kind=kind), self.assertRaises(PictureError) as raised:
                 self.pictures.choose_candidate(user, picture_id)

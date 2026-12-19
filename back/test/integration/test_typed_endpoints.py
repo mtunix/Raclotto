@@ -8,11 +8,11 @@ from werkzeug.datastructures import Headers
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from back.src.api.base_api import BaseApi, TypedEndpoint
-from back.src.dto.base import ApiErrorDto, ErrorResponseDto
+from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, TypedEndpoint
+from back.src.dto.base import ApiErrorDto, ApiErrorSourceDto, ErrorResponseDto
 from back.src.dto.level import LevelDto
 from back.src.repository.level_repository import LevelRepository
-from back.test.integration.probe_api import ProbeApi, ProbeBody
+from back.test.integration.probe_api import ProbeApi, ProbeBody, ProbeError, ProbeRefusal
 from back.test.support import AppTest
 
 
@@ -125,6 +125,35 @@ class TypedEndpointTest(AppTest):
         self.assertIn("secret internals", log)
         self.assertIn(error.id_, log)
 
+    def test_a_mapped_kind_answers_as_declared(self):
+        [error] = self.assert_errors(self.call("POST", "/probe/raise/missing"), 404)
+
+        self.assertEqual(
+            (error.code, error.title, error.detail, error.source),
+            ("api_error_code.resource_not_found", "Missing", "missing at 2", ApiErrorSourceDto(pointer="/items/2/id")),
+        )
+
+    def test_a_mapped_class_answers_for_its_subclasses(self):
+        [error] = self.assert_errors(self.call("POST", "/probe/raise/refused"), 403)
+
+        self.assertEqual((error.title, error.detail, error.source), ("Refused", "Not you", None))
+
+    def test_a_mapped_500_is_logged_with_its_id(self):
+        with self.assertLogs(level="ERROR") as logs:
+            [error] = self.assert_errors(self.call("POST", "/probe/raise/broken"), 500)
+
+        self.assertEqual((error.title, error.detail), ("Broken", "Try again"))
+        log = "\n".join(logs.output)
+        self.assertIn(error.id_, log)
+        self.assertIn("broken at 2", log)
+
+    def test_an_unmapped_kind_is_an_unexpected_error(self):
+        with self.assertLogs(level="ERROR") as logs:
+            [error] = self.assert_errors(self.call("POST", "/probe/raise/unmapped"), 500)
+
+        self.assertEqual((error.title, error.detail), ("Internal Server Error", "An unexpected error occurred"))
+        self.assertIn("unmapped at 2", "\n".join(logs.output))
+
     def test_no_content(self):
         response = self.call("DELETE", "/probe/3")
 
@@ -228,6 +257,19 @@ class TypedEndpointDeclarationTest(unittest.TestCase):
                 }
                 with self.assertRaises((ValueError, TypeError)):
                     TypedEndpoint.declare(methods, **args)
+
+    def test_rejects_an_incomplete_or_malformed_error_map(self):
+        spec = ErrorSpec(ApiErrorCode.conflict, 409, "Conflict")
+        invalid: tuple[Any, ...] = (
+            # A class with kinds answers kind by kind.
+            {ProbeError: spec},
+            {"missing": spec},
+            {ProbeRefusal: ErrorSpec(ApiErrorCode.conflict, 200, "Fine")},
+            {ProbeRefusal: (409, "Conflict")},
+        )
+        for raises in invalid:
+            with self.subTest(raises=raises), self.assertRaises((ValueError, TypeError)):
+                TypedEndpoint.declare(["GET"], None, None, None, 204, None, raises=raises)
 
     def test_rejects_an_endpoint_without_a_response(self):
         with self.assertRaises(ValueError):

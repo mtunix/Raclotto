@@ -20,7 +20,7 @@ class AccountsTest(AppTest):
         self.levels = LevelRepository().all_ordered()
         self.ana = self.accounts.create_user("ana", "ana@example.com", "correct horse")
 
-    def refused(self, kind: str, call, *args) -> None:
+    def refused(self, kind: AccountError.Kind, call, *args) -> None:
         with self.assertRaises(AccountError) as raised:
             call(*args)
         self.assertEqual(raised.exception.kind, kind)
@@ -40,14 +40,14 @@ class SignInTest(AccountsTest):
     def test_a_wrong_password_and_an_unknown_account_are_refused_alike(self):
         for name, password in (("ana", "wrong"), ("nobody", "correct horse")):
             with self.subTest(name=name):
-                self.refused(AccountError.BAD_CREDENTIALS, self.accounts.sign_in, name, password)
+                self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, name, password)
 
     def test_an_unknown_account_takes_as_long_as_a_wrong_password(self):
         def fastest(name: str) -> float:
             timings = []
             for _ in range(3):
                 start = time.perf_counter()
-                self.refused(AccountError.BAD_CREDENTIALS, self.accounts.sign_in, name, "wrong")
+                self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, name, "wrong")
                 timings.append(time.perf_counter() - start)
             return min(timings)
 
@@ -67,9 +67,9 @@ class InviteTest(AccountsTest):
         used = self.make_invite(self.ana, used=True)
         expired = self.make_invite(self.ana, expires_in_days=-1)
 
-        self.refused(AccountError.SPENT_INVITE, self.accounts.usable_invite, used.token)
-        self.refused(AccountError.SPENT_INVITE, self.accounts.usable_invite, expired.token)
-        self.refused(AccountError.UNKNOWN_INVITE, self.accounts.usable_invite, "nope")
+        self.refused(AccountError.Kind.SPENT_INVITE, self.accounts.usable_invite, used.token)
+        self.refused(AccountError.Kind.SPENT_INVITE, self.accounts.usable_invite, expired.token)
+        self.refused(AccountError.Kind.UNKNOWN_INVITE, self.accounts.usable_invite, "nope")
 
 
 class RegisterTest(AccountsTest):
@@ -85,7 +85,9 @@ class RegisterTest(AccountsTest):
         self.assertTrue(invite.is_used)
         self.assertIsNotNone(invite.used_at)
         self.assertEqual(self.accounts.sign_in("ben", "pw-12345"), ben)
-        self.refused(AccountError.SPENT_INVITE, self.accounts.register, invite.token, "cleo", None, "pw-12345", None)
+        self.refused(
+            AccountError.Kind.SPENT_INVITE, self.accounts.register, invite.token, "cleo", None, "pw-12345", None
+        )
 
     def test_any_email_or_none_registers(self):
         without = self.accounts.register(self.make_invite(self.ana).token, "ben", None, "pw-12345", None)
@@ -112,8 +114,12 @@ class RegisterTest(AccountsTest):
     def test_a_taken_name_or_email_leaves_the_invite_unused(self):
         invite = self.make_invite(self.ana)
 
-        self.refused(AccountError.TAKEN, self.accounts.register, invite.token, "ben", "ana@example.com", "pw", None)
-        self.refused(AccountError.TAKEN, self.accounts.register, invite.token, "ana", "ben@example.com", "pw", None)
+        self.refused(
+            AccountError.Kind.TAKEN, self.accounts.register, invite.token, "ben", "ana@example.com", "pw", None
+        )
+        self.refused(
+            AccountError.Kind.TAKEN, self.accounts.register, invite.token, "ana", "ben@example.com", "pw", None
+        )
 
         self.assertFalse(invite.is_used)
         self.assertEqual(self.users_named("ben"), 0)
@@ -145,7 +151,7 @@ class GuestJoinTest(AccountsTest):
 
         for password in ("x", ""):
             with self.subTest(password=password):
-                self.refused(AccountError.BAD_CREDENTIALS, self.accounts.sign_in, "ben", password)
+                self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, "ben", password)
 
     def test_a_closed_session_still_opens_but_takes_no_guests(self):
         self.session.active = False
@@ -157,9 +163,9 @@ class GuestJoinTest(AccountsTest):
         self.assertEqual(self.users_named("ben"), 0)
 
     def test_an_unknown_code_and_a_taken_name_are_refused(self):
-        self.refused(AccountError.UNKNOWN_JOIN_CODE, self.accounts.joinable_session, "nope")
-        self.refused(AccountError.UNKNOWN_JOIN_CODE, self.accounts.join_as_guest, "nope", "ben", None)
-        self.refused(AccountError.TAKEN, self.accounts.join_as_guest, self.session.join_code, "ana", None)
+        self.refused(AccountError.Kind.UNKNOWN_JOIN_CODE, self.accounts.joinable_session, "nope")
+        self.refused(AccountError.Kind.UNKNOWN_JOIN_CODE, self.accounts.join_as_guest, "nope", "ben", None)
+        self.refused(AccountError.Kind.TAKEN, self.accounts.join_as_guest, self.session.join_code, "ana", None)
 
         self.assertEqual(self.users_named("ben"), 0)
 
@@ -183,8 +189,8 @@ class ClaimTest(AccountsTest):
         self.assertEqual(self.accounts.sign_in("ben", "pw-12345"), self.guest)
 
     def test_only_a_guest_claims_and_only_with_a_free_email(self):
-        self.refused(AccountError.TAKEN, self.accounts.claim, self.guest, "pw-12345", "ana@example.com")
-        self.refused(AccountError.NOT_A_GUEST, self.accounts.claim, self.ana, "pw-12345", None)
+        self.refused(AccountError.Kind.TAKEN, self.accounts.claim, self.guest, "pw-12345", "ana@example.com")
+        self.refused(AccountError.Kind.NOT_A_GUEST, self.accounts.claim, self.ana, "pw-12345", None)
 
         self.assertEqual((self.guest.password, self.guest.email), (None, None))
         self.assertTrue(verify_password("correct horse", self.ana.password))
@@ -210,9 +216,9 @@ class RevokeTest(AccountsTest):
         bens = self.make_invite(self.ben)
         used = self.make_invite(self.ana, used=True)
 
-        self.refused(AccountError.UNKNOWN_INVITE, self.accounts.revoke, self.ana, bens.id)
-        self.refused(AccountError.UNKNOWN_INVITE, self.accounts.revoke, self.ana, 999)
-        self.refused(AccountError.USED_INVITE, self.accounts.revoke, self.ana, used.id)
+        self.refused(AccountError.Kind.UNKNOWN_INVITE, self.accounts.revoke, self.ana, bens.id)
+        self.refused(AccountError.Kind.UNKNOWN_INVITE, self.accounts.revoke, self.ana, 999)
+        self.refused(AccountError.Kind.USED_INVITE, self.accounts.revoke, self.ana, used.id)
 
         self.assertEqual(self.stored(), [bens.id, used.id])
 
@@ -266,19 +272,19 @@ class ChangePasswordTest(AccountsTest):
 
         self.assertEqual(self.ana.token_version, version + 1)
         self.assertEqual(self.accounts.sign_in("ana", "much-longer"), self.ana)
-        self.refused(AccountError.BAD_CREDENTIALS, self.accounts.sign_in, "ana", "correct horse")
+        self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, "ana", "correct horse")
 
     def test_a_wrong_current_password_changes_nothing(self):
         password, version = self.ana.password, self.ana.token_version
 
-        self.refused(AccountError.WRONG_PASSWORD, self.accounts.change_password, self.ana, "wrong", "much-longer")
+        self.refused(AccountError.Kind.WRONG_PASSWORD, self.accounts.change_password, self.ana, "wrong", "much-longer")
 
         self.assertEqual((self.ana.password, self.ana.token_version), (password, version))
 
     def test_a_guest_has_no_password_to_change(self):
         guest, _ = self.accounts.join_as_guest(self.make_session("s1").join_code, "ben", None)
 
-        self.refused(AccountError.WRONG_PASSWORD, self.accounts.change_password, guest, "", "much-longer")
+        self.refused(AccountError.Kind.WRONG_PASSWORD, self.accounts.change_password, guest, "", "much-longer")
 
         self.assertIsNone(guest.password)
 

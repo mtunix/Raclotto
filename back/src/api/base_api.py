@@ -3,8 +3,9 @@ from __future__ import annotations
 import logging
 import types
 import uuid
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from enum import Enum, EnumType
 from functools import wraps
 from http import HTTPStatus
 from typing import (
@@ -78,15 +79,27 @@ def found[T](record: T | None, resource: str) -> T:
 
 
 class ErrorSpec(NamedTuple):
-    """How a route reports one kind of a module's error; a ``detail`` here replaces the module's."""
+    """How an endpoint reports one of its module's errors; a ``detail`` here replaces the module's message.
+
+    ``pointer`` names the request field at fault, filled in from the error's attributes ("/body/items/{index}/id").
+    """
 
     code: ApiErrorCode
     status: int
     title: str
     detail: str | None = None
+    pointer: str | None = None
 
-    def error(self, detail: str | None = None, source: dict[str, str] | None = None) -> ApiError:
-        return ApiError(self.code, status=self.status, title=self.title, detail=self.detail or detail, source=source)
+    def of(self, raised: Exception) -> ApiError:
+        source = {"pointer": self.pointer.format_map(vars(raised))} if self.pointer is not None else None
+        detail = self.detail or str(raised) or None
+        return ApiError(self.code, status=self.status, title=self.title, detail=detail, source=source)
+
+
+# A module error class, or one kind of a module error with kinds (a nested `Kind` enum), and how it answers.
+ErrorMap = Mapping[type[Exception] | Enum, ErrorSpec]
+# Lets a route pass a map of one key type (dict[RollError.Kind, ErrorSpec]) where ErrorMap is invariant.
+ErrorKey = TypeVar("ErrorKey", bound=type[Exception] | Enum)
 
 
 class ApiValidationError(ApiError):
@@ -116,16 +129,17 @@ Handler = TypeVar("Handler", bound=Callable[..., Any])
 
 @dataclass(frozen=True)
 class TypedEndpoint:
-    """What an endpoint declares: request DTOs, the response DTO, its status and its error statuses."""
+    """What an endpoint declares: request DTOs, the response DTO, its status, its module errors and error statuses."""
 
     query: type[BaseModel] | None
     body: type[BaseModel] | None
     response: Any
     status: int
     operation_id: str | None
-    # The error statuses the handler itself raises; 400 for invalid DTOs and 401 for a missing
-    # token are implied by `query`/`body` and the auth guard.
+    # The error statuses the handler raises itself and those `raises` maps to; 400 for invalid
+    # DTOs and 401 for a missing token are implied by `query`/`body` and the auth guard.
     errors: tuple[int, ...] = ()
+    raises: ErrorMap = field(default_factory=dict, compare=False)
     adapter: TypeAdapter[Any] | None = field(default=None, compare=False, repr=False)
 
     @classmethod
@@ -138,6 +152,7 @@ class TypedEndpoint:
         status: int,
         operation_id: str | None,
         errors: Sequence[int] = (),
+        raises: Mapping[ErrorKey, ErrorSpec] | None = None,
     ) -> TypedEndpoint:
         if len(methods) != 1:
             raise ValueError(f"an endpoint serves exactly one method, got {methods}")
@@ -157,8 +172,12 @@ class TypedEndpoint:
                 raise ValueError(f"errors= takes HTTP error statuses (4xx, 5xx), got {error!r}")
         if len(set(errors)) != len(errors):
             raise ValueError(f"errors= lists a status twice: {list(errors)}")
+        mapped: ErrorMap = dict((raises or {}).items())
+        for raised, spec in mapped.items():
+            _check_mapped(raised, spec)
+        statuses = tuple(sorted({*errors, *(spec.status for spec in mapped.values())}))
         adapter = TypeAdapter(response) if response is not None else None
-        return cls(query, body, response, status, operation_id, tuple(sorted(errors)), adapter)
+        return cls(query, body, response, status, operation_id, statuses, mapped, adapter)
 
     @property
     def response_model(self) -> type[BaseModel] | None:
@@ -167,6 +186,15 @@ class TypedEndpoint:
             get_args(self.response)[0] if get_origin(self.response) is list else self.response
         )
         return model
+
+    def translate(self, raised: Exception) -> ApiError | None:
+        """The answer `raises` maps ``raised`` to: by its kind if it has one, else by its class; None if unmapped."""
+        kind = getattr(raised, "kind", None)
+        if isinstance(kind, Enum):
+            spec = self.raises.get(kind)
+        else:
+            spec = next((self.raises[c] for c in type(raised).__mro__ if c in self.raises), None)
+        return spec.of(raised) if spec is not None else None
 
     def check_media_types(self) -> None:
         """Raises ApiError 415 for a body that isn't JSON and 406 when JSON isn't acceptable."""
@@ -224,6 +252,17 @@ class TypedEndpoint:
 
 
 _ERROR_STATUSES = {status.value for status in HTTPStatus if status.value >= 400}
+
+
+def _check_mapped(raised: object, spec: object) -> None:
+    if isinstance(raised, type) and issubclass(raised, Exception):
+        if isinstance(getattr(raised, "Kind", None), EnumType):
+            # A class-wide answer would also answer for kinds added later.
+            raise ValueError(f"raises= maps each kind of {raised.__name__} it can raise, not the class")
+    elif not isinstance(raised, Enum):
+        raise TypeError(f"raises= maps exception classes or kinds (Enum members), got {raised!r}")
+    if not (isinstance(spec, ErrorSpec) and spec.status in _ERROR_STATUSES):
+        raise ValueError(f"raises= maps {raised!r} to an ErrorSpec with an error status, got {spec!r}")
 
 
 def typed_endpoint(func: Callable[..., Any]) -> TypedEndpoint:
@@ -433,7 +472,17 @@ class BaseApi(View):
                 if guard is not None:
                     guard()
                 raise
-            return typed.render(func(api, **kwargs, **dtos), func)
+            try:
+                result = func(api, **kwargs, **dtos)
+            except Exception as e:
+                error = typed.translate(e)
+                if error is None:
+                    # Unmapped, it is an unexpected error: a logged 500.
+                    raise
+                if error.status == HTTPStatus.INTERNAL_SERVER_ERROR:
+                    logging.error("%s %s: %s", error.title, error.id_, e)
+                raise error from e
+            return typed.render(result, func)
 
         return new_func
 
@@ -476,14 +525,16 @@ class BaseApi(View):
         status: int = 200,
         operation_id: str | None = None,
         errors: Sequence[int] = (),
+        raises: Mapping[ErrorKey, ErrorSpec] | None = None,
     ) -> Callable[[Handler], Handler]:
         """Decorator to mark a method as endpoint; it must declare `response=` or `status=204`.
 
         The handler gets `query=`/`body=` as validated DTOs, returns the response DTO and appears
-        in the OpenAPI spec. `errors=` lists the error statuses the handler and what it calls can
-        answer with.
+        in the OpenAPI spec. `raises=` maps the module errors it lets through to their answers,
+        each kind of an error with kinds; `errors=` lists the error statuses it raises as `ApiError`
+        itself (404 from `found`, 403 from `guarded`, 409 for a closed session, ...).
         """
-        typed = TypedEndpoint.declare(methods, query, body, response, status, operation_id, errors)
+        typed = TypedEndpoint.declare(methods, query, body, response, status, operation_id, errors, raises)
 
         def wrapper(func: Handler) -> Handler:
             setattr(func, cls.route_marker, route)

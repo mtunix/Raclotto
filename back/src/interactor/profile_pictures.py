@@ -12,6 +12,7 @@ model is called, so the database isn't locked while it draws (ADR 0007); the req
 import base64
 import logging
 import os
+from enum import Enum
 from typing import Any, Protocol
 
 from back.src.driver.database import commit_before_slow_work
@@ -103,15 +104,16 @@ def base64_of(picture_url: str) -> str:
 class PictureError(Exception):
     """No picture. ``kind`` says why."""
 
-    UNAVAILABLE = "unavailable"
-    FAILED = "failed"
-    NO_IMAGE = "no_image"
-    UNKNOWN_LEVEL = "unknown_level"
-    NOT_REACHED = "not_reached"
-    NOT_FOUND = "not_found"
-    NOT_YOURS = "not_yours"
+    class Kind(Enum):
+        UNAVAILABLE = "unavailable"
+        FAILED = "failed"
+        NO_IMAGE = "no_image"
+        UNKNOWN_LEVEL = "unknown_level"
+        NOT_REACHED = "not_reached"
+        NOT_FOUND = "not_found"
+        NOT_YOURS = "not_yours"
 
-    def __init__(self, kind: str, detail: str):
+    def __init__(self, kind: Kind, detail: str):
         super().__init__(detail)
         self.kind = kind
         self.detail = detail
@@ -150,9 +152,9 @@ class ProfilePictures:
         """Make one of the user's pictures the one the next generation starts from."""
         picture = self._history.by_id(picture_id)
         if picture is None:
-            raise PictureError(PictureError.NOT_FOUND, "The specified picture does not exist")
+            raise PictureError(PictureError.Kind.NOT_FOUND, "The specified picture does not exist")
         if picture.user_id != user.id:
-            raise PictureError(PictureError.NOT_YOURS, "You can only set your own pictures as candidates")
+            raise PictureError(PictureError.Kind.NOT_YOURS, "You can only set your own pictures as candidates")
         self._history.set_candidate(picture)
 
     def _image_generator(self) -> ImageGenerator:
@@ -161,7 +163,7 @@ class ProfilePictures:
     def _available_generator(self) -> ImageGenerator:
         generator = self._image_generator()
         if not generator.available:
-            raise PictureError(PictureError.UNAVAILABLE, "Google Gemini API is not properly configured")
+            raise PictureError(PictureError.Kind.UNAVAILABLE, "Google Gemini API is not properly configured")
         return generator
 
     @staticmethod
@@ -171,9 +173,9 @@ class ProfilePictures:
             image = generator.generate(contents)
         except Exception as e:
             logger.exception("Image generation failed")
-            raise PictureError(PictureError.FAILED, str(e)) from e
+            raise PictureError(PictureError.Kind.FAILED, str(e)) from e
         if not image:
-            raise PictureError(PictureError.NO_IMAGE, "Gemini API did not return a valid image")
+            raise PictureError(PictureError.Kind.NO_IMAGE, "Gemini API did not return a valid image")
         return image
 
     def _save(self, user: User, image_base64: str, level_id: int | None) -> ProfilePictureHistory:
@@ -187,10 +189,10 @@ class ProfilePictures:
     def _reached(self, user: User, level_id: int | None) -> Level:
         level = self._levels.by_id(level_id) if level_id is not None else None
         if level is None:
-            raise PictureError(PictureError.UNKNOWN_LEVEL, f"Level {level_id} does not exist")
+            raise PictureError(PictureError.Kind.UNKNOWN_LEVEL, f"Level {level_id} does not exist")
         current = Levels().progress_of(user).level
         if current is None or level.required_experience > current.required_experience:
-            raise PictureError(PictureError.NOT_REACHED, f"Level {level_id} is above the user's")
+            raise PictureError(PictureError.Kind.NOT_REACHED, f"Level {level_id} is above the user's")
         return level
 
     def _prompt(self, user: User, level: Level) -> str:

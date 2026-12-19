@@ -103,17 +103,17 @@ class ImageApiTest(AppTest):
         )
 
     def test_a_failed_profile_picture_is_500(self):
-        for generator, body in (
-            (FakeImageGenerator(image=None), {}),
-            # The level comes from the client; an unknown one fails the prompt.
-            (self.fake, {"level_id": 999}),
-        ):
-            with self.subTest(body=body):
-                set_image_generator(generator)
-                response = self.call("POST", "/images/generate-profile-picture", self.ana, body=body)
-                self.assert_error(
-                    response, 500, "api_error_code.image_generation_failed", "Profile picture generation failed"
-                )
+        set_image_generator(FakeImageGenerator(image=None))
+
+        response = self.call("POST", "/images/generate-profile-picture", self.ana, body={})
+
+        self.assert_error(response, 500, "api_error_code.image_generation_failed", "Profile picture generation failed")
+
+    def test_an_unknown_level_is_404(self):
+        response = self.call("POST", "/images/generate-profile-picture", self.ana, body={"level_id": 999})
+
+        self.assert_error(response, 404, "api_error_code.resource_not_found", "Level not found")
+        self.assertEqual(self.fake.calls, [])
 
     def test_without_an_api_key_generation_is_unavailable(self):
         self.without_api_key()
