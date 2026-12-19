@@ -143,7 +143,8 @@ Code: `Diet` (`allows`, `ingredient_filter`), the same flags on `User`. UI: "All
 **Pan**:
 One plate of ingredients a user rolled (or picked) in a session, with its name, author,
 optional preparation type and cheese level, and its ratings.
-Code: `Pan`, `PanDto`. Without a name given, it gets a random "<Adjective> Raclotto Pan".
+Code: `Pan`, `PanDto`. Without a name given, it gets a random "<Adjective> Raclotto Pan"
+(German: "<Adjektiv> Raclotto-Pfanne") in its author's language (`pan_names.py`).
 _Avoid_: dish, plate, result
 
 **Author**:

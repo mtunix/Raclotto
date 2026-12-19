@@ -63,7 +63,8 @@ The deep modules in `interactor/` and what they own:
 - **`pan_roll.py` — `PanRoll.roll(user, session_key, RollOptions) -> RollOutcome`**: the whole
   roll — eligible ingredients, fill/sauce split, naming, prep type/cheese, session membership,
   XP/level, events, achievements — in the request's transaction; a closed session refuses it. Draws weigh down what the roller
-  just had, generated names keep their adjective unique in the session, and opted-in users get the
+  just had, generated names (`pan_names.py`: wonderwords in English, its own list in German) are in
+  the roller's language and keep their adjective unique in the session, and opted-in users get the
   ingredient of the hour. Classic, bandit and
   hand-picked pans all go through it; it flushes, and a failure in the route after it still
   rolls the whole roll back.

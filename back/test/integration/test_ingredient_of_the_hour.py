@@ -32,7 +32,7 @@ class IngredientOfTheHourTest(AppTest):
         return self.now
 
     def roller(self, seed: int = 0) -> PanRoll:
-        return PanRoll(rng=random.Random(seed), name_pan=lambda taken: "p", events=Events(clock=self.clock))
+        return PanRoll(rng=random.Random(seed), name_pan=lambda taken, language: "p", events=Events(clock=self.clock))
 
     def pick(self, ingredient: Ingredient, minutes_ago: int = 0) -> None:
         self.announce({"ingredient_id": ingredient.id, "ingredient_name": ingredient.name}, minutes_ago)

@@ -8,14 +8,12 @@ from back.src.entity.ingredient import IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.user import user_sessions
 from back.src.interactor.achievements import Achievements
+from back.src.interactor.pan_names import SUFFIXES
 from back.src.interactor.pan_roll import (
-    PAN_NAME_SUFFIX,
     PanRoll,
     RollError,
     RollOptions,
-    _adjectives,
     split_columns,
-    unique_pan_name,
     weighted_sample,
 )
 from back.src.interactor.sessions import Sessions
@@ -60,26 +58,6 @@ class TestWeightedSample(unittest.TestCase):
         self.assertEqual(sorted(weighted_sample(list(weights), 5, weights.__getitem__, rng)), ["heavy", "light"])
 
 
-class TestUniquePanName(unittest.TestCase):
-    def test_takes_an_adjective_no_name_has(self):
-        *taken, free = _adjectives()
-
-        name = unique_pan_name([f"{adjective}{PAN_NAME_SUFFIX}" for adjective in taken], random.Random(0))
-
-        self.assertEqual(name, f"{free}{PAN_NAME_SUFFIX}")
-
-    def test_compares_adjectives_regardless_of_case_and_ignores_renamed_pans(self):
-        *taken, free = _adjectives()
-        names = [f"{adjective.upper()}{PAN_NAME_SUFFIX}" for adjective in taken] + [f"{free} pan, renamed"]
-
-        self.assertEqual(unique_pan_name(names, random.Random(0)), f"{free}{PAN_NAME_SUFFIX}")
-
-    def test_repeats_once_every_adjective_is_used(self):
-        names = [f"{adjective}{PAN_NAME_SUFFIX}" for adjective in _adjectives()]
-
-        self.assertIn(unique_pan_name(names, random.Random(0)), names)
-
-
 class TestPanRoll(AppTest):
     def setUp(self):
         super().setUp()
@@ -89,7 +67,7 @@ class TestPanRoll(AppTest):
         self.salmon = self.make_ingredient(self.session, "Salmon", FILL, fish=True)
         self.potato = self.make_ingredient(self.session, "Potato", FILL, vegan=True)
         self.aioli = self.make_ingredient(self.session, "Aioli", SAUCE, vegetarian=True)
-        self.roll = PanRoll(rng=random.Random(42), name_pan=lambda taken: "Test Pan")
+        self.roll = PanRoll(rng=random.Random(42), name_pan=lambda taken, language: "Test Pan")
 
     def test_classic_roll_respects_the_fish_flag(self):
         seen = set()
@@ -248,7 +226,7 @@ class TestPanRoll(AppTest):
         session = self.make_session("s2")
         onion = self.make_ingredient(session, "Onion", FILL)
         self.make_ingredient(session, "Leek", FILL)
-        roll = PanRoll(rng=random.Random(5), name_pan=lambda taken: "p")
+        roll = PanRoll(rng=random.Random(5), name_pan=lambda taken, language: "p")
 
         onions = 0
         for _ in range(100):
@@ -266,7 +244,7 @@ class TestPanRoll(AppTest):
         onion = self.make_ingredient(session, "Onion", FILL)
         self.make_ingredient(session, "Leek", FILL)
         ben = self.make_user("ben")
-        roll = PanRoll(rng=random.Random(5), name_pan=lambda taken: "p")
+        roll = PanRoll(rng=random.Random(5), name_pan=lambda taken, language: "p")
 
         onions = 0
         for _ in range(100):
@@ -285,7 +263,18 @@ class TestPanRoll(AppTest):
         names = [roll.roll(self.user, "s1", RollOptions(num_fill=1)).pan.name for _ in range(40)]
 
         self.assertEqual(len(set(names)), 40)
-        self.assertTrue(all(name and name.endswith(PAN_NAME_SUFFIX) for name in names))
+        self.assertTrue(all(name and name.endswith(SUFFIXES["de"]) for name in names))
+
+    def test_generated_names_follow_the_rollers_language(self):
+        ben = self.make_user("ben", language="en")
+        roll = PanRoll(rng=random.Random(1))
+
+        german = roll.roll(self.user, "s1", RollOptions(num_fill=1)).pan.name
+        english = roll.roll(ben, "s1", RollOptions(num_fill=1)).pan.name
+
+        assert german is not None and english is not None
+        self.assertTrue(german.endswith(SUFFIXES["de"]), german)
+        self.assertTrue(english.endswith(SUFFIXES["en"]), english)
 
     def test_unknown_session_is_a_roll_error(self):
         with self.assertRaises(RollError) as raised:
