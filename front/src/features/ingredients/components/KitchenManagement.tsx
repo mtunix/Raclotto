@@ -5,7 +5,6 @@ import {useTranslation} from "react-i18next";
 import {failureMessage} from "../../../lib/api/failedRequest";
 import { report } from "../../../lib/api/changes";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
-import {useAppStore} from "../../../AppSlice";
 import {useListIngredients} from "../../../api/generated/endpoints/ingredients/ingredients";
 import {
     createPreparationType,
@@ -30,6 +29,7 @@ import "./KitchenManagement.css";
 import { LoadingBlock } from "../../../shared/Loading/Loading";
 import { EmptyState } from "../../../shared/EmptyState/EmptyState";
 import { PanIcon } from "../../../shared/icons/DomainIcons";
+import { useCurrentSession } from "../../../shared/currentSession";
 
 const {Text} = Typography;
 
@@ -37,8 +37,8 @@ type Segment = "ingredients" | "sauces" | "prepTypes";
 
 export function KitchenManagement() {
     const { t } = useTranslation();
-    const session = useAppStore((state) => state.session);
-    const sessionKey = session?.key || "";
+    const session = useCurrentSession();
+    const sessionKey = session.key;
     const [activeSegment, setActiveSegment] = useState<Segment>('ingredients');
     const wide = Grid.useBreakpoint().xl ?? false;
     const [editingIngredient, setEditingIngredient] = useState<IngredientForUserDto | null>(null);
@@ -48,34 +48,30 @@ export function KitchenManagement() {
     const [isAddingPrepType, setIsAddingPrepType] = useState(false);
     const [newPrepTypeName, setNewPrepTypeName] = useState("");
     
-    const swr = {enabled: !!sessionKey, onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true};
+    const swr = {onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true};
     const { data: ingredients = [], isLoading: loadingIngredients, error: ingredientsError } =
         useListIngredients({session_key: sessionKey}, {swr});
     const { data: prepTypes = [], isLoading: loadingPrepTypes } =
         useListPreparationTypes({session_key: sessionKey}, {swr});
     
     useEffect(() => {
-        if (ingredientsError && sessionKey) {
+        if (ingredientsError) {
             message.error(t("ingredient.loadFailed"));
         }
-    }, [ingredientsError, sessionKey, t]);
+    }, [ingredientsError, t]);
 
     const onDelete = (ingredient: IngredientForUserDto) => {
-        if (sessionKey) {
-            ingredientCatalog.remove(sessionKey, ingredient.id).catch((error: unknown) => {
-                console.error("Failed to delete ingredient:", error);
-                message.error(failureMessage(error, t, t("ingredient.updateFailed")));
-            });
-        }
+        ingredientCatalog.remove(sessionKey, ingredient.id).catch((error: unknown) => {
+            console.error("Failed to delete ingredient:", error);
+            message.error(failureMessage(error, t, t("ingredient.updateFailed")));
+        });
     };
 
     const onRefill = (ingredient: IngredientForUserDto) => {
-        if (sessionKey) {
-            ingredientCatalog.refill(sessionKey, ingredient.id).catch((error: unknown) => {
-                console.error("Failed to refill ingredient:", error);
-                message.error(failureMessage(error, t, t("ingredient.updateFailed")));
-            });
-        }
+        ingredientCatalog.refill(sessionKey, ingredient.id).catch((error: unknown) => {
+            console.error("Failed to refill ingredient:", error);
+            message.error(failureMessage(error, t, t("ingredient.updateFailed")));
+        });
     };
 
     const onEdit = (ingredient: IngredientForUserDto) => {
@@ -98,7 +94,6 @@ export function KitchenManagement() {
     };
 
     const onPrepTypeDelete = (type: PrepTypeDto) => {
-        if (!sessionKey) return;
         
         // Don't allow deleting default preparation types
         if (type.session_id === null || type.session_id === undefined) {
@@ -126,7 +121,7 @@ export function KitchenManagement() {
     };
 
     const onPrepTypeAdd = () => {
-        if (!sessionKey || !newPrepTypeName.trim()) return;
+        if (!newPrepTypeName.trim()) return;
         createPreparationType({name: newPrepTypeName.trim()}, {session_key: sessionKey}).then(() => {
             setIsAddingPrepType(false);
             setNewPrepTypeName("");

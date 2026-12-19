@@ -3,6 +3,9 @@ import { act, render, screen } from "@testing-library/react";
 import { createMemoryRouter, type RouteObject, RouterProvider, useLocation } from "react-router";
 import { SWRConfig } from "swr";
 import { ConfigProvider } from "antd";
+import type { SessionDto } from "./api/generated/model";
+import { CurrentSessionProvider } from "./shared/currentSession";
+import { SessionLayout } from "./shared/SessionLayout";
 
 function CurrentPath() {
     return <p data-testid="current-path">{useLocation().pathname}</p>;
@@ -57,4 +60,17 @@ export function renderRoute(element: ReactNode, options: RenderOptions = {}) {
 /** Renders what follows at `width` px wide, as antd's breakpoints see it; reset after each test. */
 export function setViewportWidth(width: number) {
     window.innerWidth = width;
+}
+
+/** Renders `element` alone at `/`, in `session` as `SessionLayout` gives it to the views under it. */
+export function renderInSession(session: SessionDto, element: ReactNode, options: RenderOptions = {}) {
+    return renderRoute(<CurrentSessionProvider session={session}>{element}</CurrentSessionProvider>, options);
+}
+
+/**
+ * Renders `children` as the routes of the session at `/:sessionId`, under the app's `SessionLayout`,
+ * which finds the session in the fake transport's `GET /sessions`.
+ */
+export function renderSessionRoutes(children: RouteObject[], path: string, options: RenderOptions = {}) {
+    return renderRoutes([{ path: "/:sessionId", element: <SessionLayout />, children }], path, options);
 }

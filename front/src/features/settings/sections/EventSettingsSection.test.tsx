@@ -1,12 +1,11 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { useAppStore } from '../../../AppSlice';
 import { useAuthStore } from '../../../AuthSlice';
 import type { EventConfigDto, SessionDto } from '../../../api/generated/model';
 import { eventConfig, eventConfigs, me, partySession, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
 import { report } from '../../../lib/api/changes';
 import { setTransport, type Transport } from '../../../lib/api/transport';
-import { renderRoute } from '../../../testUtils';
+import { renderInSession } from '../../../testUtils';
 import { EventSettingsSection } from './EventSettingsSection';
 
 let fake: FakeTransport;
@@ -42,8 +41,7 @@ async function renderSection(configs: EventConfigDto[] | ((request: RecordedRequ
     sessions += 1;
     const current = { ...session, key: `events-${sessions}` };
     fake.on('GET', '/events/configs', configs);
-    useAppStore.setState({ session: current });
-    renderRoute(<EventSettingsSection />, { sharedCache: true });
+    renderInSession(current, <EventSettingsSection />, { sharedCache: true });
     await waitFor(() => expect(configFetches()).toBe(1));
     await screen.findByText('events.types.pan_swap.name');
     return current;
@@ -213,14 +211,6 @@ it('lets an admin configure any session', async () => {
     expect(saveButton()).toBeEnabled();
 });
 
-it('asks for a session without one', () => {
-    useAppStore.setState({ session: null });
-    renderRoute(<EventSettingsSection />);
-
-    expect(screen.getByText('settings.noSession')).toBeInTheDocument();
-    expect(configFetches()).toBe(0);
-});
-
 describe('a session in a party', () => {
     const HOUR = 'events.types.ingredient_of_the_hour.name';
 
@@ -230,12 +220,11 @@ describe('a session in a party', () => {
         fake.on('GET', '/events/party-configs', []);
         fake.on('POST', '/events/configs', eventConfig);
         sessions += 1;
-        useAppStore.setState({ session: { ...partySession, key: `events-${sessions}` } });
         fake.on('GET', '/events/configs', [
             ...eventConfigs,
             { ...eventConfig, id: 9, event_type: 'ingredient_of_the_hour', session_id: null, party_id: party.id, enabled: false },
         ]);
-        renderRoute(<EventSettingsSection />, { sharedCache: true });
+        renderInSession({ ...partySession, key: `events-${sessions}` }, <EventSettingsSection />, { sharedCache: true });
         await screen.findByText('settings.setByParty');
 
         expect(screen.getByRole('switch', { name: HOUR })).toBeDisabled();

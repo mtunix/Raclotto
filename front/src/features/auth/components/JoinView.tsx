@@ -4,7 +4,6 @@ import { useNavigate, useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { joinAsGuest, lookupJoinCode } from "../../../api/generated/endpoints/auth/auth";
 import type { JoinLookupDto } from "../../../api/generated/model";
-import { useAppStore } from "../../../AppSlice";
 import { signInNewAccount, useAuthStore } from "../../../AuthSlice";
 import { failedStatus, failureMessage } from "../../../lib/api/failedRequest";
 import { LoadingPage } from "../../../shared/Loading/Loading";
@@ -22,7 +21,6 @@ export function JoinView() {
   const navigate = useNavigate();
   const { code = "" } = useParams<{ code: string }>();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const setSession = useAppStore((state) => state.setSession);
   const { prefs, setChecked } = useDietPreferences();
   const [lookup, setLookup] = useState<Lookup>({ state: "loading" });
   const [joining, setJoining] = useState(false);
@@ -52,10 +50,7 @@ export function JoinView() {
     setJoining(true);
     setError(null);
     void joinAsGuest({ join_code: code, name: name.trim() })
-      .then((result) => {
-        setSession(result.session);
-        return signInNewAccount(result, prefs).then(() => navigate(`/${result.session.id}/generate`));
-      })
+      .then((result) => signInNewAccount(result, prefs).then(() => navigate(`/${result.session.id}/generate`)))
       .catch((e: unknown) => {
         setError(
           failedStatus(e) === 429 ? t("auth.tooManyAttempts") : failureMessage(e, t, t("join.failed")),

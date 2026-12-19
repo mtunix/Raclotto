@@ -1,12 +1,11 @@
 import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { create } from 'zustand';
-import { useAppStore } from '../../../AppSlice';
 import { IngredientType, type IngredientForUserDto } from '../../../api/generated/model';
 import { ingredient, ingredientsForUser, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
-import { renderRoute } from '../../../testUtils';
+import { renderInSession } from '../../../testUtils';
 import { IngredientModal } from './IngredientModal';
 
 type ModalProps = ComponentProps<typeof IngredientModal>;
@@ -58,7 +57,6 @@ function Parent() {
 beforeEach(() => {
     fake = new FakeTransport().on('POST', '/ingredients', ingredient);
     previous = setTransport(fake);
-    useAppStore.setState({ session });
     onCancel.mockClear();
     onSuccess.mockClear();
     onSave.mockReset().mockResolvedValue(undefined);
@@ -74,12 +72,12 @@ function show(props: Partial<ModalProps>) {
 
 function renderAdd(props: Partial<ModalProps> = {}) {
     useModalProps.setState({ visible: true, onCancel, mode: 'add', onSuccess, ingredient: null, initialType: IngredientType.FILL, context: 'ingredients', ...props }, true);
-    renderRoute(<Parent />);
+    renderInSession(session, <Parent />);
 }
 
 function renderEdit(dto: IngredientForUserDto) {
     useModalProps.setState({ visible: true, onCancel, mode: 'edit', ingredient: dto, onSave }, true);
-    renderRoute(<Parent />);
+    renderInSession(session, <Parent />);
 }
 
 const dialog = () => screen.getByRole('dialog');

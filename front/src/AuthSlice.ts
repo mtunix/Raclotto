@@ -2,7 +2,6 @@ import { mutate } from "swr";
 import { create } from "zustand";
 import { getMe, updateMe } from "./api/generated/endpoints/auth/auth";
 import type { MeDto } from "./api/generated/model";
-import { useAppStore } from "./AppSlice";
 import { setAuthHooks } from "./lib/api/transport";
 import { type DietPreferences, normalizeDiet } from "./model/diet";
 
@@ -90,7 +89,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: () => {
     set({ token: null, user: null, userId: null, isAuthenticated: false, userLoadFailed: false });
     saveAuthToStorage(null, null);
-    useAppStore.getState().clearSession();
     void mutate(() => true, undefined, { revalidate: false });
   },
 

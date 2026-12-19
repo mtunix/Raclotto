@@ -1,6 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { SWRConfig } from "swr";
-import { useAppStore } from "../../../AppSlice";
 import { useAuthStore } from "../../../AuthSlice";
 import {
   ingredientOfTheHour,
@@ -9,14 +8,16 @@ import {
   session,
   stats,
 } from "../../../lib/api/__fixtures__/backendResponses";
-import type { GetStatsParams } from "../../../api/generated/model";
+import type { GetStatsParams, SessionDto } from "../../../api/generated/model";
 import { FakeTransport } from "../../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../../lib/api/transport";
+import { CurrentSessionProvider } from "../../../shared/currentSession";
 import { displayName } from "../../../shared/displayName";
 import { Dashboard } from "./Dashboard";
 
 let fake: FakeTransport;
 let previous: Transport;
+let current: SessionDto;
 
 const [kitchen, garden] = partyStats.places.map((place) => place.session);
 
@@ -25,7 +26,7 @@ beforeEach(() => {
     .on("GET", "/stats", (request: { query?: GetStatsParams }) => (request.query?.party_id ? partyStats : stats))
     .on("GET", "/events/ingredient-of-the-hour", ingredientOfTheHour);
   previous = setTransport(fake);
-  useAppStore.setState({ session });
+  current = session;
   useAuthStore.setState({ user: null });
 });
 
@@ -33,12 +34,21 @@ afterEach(() => {
   setTransport(previous);
 });
 
-function renderDashboard() {
-  return render(
-    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
-      <Dashboard />
-    </SWRConfig>,
+const swrCache = new Map();
+
+function inSession(session: SessionDto) {
+  return (
+    <SWRConfig value={{ provider: () => swrCache, dedupingInterval: 0 }}>
+      <CurrentSessionProvider session={session}>
+        <Dashboard />
+      </CurrentSessionProvider>
+    </SWRConfig>
   );
+}
+
+function renderDashboard() {
+  swrCache.clear();
+  return render(inSession(current));
 }
 
 const statsQueries = () => fake.requests.filter((r) => r.path === "/stats").map((r) => r.query);
@@ -106,7 +116,7 @@ describe("the session's live view", () => {
   });
 
   it("offers no join link without the join code, which only members and admins receive", async () => {
-    useAppStore.setState({ session: { ...session, join_code: null } });
+    current = { ...session, join_code: null };
     renderDashboard();
 
     await screen.findByText("dashboard.tonight");
@@ -138,7 +148,7 @@ describe("the session's live view", () => {
 
 describe("the party view", () => {
   beforeEach(() => {
-    useAppStore.setState({ session: partySession });
+    current = partySession;
   });
 
   async function showParty() {
@@ -198,11 +208,11 @@ describe("the party view", () => {
   });
 
   it("returns to the session once it leaves the party", async () => {
-    renderDashboard();
+    const { rerender } = renderDashboard();
     fireEvent.click(await screen.findByText("dashboard.party"));
     await waitFor(() => expect(statsQueries()).toContainEqual({ party_id: partySession.party?.id }));
 
-    act(() => useAppStore.setState({ session: { ...partySession, party: null } }));
+    rerender(inSession({ ...partySession, party: null }));
 
     await waitFor(() => expect(statsQueries().at(-1)).toEqual({ session_key: partySession.key }));
     expect(screen.queryByText("dashboard.party")).not.toBeInTheDocument();

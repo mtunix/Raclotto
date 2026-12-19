@@ -1,5 +1,4 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { useAppStore } from '../../../AppSlice';
 import { useAuthStore } from '../../../AuthSlice';
 import type { RollOutcomeDto } from '../../../api/generated/model';
 import {
@@ -15,7 +14,7 @@ import {
 } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
-import { renderRoute } from '../../../testUtils';
+import { renderInSession } from '../../../testUtils';
 import { GenerateView } from './GenerateView';
 import { useIngredientStore } from './ingredientStore';
 
@@ -34,7 +33,6 @@ beforeEach(() => {
         .on('POST', '/pans/generate', noLevelUp)
         .on('GET', '/images/generation', imageGeneration);
     previous = setTransport(fake);
-    useAppStore.setState({ session });
     useAuthStore.setState({ user: me });
 });
 
@@ -48,7 +46,7 @@ const generateButton = () => screen.getByText('generate.generateButton').closest
 const countInputs = () => screen.getAllByRole<HTMLInputElement>('spinbutton');
 
 async function renderView() {
-    const result = renderRoute(<GenerateView />);
+    const result = renderInSession(session, <GenerateView />);
     await screen.findByText(`generate.available: ${availableCounts.fill_count} / ${availableCounts.total_fill_count}`);
     return result;
 }

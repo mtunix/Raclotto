@@ -1,16 +1,17 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { useAppStore } from '../../../AppSlice';
+import { mutate } from 'swr';
 import { useAuthStore } from '../../../AuthSlice';
 import type { SessionDto } from '../../../api/generated/model';
 import { me, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
-import { currentPath, renderRoute } from '../../../testUtils';
+import { currentPath, renderSessionRoutes } from '../../../testUtils';
 import { INGREDIENT_PROMPT } from '../ingredientPrompt';
 import { SessionSettingsSection } from './SessionSettingsSection';
 
 let fake: FakeTransport;
 let previous: Transport;
+let listed: SessionDto[];
 const writeText = vi.fn((_text: string) => Promise.resolve());
 const other = { ...me, id: me.id + 1 };
 
@@ -18,11 +19,13 @@ beforeAll(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+    // Changes refetch the session list through SWR's global cache.
+    await mutate(() => true, undefined, { revalidate: false });
     writeText.mockClear();
-    fake = new FakeTransport().on('GET', '/sessions/by-key', session);
+    listed = [session];
+    fake = new FakeTransport().on('GET', '/sessions', () => listed);
     previous = setTransport(fake);
-    useAppStore.setState({ session });
     useAuthStore.setState({ user: me });
 });
 
@@ -33,17 +36,16 @@ afterEach(() => {
 const nameInput = () => screen.getByPlaceholderText('common.enterName');
 const saveButton = () => screen.getByRole('button', { name: 'common.save' });
 const endButton = () => screen.getByRole('button', { name: 'session.endSession' });
+const sessionClosed = () => {
+    throw Object.assign(new Error('Request failed with status code 409'), {
+        response: { status: 409, data: { errors: [{ code: 'api_error_code.session_closed' }] } },
+    });
+};
 
 async function renderSection() {
-    renderRoute(<SessionSettingsSection />);
+    renderSessionRoutes([{ index: true, element: <SessionSettingsSection /> }], `/${session.id}`, { sharedCache: true });
     await waitFor(() => expect(nameInput()).toHaveValue(session.name));
 }
-
-it("loads the session by the current session's key", async () => {
-    await renderSection();
-
-    expect(fake.last('GET', '/sessions/by-key')?.query).toEqual({ session_key: session.key });
-});
 
 describe('the creator', () => {
     it('may save a new name only when it differs and is not blank', async () => {
@@ -57,9 +59,12 @@ describe('the creator', () => {
         expect(saveButton()).toBeEnabled();
     });
 
-    it('renames the session with the name trimmed, also by pressing enter', async () => {
+    it('renames the session with the name trimmed, also by pressing enter, and shows it renamed', async () => {
         const renamed: SessionDto = { ...session, name: 'Friday' };
-        fake.on('PATCH', `/sessions/${session.id}`, renamed);
+        fake.on('PATCH', `/sessions/${session.id}`, () => {
+            listed = [renamed];
+            return renamed;
+        });
         await renderSection();
 
         fireEvent.change(nameInput(), { target: { value: ' Friday ' } });
@@ -67,7 +72,19 @@ describe('the creator', () => {
 
         expect(await screen.findByText('common.saved')).toBeInTheDocument();
         expect(fake.last('PATCH', `/sessions/${session.id}`)?.body).toEqual({ name: 'Friday' });
-        expect(useAppStore.getState().session).toEqual(renamed);
+        expect(nameInput()).toHaveValue('Friday');
+        expect(saveButton()).toBeDisabled();
+    });
+
+    it('says why renaming was refused, such as a closed session', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        fake.on('PATCH', `/sessions/${session.id}`, sessionClosed);
+        await renderSection();
+
+        fireEvent.change(nameInput(), { target: { value: 'Friday' } });
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByText('apiError.api_error_code.session_closed')).toBeInTheDocument();
     });
 
     it('keeps the old name when renaming fails', async () => {
@@ -81,7 +98,7 @@ describe('the creator', () => {
         fireEvent.click(saveButton());
 
         expect(await screen.findByText('common.saveFailed')).toBeInTheDocument();
-        expect(useAppStore.getState().session).toEqual(session);
+        expect(nameInput()).toHaveValue('Friday');
         await waitFor(() => expect(saveButton()).toBeEnabled());
     });
 
@@ -100,7 +117,6 @@ describe('the creator', () => {
 
         await waitFor(() => expect(currentPath()).toBe(`/recap/${session.key}`));
         expect(fake.last('POST', '/sessions/close')?.body).toEqual({ key: session.key });
-        expect(useAppStore.getState().session).toBeNull();
     });
 
     it('stays in the session when ending it fails', async () => {
@@ -114,7 +130,6 @@ describe('the creator', () => {
         fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'session.endSession' }));
 
         expect(await screen.findByText('session.closeFailed')).toBeInTheDocument();
-        expect(useAppStore.getState().session).toEqual(session);
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 });
@@ -153,14 +168,6 @@ describe('anyone but the creator', () => {
     });
 });
 
-it('goes by who created the session as the backend has it', async () => {
-    useAppStore.setState({ session: { ...session, created_by_user_id: other.id } });
-    await renderSection();
-
-    expect(screen.queryByText('settings.onlyCreatorManages')).not.toBeInTheDocument();
-    expect(endButton()).toBeInTheDocument();
-});
-
 it('shows the prompt for generating ingredients and copies it', async () => {
     await renderSection();
 
@@ -171,12 +178,4 @@ it('shows the prompt for generating ingredients and copies it', async () => {
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(INGREDIENT_PROMPT));
     expect(await screen.findByText('settings.copiedToClipboard')).toBeInTheDocument();
-});
-
-it('says the session is loading while it does', () => {
-    fake.on('GET', '/sessions/by-key', () => new Promise(() => {}));
-    renderRoute(<SessionSettingsSection />);
-
-    expect(screen.queryByPlaceholderText('common.enterName')).not.toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'common.loading' })).toBeInTheDocument();
 });

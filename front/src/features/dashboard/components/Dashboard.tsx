@@ -17,6 +17,7 @@ import { JoinCard } from "./JoinCard";
 import { LeaderboardCard } from "./LeaderboardCard";
 import { StandingsCard } from "./StandingsCard";
 import "./Dashboard.css";
+import { useCurrentSession } from "../../../shared/currentSession";
 
 const POLL = { onErrorRetry, refreshInterval: 5000, revalidateOnFocus: true, revalidateOnReconnect: true };
 
@@ -32,7 +33,7 @@ const SCOPE_LABELS: Record<DashboardScope, string> = {
  */
 export function Dashboard() {
     const { t } = useTranslation();
-    const session = useAppStore((state) => state.session);
+    const session = useCurrentSession();
     const currentUser = useAuthStore((state) => state.user);
     const removeWidthCap = useAppStore((state) => state.removeWidthCap);
     const setRemoveWidthCap = useAppStore((state) => state.setRemoveWidthCap);
@@ -44,7 +45,7 @@ export function Dashboard() {
     const { data: stats } = useGetStats(statsParams(scope, session), { swr: POLL });
     const tonight = scope !== "allTime";
     const places = scope === "party" ? stats?.places.map((place) => place.session) : undefined;
-    const joinCode = tonight ? session?.join_code : undefined;
+    const joinCode = tonight ? session.join_code : undefined;
 
     return (
         <div ref={containerRef} className={`dashboard ${fullscreen ? "dashboard-fullscreen" : ""}`}>
@@ -75,7 +76,7 @@ export function Dashboard() {
                 </Flex>
             </Flex>
 
-            {tonight && session && (
+            {tonight && (
                 <Flex vertical gap={16}>
                     <CountersCard counters={stats?.counters} favorite={stats?.ingredients_most_used[0]} />
                     {scope === "party" && stats && <HeadToHeadCard places={stats.places} />}
@@ -87,7 +88,7 @@ export function Dashboard() {
                 {joinCode && (
                     // Nobody scans their own phone: the QR code is for a screen at the table.
                     <div className={fullscreen ? "dashboard-area-join" : "dashboard-area-join dashboard-join-col"}>
-                        <JoinCard joinCode={joinCode} active={session?.active ?? false} large={fullscreen} />
+                        <JoinCard joinCode={joinCode} active={session.active} large={fullscreen} />
                     </div>
                 )}
                 <div className="dashboard-area-feed">

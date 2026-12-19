@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { useAppStore } from '../../AppSlice';
+import { mutate } from 'swr';
 import { useAuthStore } from '../../AuthSlice';
 import type { SessionDto } from '../../api/generated/model';
 import { me, session, sessions } from '../../lib/api/__fixtures__/backendResponses';
@@ -17,16 +17,29 @@ let previous: Transport;
 
 const inactive: SessionDto = { ...session, id: 2, key: 's2', name: 'Last year', active: false };
 
-beforeEach(() => {
+beforeEach(async () => {
+    // Opening a session refetches the session lists through SWR's global cache.
+    await mutate(() => true, undefined, { revalidate: false });
     fake = new FakeTransport().on('GET', '/sessions', sessions);
     previous = setTransport(fake);
-    useAppStore.setState({ session: null });
     useAuthStore.setState({ user: me });
 });
 
 afterEach(() => {
     setTransport(previous);
 });
+
+const forbidden = () => {
+    throw Object.assign(new Error('Request failed with status code 403'), {
+        response: { status: 403, data: { errors: [{ code: 'api_error_code.forbidden' }] } },
+    });
+};
+
+/** Whether the session list was fetched again after the `POST` to `path`. */
+function listedAfter(path: string): boolean {
+    const posted = fake.requests.findIndex((r) => r.method === 'POST' && r.path === path);
+    return fake.requests.slice(posted + 1).some((r) => r.method === 'GET' && r.path === '/sessions');
+}
 
 async function choose(optionText: string) {
     fireEvent.mouseDown(screen.getByRole('combobox'));
@@ -93,14 +106,13 @@ describe('JoinSession', () => {
         fireEvent.click(screen.getByText('session.join'));
 
         await waitFor(() => expect(currentPath()).toBe(`/${session.id}/generate`));
-        expect(useAppStore.getState().session).toEqual(session);
         expect(fake.last('POST', '/sessions/reactivate')).toBeUndefined();
     });
 
-    it('reactivates an inactive session before joining it', async () => {
+    it('reactivates an inactive session and joins it once the session lists show it active', async () => {
         fake.on('GET', '/sessions', [session, inactive])
             .on('POST', '/sessions/reactivate', { ...inactive, active: true });
-        renderRoute(<JoinSession />);
+        renderRoute(<JoinSession />, { sharedCache: true });
         await screen.findByText(session.name);
 
         await choose(`${inactive.name} session.inactive`);
@@ -109,7 +121,19 @@ describe('JoinSession', () => {
 
         await waitFor(() => expect(currentPath()).toBe(`/${inactive.id}/generate`));
         expect(fake.last('POST', '/sessions/reactivate')?.body).toEqual({ key: inactive.key });
-        expect(useAppStore.getState().session).toEqual({ ...inactive, active: true });
+        expect(listedAfter('/sessions/reactivate')).toBe(true);
+    });
+
+    it('says why reactivating was refused', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        fake.on('GET', '/sessions', [inactive]).on('POST', '/sessions/reactivate', forbidden);
+        renderRoute(<JoinSession />);
+        await screen.findByText(`${inactive.name} session.inactive`);
+
+        fireEvent.click(screen.getByText('session.joinAndReactivate'));
+
+        expect(await screen.findByText('apiError.api_error_code.forbidden')).toBeInTheDocument();
+        expect(screen.getByText('session.joinAndReactivate').closest('button')).toBeEnabled();
     });
 
     it("offers someone else's closed session only as a recap", async () => {
@@ -139,10 +163,10 @@ describe('SessionSelector', () => {
         expect(screen.getByText('common.create').closest('button')).toBeDisabled();
     });
 
-    it('creates a session under the trimmed name and opens it', async () => {
+    it('creates a session under the trimmed name and opens it once the session lists show it', async () => {
         const created: SessionDto = { ...session, id: 7, key: 'new', name: 'Friday' };
         fake.on('POST', '/sessions', created);
-        renderRoute(<SessionSelector />);
+        renderRoute(<SessionSelector />, { sharedCache: true });
         await screen.findByText(session.name);
 
         fireEvent.change(screen.getByPlaceholderText('session.sessionNamePlaceholder'), { target: { value: '  Friday ' } });
@@ -150,6 +174,19 @@ describe('SessionSelector', () => {
 
         await waitFor(() => expect(currentPath()).toBe(`/${created.id}`));
         expect(fake.last('POST', '/sessions')?.body).toEqual({ name: 'Friday' });
-        expect(useAppStore.getState().session).toEqual(created);
+        expect(listedAfter('/sessions')).toBe(true);
+    });
+
+    it('says why creating the session failed', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        fake.on('POST', '/sessions', forbidden);
+        renderRoute(<SessionSelector />);
+        await screen.findByText(session.name);
+
+        fireEvent.change(screen.getByPlaceholderText('session.sessionNamePlaceholder'), { target: { value: 'Friday' } });
+        fireEvent.click(screen.getByText('common.create'));
+
+        expect(await screen.findByText('apiError.api_error_code.forbidden')).toBeInTheDocument();
+        expect(screen.getByText('common.create').closest('button')).toBeEnabled();
     });
 });

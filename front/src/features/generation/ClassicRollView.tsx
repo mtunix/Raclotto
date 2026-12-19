@@ -2,12 +2,12 @@ import { Button, Card, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { CountRow } from "./CountStepper";
 import { useGetAvailableCounts } from "../../api/generated/endpoints/ingredients/ingredients";
-import { useAppStore } from "../../AppSlice";
 import { countOr } from "./countOr";
 import { RollOptions } from "./RollOptions";
 import { PanIcon } from "../../shared/icons/DomainIcons";
 import styles from "./GenerateView/GenerateView.module.css";
 import type { RollCount } from "./GenerateView/useClassicRollCounts";
+import { useCurrentSession } from "../../shared/currentSession";
 
 interface ClassicRollViewProps {
   fill: RollCount;
@@ -32,11 +32,8 @@ export function ClassicRollView({
   setRollCheese,
 }: ClassicRollViewProps) {
   const { t } = useTranslation();
-  const sessionKey = useAppStore((state) => state.session?.key) ?? "";
-  const { data: counts } = useGetAvailableCounts(
-    { session_key: sessionKey },
-    { swr: { enabled: !!sessionKey } },
-  );
+  const sessionKey = useCurrentSession().key;
+  const { data: counts } = useGetAvailableCounts({ session_key: sessionKey });
   const availableFillCount = countOr(counts?.fill_count, fill.total);
   const availableSauceCount = countOr(counts?.sauce_count, sauce.total);
   const totalFillCountFromApi = countOr(counts?.total_fill_count, fill.total);

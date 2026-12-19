@@ -3,13 +3,13 @@ import { Modal, Form, Input, Radio, Button, message, Checkbox, Slider, Card } fr
 import { useTranslation } from "react-i18next";
 import { IngredientType } from "../../../api/generated/model";
 import type { IngredientForUserDto, UpdateIngredientBody } from "../../../api/generated/model";
-import { useAppStore } from "../../../AppSlice";
 import { failureMessage } from "../../../lib/api/failedRequest";
 import { ingredientCatalog } from "../ingredientCatalog";
 import { ALLERGENS, CATEGORIES, isAllergen, isCategory, useIngredientDraft } from "../ingredientDraft";
 import { ExclusiveTagChipGroup, TagChipGroup } from "../../../shared/TagChipGroup";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./IngredientModal.css";
+import { useCurrentSession } from "../../../shared/currentSession";
 
 interface IngredientModalProps {
     // Modal props
@@ -63,8 +63,8 @@ const allergenOptions = ALLERGENS.map((name) => ({ name, key: `tags.${name}` }))
 
 export function IngredientModal(props: IngredientModalProps) {
     const { t } = useTranslation();
-    const session = useAppStore((state) => state.session);
-    const sessionKey = session?.key || "";
+    const session = useCurrentSession();
+    const sessionKey = session.key;
     const [loading, setLoading] = useState(false);
     const editing = props.mode === 'edit' ? props.ingredient ?? null : null;
     const newType = props.initialType ?? (props.context === 'sauces' ? IngredientType.SAUCE : IngredientType.FILL);
@@ -78,7 +78,6 @@ export function IngredientModal(props: IngredientModalProps) {
                 message.success(t("ingredient.updated"));
             });
         }
-        if (!sessionKey) return null;
         return ingredientCatalog.create(sessionKey, body).then(() => {
             message.success(t("ingredient.added"));
             props.onSuccess?.();

@@ -3,17 +3,11 @@ import { Alert, Button, Card, Flex, Input, message, Modal } from "antd";
 import { BarChartOutlined, BulbOutlined, CopyOutlined, UploadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import {
-    closeSession,
-    updateSession,
-    useGetSessionByKey,
-} from "../../../api/generated/endpoints/sessions/sessions";
-import { useAppStore } from "../../../AppSlice";
 import { useAuthStore } from "../../../AuthSlice";
-import { report } from "../../../lib/api/changes";
-import { onErrorRetry } from "../../../lib/api/swrHooks";
+import { failureMessage } from "../../../lib/api/failedRequest";
 import { canManageSession } from "../../../model/permissions";
 import { copyToClipboard } from "../../../shared/copyToClipboard";
+import { sessionLifecycle, useCurrentSession } from "../../../shared/currentSession";
 import { INGREDIENT_PROMPT } from "../ingredientPrompt";
 import { ExportIngredientsButton } from "./ExportIngredientsButton";
 import { ImportIngredientsModal } from "./ImportIngredientsModal";
@@ -21,69 +15,53 @@ import { PartySettingsCard } from "./PartySettingsCard";
 import { SettingsAction } from "./SettingsField";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
-import { LoadingBlock } from "../../../shared/Loading/Loading";
 
 /** The current session: its name, its ingredient catalog as a file, its party, its recap and its end. */
 export function SessionSettingsSection() {
     const { t } = useTranslation();
     const navigate = useNavigate();
-    const session = useAppStore((state) => state.session);
-    const setSession = useAppStore((state) => state.setSession);
-    const clearSession = useAppStore((state) => state.clearSession);
+    const session = useCurrentSession();
     const user = useAuthStore((state) => state.user);
-    const sessionKey = session?.key ?? "";
-    const { data: stored, isLoading } = useGetSessionByKey(
-        { session_key: sessionKey },
-        { swr: { enabled: !!sessionKey, onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true } },
-    );
-    const canManage = canManageSession(user, stored ?? session);
+    const sessionKey = session.key;
+    const canManage = canManageSession(user, session);
 
-    const [name, setName] = useState("");
+    const [name, setName] = useState(session.name);
     const [savingName, setSavingName] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
     const [promptOpen, setPromptOpen] = useState(false);
     const [confirmingEnd, setConfirmingEnd] = useState(false);
 
-    const [namedFrom, setNamedFrom] = useState<typeof stored>(undefined);
-    if (stored && stored !== namedFrom) {
-        setNamedFrom(stored);
-        setName(stored.name);
+    // The field follows the name whenever it changes, here or elsewhere.
+    const [namedFrom, setNamedFrom] = useState(session.name);
+    if (session.name !== namedFrom) {
+        setNamedFrom(session.name);
+        setName(session.name);
     }
 
     function saveName() {
-        if (!session || !name.trim()) return;
+        if (!name.trim()) return;
         setSavingName(true);
-        void updateSession(session.id, { name: name.trim() })
-            .then((renamed) => {
-                setSession(renamed);
-                void report({ type: "sessionRenamed", sessionKey });
+        void sessionLifecycle.rename(session, name.trim())
+            .then(() => {
                 message.success(t("common.saved"));
             })
             .catch((e: unknown) => {
                 console.error("Failed to update session:", e);
-                message.error(t("common.saveFailed"));
+                message.error(failureMessage(e, t, t("common.saveFailed")));
             })
             .finally(() => setSavingName(false));
     }
 
-    async function endSession() {
-        try {
-            await closeSession({ key: sessionKey });
-            setConfirmingEnd(false);
-            clearSession();
-            void navigate(`/recap/${encodeURIComponent(sessionKey)}`);
-        } catch (e) {
-            console.error("Failed to close session:", e);
-            message.error(t("session.closeFailed"));
-        }
-    }
-
-    if (isLoading) {
-        return (
-            <div className="settings-session-tab">
-                <LoadingBlock rows={5} />
-            </div>
-        );
+    function endSession() {
+        sessionLifecycle.close(sessionKey)
+            .then(() => {
+                setConfirmingEnd(false);
+                void navigate(`/recap/${encodeURIComponent(sessionKey)}`);
+            })
+            .catch((e: unknown) => {
+                console.error("Failed to close session:", e);
+                message.error(failureMessage(e, t, t("session.closeFailed")));
+            });
     }
 
     return (
@@ -115,7 +93,7 @@ export function SessionSettingsSection() {
                             size="large"
                             onClick={saveName}
                             loading={savingName}
-                            disabled={!name.trim() || name === stored?.name}
+                            disabled={!name.trim() || name === session.name}
                         >
                             {t("common.save")}
                         </Button>
@@ -131,7 +109,6 @@ export function SessionSettingsSection() {
                     <Button
                         icon={<UploadOutlined />}
                         onClick={() => setImportOpen(true)}
-                        disabled={!sessionKey}
                         className="settings-action-button"
                     >
                         {t("settings.import")}
@@ -144,14 +121,13 @@ export function SessionSettingsSection() {
                 </SettingsAction>
             </Card>
 
-            {stored && <PartySettingsCard session={stored} />}
+            <PartySettingsCard session={session} />
 
             <Card title={t("settings.evening")} className="settings-card">
                 <SettingsAction label={t("recap.title")} help={t("recap.description")}>
                     <Button
                         icon={<BarChartOutlined />}
                         onClick={() => navigate(`/recap/${encodeURIComponent(sessionKey)}`)}
-                        disabled={!sessionKey}
                         className="settings-action-button"
                     >
                         {t("recap.show")}

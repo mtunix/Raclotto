@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { useAppStore } from '../../AppSlice';
+import { mutate } from 'swr';
 import { useAuthStore } from '../../AuthSlice';
 import type { SessionDto } from '../../api/generated/model';
 import {
@@ -13,27 +13,30 @@ import {
 } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
-import { currentPath, renderRoutes } from '../../testUtils';
+import { currentPath, renderSessionRoutes } from '../../testUtils';
 import { SettingsView } from './SettingsView';
 
 let fake: FakeTransport;
 let previous: Transport;
 let invites = [invite];
+let listed: SessionDto[];
 const writeText = vi.fn((_text: string) => Promise.resolve());
 
 beforeAll(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+    // Changes refetch the session list through SWR's global cache.
+    await mutate(() => true, undefined, { revalidate: false });
     invites = [invite];
+    listed = [session];
     writeText.mockClear();
     fake = new FakeTransport()
         .on('GET', '/auth/me', me)
-        .on('GET', '/sessions/by-key', session)
+        .on('GET', '/sessions', () => listed)
         .on('GET', '/invites', () => invites);
     previous = setTransport(fake);
-    useAppStore.setState({ session });
     useAuthStore.setState({ user: me });
 });
 
@@ -45,7 +48,7 @@ const button = (label: string, scope: HTMLElement = document.body) =>
     within(scope).getAllByText(label).map((node) => node.closest('button')).find(Boolean) as HTMLElement;
 
 async function renderSettings() {
-    const result = renderRoutes([{ path: '/:sessionId/settings', element: <SettingsView /> }], `/${session.id}/settings`);
+    const result = renderSessionRoutes([{ path: 'settings', element: <SettingsView /> }], `/${session.id}/settings`, { sharedCache: true });
     await waitFor(() => expect(screen.getByPlaceholderText('common.enterName')).toHaveValue(me.name));
     return result;
 }
@@ -102,7 +105,10 @@ describe('user settings', () => {
 describe('session settings', () => {
     it('renames the session', async () => {
         const renamed: SessionDto = { ...session, name: 'Friday' };
-        fake.on('PATCH', `/sessions/${session.id}`, renamed);
+        fake.on('PATCH', `/sessions/${session.id}`, () => {
+            listed = [renamed];
+            return renamed;
+        });
         await renderSettings();
         await openTab('settings.sessionSettings');
         const panel = screen.getByRole('tabpanel');
@@ -112,7 +118,8 @@ describe('session settings', () => {
         fireEvent.change(name, { target: { value: ' Friday ' } });
         fireEvent.click(button('common.save', panel));
 
-        await waitFor(() => expect(useAppStore.getState().session).toEqual(renamed));
+        await waitFor(() => expect(within(panel).getByRole('button', { name: 'common.save' })).toBeDisabled());
+        expect(name).toHaveValue('Friday');
         expect(fake.last('PATCH', `/sessions/${session.id}`)?.body).toEqual({ name: 'Friday' });
     });
 
@@ -127,7 +134,6 @@ describe('session settings', () => {
 
         await waitFor(() => expect(currentPath()).toBe(`/recap/${session.key}`));
         expect(fake.last('POST', '/sessions/close')?.body).toEqual({ key: session.key });
-        expect(useAppStore.getState().session).toBeNull();
     });
 
     it("leaves renaming and ending to the session's creator", async () => {

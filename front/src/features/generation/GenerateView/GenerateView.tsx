@@ -6,7 +6,6 @@ import { useListIngredients } from "../../../api/generated/endpoints/ingredients
 import { failureMessage } from "../../../lib/api/failedRequest";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { useTranslation } from "react-i18next";
-import { useAppStore } from "../../../AppSlice";
 import { GenerationAnimation } from "../animations/GenerationAnimation";
 import { LevelUpPictureModal } from "../LevelUpPictureModal";
 import { useRollSession } from "../rollSession";
@@ -16,15 +15,16 @@ import { ClassicRollView } from "../ClassicRollView";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { useClassicRollCounts } from "./useClassicRollCounts";
 import { useRollAnimation } from "./useRollAnimation";
+import { useCurrentSession } from "../../../shared/currentSession";
 
 export function GenerateView() {
   const { t } = useTranslation();
-  const session = useAppStore((state) => state.session);
-  const sessionKey = session?.key || "";
+  const session = useCurrentSession();
+  const sessionKey = session.key;
   const [rollPreparationType, setRollPreparationType] = useState(false);
   const [rollCheese, setRollCheese] = useState(false);
 
-  const swr = { enabled: !!sessionKey, onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true };
+  const swr = { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true };
   const { data: ingredients = [] } = useListIngredients({ session_key: sessionKey }, { swr });
   const counts = useClassicRollCounts(ingredients);
 
@@ -42,7 +42,6 @@ export function GenerateView() {
   }
 
   function onGenerateClicked() {
-    if (!sessionKey) return;
     animation.start();
     panRoll
       .roll(

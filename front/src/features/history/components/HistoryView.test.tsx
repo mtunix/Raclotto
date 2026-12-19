@@ -7,6 +7,7 @@ import type { PanDto, PanPageDto, SessionDto } from '../../../api/generated/mode
 import { handPickedOutcome, imageGeneration, me, panFilterOptions, panPage, rating, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
+import { CurrentSessionProvider } from '../../../shared/currentSession';
 import { currentPath, renderRoutes, setViewportWidth, settle } from '../../../testUtils';
 import { HistoryView } from './HistoryView';
 
@@ -37,14 +38,16 @@ afterEach(() => {
     setTransport(previous);
 });
 
-const routes: RouteObject[] = [{ path: '/:sessionId/history', element: <HistoryView /> }];
 
 // Pan lists are invalidated through SWR's global cache, so every test gets a session key of its own.
 let sessions = 0;
 function renderHistory(search = ''): SessionDto & { router: ReturnType<typeof renderRoutes>['router'] } {
     sessions += 1;
     const current = { ...session, key: `history-${sessions}` };
-    useAppStore.setState({ session: current });
+    const routes: RouteObject[] = [{
+        path: '/:sessionId/history',
+        element: <CurrentSessionProvider session={current}><HistoryView /></CurrentSessionProvider>,
+    }];
     const { router } = renderRoutes(routes, `/${current.id}/history${search}`, { sharedCache: true });
     return { ...current, router };
 }

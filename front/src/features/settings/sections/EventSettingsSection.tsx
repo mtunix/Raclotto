@@ -5,12 +5,12 @@ import { useTranslation } from "react-i18next";
 import { report } from "../../../lib/api/changes";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { EventType } from "../../../api/generated/model";
-import { useAppStore } from "../../../AppSlice";
 import { useAuthStore } from "../../../AuthSlice";
 import { canManageSession } from "../../../model/permissions";
 import { PartyEventSettingsCard } from "./PartyEventSettingsCard";
 import { SaveBar } from "./SettingsField";
 import "../SettingsView.css";
+import { useCurrentSession } from "../../../shared/currentSession";
 
 const { Text } = Typography;
 
@@ -36,8 +36,8 @@ function configStates(configs: readonly { event_type: string; enabled: boolean; 
 
 export function EventSettingsSection() {
     const { t } = useTranslation();
-    const session = useAppStore((state) => state.session);
-    const sessionKey = session?.key ?? "";
+    const session = useCurrentSession();
+    const sessionKey = session.key;
     const user = useAuthStore((state) => state.user);
     const readOnly = !canManageSession(user, session);
     const [saving, setSaving] = useState(false);
@@ -45,16 +45,16 @@ export function EventSettingsSection() {
     const [initialConfigs, setInitialConfigs] = useState<Record<string, EventConfigState>>({});
 
     const { data, isLoading: loading, error } = useListEventConfigs({ session_key: sessionKey }, {
-        swr: { enabled: !!sessionKey, onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true },
+        swr: { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true },
     });
     const configs = data ?? [];
     
     // Show error message if loading fails
     useEffect(() => {
-        if (error && sessionKey) {
+        if (error) {
             message.error(t("settings.loadFailed"));
         }
-    }, [error, sessionKey, t]);
+    }, [error, t]);
 
     const [loadedFrom, setLoadedFrom] = useState<typeof data>(undefined);
     if (data && data !== loadedFrom) {
@@ -145,85 +145,74 @@ export function EventSettingsSection() {
 
     return (
         <div className="settings-session-tab">
-            {sessionKey ? (
-                <Card title={t("settings.eventSettings")} className="settings-card">
-                    <Text type="secondary" className="settings-events-description">
-                        {t("settings.eventSettingsDescription")}
-                    </Text>
-                    
-                    {loading ? (
-                        <Text>{t("common.loading")}</Text>
-                    ) : (
-                        <>
-                            {allConfigs.map(({ event_type, config, byParty }) => {
-                                const localConfig = localConfigs[event_type];
-                                const enabled = localConfig ? localConfig.enabled : (config ? config.enabled : true);
-                                const frequency = localConfig 
-                                    ? localConfig.frequency_minutes 
-                                    : (config && config.frequency_minutes !== null && config.frequency_minutes !== undefined 
-                                        ? config.frequency_minutes 
-                                        : 60);
-                                const displayName = t(`events.types.${event_type}.name`);
+            <Card title={t("settings.eventSettings")} className="settings-card">
+                <Text type="secondary" className="settings-events-description">
+                    {t("settings.eventSettingsDescription")}
+                </Text>
+                
+                {loading ? (
+                    <Text>{t("common.loading")}</Text>
+                ) : (
+                    <>
+                        {allConfigs.map(({ event_type, config, byParty }) => {
+                            const localConfig = localConfigs[event_type];
+                            const enabled = localConfig ? localConfig.enabled : (config ? config.enabled : true);
+                            const frequency = localConfig 
+                                ? localConfig.frequency_minutes 
+                                : (config && config.frequency_minutes !== null && config.frequency_minutes !== undefined 
+                                    ? config.frequency_minutes 
+                                    : 60);
+                            const displayName = t(`events.types.${event_type}.name`);
 
-                                return (
-                                    <div key={event_type} className="mb-32">
-                                        <Space orientation="vertical" className="full-width">
-                                            <div className="settings-event-header">
-                                                <Text strong className="settings-event-text">
-                                                    {displayName}
-                                                    {byParty && <Tag className="ml-8">{t("settings.setByParty")}</Tag>}
-                                                </Text>
-                                                <Switch
-                                                    checked={enabled}
-                                                    onChange={(checked) => handleToggle(event_type, checked)}
+                            return (
+                                <div key={event_type} className="mb-32">
+                                    <Space orientation="vertical" className="full-width">
+                                        <div className="settings-event-header">
+                                            <Text strong className="settings-event-text">
+                                                {displayName}
+                                                {byParty && <Tag className="ml-8">{t("settings.setByParty")}</Tag>}
+                                            </Text>
+                                            <Switch
+                                                checked={enabled}
+                                                onChange={(checked) => handleToggle(event_type, checked)}
+                                                disabled={saving || readOnly || byParty}
+                                                aria-label={displayName}
+                                            />
+                                        </div>
+                                        
+                                        {enabled && (
+                                            <div>
+                                                <div className="mb-8">
+                                                    <Text className="settings-event-text">{t("settings.frequencyMinutes")}</Text>
+                                                </div>
+                                                <InputNumber
+                                                    min={1}
+                                                    max={60}
+                                                    value={frequency}
+                                                    onChange={(value) => handleFrequencyChange(event_type, value)}
                                                     disabled={saving || readOnly || byParty}
-                                                    aria-label={displayName}
+                                                    aria-label={`${displayName}: ${t("settings.frequencyMinutes")}`}
+                                                    size="large"
+                                                    className="full-width"
+                                                    placeholder={t("settings.optional")}
                                                 />
                                             </div>
-                                            
-                                            {enabled && (
-                                                <div>
-                                                    <div className="mb-8">
-                                                        <Text className="settings-event-text">{t("settings.frequencyMinutes")}</Text>
-                                                    </div>
-                                                    <InputNumber
-                                                        min={1}
-                                                        max={60}
-                                                        value={frequency}
-                                                        onChange={(value) => handleFrequencyChange(event_type, value)}
-                                                        disabled={saving || readOnly || byParty}
-                                                        aria-label={`${displayName}: ${t("settings.frequencyMinutes")}`}
-                                                        size="large"
-                                                        className="full-width"
-                                                        placeholder={t("settings.optional")}
-                                                    />
-                                                </div>
-                                            )}
-                                        </Space>
-                                        {event_type !== allConfigs[allConfigs.length - 1].event_type && <Divider className="mt-24" />}
-                                    </div>
-                                );
-                            })}
-                            
-                            {readOnly ? (
-                                <Alert type="info" showIcon title={t("settings.onlyCreatorManages")} className="mt-16" />
-                            ) : (
-                                <SaveBar dirty={isDirty()} saving={saving} onSave={handleSubmit} />
-                            )}
-                        </>
-                    )}
-                </Card>
-            ) : (
-                <Card className="settings-card">
-                    <Alert
-                        title={t("settings.noSession")}
-                        type="warning"
-                        showIcon
-                        className="settings-alert"
-                    />
-                </Card>
-            )}
-            {session?.party && <PartyEventSettingsCard party={session.party} />}
+                                        )}
+                                    </Space>
+                                    {event_type !== allConfigs[allConfigs.length - 1].event_type && <Divider className="mt-24" />}
+                                </div>
+                            );
+                        })}
+                        
+                        {readOnly ? (
+                            <Alert type="info" showIcon title={t("settings.onlyCreatorManages")} className="mt-16" />
+                        ) : (
+                            <SaveBar dirty={isDirty()} saving={saving} onSave={handleSubmit} />
+                        )}
+                    </>
+                )}
+            </Card>
+            {session.party && <PartyEventSettingsCard party={session.party} />}
         </div>
     );
 }

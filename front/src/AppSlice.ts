@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { AchievementDto, RewardDto, SessionDto } from "./api/generated/model";
+import type { AchievementDto, RewardDto } from "./api/generated/model";
 
 interface XpNotificationState {
     visible: boolean;
@@ -8,9 +8,6 @@ interface XpNotificationState {
 }
 
 interface AppState {
-    session: SessionDto | null;
-    setSession: (session: SessionDto) => void;
-    clearSession: () => void;
     removeWidthCap: boolean;
     setRemoveWidthCap: (remove: boolean) => void;
     xpNotification: XpNotificationState;
@@ -19,9 +16,6 @@ interface AppState {
 }
 
 export const useAppStore = create<AppState>((set) => ({
-    session: null,
-    setSession: (session: SessionDto) => set({ session }),
-    clearSession: () => set({ session: null }),
     removeWidthCap: false,
     setRemoveWidthCap: (remove: boolean) => set({ removeWidthCap: remove }),
     xpNotification: {

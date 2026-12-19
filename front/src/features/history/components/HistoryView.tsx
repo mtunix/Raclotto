@@ -3,7 +3,6 @@ import {createPan, useGetPanFilterOptions} from "../../../api/generated/endpoint
 import type {PanDto} from "../../../api/generated/model";
 import {Card, Row, Col, Rate, Button, Tag, message, Grid} from "antd";
 import {useTranslation} from "react-i18next";
-import {useAppStore} from "../../../AppSlice";
 import {useAuthStore} from "../../../AuthSlice";
 import {CopyOutlined, DownOutlined, FilterOutlined, UpOutlined} from "@ant-design/icons";
 import {useNavigate, useParams} from "react-router";
@@ -27,6 +26,7 @@ import {formatDateTime, formatWhen, useLanguage} from "../../../lib/language";
 import { LoadingCards } from "../../../shared/Loading/Loading";
 import { EmptyState } from "../../../shared/EmptyState/EmptyState";
 import { PanIcon } from "../../../shared/icons/DomainIcons";
+import { useCurrentSession } from "../../../shared/currentSession";
 
 
 export function HistoryView() {
@@ -35,8 +35,8 @@ export function HistoryView() {
     const navigate = useNavigate();
     const params = useParams<{sessionId: string}>();
     const sessionId = params.sessionId || "";
-    const session = useAppStore((state) => state.session);
-    const sessionKey = session?.key || "";
+    const session = useCurrentSession();
+    const sessionKey = session.key;
     const currentUser = useAuthStore((state) => state.user);
     const [cloningPanId, setCloningPanId] = useState<number | null>(null);
     const [cloneConfirmVisible, setCloneConfirmVisible] = useState(false);
@@ -58,13 +58,12 @@ export function HistoryView() {
     });
     const { data: filterOptions } = useGetPanFilterOptions(
         { session_key: sessionKey },
-        { swr: { enabled: Boolean(sessionKey), onErrorRetry, revalidateOnFocus: false } },
+        { swr: { onErrorRetry, revalidateOnFocus: false } },
     );
     // A filter that matches nothing leaves its controls in place to clear it.
     const showControls = pans.length > 0 || filterCount > 0 || Boolean(filterOptions?.users.length);
 
     function onRating(id: number, rating: number) {
-        if (!sessionKey) return;
         ratePan(id, rating)
             .catch((error: unknown) => {
                 console.error("Failed to submit rating:", error);
@@ -73,7 +72,6 @@ export function HistoryView() {
     }
 
     function onClonePan(pan: PanDto) {
-        if (!sessionKey) return;
         setCloningPanId(pan.id);
         cloneRoll
             .roll(

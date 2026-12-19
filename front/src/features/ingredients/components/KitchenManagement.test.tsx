@@ -1,10 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { useAppStore } from '../../../AppSlice';
 import { IngredientType, type IngredientForUserDto, type SessionDto } from '../../../api/generated/model';
 import { ingredient, ingredientsForUser, prepType, prepTypes, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
-import { renderRoute, setViewportWidth } from '../../../testUtils';
+import { renderInSession, setViewportWidth } from '../../../testUtils';
 import { KitchenManagement } from './KitchenManagement';
 
 const [potato, , aioli, leek] = ingredientsForUser;
@@ -38,8 +37,7 @@ let sessions = 0;
 async function renderKitchen(): Promise<SessionDto> {
     sessions += 1;
     const current = { ...session, key: `kitchen-${sessions}` };
-    useAppStore.setState({ session: current });
-    renderRoute(<KitchenManagement />, { sharedCache: true });
+    renderInSession(current, <KitchenManagement />, { sharedCache: true });
     await screen.findByText(potato.name as string);
     return current;
 }

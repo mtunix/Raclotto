@@ -1,20 +1,22 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { type RouteObject } from 'react-router';
-import { useAppStore } from '../../AppSlice';
 import { useAuthStore } from '../../AuthSlice';
+import type { SessionDto } from '../../api/generated/model';
 import { me, session, userProfile } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { currentPath, renderRoutes, settle } from '../../testUtils';
+import { CurrentSessionProvider } from '../currentSession';
 import { TabBar, Toolbar } from './Toolbar';
 
 let fake: FakeTransport;
 let previous: Transport;
+let current: SessionDto;
 
 beforeEach(() => {
     fake = new FakeTransport().on('GET', `/users/${me.id}`, userProfile);
     previous = setTransport(fake);
-    useAppStore.setState({ session });
+    current = session;
     useAuthStore.setState({ user: me, token: 'token', isAuthenticated: true });
 });
 
@@ -22,7 +24,6 @@ afterEach(() => {
     setTransport(previous);
 });
 
-const routes: RouteObject[] = [{ path: '/:sessionId/:view?', element: <><Toolbar /><TabBar /></> }];
 const views: [string, string][] = [
     ['nav.dashboard', 'dashboard'],
     ['nav.draw', 'generate'],
@@ -32,6 +33,10 @@ const views: [string, string][] = [
 ];
 
 function renderAt(path: string) {
+    const routes: RouteObject[] = [{
+        path: '/:sessionId/:view?',
+        element: <CurrentSessionProvider session={current}><Toolbar /><TabBar /></CurrentSessionProvider>,
+    }];
     return renderRoutes(routes, path);
 }
 
@@ -96,7 +101,6 @@ it('leaves the session for the start screen', async () => {
     fireEvent.click(within(await openAccountMenu()).getByText('nav.leave'));
 
     await waitFor(() => expect(currentPath()).toBe('/'));
-    expect(useAppStore.getState().session).toBeNull();
     expect(useAuthStore.getState().user).toEqual(me);
 });
 
@@ -107,7 +111,6 @@ it('signs out to the login page', async () => {
 
     // `/login` matches the routes under test too, as a session's path.
     await waitFor(() => expect(router.state.location.pathname).toBe('/login'));
-    expect(useAppStore.getState().session).toBeNull();
     expect(useAuthStore.getState().user).toBeNull();
 });
 
@@ -121,7 +124,7 @@ it("shows the session's join link as a QR code to scan", async () => {
 });
 
 it('offers no join link without the join code, which only members and admins receive', async () => {
-    useAppStore.setState({ session: { ...session, join_code: null } });
+    current = { ...session, join_code: null };
     renderAt(`/${session.id}`);
 
     expect(within(header()).getByText(session.name)).toBeInTheDocument();

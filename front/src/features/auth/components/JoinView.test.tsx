@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { useAppStore } from '../../../AppSlice';
 import { useAuthStore } from '../../../AuthSlice';
 import { joinLookup, joinResult, me } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
@@ -23,7 +22,6 @@ beforeEach(() => {
         .on('PATCH', '/auth/me', joinResult.user);
     previous = setTransport(fake);
     useAuthStore.setState({ token: null, user: null, userId: null, isAuthenticated: false });
-    useAppStore.setState({ session: null });
 });
 
 afterEach(() => {
@@ -45,7 +43,6 @@ it('joins as a guest with a name and the diet picked, then opens the session', a
     expect(fake.last('POST', '/auth/join')?.body).toEqual({ join_code: CODE, name: 'Eve' });
     expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ fish: true });
     expect(useAuthStore.getState()).toMatchObject({ token: joinResult.token, isAuthenticated: true });
-    expect(useAppStore.getState().session).toEqual(joinResult.session);
 });
 
 it('sends someone already signed in straight to the session', async () => {

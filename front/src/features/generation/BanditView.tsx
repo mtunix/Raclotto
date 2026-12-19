@@ -24,7 +24,7 @@ interface BanditViewProps {
 /** A pan rolled as a slot machine: one reel per ingredient, each stopping on one of the pan's. */
 export function BanditView(props: BanditViewProps) {
     const { ingredients, sessionKey, rollPreparationType, rollCheese } = props;
-    const { data: counts } = useGetAvailableCounts({ session_key: sessionKey }, { swr: { enabled: !!sessionKey } });
+    const { data: counts } = useGetAvailableCounts({ session_key: sessionKey });
     const { items, fills, sauces, maxColumns } = banditLimits(ingredients, counts);
     const [columns, setColumns] = useState(3);
     const bandit = useBanditSpin(sessionKey, items, { columns, rollPreparationType, rollCheese });

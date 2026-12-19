@@ -7,7 +7,6 @@ import {
   updateSession,
 } from "../../api/generated/endpoints/sessions/sessions";
 import type { SessionDto } from "../../api/generated/model";
-import { useAppStore } from "../../AppSlice";
 import { session, sessions } from "./__fixtures__/backendResponses";
 import { FakeTransport } from "./fakeTransport";
 import { setTransport, type Transport } from "./transport";
@@ -18,18 +17,16 @@ let previous: Transport;
 beforeEach(() => {
   fake = new FakeTransport();
   previous = setTransport(fake);
-  useAppStore.getState().clearSession();
 });
 
 afterEach(() => {
   setTransport(previous);
 });
 
-it("creates a session from its name and stores it as sent", async () => {
+it("creates a session from its name and returns it as sent", async () => {
   fake.on("POST", "/sessions", session);
 
   const created: SessionDto = await createSession({ name: "Friday" });
-  useAppStore.getState().setSession(created);
 
   expect(fake.last("POST", "/sessions")).toEqual({
     method: "POST",
@@ -37,8 +34,8 @@ it("creates a session from its name and stores it as sent", async () => {
     query: undefined,
     body: { name: "Friday" },
   });
-  expect(useAppStore.getState().session).toEqual(session);
-  expect(typeof useAppStore.getState().session?.timestamp).toBe("string");
+  expect(created).toEqual(session);
+  expect(typeof created.timestamp).toBe("string");
 });
 
 it("lists active sessions without a query and every session on request", async () => {

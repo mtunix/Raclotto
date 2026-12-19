@@ -136,7 +136,9 @@ const table: [string, Change, Cached[]][] = [
     ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs"]],
     ["a party's event config change", { type: "partyEventConfigsChanged" }, ["eventConfigs", "partyEventConfigs"]],
     ["a dismissed event", { type: "eventDismissed", sessionKey: key }, ["events"]],
+    ["a created or reactivated session", { type: "sessionOpened" }, ["sessions"]],
     ["a renamed session", { type: "sessionRenamed", sessionKey: key }, ["session", "sessions"]],
+    ["a closed session", { type: "sessionClosed", sessionKey: key }, ["session", "sessions", "stats", "recap"]],
     [
         "a party change",
         { type: "partyChanged", sessionKeys: [key, "elsewhere"] },

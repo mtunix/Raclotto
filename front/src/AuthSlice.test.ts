@@ -3,9 +3,8 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { useListAchievements } from "./api/generated/endpoints/achievements/achievements";
 import type { AchievementStatusDto, MeDto } from "./api/generated/model";
-import { useAppStore } from "./AppSlice";
 import { signInNewAccount, useAuthStore } from "./AuthSlice";
-import { achievementStatuses, loginResult, session } from "./lib/api/__fixtures__/backendResponses";
+import { achievementStatuses, loginResult } from "./lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "./lib/api/fakeTransport";
 import { setTransport, type Transport } from "./lib/api/transport";
 import { DEFAULT_DIET_PREFERENCES, normalizeDiet } from "./model/diet";
@@ -137,16 +136,14 @@ describe("signing in a new account", () => {
 });
 
 describe("signing out", () => {
-  it("forgets the token, the user and the current session", () => {
+  it("forgets the token and the user", () => {
     useAuthStore.getState().login(loginResult.token, loginResult.user);
-    useAppStore.getState().setSession(session);
 
     useAuthStore.getState().logout();
 
     expect(useAuthStore.getState()).toMatchObject({ token: null, user: null, userId: null, isAuthenticated: false });
     expect(localStorage.getItem("auth_token")).toBeNull();
     expect(localStorage.getItem("auth_user_id")).toBeNull();
-    expect(useAppStore.getState().session).toBeNull();
   });
 
   it("leaves nothing of the last user's data for whoever signs in next on the device", async () => {

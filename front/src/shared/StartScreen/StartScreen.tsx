@@ -1,29 +1,25 @@
 import {Button, Form, Input, Select, Card, Row, Col, Space, Tag, message} from "antd";
 import {LoadingBlock} from "../Loading/Loading";
 import ErrorPage from "../ErrorPage/ErrorPage";
-import {
-    createSession,
-    reactivateSession,
-    useListSessions,
-} from "../../api/generated/endpoints/sessions/sessions";
+import {useListSessions} from "../../api/generated/endpoints/sessions/sessions";
 import type {SessionDto} from "../../api/generated/model";
 import {onErrorRetry} from "../../lib/api/swrHooks";
 import { useState, useMemo, type ChangeEvent } from "react";
 import { LogoutOutlined } from "@ant-design/icons";
-import {useAppStore} from "../../AppSlice";
 import {useNavigate} from "react-router";
 import {useTranslation} from "react-i18next";
 import {useAuthStore} from "../../AuthSlice";
 import {canManageSession} from "../../model/permissions";
 import { MAX_NAME_LENGTH } from "../../model/limits";
 import { useSignOut } from "../useSignOut";
+import { sessionLifecycle } from "../currentSession";
+import { failureMessage } from "../../lib/api/failedRequest";
 import "./StartScreen.css";
 
 export function JoinSession() {
     const { t } = useTranslation();
-    const setSession = useAppStore((state) => state.setSession);
     const navigate = useNavigate();
-    const {data, isLoading, error, mutate} = useListSessions({include_inactive: true}, {swr: {onErrorRetry}});
+    const {data, isLoading, error} = useListSessions({include_inactive: true}, {swr: {onErrorRetry}});
     const [selectedIndex, setSelectedIndex] = useState(0);
     const [reactivating, setReactivating] = useState(false);
     const user = useAuthStore((state) => state.user);
@@ -40,31 +36,24 @@ export function JoinSession() {
         });
     }, [data]);
 
-    async function join() {
-        if (sortedSessions && sortedSessions.length > 0 && selectedIndex >= 0 && selectedIndex < sortedSessions.length) {
-            const selectedSession = sortedSessions[selectedIndex];
-            
-            // If session is inactive, reactivate it first
-            if (!selectedSession.active) {
-                setReactivating(true);
-                try {
-                    const reactivatedSession = await reactivateSession({key: selectedSession.key});
-                    setSession(reactivatedSession);
-                    // Refresh the session list
-                    void mutate();
-                    message.success(t("session.reactivated"));
-                    void navigate(`/${reactivatedSession.id}/generate`);
-                } catch (error) {
-                    console.error("Failed to reactivate session:", error);
-                    message.error(t("session.reactivateFailed"));
-                    setReactivating(false);
-                    return;
-                }
-            } else {
-                setSession(selectedSession);
-                void navigate(`/${selectedSession.id}/generate`);
-            }
+    function join() {
+        const selectedSession = sortedSessions[selectedIndex];
+        if (!selectedSession) return;
+        if (selectedSession.active) {
+            void navigate(`/${selectedSession.id}/generate`);
+            return;
         }
+        setReactivating(true);
+        sessionLifecycle.reactivate(selectedSession.key)
+            .then((reactivated) => {
+                message.success(t("session.reactivated"));
+                void navigate(`/${reactivated.id}/generate`);
+            })
+            .catch((error: unknown) => {
+                console.error("Failed to reactivate session:", error);
+                message.error(failureMessage(error, t, t("session.reactivateFailed")));
+                setReactivating(false);
+            });
     }
 
     function onSessionSelected(value: number) {
@@ -161,7 +150,6 @@ export function JoinSession() {
 
 export function SessionSelector() {
     const { t } = useTranslation();
-    const setSession = useAppStore((state) => state.setSession);
     const navigate = useNavigate();
     const [sessionName, setSessionName] = useState("");
     const [isCreating, setIsCreating] = useState(false);
@@ -175,12 +163,12 @@ export function SessionSelector() {
             return;
         }
         setIsCreating(true);
-        createSession({name: sessionName.trim()}).then((session) => {
-            setSession(session);
+        sessionLifecycle.create(sessionName.trim()).then((session) => {
             setIsCreating(false);
             void navigate(`/${session.id}`);
-        }).catch((error) => {
+        }).catch((error: unknown) => {
             console.error("Failed to create session:", error);
+            message.error(failureMessage(error, t, t("session.createFailed")));
             setIsCreating(false);
         });
     }

@@ -14,7 +14,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { NavLink, useNavigate } from "react-router";
 import { useAuthStore } from "../../AuthSlice";
-import { useAppStore } from "../../AppSlice";
 import { useGetUserProfile } from "../../api/generated/endpoints/users/users";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { JoinLinkButton } from "../JoinLink/JoinLink";
@@ -22,6 +21,7 @@ import { BrandLogo } from "../BrandLogo/BrandLogo";
 import { IngredientIcon, PanIcon } from "../icons/DomainIcons";
 import { UserAvatar } from "../UserAvatar/UserAvatar";
 import { useSignOut } from "../useSignOut";
+import { useCurrentSession } from "../currentSession";
 import "./Toolbar.css";
 
 interface Destination {
@@ -48,17 +48,12 @@ export function Toolbar() {
   const navigate = useNavigate();
   const { signOut, contextHolder } = useSignOut();
   const currentUser = useAuthStore((state) => state.user);
-  const clearSession = useAppStore((state) => state.clearSession);
-  const session = useAppStore((state) => state.session);
+  const session = useCurrentSession();
   // The profile, not the signed-in user, is refetched when the picture changes.
   const { data: userProfile } = useGetUserProfile(currentUser?.id ?? 0, {
     swr: { enabled: !!currentUser?.id, onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true },
   });
-  const destinations = useDestinations(session?.id ?? 0);
-
-  if (!session) {
-    return null;
-  }
+  const destinations = useDestinations(session.id);
 
   const accountMenu: MenuProps["items"] = [
     { key: "profile", icon: <UserOutlined />, label: t("nav.profile"), onClick: () => void navigate(`/${session.id}/profile/${currentUser?.id ?? ""}`) },
@@ -69,10 +64,7 @@ export function Toolbar() {
       key: "leave",
       icon: <ArrowLeftOutlined />,
       label: t("nav.leave"),
-      onClick: () => {
-        clearSession();
-        void navigate("/");
-      },
+      onClick: () => void navigate("/"),
     },
     { key: "logout", icon: <LogoutOutlined />, label: t("nav.logout"), danger: true, onClick: signOut },
   ];
@@ -115,12 +107,8 @@ export function Toolbar() {
 /** The session's views as a tab bar at the bottom of a phone's screen, where the thumb reaches them. */
 export function TabBar() {
   const { t } = useTranslation();
-  const session = useAppStore((state) => state.session);
-  const destinations = useDestinations(session?.id ?? 0);
+  const destinations = useDestinations(useCurrentSession().id);
 
-  if (!session) {
-    return null;
-  }
   return (
     <nav className="tab-bar" aria-label={t("nav.main")}>
       {destinations.map(({ path, label, icon }) => (

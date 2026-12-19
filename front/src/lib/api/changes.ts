@@ -41,7 +41,10 @@ export type Change =
     /** A party's own configs, which every session of it shows as its effective ones. */
     | { type: "partyEventConfigsChanged" }
     | { type: "eventDismissed"; sessionKey: string }
+    /** Created or reactivated: every session list shows it from now on. */
+    | { type: "sessionOpened" }
     | { type: "sessionRenamed"; sessionKey: string }
+    | { type: "sessionClosed"; sessionKey: string }
     /** Sessions linked into a party or taken out of one; every session of the party before and after. */
     | { type: "partyChanged"; sessionKeys: string[] }
     /** A guest set a password; generating pictures is theirs now. */
@@ -127,8 +130,12 @@ function refetches(change: Change): Promise<unknown>[] {
             return [byPath(getListEventConfigsKey()[0], getListPartyEventConfigsKey({ party_id: 0 })[0])];
         case "eventDismissed":
             return [swr(getListEventsKey({ session_key: change.sessionKey }))];
+        case "sessionOpened":
+            return [byPath(getListSessionsKey()[0])];
         case "sessionRenamed":
             return theSession(change.sessionKey);
+        case "sessionClosed":
+            return [...theSession(change.sessionKey), sessionFigures()];
         case "partyChanged":
             return [
                 ...change.sessionKeys.map((sessionKey) => swr(getGetSessionByKeyKey({ session_key: sessionKey }))),
