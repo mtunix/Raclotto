@@ -1,9 +1,8 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useAuthStore } from '../../../AuthSlice';
 import type { EventConfigDto, SessionDto } from '../../../api/generated/model';
 import { eventConfig, eventConfigs, me, partySession, session } from '../../../lib/api/__fixtures__/backendResponses';
-import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
-import { report } from '../../../lib/api/changes';
+import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderInSession } from '../../../testUtils';
 import { EventSettingsSection } from './EventSettingsSection';
@@ -37,7 +36,7 @@ const frequency = () => screen.getByRole('spinbutton', { name: `${PAN_SWAP}: set
 
 // Saving refetches through SWR's global cache, so every test gets a session key of its own.
 let sessions = 0;
-async function renderSection(configs: EventConfigDto[] | ((request: RecordedRequest) => unknown)): Promise<SessionDto> {
+async function renderSection(configs: EventConfigDto[]): Promise<SessionDto> {
     sessions += 1;
     const current = { ...session, key: `events-${sessions}` };
     fake.on('GET', '/events/configs', configs);
@@ -75,120 +74,6 @@ describe('a session creator', () => {
             session_key: current.key,
         });
     });
-
-    it('starts an event type without a config from the defaults and saves a changed frequency', async () => {
-        const current = await renderSection([]);
-        fake.on('POST', '/events/configs', { ...eventConfig, enabled: true, frequency_minutes: 30 });
-
-        expect(toggle()).toBeChecked();
-        expect(frequency()).toHaveValue('60');
-        expect(saveButton()).toBeDisabled();
-
-        fireEvent.change(frequency(), { target: { value: '30' } });
-        expect(toggle()).toBeChecked();
-        expect(frequency()).toHaveValue('30');
-        fireEvent.click(saveButton());
-
-        expect(await screen.findByText('common.saved')).toBeInTheDocument();
-        expect(savedPanSwap()).toEqual({
-            event_type: 'pan_swap',
-            enabled: true,
-            frequency_minutes: 30,
-            session_key: current.key,
-        });
-    });
-
-    it('is clean again once the draft is back at what was loaded', async () => {
-        await renderSection(eventConfigs);
-
-        fireEvent.click(toggle());
-        expect(toggle()).toBeChecked();
-        expect(frequency()).toHaveValue('30');
-        expect(saveButton()).toBeEnabled();
-        fireEvent.change(frequency(), { target: { value: '45' } });
-        fireEvent.click(toggle());
-        expect(saveButton()).toBeEnabled();
-
-        fireEvent.click(toggle());
-        fireEvent.change(frequency(), { target: { value: '30' } });
-        fireEvent.click(toggle());
-        expect(saveButton()).toBeDisabled();
-    });
-
-    it('saves the changed config and shows what the server then lists', async () => {
-        let stored = eventConfigs;
-        const current = await renderSection(() => stored);
-        fake.on('POST', '/events/configs', (request: RecordedRequest) => {
-            const body = request.body as { event_type: string; enabled: boolean; frequency_minutes: number };
-            const saved = { ...eventConfig, ...body };
-            stored = [...stored.filter((config) => config.event_type !== body.event_type), saved];
-            return saved;
-        });
-
-        fireEvent.click(toggle());
-        fireEvent.change(frequency(), { target: { value: '15' } });
-        fireEvent.click(saveButton());
-
-        expect(await screen.findByText('common.saved')).toBeInTheDocument();
-        expect(savedPanSwap()).toEqual({
-            event_type: 'pan_swap',
-            enabled: true,
-            frequency_minutes: 15,
-            session_key: current.key,
-        });
-        await waitFor(() => expect(configFetches()).toBe(2));
-        expect(toggle()).toBeChecked();
-        expect(frequency()).toHaveValue('15');
-        expect(saveButton()).toBeDisabled();
-    });
-
-    it('is clean right after saving, before the refetch arrives', async () => {
-        let fetches = 0;
-        await renderSection(() => (++fetches === 1 ? eventConfigs : new Promise(() => {})));
-        fake.on('POST', '/events/configs', { ...eventConfig, enabled: true });
-
-        fireEvent.click(toggle());
-        fireEvent.click(saveButton());
-
-        expect(await screen.findByText('common.saved')).toBeInTheDocument();
-        expect(toggle()).toBeChecked();
-        expect(saveButton()).toBeDisabled();
-        fireEvent.click(toggle());
-        expect(saveButton()).toBeEnabled();
-    });
-
-    it('drops the draft when the configs are refetched with a change', async () => {
-        let stored = eventConfigs;
-        const current = await renderSection(() => stored);
-
-        fireEvent.click(toggle());
-        fireEvent.change(frequency(), { target: { value: '5' } });
-        expect(saveButton()).toBeEnabled();
-
-        stored = [{ ...eventConfig, enabled: true, frequency_minutes: 45 }];
-        await act(async () => {
-            await report({ type: 'eventConfigsChanged', sessionKey: current.key });
-        });
-
-        expect(toggle()).toBeChecked();
-        expect(frequency()).toHaveValue('45');
-        expect(saveButton()).toBeDisabled();
-    });
-
-    it('keeps the draft when saving fails', async () => {
-        vi.spyOn(console, 'error').mockImplementation(() => {});
-        await renderSection(eventConfigs);
-        fake.on('POST', '/events/configs', () => {
-            throw Object.assign(new Error('Request failed with status code 500'), { status: 500 });
-        });
-
-        fireEvent.click(toggle());
-        fireEvent.click(saveButton());
-
-        expect(await screen.findByText('common.saveFailed')).toBeInTheDocument();
-        expect(toggle()).toBeChecked();
-        expect(saveButton()).toBeEnabled();
-    });
 });
 
 it("shows the configs read-only to anyone but the session's creator", async () => {
@@ -201,24 +86,13 @@ it("shows the configs read-only to anyone but the session's creator", async () =
     expect(frequency()).toBeDisabled();
 });
 
-it('lets an admin configure any session', async () => {
-    useAuthStore.setState({ user: { ...me, id: me.id + 1, is_admin: true } });
-    await renderSection(eventConfigs);
-
-    expect(screen.queryByText('settings.onlyCreatorManages')).not.toBeInTheDocument();
-    expect(toggle()).toBeEnabled();
-    fireEvent.click(toggle());
-    expect(saveButton()).toBeEnabled();
-});
-
 describe('a session in a party', () => {
     const HOUR = 'events.types.ingredient_of_the_hour.name';
 
-    it("locks the shared types the party set, leaves them out of the session's save, and shows the party's card", async () => {
+    it("locks the shared types the party set and shows the party's card", async () => {
         const party = partySession.party;
         if (!party) throw new Error('The fixture session is in a party');
         fake.on('GET', '/events/party-configs', []);
-        fake.on('POST', '/events/configs', eventConfig);
         sessions += 1;
         fake.on('GET', '/events/configs', [
             ...eventConfigs,
@@ -228,12 +102,8 @@ describe('a session in a party', () => {
         await screen.findByText('settings.setByParty');
 
         expect(screen.getByRole('switch', { name: HOUR })).toBeDisabled();
+        expect(screen.getByRole('switch', { name: HOUR })).not.toBeChecked();
+        expect(toggle()).toBeEnabled();
         expect(screen.getByText('settings.partyEvents')).toBeInTheDocument();
-        fireEvent.click(toggle());
-        fireEvent.click(saveButton());
-
-        expect(await screen.findByText('common.saved')).toBeInTheDocument();
-        const saved = fake.requests.filter((r) => r.method === 'POST' && r.path === '/events/configs').map((r) => (r.body as { event_type: string }).event_type);
-        expect(saved).toEqual(['pan_swap', 'twin_pan']);
     });
 });

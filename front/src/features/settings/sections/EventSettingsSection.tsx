@@ -1,140 +1,17 @@
-import { useState, useEffect } from "react";
-import { Card, Switch, InputNumber, Space, message, Typography, Divider, Alert, Tag } from "antd";
-import { saveEventConfig, useListEventConfigs } from "../../../api/generated/endpoints/events/events";
+import { Card, Switch, InputNumber, Space, Typography, Divider, Alert, Tag } from "antd";
 import { useTranslation } from "react-i18next";
-import { report } from "../../../lib/api/changes";
-import { onErrorRetry } from "../../../lib/api/swrHooks";
-import { useChange } from "../../../lib/api/useChange";
-import { EventType } from "../../../api/generated/model";
-import { useAuthStore } from "../../../AuthSlice";
-import { canManageSession } from "../../../model/permissions";
+import { useCurrentSession } from "../../../shared/currentSession";
+import { useEventConfigEditor } from "../eventConfigEditor";
 import { PartyEventSettingsCard } from "./PartyEventSettingsCard";
 import { SaveBar } from "./SettingsField";
 import "../SettingsView.css";
-import { useCurrentSession } from "../../../shared/currentSession";
 
 const { Text } = Typography;
-
-// Every event type the backend evaluates; configs of other types are left out.
-const KNOWN_EVENT_TYPES = Object.values(EventType);
-
-interface EventConfigState {
-    enabled: boolean;
-    frequency_minutes: number | null;
-}
-
-/** Each known event type's settings, from the session's effective config (one per type) or the defaults. */
-function configStates(configs: readonly { event_type: string; enabled: boolean; frequency_minutes?: number | null }[]) {
-    const states: Record<string, EventConfigState> = {};
-    for (const config of configs) {
-        states[config.event_type] = { enabled: config.enabled, frequency_minutes: config.frequency_minutes ?? 60 };
-    }
-    for (const eventType of KNOWN_EVENT_TYPES) {
-        states[eventType] ??= { enabled: true, frequency_minutes: 60 };
-    }
-    return states;
-}
 
 export function EventSettingsSection() {
     const { t } = useTranslation();
     const session = useCurrentSession();
-    const sessionKey = session.key;
-    const user = useAuthStore((state) => state.user);
-    const readOnly = !canManageSession(user, session);
-    const { pending: saving, run } = useChange();
-    const [localConfigs, setLocalConfigs] = useState<Record<string, EventConfigState>>({});
-    const [initialConfigs, setInitialConfigs] = useState<Record<string, EventConfigState>>({});
-
-    const { data, isLoading: loading, error } = useListEventConfigs({ session_key: sessionKey }, {
-        swr: { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true },
-    });
-    const configs = data ?? [];
-    
-    // Show error message if loading fails
-    useEffect(() => {
-        if (error) {
-            message.error(t("settings.loadFailed"));
-        }
-    }, [error, t]);
-
-    const [loadedFrom, setLoadedFrom] = useState<typeof data>(undefined);
-    if (data && data !== loadedFrom) {
-        setLoadedFrom(data);
-        const loaded = configStates(data);
-        setInitialConfigs(loaded);
-        setLocalConfigs(loaded);
-    }
-
-    const handleToggle = (eventType: string, enabled: boolean) => {
-        setLocalConfigs(prev => ({
-            ...prev,
-            [eventType]: {
-                ...prev[eventType],
-                enabled
-            }
-        }));
-    };
-
-    const handleFrequencyChange = (eventType: string, frequency: number | null) => {
-        setLocalConfigs(prev => ({
-            ...prev,
-            [eventType]: {
-                ...prev[eventType],
-                frequency_minutes: frequency
-            }
-        }));
-    };
-
-    const isDirty = () => {
-        const initial = initialConfigs;
-        const local = localConfigs;
-        
-        for (const eventType in local) {
-            const initialConfig = initial[eventType];
-            const localConfig = local[eventType];
-            
-            if (!initialConfig) return true;
-            
-            if (initialConfig.enabled !== localConfig.enabled ||
-                initialConfig.frequency_minutes !== localConfig.frequency_minutes) {
-                return true;
-            }
-        }
-        
-        return false;
-    };
-
-    const handleSubmit = () => {
-        if (!isDirty() || saving) return;
-        const ownTypes = KNOWN_EVENT_TYPES.filter(eventType => !configs.some(c => c.event_type === eventType && c.party_id !== null));
-        const updates = () => Promise.all(ownTypes.filter(eventType => localConfigs[eventType]).map(eventType => {
-            const config = localConfigs[eventType];
-            return saveEventConfig({
-                event_type: eventType,
-                enabled: config.enabled,
-                frequency_minutes: config.frequency_minutes,
-                session_key: sessionKey
-            });
-        }));
-        void run(
-            () => updates().then(() => {
-                void report({ type: "eventConfigsChanged", sessionKey });
-                setInitialConfigs(localConfigs);
-            }),
-            { failed: t("common.saveFailed"), succeeded: t("common.saved") },
-        );
-    };
-
-    // Create config entries for all known event types
-    const allConfigs = KNOWN_EVENT_TYPES.map(eventType => {
-        const config = configs.find(c => c.event_type === eventType);
-        return {
-            event_type: eventType,
-            config: config || null,
-            // The party's config of a shared type overrides the session's own, which can't change it.
-            byParty: config !== undefined && config.party_id !== null,
-        };
-    });
+    const { loading, readOnly, saving, dirty, rows, change, save } = useEventConfigEditor({ session });
 
     return (
         <div className="settings-session-tab">
@@ -147,18 +24,12 @@ export function EventSettingsSection() {
                     <Text>{t("common.loading")}</Text>
                 ) : (
                     <>
-                        {allConfigs.map(({ event_type, config, byParty }) => {
-                            const localConfig = localConfigs[event_type];
-                            const enabled = localConfig ? localConfig.enabled : (config ? config.enabled : true);
-                            const frequency = localConfig 
-                                ? localConfig.frequency_minutes 
-                                : (config && config.frequency_minutes !== null && config.frequency_minutes !== undefined 
-                                    ? config.frequency_minutes 
-                                    : 60);
-                            const displayName = t(`events.types.${event_type}.name`);
+                        {rows.map(({ type, enabled, frequency_minutes, byParty }, index) => {
+                            const displayName = t(`events.types.${type}.name`);
+                            const locked = saving || readOnly || byParty;
 
                             return (
-                                <div key={event_type} className="mb-32">
+                                <div key={type} className="mb-32">
                                     <Space orientation="vertical" className="full-width">
                                         <div className="settings-event-header">
                                             <Text strong className="settings-event-text">
@@ -167,8 +38,8 @@ export function EventSettingsSection() {
                                             </Text>
                                             <Switch
                                                 checked={enabled}
-                                                onChange={(checked) => handleToggle(event_type, checked)}
-                                                disabled={saving || readOnly || byParty}
+                                                onChange={(checked) => change(type, { enabled: checked })}
+                                                disabled={locked}
                                                 aria-label={displayName}
                                             />
                                         </div>
@@ -181,9 +52,9 @@ export function EventSettingsSection() {
                                                 <InputNumber
                                                     min={1}
                                                     max={60}
-                                                    value={frequency}
-                                                    onChange={(value) => handleFrequencyChange(event_type, value)}
-                                                    disabled={saving || readOnly || byParty}
+                                                    value={frequency_minutes}
+                                                    onChange={(value) => change(type, { frequency_minutes: value })}
+                                                    disabled={locked}
                                                     aria-label={`${displayName}: ${t("settings.frequencyMinutes")}`}
                                                     size="large"
                                                     className="full-width"
@@ -192,7 +63,7 @@ export function EventSettingsSection() {
                                             </div>
                                         )}
                                     </Space>
-                                    {event_type !== allConfigs[allConfigs.length - 1].event_type && <Divider className="mt-24" />}
+                                    {index < rows.length - 1 && <Divider className="mt-24" />}
                                 </div>
                             );
                         })}
@@ -200,7 +71,7 @@ export function EventSettingsSection() {
                         {readOnly ? (
                             <Alert type="info" showIcon title={t("settings.onlyCreatorManages")} className="mt-16" />
                         ) : (
-                            <SaveBar dirty={isDirty()} saving={saving} onSave={handleSubmit} />
+                            <SaveBar dirty={dirty} saving={saving} onSave={save} />
                         )}
                     </>
                 )}

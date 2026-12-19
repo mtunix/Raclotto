@@ -36,7 +36,7 @@ it("shows the party's own configs and the defaults where it has none", async () 
     expect(saveButton()).toBeDisabled();
 });
 
-it('saves every shared type for the party once something changed', async () => {
+it("saves the party's configs once something changed", async () => {
     renderRoute(<PartyEventSettingsCard party={own} />);
     await waitFor(() => expect(screen.getByRole('switch', { name: TWIN })).not.toBeChecked());
 
@@ -44,11 +44,9 @@ it('saves every shared type for the party once something changed', async () => {
     fireEvent.click(saveButton());
 
     expect(await screen.findByText('common.saved')).toBeInTheDocument();
-    const bodies = fake.requests.filter((r) => r.method === 'POST' && r.path === '/events/party-configs').map((r) => r.body);
-    expect(bodies).toEqual([
-        { party_id: own.id, event_type: 'ingredient_of_the_hour', enabled: false, frequency_minutes: 60 },
-        { party_id: own.id, event_type: 'twin_pan', enabled: false, frequency_minutes: 30 },
-    ]);
+    expect(fake.last('POST', '/events/party-configs')?.body).toEqual({
+        party_id: own.id, event_type: 'twin_pan', enabled: false, frequency_minutes: 30,
+    });
 });
 
 it('is read-only to whoever does not manage every session of the party', async () => {

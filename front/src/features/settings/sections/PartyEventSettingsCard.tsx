@@ -1,61 +1,14 @@
-import { useState } from "react";
 import { Alert, Button, Card, Divider, Flex, InputNumber, Switch, Typography } from "antd";
 import { useTranslation } from "react-i18next";
-import { savePartyEventConfig, useListPartyEventConfigs } from "../../../api/generated/endpoints/events/events";
-import { SharedEventType, type EventConfigDto, type PartyDto } from "../../../api/generated/model";
-import { useAuthStore } from "../../../AuthSlice";
-import { report } from "../../../lib/api/changes";
-import { onErrorRetry } from "../../../lib/api/swrHooks";
-import { useChange } from "../../../lib/api/useChange";
-import { canManageParty } from "../../../model/permissions";
+import type { PartyDto } from "../../../api/generated/model";
+import { useEventConfigEditor } from "../eventConfigEditor";
 
 const { Text, Title } = Typography;
-
-const SHARED_TYPES = Object.values(SharedEventType);
-
-type Draft = Record<SharedEventType, { enabled: boolean; frequency_minutes: number | null }>;
-
-/** The party's own configs, or what a session without one starts from: enabled, once an hour. */
-function draftOf(configs: EventConfigDto[]): Draft {
-    const draft = {} as Draft;
-    for (const type of SHARED_TYPES) {
-        const config = configs.find((candidate) => candidate.event_type === type);
-        draft[type] = { enabled: config?.enabled ?? true, frequency_minutes: config?.frequency_minutes ?? 60 };
-    }
-    return draft;
-}
 
 /** The events a party shares across its places, set for all of them at once, over each session's own settings. */
 export function PartyEventSettingsCard({ party }: { party: PartyDto }) {
     const { t } = useTranslation();
-    const user = useAuthStore((state) => state.user);
-    const readOnly = !canManageParty(user, party);
-    const { data } = useListPartyEventConfigs({ party_id: party.id }, { swr: { onErrorRetry, revalidateOnFocus: false } });
-    const [draft, setDraft] = useState<Draft | null>(null);
-    const [loadedFrom, setLoadedFrom] = useState<typeof data>(undefined);
-    const { pending: saving, run } = useChange();
-
-    if (data && data !== loadedFrom) {
-        setLoadedFrom(data);
-        setDraft(draftOf(data));
-    }
-    const saved = data ? draftOf(data) : null;
-    const dirty = draft !== null && saved !== null && JSON.stringify(draft) !== JSON.stringify(saved);
-
-    function change(type: SharedEventType, changes: Partial<Draft[SharedEventType]>) {
-        setDraft((current) => (current ? { ...current, [type]: { ...current[type], ...changes } } : current));
-    }
-
-    function save() {
-        if (!draft) return;
-        void run(
-            () =>
-                Promise.all(SHARED_TYPES.map((type) => savePartyEventConfig({ party_id: party.id, event_type: type, ...draft[type] }))).then(
-                    () => report({ type: "partyEventConfigsChanged" }),
-                ),
-            { failed: t("common.saveFailed"), succeeded: t("common.saved") },
-        );
-    }
+    const { loading, readOnly, saving, dirty, rows, change, save } = useEventConfigEditor({ party });
 
     return (
         <Card className="mt-24">
@@ -66,11 +19,11 @@ export function PartyEventSettingsCard({ party }: { party: PartyDto }) {
                 {t("settings.partyEventsDescription")}
             </Text>
             <Divider />
-            {draft === null ? (
+            {loading ? (
                 <Text>{t("common.loading")}</Text>
             ) : (
                 <>
-                    {SHARED_TYPES.map((type) => {
+                    {rows.map(({ type, enabled, frequency_minutes }) => {
                         const name = t(`events.types.${type}.name`);
                         return (
                             <Flex key={type} vertical gap={8} className="mb-24">
@@ -79,18 +32,18 @@ export function PartyEventSettingsCard({ party }: { party: PartyDto }) {
                                         {name}
                                     </Text>
                                     <Switch
-                                        checked={draft[type].enabled}
-                                        onChange={(enabled) => change(type, { enabled })}
+                                        checked={enabled}
+                                        onChange={(checked) => change(type, { enabled: checked })}
                                         disabled={saving || readOnly}
                                         aria-label={`${t("settings.partyEvents")}: ${name}`}
                                     />
                                 </div>
-                                {draft[type].enabled && (
+                                {enabled && (
                                     <InputNumber
                                         min={1}
                                         max={60}
-                                        value={draft[type].frequency_minutes}
-                                        onChange={(frequency_minutes) => change(type, { frequency_minutes })}
+                                        value={frequency_minutes}
+                                        onChange={(value) => change(type, { frequency_minutes: value })}
                                         disabled={saving || readOnly}
                                         aria-label={`${t("settings.partyEvents")}: ${name}: ${t("settings.frequencyMinutes")}`}
                                         size="large"
