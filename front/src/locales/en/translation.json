@@ -873,6 +873,24 @@
       "twin_pan": "Twin"
     }
   },
+  "panPhoto": {
+    "title": "Photo of the pan",
+    "take": "Take a photo",
+    "choose": "Choose a photo",
+    "remove": "Remove photo",
+    "notice": "Everyone with an account here can see the photo, not only this evening's guests, and so can anyone who has its address, without an account. It can also end up in the recap's image. Ask whoever is in it.",
+    "unreadable": "This photo can't be opened here. Try it as a JPEG.",
+    "saved": "Photo saved",
+    "removed": "Photo removed",
+    "failed": "That didn't work.",
+    "alt": "Photo of “{{name}}”",
+    "notLoaded": "Photo not loaded. Try again",
+    "preparing": "Making the photo smaller…",
+    "uploading": "Uploading the photo…",
+    "removeConfirmTitle": "Remove the photo of “{{name}}”?",
+    "removeConfirmMessage": "This can't be undone.",
+    "removeConfirm": "Remove"
+  },
   "nav": {
     "main": "Main navigation",
     "home": "To the dashboard",

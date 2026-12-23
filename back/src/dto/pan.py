@@ -1,6 +1,9 @@
+import base64
+import binascii
 from collections.abc import Mapping, Sequence
+from typing import Annotated
 
-from pydantic import Field
+from pydantic import AfterValidator, Field, StringConstraints
 
 from back.src.dto.achievement import AchievementDto
 from back.src.dto.base import MAX_NAME_LENGTH, Name, RequestDto, ResponseDto, Timestamp
@@ -8,6 +11,7 @@ from back.src.dto.event import EventDto
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.level import LevelDto
 from back.src.dto.preparation_type import PrepTypeDto
+from back.src.dto.profile_picture import picture_url
 from back.src.dto.rating import RatingDto
 from back.src.dto.user import UserSummaryDto
 from back.src.entity.level import Level
@@ -16,6 +20,7 @@ from back.src.entity.user import User
 from back.src.interactor.levels import Reward
 from back.src.interactor.pan_highlights import PanHighlight, PanHighlights
 from back.src.interactor.pan_history import FilterOptions, IngredientCountRange, PanSort, SortDirection
+from back.src.interactor.pan_photos import MAX_PHOTO_BYTES
 from back.src.interactor.pan_roll import RollOutcome
 
 
@@ -27,6 +32,10 @@ class PanDto(ResponseDto):
     session_id: int
     # The place it was rolled in.
     session_name: str
+    # A closed session's pan takes no change but the removal of its photo.
+    session_active: bool
+    # Null for sessions created without a signed-in creator.
+    session_creator_id: int | None
     timestamp: Timestamp
     preparation_type_id: int | None
     preparation_type: PrepTypeDto | None
@@ -45,6 +54,8 @@ class PanDto(ResponseDto):
     highlights: list[PanHighlight]
     # The level this roll took its author to; null if none, or if rolled before that was recorded.
     reached_level: LevelDto | None
+    # The address of its photo, a JPEG; null without one.
+    photo: str | None
 
     @classmethod
     def of(cls, pan: Pan, author: User | None) -> PanDto:
@@ -64,6 +75,9 @@ class PanDto(ResponseDto):
             user_id=pan.user_id,
             session_id=pan.session_id,
             session_name=pan.session.name,
+            session_active=pan.session.active,
+            session_creator_id=pan.session.created_by_user_id,
+            photo=picture_url(pan.photo_key),
             timestamp=pan.timestamp,
             preparation_type_id=pan.preparation_type_id,
             preparation_type=PrepTypeDto.model_validate(pan.preparation_type) if pan.preparation_type else None,
@@ -193,3 +207,30 @@ class PanFilterOptionsDto(ResponseDto):
 
 class UpdatePanBody(RequestDto):
     name: Name
+
+
+_PHOTO_PREFIX = "data:image/jpeg;base64,"
+
+
+def _is_base64(photo: str) -> str:
+    try:
+        base64.b64decode(photo.removeprefix(_PHOTO_PREFIX), validate=True)
+    except binascii.Error as e:
+        raise ValueError(f"The photo is not valid base64: {e}") from e
+    return photo
+
+
+class PutPanPhotoBody(RequestDto):
+    # A JPEG as a data URL. Its metadata isn't kept.
+    photo: Annotated[
+        str,
+        StringConstraints(
+            pattern=rf"^{_PHOTO_PREFIX}[A-Za-z0-9+/]+={{0,2}}$",
+            max_length=len(_PHOTO_PREFIX) + (MAX_PHOTO_BYTES + 2) // 3 * 4,
+        ),
+        AfterValidator(_is_base64),
+    ]
+
+    @property
+    def content(self) -> bytes:
+        return base64.b64decode(self.photo.removeprefix(_PHOTO_PREFIX))

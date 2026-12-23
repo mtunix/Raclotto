@@ -2,6 +2,7 @@ from .achievement_repository import AchievementRepository
 from .base_repository import BaseRepository
 from .ingredient_repository import IngredientRepository
 from .invite_token_repository import InviteTokenRepository
+from .pan_photo_repository import PanPhotoRepository
 from .pan_repository import PanRepository
 from .preparation_type_repository import PreparationTypeRepository
 from .profile_picture_history_repository import ProfilePictureHistoryRepository
@@ -15,6 +16,7 @@ __all__ = [
     "BaseRepository",
     "IngredientRepository",
     "InviteTokenRepository",
+    "PanPhotoRepository",
     "PanRepository",
     "PreparationTypeRepository",
     "ProfilePictureHistoryRepository",

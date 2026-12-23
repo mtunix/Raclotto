@@ -96,6 +96,7 @@ export * from './partyDto';
 export * from './placeDto';
 export * from './prepTypeDto';
 export * from './profilePictureDto';
+export * from './putPanPhotoBody';
 export * from './ratingDto';
 export * from './refillIngredientBody';
 export * from './refusedIngredientsDto';

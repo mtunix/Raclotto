@@ -91,7 +91,7 @@ package settings, or run `docker login ghcr.io` on the server with a token that 
 - **Logs:** `docker compose logs -f app`; the app log is also in the volume (`raclotto-api.log`).
   It names [what is slow](#finding-what-is-slow).
 
-All data (the database, generated images included, and the app log) lives in the `data` volume at
+All data (the database, generated images and photos of pans included, and the app log) lives in the `data` volume at
 `/app/instance`. The database is `raclotto.db` together with its `raclotto.db-wal` file, which can
 hold the latest changes: copy it only with the backup command below, never the file alone.
 
@@ -100,6 +100,11 @@ hold the latest changes: copy it only with the backup command below, never the f
 - **Restore, or bring an existing database:** with the app stopped (`docker compose stop app`),
   `docker compose run --rm -T app sh -c 'cd /app/instance && rm -f raclotto.db-wal raclotto.db-shm && cat > raclotto.db' < raclotto.db`,
   then `docker compose up -d`. A `-wal` file left from the old database would be applied to the restored one.
+
+**Disk space:** nearly all of it is photos of pans, up to 200 KB each: an evening of 80 pans with a photo each takes
+16 MB at most. The three copies made before migrations hold them too, so plan four times the size of the
+database. A photo someone removes is gone from the app at once, but stays in the backups and copies made before,
+and its bytes in the database file until others overwrite them.
 
 Already running a reverse proxy? Leave Caddy out: publish the app on the loopback interface in a
 `compose.override.yaml`, start only the app with `docker compose up -d app`, and proxy to
@@ -174,7 +179,7 @@ the three before it (`raclotto-api.log.1` to `.3`).
 When an update changes the database's schema, the app first copies the database to
 `instance/backups/raclotto.<UTC time>.<old revision>.db`; if it can't, it doesn't start. The newest
 three copies stay: move one out of the folder to keep it longer. They hold everything the database
-does, password hashes and emails included, and they are on the same disk, so they don't replace
+does, password hashes, emails and photos removed since included, and they are on the same disk, so they don't replace
 backups kept off the server.
 
 **First check whether the update migrated the database at all.** Look before changing anything, since

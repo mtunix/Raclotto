@@ -2136,6 +2136,17 @@
             ],
             "title": "Name"
           },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo"
+          },
           "preparation_type": {
             "anyOf": [
               {
@@ -2186,6 +2197,21 @@
             "title": "Rolled Preparation Type",
             "type": "boolean"
           },
+          "session_active": {
+            "title": "Session Active",
+            "type": "boolean"
+          },
+          "session_creator_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Creator Id"
+          },
           "session_id": {
             "title": "Session Id",
             "type": "integer"
@@ -2210,6 +2236,8 @@
           "user_id",
           "session_id",
           "session_name",
+          "session_active",
+          "session_creator_id",
           "timestamp",
           "preparation_type_id",
           "preparation_type",
@@ -2222,7 +2250,8 @@
           "ingredients",
           "author",
           "highlights",
-          "reached_level"
+          "reached_level",
+          "photo"
         ],
         "title": "PanDto",
         "type": "object"
@@ -2508,6 +2537,22 @@
           "is_candidate"
         ],
         "title": "ProfilePictureDto",
+        "type": "object"
+      },
+      "PutPanPhotoBody": {
+        "additionalProperties": false,
+        "properties": {
+          "photo": {
+            "maxLength": 266691,
+            "pattern": "^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$",
+            "title": "Photo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "photo"
+        ],
+        "title": "PutPanPhotoBody",
         "type": "object"
       },
       "RatingDto": {
@@ -7385,6 +7430,176 @@
           }
         ],
         "summary": "Rename your own pan.",
+        "tags": [
+          "pans"
+        ]
+      }
+    },
+    "/pans/{pan_id}/photo": {
+      "delete": {
+        "operationId": "removePanPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pan_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Remove a pan's photo, if it has one; also in a closed session.",
+        "tags": [
+          "pans"
+        ]
+      },
+      "put": {
+        "operationId": "putPanPhoto",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pan_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutPanPhotoBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add a photo to your own pan, or replace the one it has.",
         "tags": [
           "pans"
         ]

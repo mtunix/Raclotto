@@ -873,6 +873,24 @@
       "twin_pan": "Zwilling"
     }
   },
+  "panPhoto": {
+    "title": "Foto der Pfanne",
+    "take": "Foto aufnehmen",
+    "choose": "Foto auswählen",
+    "remove": "Foto entfernen",
+    "notice": "Alle mit einem Konto hier können das Foto sehen, nicht nur die Runde von heute Abend, und wer seine Adresse hat, auch ohne Konto. Es kann auch im Bild des Rückblicks landen. Frag, wer mit drauf ist.",
+    "unreadable": "Dieses Foto lässt sich hier nicht öffnen. Versuch es als JPEG.",
+    "saved": "Foto gespeichert",
+    "removed": "Foto entfernt",
+    "failed": "Das hat nicht geklappt.",
+    "alt": "Foto von „{{name}}“",
+    "notLoaded": "Foto nicht geladen. Noch einmal versuchen",
+    "preparing": "Foto wird verkleinert …",
+    "uploading": "Foto wird hochgeladen …",
+    "removeConfirmTitle": "Foto von „{{name}}“ entfernen?",
+    "removeConfirmMessage": "Das lässt sich nicht rückgängig machen.",
+    "removeConfirm": "Entfernen"
+  },
   "nav": {
     "main": "Hauptnavigation",
     "home": "Zum Dashboard",

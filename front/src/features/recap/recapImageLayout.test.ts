@@ -35,7 +35,14 @@ const extreme: SessionRecapDto = {
     boldest_pan: { pan: crowded(EMOJI), xp: 1234567 },
     worst_pan: crowded(SPACED),
 };
+const photo = (id: number) => `/api/pictures/photo${id}`;
 const normal: SessionRecapDto = { ...sessionRecap, worst_pan: { ...pan, id: 99, name: "Grüner Lauch", rating: 1.5 } };
+const pictured: SessionRecapDto = {
+    ...extreme,
+    best_pan: { ...extreme.best_pan!, photo: photo(1) },
+    boldest_pan: { ...extreme.boldest_pan!, pan: { ...pan, name: "Käse", author: null, ratings: [], ingredients: [], photo: photo(2) } },
+    worst_pan: { ...normal.worst_pan!, photo: photo(3) },
+};
 const unrated: PanDto = { ...pan, ratings: [], rating: 0 };
 const sparse: SessionRecapDto = {
     ...sessionRecap,
@@ -51,7 +58,7 @@ type TextShape = Extract<Shape, { kind: "text" }>;
 const textsOf = (image: RecapImageLayout) => image.shapes.filter((shape): shape is TextShape => shape.kind === "text");
 const cardsOf = (image: RecapImageLayout) => image.shapes.filter((shape) => shape.kind === "card");
 
-describe.each(Object.entries({ extreme, normal, sparse }))("the image of a %s evening", (_, recap) => {
+describe.each(Object.entries({ extreme, normal, pictured, sparse }))("the image of a %s evening", (_, recap) => {
     const image = imageOf(recap);
 
     it("keeps everything on the image, and what starts on a card on that card", () => {
@@ -60,7 +67,7 @@ describe.each(Object.entries({ extreme, normal, sparse }))("the image of a %s ev
             expect(shape.x + shape.width).toBeLessThanOrEqual(image.width);
             expect(shape.y + shape.height).toBeLessThanOrEqual(image.height);
         }
-        for (const text of textsOf(image)) {
+        for (const text of image.shapes.filter(({ kind }) => kind === "text" || kind === "photo")) {
             const card = cardsOf(image).find(({ y, height }) => text.y >= y && text.y < y + height);
             if (!card) continue;
             expect(text.x + text.width).toBeLessThanOrEqual(card.x + card.width);
@@ -120,6 +127,18 @@ it("leaves out a pan the evening doesn't have, without a gap", () => {
     const image = imageOf({ ...normal, worst_pan: null });
     expect(cardsOf(image)).toHaveLength(2);
     expect(image.height).toBeLessThan(imageOf(normal).height);
+});
+
+it("places each pan's photo on its card, and leaves no gap without one", () => {
+    const image = imageOf(pictured);
+    const photos = image.shapes.filter((shape) => shape.kind === "photo");
+    expect(photos.map((shape) => shape.photo)).toEqual([photo(1), photo(2), photo(3)]);
+    cardsOf(image).forEach((card, index) => {
+        expect(photos[index].y).toBeGreaterThan(card.y);
+        expect(photos[index].y + photos[index].height).toBeLessThan(card.y + card.height);
+    });
+    expect(imageOf(normal).shapes.some(({ kind }) => kind === "photo")).toBe(false);
+    expect(imageOf(normal).height).toBeLessThan(imageOf({ ...normal, best_pan: { ...pan, photo: photo(1) } }).height);
 });
 
 it("shows an unrated pan of nobody without stars or an author", () => {
@@ -206,9 +225,9 @@ it("breaks a chain of joined emoji that is wider than a line", () => {
 });
 
 it.each([
-    ["Raclette bei Müllers / 2. Stock", "raclotto-Raclette-bei-Müllers-2-Stock-2026-11-19.png"],
-    ["🧀🧀", "raclotto-2026-11-19.png"],
-    ["乳".repeat(100), `raclotto-${"乳".repeat(40)}-2026-11-19.png`],
+    ["Raclette bei Müllers / 2. Stock", "raclotto-Raclette-bei-Müllers-2-Stock-2026-11-19"],
+    ["🧀🧀", "raclotto-2026-11-19"],
+    ["乳".repeat(100), `raclotto-${"乳".repeat(40)}-2026-11-19`],
 ])("names the file after the session %s and its day", (name, file) => {
     const session = { ...normal.session, name, timestamp: "2026-11-19T12:00:00+01:00" };
     expect(recapImageContent({ ...normal, session }, german, "de")?.fileName).toBe(file);

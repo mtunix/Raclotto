@@ -116,6 +116,7 @@ const table: [string, Change, Cached[]][] = [
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [{ ...event, event_type: EventType.pan_swap }] } },
         ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "session", "sessions", "events"],
     ],
+    ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap"]],
     [
         "a rating",
         { type: "panRated", pan, raterId: rater },

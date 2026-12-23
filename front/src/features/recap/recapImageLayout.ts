@@ -18,9 +18,12 @@ export interface PanCardContent {
     author: string | null;
     rating: { stars: number; figure: string; count: string } | null;
     ingredients: string;
+    /** The address of its photo. */
+    photo: string | null;
 }
 
 export interface RecapImageContent {
+    /** Without its ending. */
     fileName: string;
     title: string;
     subtitle: string;
@@ -43,6 +46,7 @@ export interface Box {
 export type Shape =
     | (Box & { kind: "logo" })
     | (Box & { kind: "card"; fill: string; accent: string })
+    | (Box & { kind: "photo"; photo: string })
     | (Box & { kind: "star"; filled: 0 | 0.5 | 1; color: string; emptyColor: string })
     | (Box & { kind: "text"; text: string; font: Font; color: string });
 
@@ -73,6 +77,8 @@ const CARD_GAP = 32;
 // The wordmark's own proportions, 358 by 112.
 const LOGO = { width: 300, height: 94 };
 const STAR = 46;
+// Beside the name rather than across the card: chat apps shrink a tall image until its texts are unreadable.
+const PHOTO = { width: 360, height: 270, gap: 32 };
 
 // Signs that turn the direction of the text after them, also beyond the name they came in.
 const DIRECTION_SIGNS = /[\u202a-\u202e\u2066-\u2069]/g;
@@ -104,7 +110,7 @@ const MAX_FILE_NAME_PART = 40;
 function fileName(recap: SessionRecapDto): string {
     const name = [...tidy(recap.session.name).replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")].slice(0, MAX_FILE_NAME_PART).join("");
     const parts = ["raclotto", name.replace(/^-+|-+$/g, ""), recap.session.timestamp.slice(0, 10)];
-    return `${parts.filter(Boolean).join("-")}.png`;
+    return parts.filter(Boolean).join("-");
 }
 
 /** A name to show, or what stands in for one that has nothing to see. */
@@ -128,6 +134,7 @@ export function recapImageContent(recap: SessionRecapDto, t: Translate, language
                 : null,
         // The dot stays on the line of the name before it.
         ingredients: pan.ingredients.map((ingredient) => shownName(ingredient.name, t)).join("\u00a0· "),
+        photo: pan.photo,
     });
 
     const cards: PanCardContent[] = [];
@@ -217,8 +224,16 @@ export function layOut(
         const xpWidth = card.xp ? measure(card.xp, FONTS.label) : 0;
         if (card.xp) write(card.xp, FONTS.label, colors.primary, left + width - xpWidth, top + PADDING, xpWidth);
         let y = write(card.label, FONTS.label, colors.textSecondary, left, top + PADDING, width - (card.xp ? xpWidth + 24 : 0));
-        y = write(card.name, FONTS.name, colors.text, left, y + 8, width, 2);
-        if (card.author) y = write(card.author, FONTS.body, colors.textSecondary, left, y, width);
+        y += 8;
+        const beside = card.photo ? width - PHOTO.width - PHOTO.gap : width;
+        const photoTop = y;
+        y = write(card.name, FONTS.name, colors.text, left, y, beside, card.photo ? 3 : 2);
+        if (card.author) y = write(card.author, FONTS.body, colors.textSecondary, left, y, beside);
+        if (card.photo) {
+            const { height, width: photoWidth } = PHOTO;
+            shapes.push({ kind: "photo", photo: card.photo, x: left + width - photoWidth, y: photoTop, width: photoWidth, height });
+            y = Math.max(y, photoTop + height);
+        }
         if (card.rating) {
             const { stars, figure, count } = card.rating;
             const line = y + 16;

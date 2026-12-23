@@ -11,7 +11,9 @@ function imageColors() {
 }
 
 // Short of the five seconds or so for which a browser lets a tap open the share sheet.
-const FONT_WAIT_MS = 3000;
+const WAIT_MS = 3000;
+
+const giveUp = () => new Promise<void>((resolve) => setTimeout(resolve, WAIT_MS));
 
 /**
  * The fonts are split by script and a canvas doesn't wait for a part it lacks, so they are loaded for the
@@ -23,17 +25,28 @@ function loadFonts(content: RecapImageContent): Promise<boolean> {
     const loading = Promise.allSettled(Object.values(FONTS).map((font) => document.fonts.load(css(font), texts))).then(
         (fonts) => fonts.every(({ status }) => status === "fulfilled"),
     );
-    const giveUp = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FONT_WAIT_MS));
-    return Promise.race([loading, giveUp]);
+    return Promise.race([loading, giveUp().then(() => false)]);
 }
 
-function loadWordmark(): Promise<HTMLImageElement | null> {
+/** Null when it can't be loaded. */
+function loadImage(address: string): Promise<HTMLImageElement | null> {
     const image = new Image();
-    image.src = wordmark;
+    image.src = address;
     return image.decode().then(
         () => image,
         () => null,
     );
+}
+
+type Photos = ReadonlyMap<string, HTMLImageElement>;
+
+/** The photos that came in time, by their address. */
+function loadPhotos(content: RecapImageContent): Promise<Photos> {
+    const photos = new Map<string, HTMLImageElement>();
+    const loading = content.cards.flatMap(({ photo }) =>
+        photo === null ? [] : [loadImage(photo).then((image) => { if (image) photos.set(photo, image); })],
+    );
+    return Promise.race([Promise.all(loading), giveUp()]).then(() => photos);
 }
 
 function starPath(x: number, y: number, size: number): Path2D {
@@ -47,7 +60,7 @@ function starPath(x: number, y: number, size: number): Path2D {
     return path;
 }
 
-function paint(context: CanvasRenderingContext2D, shape: Shape, logo: HTMLImageElement | null) {
+function paint(context: CanvasRenderingContext2D, shape: Shape, logo: HTMLImageElement | null, photos: Photos) {
     const { x, y, width, height } = shape;
     switch (shape.kind) {
         case "logo":
@@ -70,6 +83,24 @@ function paint(context: CanvasRenderingContext2D, shape: Shape, logo: HTMLImageE
             context.fillRect(x, y, 14, height);
             context.restore();
             break;
+        case "photo": {
+            const image = photos.get(shape.photo);
+            if (!image) break;
+            // The middle of it, filling the box.
+            const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+            const [cutWidth, cutHeight] = [width / scale, height / scale];
+            context.save();
+            context.beginPath();
+            context.roundRect(x, y, width, height, 20);
+            context.clip();
+            context.drawImage(
+                image,
+                (image.naturalWidth - cutWidth) / 2, (image.naturalHeight - cutHeight) / 2, cutWidth, cutHeight,
+                x, y, width, height,
+            );
+            context.restore();
+            break;
+        }
         case "star": {
             const path = starPath(x, y, width);
             context.fillStyle = shape.emptyColor;
@@ -99,24 +130,27 @@ function paint(context: CanvasRenderingContext2D, shape: Shape, logo: HTMLImageE
     }
 }
 
-function toFile(canvas: HTMLCanvasElement, name: string): Promise<File> {
+/** A PNG, but a JPEG once there are photos in it: as a PNG they would take megabytes. */
+function toFile(canvas: HTMLCanvasElement, name: string, withPhotos: boolean): Promise<File> {
+    const [type, ending] = withPhotos ? ["image/jpeg", "jpg"] : ["image/png", "png"];
     return new Promise((resolve, reject) => {
         canvas.toBlob((blob) => {
-            if (blob) resolve(new File([blob], name, { type: "image/png" }));
+            if (blob) resolve(new File([blob], `${name}.${ending}`, { type }));
             else reject(new Error("The canvas gave no picture"));
-        }, "image/png");
+        }, type, 0.9);
     });
 }
 
 export interface RecapImage {
     file: File;
-    /** Whether it is drawn in the app's own fonts throughout. */
-    inOwnFonts: boolean;
+    /** Whether every font and photo was there. */
+    complete: boolean;
 }
 
-/** Draws the recap's image as a PNG file, once its fonts are there or were waited for long enough. */
+/** Draws the recap's image, once its fonts and photos are there or were waited for long enough. */
 export function drawRecapImage(content: RecapImageContent): Promise<RecapImage> {
-    return Promise.all([loadWordmark(), loadFonts(content)]).then(([logo, inOwnFonts]) => {
+    return Promise.all([loadImage(wordmark), loadFonts(content), loadPhotos(content)]).then(([logo, inOwnFonts, photos]) => {
+        const cards = content.cards.map((card) => ({ ...card, photo: card.photo !== null && photos.has(card.photo) ? card.photo : null }));
         const canvas = document.createElement("canvas");
         const context = canvas.getContext("2d");
         if (!context) throw new Error("No canvas to draw on");
@@ -124,14 +158,15 @@ export function drawRecapImage(content: RecapImageContent): Promise<RecapImage> 
             context.font = css(font);
             return context.measureText(text).width;
         };
-        const layout: RecapImageLayout = layOut(content, measure, imageColors());
+        const layout: RecapImageLayout = layOut({ ...content, cards }, measure, imageColors());
         canvas.width = layout.width;
         canvas.height = Math.ceil(layout.height);
         // Names bring their own direction (recapImageLayout.ts).
         context.direction = "ltr";
         context.fillStyle = layout.background;
         context.fillRect(0, 0, canvas.width, canvas.height);
-        for (const shape of layout.shapes) paint(context, shape, logo);
-        return toFile(canvas, content.fileName).then((file) => ({ file, inOwnFonts }));
+        for (const shape of layout.shapes) paint(context, shape, logo, photos);
+        const complete = inOwnFonts && cards.every(({ photo }, index) => photo === content.cards[index].photo);
+        return toFile(canvas, content.fileName, photos.size > 0).then((file) => ({ file, complete }));
     });
 }

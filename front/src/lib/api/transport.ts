@@ -11,7 +11,7 @@ import axios from "axios";
  * Production uses {@link axiosTransport}; tests install an in-memory adapter
  * (see `fakeTransport.ts`) via {@link setTransport}.
  */
-export type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export type QueryValue = string | number | boolean | null | undefined;
 

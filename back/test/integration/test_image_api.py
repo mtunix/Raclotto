@@ -6,6 +6,8 @@ from pydantic import TypeAdapter
 from back.src.auth.throttle import GenerationLimit
 from back.src.driver.database import db
 from back.src.dto.profile_picture import GeneratedPictureDto, ProfilePictureDto
+from back.src.entity.rating import Rating
+from back.src.interactor.pan_photos import PanPhotos
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
 from back.src.repository.level_repository import LevelRepository
 from back.test.integration.test_profile_pictures import (
@@ -15,6 +17,7 @@ from back.test.integration.test_profile_pictures import (
     add_picture,
 )
 from back.test.support import AppTest
+from back.test.unit.interactor.test_clean_picture import PLAIN
 
 
 class ImageApiTest(AppTest):
@@ -90,15 +93,22 @@ class ImageApiTest(AppTest):
         self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
         self.assertEqual(self.client.get(f"/api/pictures/{picture.id}").status_code, 404)
 
-    def test_no_answer_carries_a_picture(self):
+    def test_no_answer_carries_or_reads_a_picture(self):
         session = self.make_session("s1", creator=self.ana)
         for user in (self.ana, self.ben):
             add_picture(user, f"data:image/png;base64,{'A' * 1_000_000}", 1)
-            self.make_pan(user, session, [self.make_ingredient(session, user.name)])
+            pan = self.make_pan(user, session, [self.make_ingredient(session, user.name)])
+            PanPhotos().put(pan, PLAIN)
+            db.session.add(Rating(rating=4, user_id=user.id, pan_id=pan.id, session_id=session.id))
+            db.session.commit()
 
-        for path in ("/stats", "/pans", "/auth/me", f"/images/profile-picture-history/{self.ana.id}"):
-            with self.subTest(path=path):
-                response = self.call("GET", path, self.ana, query={"session_key": "s1"})
+        history = f"/images/profile-picture-history/{self.ana.id}"
+        for path in ("/stats", "/pans", f"/pans/{pan.id}", "/sessions/recap", "/achievements", "/auth/me", history):
+            db.session.expire_all()
+            with self.subTest(path=path), self.recorded_statements() as statements:
+                query = {} if path.startswith("/pans/") else {"session_key": "s1"}
+                response = self.call("GET", path, self.ana, query=query)
+                self.assertEqual([s for s in statements if "pan_photo.content" in s], [])
                 self.assertEqual(response.status_code, 200)
                 self.assertLess(len(response.data), 100_000)
 

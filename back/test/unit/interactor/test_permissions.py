@@ -62,6 +62,24 @@ class PermissionsTest(unittest.TestCase):
             Permissions(ANA).delete_pan(pan)
         Permissions(BEN).delete_pan(pan)
 
+    def test_only_its_author_photographs_a_pan_but_whoever_manages_its_session_removes_the_photo(self):
+        author, someone = User(id=4, is_admin=False), User(id=5, is_admin=False)
+        pan = Pan(user_id=author.id, session=RaclottoSession(created_by_user_id=BEN.id))
+
+        for user, photographs, removes in (
+            (author, True, True),
+            (BEN, False, True),
+            (ANA, False, True),
+            (someone, False, False),
+        ):
+            with self.subTest(user=user.id):
+                self.assertEqual(Permissions(user).may_photograph_pan(pan), photographs)
+                self.assertEqual(Permissions(user).may_remove_photo(pan), removes)
+        with self.assertRaises(Forbidden):
+            Permissions(ANA).photograph_pan(pan)
+        with self.assertRaises(Forbidden):
+            Permissions(someone).remove_photo(pan)
+
     def test_only_admins_see_and_change_admin_rights(self):
         self.assertTrue(Permissions(ANA).may_manage_admins())
         self.assertFalse(Permissions(BEN).may_manage_admins())

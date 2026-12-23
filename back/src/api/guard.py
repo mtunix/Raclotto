@@ -1,8 +1,10 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
+from math import ceil
 
 from back.src.api.base_api import ApiError, ApiErrorCode
 from back.src.auth.middleware import get_current_user
+from back.src.auth.throttle import SlidingWindow
 from back.src.interactor.permissions import Forbidden, Permissions
 
 
@@ -18,3 +20,22 @@ def guarded() -> Iterator[None]:
         yield
     except Forbidden as error:
         raise ApiError(ApiErrorCode.forbidden, status=403, title="Forbidden", detail=str(error)) from error
+
+
+@contextmanager
+def within(limit: SlidingWindow, title: str, detail: str) -> Iterator[None]:
+    """One use of ``limit`` by the signed-in user, counted only if it succeeds; past it a 429, for `errors=`."""
+    key = str(get_current_user().id)
+    wait = limit.take(key)
+    if wait is not None:
+        raise ApiError(
+            ApiErrorCode.too_many_requests,
+            status=429,
+            title=title,
+            detail=f"{detail}; try again in {ceil(wait.total_seconds() / 60)} minutes",
+        )
+    try:
+        yield
+    except BaseException:
+        limit.give_back(key)
+        raise

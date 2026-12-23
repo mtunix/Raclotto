@@ -9,6 +9,10 @@
     border-radius: var(--ant-border-radius-lg);
 }
 
+.recap-highlight .pan-photo {
+    margin: 0 0 16px;
+}
+
 .recap-pan-name {
     margin-top: 0;
 }

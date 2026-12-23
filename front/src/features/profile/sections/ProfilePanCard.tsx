@@ -4,7 +4,9 @@ import type { PanDto } from "../../../api/generated/model";
 import { displayName } from "../../../shared/displayName";
 import { formatDateTime, formatWhen, useLanguage } from "../../../lib/language";
 import { PanCard, PanCardHeader, PanCardIngredients, PanScore } from "../../../shared/PanCard/PanCard";
+import { PanCardPhoto } from "../../../shared/PanCard/PanCardPhoto";
 import { PanActionsMenu } from "../../history/components/PanActionsMenu";
+import { PanPhotoButton } from "../../history/components/PanPhotoButton";
 
 /** One of the user's pans in their frame, with the place it was rolled in; its author can delete it from its menu. */
 export function ProfilePanCard({ pan }: { pan: PanDto }) {
@@ -28,10 +30,12 @@ export function ProfilePanCard({ pan }: { pan: PanDto }) {
         extra={
           <>
             <PanScore rating={pan.rating} count={pan.ratings.length} />
+            <PanPhotoButton pan={pan} />
             <PanActionsMenu pan={pan} />
           </>
         }
       />
+      <PanCardPhoto pan={pan} />
       <PanCardIngredients ingredients={pan.ingredients} />
     </PanCard>
   );

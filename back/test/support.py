@@ -12,7 +12,7 @@ from sqlalchemy import event
 from back.src.api.base_api import BaseApi
 from back.src.api.registry import APIS
 from back.src.auth.jwt import generate_token
-from back.src.auth.throttle import GenerationLimit, LoginThrottle
+from back.src.auth.throttle import GenerationLimit, LoginThrottle, PhotoLimit
 from back.src.driver.app import App
 from back.src.driver.config import ConfigInMemory
 from back.src.driver.database import db
@@ -124,6 +124,7 @@ class AppTest(unittest.TestCase):
         seed_defaults()
         self.app.extensions["login_throttle"] = LoginThrottle()
         self.app.extensions["generation_limit"] = GenerationLimit()
+        self.app.extensions["photo_limit"] = PhotoLimit()
         self.client = self.app.test_client()
         if not self.gets_may_write:
             self.writes_on_read = WritesOnRead(self.app)

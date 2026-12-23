@@ -88,6 +88,18 @@ it("swaps in a rated pan on an earlier page", async () => {
   expect(result.current.pans.map((p) => p.rating)).toEqual([3.5, 0, 0, 0]);
 });
 
+it("swaps a pan in with its new photo on a page other than the newest", async () => {
+  fake.on("GET", "/pans", backend(4));
+  const { result } = render({ session_key: "photographed" });
+  await waitFor(() => expect(ids(result.current.pans)).toEqual([4, 3]));
+  act(() => result.current.loadMore());
+  await waitFor(() => expect(ids(result.current.pans)).toEqual([4, 3, 2, 1]));
+
+  await act(() => report({ type: "panPhotoChanged", pan: { ...pan(4), photo: "/api/pictures/new" } }));
+
+  expect(result.current.pans.map((p) => p.photo)).toEqual(["/api/pictures/new", null, null, null]);
+});
+
 /** A backend listing `stored` (newest first) that a test can delete from. */
 function deletable(stored: number[]) {
   return (request: RecordedRequest): PanPageDto => {

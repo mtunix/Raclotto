@@ -6,6 +6,8 @@
     Permissions(user).may_share_join_link(session)
     Permissions(user).rename_pan(pan)
     Permissions(user).delete_pan(pan)
+    Permissions(user).photograph_pan(pan)       # add its photo or replace it
+    Permissions(user).remove_photo(pan)
     Permissions(user).change_global()           # global event configs, default preparation types
     Permissions(user).invite()                  # issue an invite
     Permissions(user).generate_picture()        # generate a picture with the image model
@@ -13,8 +15,9 @@
     Permissions(user).change_admin(other)       # grant or revoke admin
 
 A session belongs to its creator and a pan to its author; admins may do all of it, except delete
-someone else's pan, which takes its ratings with it. A session without a creator can only be
-managed by admins; linking two sessions into a party takes managing both, and configuring a party's
+someone else's pan, which takes its ratings with it. Only a pan's author adds a photo to it, but whoever
+may manage the session may remove it, so someone in the picture has a person to ask. A session without a
+creator can only be managed by admins; linking two sessions into a party takes managing both, and configuring a party's
 shared events managing every session in it. A session's join code
 lets anyone join it as a guest, so only its members (its creator joins as they create it) and
 admins see it. An admin grants and revokes admin for anyone but themselves, so whoever revokes
@@ -58,6 +61,12 @@ class Permissions:
     def may_delete_pan(self, pan: Pan) -> bool:
         return pan.user_id == self._user.id
 
+    def may_photograph_pan(self, pan: Pan) -> bool:
+        return pan.user_id == self._user.id
+
+    def may_remove_photo(self, pan: Pan) -> bool:
+        return self.may_photograph_pan(pan) or self.may_manage_session(pan.session)
+
     def may_change_global(self) -> bool:
         return self._user.is_admin
 
@@ -92,6 +101,14 @@ class Permissions:
     def delete_pan(self, pan: Pan) -> None:
         if not self.may_delete_pan(pan):
             raise Forbidden("Only the pan's author may delete it")
+
+    def photograph_pan(self, pan: Pan) -> None:
+        if not self.may_photograph_pan(pan):
+            raise Forbidden("Only the pan's author may add a photo to it")
+
+    def remove_photo(self, pan: Pan) -> None:
+        if not self.may_remove_photo(pan):
+            raise Forbidden("Only the pan's author, its session's creator or an admin may remove its photo")
 
     def change_global(self) -> None:
         if not self.may_change_global():

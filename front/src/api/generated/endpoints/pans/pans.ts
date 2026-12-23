@@ -25,6 +25,7 @@ import type {
   PanDto,
   PanFilterOptionsDto,
   PanPageDto,
+  PutPanPhotoBody,
   RollBanditPanBody,
   RollBanditPanParams,
   RollOutcomeDto,
@@ -370,6 +371,93 @@ export const useUpdatePan = <TError = ErrorType<ErrorResponseDto>>(
 
   const swrKey = swrOptions?.swrKey ?? getUpdatePanMutationKey(panId);
   const swrFn = getUpdatePanMutationFetcher(panId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Remove a pan's photo, if it has one; also in a closed session.
+ */
+export const removePanPhoto = (
+    panId: number,
+ ) => {
+    return orvalMutator<PanDto>(
+    {url: `/pans/${panId}/photo`, method: 'DELETE'
+    },
+    );
+  }
+
+
+
+export const getRemovePanPhotoMutationFetcher = (panId: number, ) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return removePanPhoto(panId);
+  }
+}
+export const getRemovePanPhotoMutationKey = (panId: number,) => [`/pans/${panId}/photo`] as const;
+
+export type RemovePanPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof removePanPhoto>>>
+
+/**
+ * @summary Remove a pan's photo, if it has one; also in a closed session.
+ */
+export const useRemovePanPhoto = <TError = ErrorType<ErrorResponseDto>>(
+  panId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof removePanPhoto>>, TError, Key, Arguments, Awaited<ReturnType<typeof removePanPhoto>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getRemovePanPhotoMutationKey(panId);
+  const swrFn = getRemovePanPhotoMutationFetcher(panId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Add a photo to your own pan, or replace the one it has.
+ */
+export const putPanPhoto = (
+    panId: number,
+    putPanPhotoBody: PutPanPhotoBody,
+ ) => {
+    return orvalMutator<PanDto>(
+    {url: `/pans/${panId}/photo`, method: 'PUT',
+      headers: {'Content-Type': 'application/json', },
+      data: putPanPhotoBody
+    },
+    );
+  }
+
+
+
+export const getPutPanPhotoMutationFetcher = (panId: number, ) => {
+  return (_: Key, { arg }: { arg: PutPanPhotoBody }) => {
+    return putPanPhoto(panId, arg);
+  }
+}
+export const getPutPanPhotoMutationKey = (panId: number,) => [`/pans/${panId}/photo`] as const;
+
+export type PutPanPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof putPanPhoto>>>
+
+/**
+ * @summary Add a photo to your own pan, or replace the one it has.
+ */
+export const usePutPanPhoto = <TError = ErrorType<ErrorResponseDto>>(
+  panId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof putPanPhoto>>, TError, Key, PutPanPhotoBody, Awaited<ReturnType<typeof putPanPhoto>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getPutPanPhotoMutationKey(panId);
+  const swrFn = getPutPanPhotoMutationFetcher(panId);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
 

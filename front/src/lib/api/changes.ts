@@ -32,6 +32,8 @@ export type Change =
     /** `pan` as it is after the rating, with its new average. */
     | { type: "panRated"; pan: PanDto; raterId: number | null }
     | { type: "panDeleted"; pan: PanDto }
+    /** `pan` as it is with its new photo, or without one. */
+    | { type: "panPhotoChanged"; pan: PanDto }
     /** Their name, picture or card decoration, which their pans show too. */
     | { type: "profileChanged"; userId: number }
     /** What they eat or tolerate, which every session's ingredients are marked and counted by. */
@@ -111,6 +113,8 @@ function refetches(change: Change): Promise<unknown>[] {
                 swr(getGetUserProfileKey(change.pan.user_id)),
                 swr(getGetUserStatsKey(change.pan.user_id)),
             ];
+        case "panPhotoChanged":
+            return [panLists(), sessionFigures()];
         case "profileChanged":
             return [
                 panLists(),

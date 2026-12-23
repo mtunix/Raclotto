@@ -1,9 +1,8 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from math import ceil
 
-from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, ErrorSpec, found
-from back.src.api.guard import guarded, permissions
+from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
+from back.src.api.guard import guarded, permissions, within
 from back.src.auth.middleware import get_current_user, require_auth
 from back.src.auth.throttle import generation_limit
 from back.src.dto.profile_picture import (
@@ -14,7 +13,6 @@ from back.src.dto.profile_picture import (
     ProfilePictureDto,
 )
 from back.src.entity.profile_picture_history import ProfilePictureHistory
-from back.src.entity.user import User
 from back.src.interactor.profile_pictures import MIME_TYPE, PictureError, ProfilePictures, base64_of
 from back.src.repository.profile_picture_history_repository import ProfilePictureHistoryRepository
 from back.src.repository.user_repository import UserRepository
@@ -51,25 +49,12 @@ _CANDIDATE_ERRORS = {
 
 
 @contextmanager
-def _generation(user: User) -> Iterator[None]:
-    """One generation by ``user``: refused for a guest and past their limit, counted only if it succeeds."""
+def _generation() -> Iterator[None]:
+    """One generation by the signed-in user: refused for a guest and past their limit."""
     with guarded():
         permissions().generate_picture()
-    limit = generation_limit()
-    key = str(user.id)
-    wait = limit.take(key)
-    if wait is not None:
-        raise ApiError(
-            ApiErrorCode.too_many_requests,
-            status=429,
-            title="Too many pictures",
-            detail=f"Too many pictures generated; try again in {ceil(wait.total_seconds() / 60)} minutes",
-        )
-    try:
+    with within(generation_limit(), "Too many pictures", "Too many pictures generated"):
         yield
-    except BaseException:
-        limit.give_back(key)
-        raise
 
 
 def _generated(entry: ProfilePictureHistory) -> GeneratedPictureDto:
@@ -124,7 +109,7 @@ class ImageApi(BaseApi):
     def generate_banana_image(self, body: GenerateImageBody) -> GeneratedPictureDto:
         """Generate an image from a prompt and save it as the signed-in user's profile picture; not for guests."""
         user = get_current_user()
-        with _generation(user):
+        with _generation():
             picture = self.pictures.generate_from_prompt(user, body.prompt)
         return _generated(picture)
 
@@ -141,7 +126,7 @@ class ImageApi(BaseApi):
     def generate_profile_picture(self, body: GenerateProfilePictureBody) -> GeneratedPictureDto:
         """Generate the signed-in user's next profile picture from their candidate picture and a level they reached."""
         user = get_current_user()
-        with _generation(user):
+        with _generation():
             picture = self.pictures.generate_for_level(user, body.level_id)
         return _generated(picture)
 

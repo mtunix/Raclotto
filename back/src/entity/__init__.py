@@ -5,6 +5,7 @@ from .ingredient import Ingredient, IngredientType
 from .invite_token import InviteToken
 from .level import Level
 from .pan import Pan
+from .pan_photo import PanPhoto
 from .party import Party
 from .preparation_type import PreparationType
 from .profile_picture_history import ProfilePictureHistory
@@ -22,6 +23,7 @@ __all__ = [
     "InviteToken",
     "Level",
     "Pan",
+    "PanPhoto",
     "Party",
     "PreparationType",
     "ProfilePictureHistory",

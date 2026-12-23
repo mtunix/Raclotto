@@ -14,7 +14,8 @@ from back.src.driver.migrations import migrate
 from back.src.driver.seeding import seed_admin, seed_defaults
 from back.src.driver.slow_requests import log_slow_requests
 from back.src.dto.profile_picture import PICTURES_PATH
-from back.src.interactor.profile_pictures import ProfilePictures
+from back.src.interactor.pan_photos import PanPhotos
+from back.src.interactor.profile_pictures import PictureFile, ProfilePictures
 
 logger = logging.getLogger(__name__)
 
@@ -116,8 +117,12 @@ class App(Flask):
         return send_from_directory(self.frontend_folder, "index.html")
 
     def serve_picture(self, key: str) -> Response:
-        """A profile picture. Outside the typed endpoints: an <img> sends no token and takes no JSON."""
-        picture = one_transaction(self.db.session, commit=False)(ProfilePictures().file)(key)
+        """A profile picture or a pan's photo; no typed endpoint, as an <img> sends no token and takes no JSON."""
+
+        def find() -> PictureFile | None:
+            return ProfilePictures().file(key) or PanPhotos().file(key)
+
+        picture = one_transaction(self.db.session, commit=False)(find)()
         if picture is None:
             raise NotFound()
         response = Response(picture.content, mimetype=picture.mime_type)

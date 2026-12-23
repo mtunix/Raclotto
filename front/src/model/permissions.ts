@@ -20,6 +20,17 @@ export function canDeletePan(user: MeDto | null, pan: Pick<PanDto, "user_id">): 
   return user !== null && pan.user_id === user.id;
 }
 
+/** Add or replace a pan's photo: its author alone, while the session is open. */
+export function canPhotographPan(user: MeDto | null, pan: Pick<PanDto, "user_id" | "session_active">): boolean {
+  return user !== null && pan.user_id === user.id && pan.session_active;
+}
+
+/** Remove a pan's photo: its author, the session's creator or an admin, in a closed session too. */
+export function canRemovePhoto(user: MeDto | null, pan: Pick<PanDto, "user_id" | "session_creator_id" | "photo">): boolean {
+  if (!user || pan.photo === null) return false;
+  return user.is_admin || pan.user_id === user.id || pan.session_creator_id === user.id;
+}
+
 /** See who is an admin: admins only. */
 /** Guests invite no one until they keep their account. */
 export function canInvite(user: MeDto | null): boolean {

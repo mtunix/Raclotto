@@ -163,6 +163,15 @@
     margin: -2px -6px 0 0;
 }
 
+/* On a phone the buttons go under the score, or the name would keep a third of the line. */
+@media (width <= 575px) {
+    .pan-card-extra {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 96px;
+    }
+}
+
 .pan-card-score {
     display: inline-flex;
     align-items: center;

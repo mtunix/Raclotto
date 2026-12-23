@@ -1,15 +1,20 @@
+import base64
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import timedelta
 
 from sqlalchemy import event, select
 
+from back.src.auth.throttle import PhotoLimit
 from back.src.driver.database import db
 from back.src.dto.pan import PanDto, PanFilterOptionsDto, PanPageDto
 from back.src.entity.pan import Pan, pan_ingredients
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
+from back.src.interactor.pan_photos import MAX_PHOTO_BYTES
 from back.test.support import AppTest
+from back.test.unit.interactor.test_clean_picture import EXIF, PLAIN, START
 
 
 class TestPanApi(AppTest):
@@ -350,3 +355,93 @@ class TestPanApi(AppTest):
             with self.subTest(method=method, path=path):
                 self.assertEqual(self.call(method, path, body=body).status_code, 401)
         self.assertIsNotNone(db.session.get(Pan, pan.id))
+
+
+def as_body(photo: bytes, kind: str = "image/jpeg") -> dict:
+    return {"photo": f"data:{kind};base64,{base64.b64encode(photo).decode()}"}
+
+
+class PanPhotoApiTest(AppTest):
+    def setUp(self):
+        super().setUp()
+        self.ana = self.make_user("ana")
+        self.host = self.make_user("host")
+        self.session = self.make_session("s1", creator=self.host)
+        self.pan = self.make_pan(self.ana, self.session, [self.make_ingredient(self.session, "Potato")])
+        self.path = f"/pans/{self.pan.id}/photo"
+
+    def put(self, photo: bytes = PLAIN) -> PanDto:
+        response = self.call("PUT", self.path, self.ana, body=as_body(photo))
+        self.assertEqual(response.status_code, 200, response.json)
+        return PanDto.model_validate(response.json)
+
+    def assert_refused(self, response, status: int, code: str) -> None:
+        self.assertEqual(response.status_code, status, response.json)
+        self.assertEqual({error["code"] for error in response.json["errors"]}, {f"api_error_code.{code}"})
+
+    def test_a_photo_loads_from_its_address_without_signing_in(self):
+        pan = self.put(START + EXIF + PLAIN[2:])
+
+        assert pan.photo is not None
+        served = self.client.get(pan.photo)
+        self.assertEqual((served.status_code, served.mimetype, served.data), (200, "image/jpeg", PLAIN))
+        self.assertEqual(served.headers["Cache-Control"], "private, max-age=31536000, immutable")
+        self.assertEqual(served.headers["X-Content-Type-Options"], "nosniff")
+        listed = PanPageDto.model_validate(self.call("GET", "/pans", self.host).json).items
+        self.assertEqual(
+            [(p.photo, p.session_creator_id, p.session_active) for p in listed], [(pan.photo, self.host.id, True)]
+        )
+
+    def test_the_sessions_creator_removes_it_also_once_the_session_is_closed(self):
+        address = self.put().photo
+        closed = self.call("POST", "/sessions/close", self.host, body={"key": self.session.key})
+        self.assertEqual(closed.status_code, 200, closed.json)
+        listed = PanPageDto.model_validate(self.call("GET", "/pans", self.host).json).items
+        self.assertEqual([pan.session_active for pan in listed], [False])
+
+        response = self.call("DELETE", self.path, self.host)
+
+        self.assertEqual((response.status_code, response.json["photo"]), (200, None))
+        self.assertEqual(self.client.get(address).status_code, 404)
+
+    def test_who_may_not_is_refused(self):
+        self.put()
+        someone = self.make_user("someone")
+
+        self.assert_refused(self.call("PUT", self.path, body=as_body(PLAIN)), 401, "invalid_token")
+        self.assert_refused(self.call("DELETE", self.path), 401, "invalid_token")
+        self.assert_refused(self.call("PUT", self.path, self.host, body=as_body(PLAIN)), 403, "forbidden")
+        self.assert_refused(self.call("DELETE", self.path, someone), 403, "forbidden")
+        self.assert_refused(
+            self.call("PUT", "/pans/999/photo", self.ana, body=as_body(PLAIN)), 404, "resource_not_found"
+        )
+        self.assert_refused(self.call("DELETE", "/pans/999/photo", self.ana), 404, "resource_not_found")
+
+    def test_a_closed_session_takes_none(self):
+        self.session.active = False
+        db.session.commit()
+
+        self.assert_refused(self.call("PUT", self.path, self.ana, body=as_body(PLAIN)), 409, "session_closed")
+
+    def test_anything_but_a_small_jpeg_is_400(self):
+        for name, body in (
+            ("another type", as_body(PLAIN, "image/png")),
+            ("no data URL", {"photo": "https://example.com/a.jpg"}),
+            ("broken base64", {"photo": "data:image/jpeg;base64,abcde"}),
+            ("too long", as_body(PLAIN + bytes(MAX_PHOTO_BYTES))),
+            ("one byte too long", as_body(PLAIN + bytes(MAX_PHOTO_BYTES + 1 - len(PLAIN)))),
+            ("no picture", as_body(b"hello")),
+        ):
+            with self.subTest(name):
+                response = self.call("PUT", self.path, self.ana, body=body)
+                self.assert_refused(response, 400, "incorrect_parameters")
+                self.assertEqual(response.json["errors"][0]["source"], {"pointer": "/body/photo"})
+
+    def test_a_user_uploads_so_many_an_hour_and_refused_ones_do_not_count(self):
+        self.app.extensions["photo_limit"] = PhotoLimit(max_photos=2, window=timedelta(hours=1))
+        self.put()
+        self.assertEqual(self.call("PUT", self.path, self.ana, body=as_body(b"hello")).status_code, 400)
+        self.put()
+
+        self.assert_refused(self.call("PUT", self.path, self.ana, body=as_body(PLAIN)), 429, "too_many_requests")
+        self.assertEqual(self.call("DELETE", self.path, self.ana).status_code, 200)

@@ -1,12 +1,14 @@
 from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
-from back.src.api.guard import guarded, permissions
+from back.src.api.guard import guarded, permissions, within
 from back.src.auth.middleware import get_current_user, require_auth
+from back.src.auth.throttle import photo_limit
 from back.src.dto.pan import (
     CreatePanBody,
     ListPansQuery,
     PanDto,
     PanFilterOptionsDto,
     PanPageDto,
+    PutPanPhotoBody,
     RollBanditPanBody,
     RollOutcomeDto,
     RollPanBody,
@@ -16,6 +18,7 @@ from back.src.dto.pan import (
 from back.src.dto.session import SessionKeyQuery
 from back.src.entity.pan import Pan
 from back.src.interactor.pan_history import PanFilter, PanHistory
+from back.src.interactor.pan_photos import PanPhotos, PhotoRefused
 from back.src.interactor.pan_roll import PanRoll, RollError, RollOptions
 from back.src.interactor.pans import Pans
 from back.src.repository.pan_repository import PanRepository
@@ -175,3 +178,36 @@ class PanApi(BaseApi):
         with guarded():
             permissions().delete_pan(pan)
         Pans().delete(pan)
+
+    @BaseApi.endpoint(
+        "/<int:pan_id>/photo",
+        ["PUT"],
+        body=PutPanPhotoBody,
+        response=PanDto,
+        operation_id="putPanPhoto",
+        errors=(403, 404, 409, 429),
+        raises={
+            PhotoRefused: ErrorSpec(ApiErrorCode.incorrect_parameters, 400, "Photo refused", pointer="/body/photo")
+        },
+    )
+    @require_auth
+    def put_photo(self, pan_id: int, body: PutPanPhotoBody) -> PanDto:
+        """Add a photo to your own pan, or replace the one it has."""
+        pan = self._pan(pan_id)
+        with guarded():
+            permissions().photograph_pan(pan)
+        with within(photo_limit(), "Too many photos", "Too many photos uploaded"):
+            PanPhotos().put(pan, body.content)
+        return self._dto(pan)
+
+    @BaseApi.endpoint(
+        "/<int:pan_id>/photo", ["DELETE"], response=PanDto, operation_id="removePanPhoto", errors=(403, 404)
+    )
+    @require_auth
+    def remove_photo(self, pan_id: int) -> PanDto:
+        """Remove a pan's photo, if it has one; also in a closed session."""
+        pan = self._pan(pan_id)
+        with guarded():
+            permissions().remove_photo(pan)
+        PanPhotos().remove(pan)
+        return self._dto(pan)

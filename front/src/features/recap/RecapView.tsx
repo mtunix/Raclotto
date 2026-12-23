@@ -4,7 +4,7 @@ import { Button, Card, Col, Flex, Grid, Rate, Row, Table, Tag, Typography } from
 import { ArrowLeftOutlined, FireOutlined, FrownOutlined, StarOutlined, TrophyOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
-import { useGetSessionRecap } from "../../api/generated/endpoints/sessions/sessions";
+import { getSessionRecap, useGetSessionRecap } from "../../api/generated/endpoints/sessions/sessions";
 import type { PanDto, ParticipantRecapDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { formatDate, formatNumber, formatRating, useLanguage } from "../../lib/language";
@@ -15,6 +15,8 @@ import { KeyFigures } from "../../shared/KeyFigures/KeyFigures";
 import { PageHeader } from "../../shared/PageHeader/PageHeader";
 import { IngredientDisplay } from "../../shared/IngredientDisplay/IngredientDisplay";
 import { LoadingPage } from "../../shared/Loading/Loading";
+import { PanCardPhoto } from "../../shared/PanCard/PanCardPhoto";
+import { PanPhotoButton } from "../history/components/PanPhotoButton";
 import { RecapImageButtons } from "./RecapImageButtons";
 import "./RecapView.css";
 import { EmptyState } from "../../shared/EmptyState/EmptyState";
@@ -41,7 +43,8 @@ interface HighlightProps {
 function PanHighlight({ icon, title, pan, extra }: HighlightProps) {
     const { t } = useTranslation();
     return (
-        <Card className="recap-highlight" title={<Flex gap={8} align="center">{icon}{title}</Flex>} extra={extra}>
+        <Card className="recap-highlight" title={<Flex gap={8} align="center">{icon}{title}</Flex>} extra={<>{extra}<PanPhotoButton pan={pan} /></>}>
+            <PanCardPhoto pan={pan} />
             <Title level={5} className="recap-pan-name">{displayName(pan.name, t)}</Title>
             {pan.author && <UserBadge user={pan.author} />}
             {pan.ratings.length > 0 && (
@@ -66,10 +69,17 @@ export function RecapView() {
     const navigate = useNavigate();
     const phone = !Grid.useBreakpoint().sm;
     const { sessionKey = "" } = useParams<{ sessionKey: string }>();
-    const { data: recap, isLoading, error } = useGetSessionRecap(
+    const { data: recap, isLoading, mutate } = useGetSessionRecap(
         { session_key: sessionKey },
-        { swr: { enabled: !!sessionKey, onErrorRetry, revalidateOnFocus: false } },
+        { swr: { enabled: !!sessionKey, onErrorRetry } },
     );
+
+    // Not `mutate()`, which keeps the old answer and says nothing when the request fails.
+    const refetch = () =>
+        getSessionRecap({ session_key: sessionKey }).then((fresh) => {
+            void mutate(fresh, { revalidate: false });
+            return fresh;
+        });
 
     const back = (
         <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(recap?.session.active ? `/${recap.session.id}/dashboard` : "/")}>
@@ -78,7 +88,8 @@ export function RecapView() {
     );
 
     if (isLoading) return <LoadingPage />;
-    if (error || !recap) {
+    // A refetch that failed keeps what was there.
+    if (!recap) {
         return (
             <div className="recap-page">
                 <Card>
@@ -158,7 +169,7 @@ export function RecapView() {
                 ]}
             />
 
-            <RecapImageButtons recap={recap} />
+            <RecapImageButtons recap={recap} refetch={refetch} />
 
             {recap.pan_count === 0 ? (
                 <Card><EmptyState icon={<PanIcon />} title={t("recap.nothingRolled")} /></Card>

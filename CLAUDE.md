@@ -29,8 +29,8 @@ patterns from its neighbours.
 | Slow requests | `driver/slow_requests.py` | One app log line per request over `SLOW_REQUEST_MS` (`driver/config.py`): route pattern, status, time, wait for the write lock, queries; never the address, which can hold a secret. |
 | Revision | `driver/revision.py` | Names the database's state for polls (ADR 0013); every commit of `db.session` makes a new one. A write that bypasses the session (`db.engine`, another process) goes unseen, so don't make one. |
 | Frontend serving | `driver/app.py` (`App.serve`) | Files of the frontend build in `static/`, those under `assets/` cached for a year (their names carry a hash); any other non-API path gets `index.html` for the browser router. |
-| Pictures | `driver/app.py` (`App.serve_picture`) | `/api/pictures/<key>`: a profile picture's bytes, without a token (ADR 0010); DTOs carry this address (`picture_url`), never the picture. |
-| Auth | `auth/` | JWT (carries the user's `token_version`), the `@require_auth` guard, the in-memory login throttle (5 failures per address and account per 15 min; wrong invite tokens per address) and generation limit (5 pictures per user per hour, both endpoints). |
+| Pictures | `driver/app.py` (`App.serve_picture`) | `/api/pictures/<key>`: the bytes of a profile picture or a pan's photo, without a token (ADR 0010, 0015); DTOs carry this address (`picture_url`), never the picture. |
+| Auth | `auth/` | JWT (carries the user's `token_version`), the `@require_auth` guard, the in-memory login throttle (5 failures per address and account per 15 min; wrong invite tokens per address), generation limit (5 pictures per user per hour, both endpoints) and photo limit (30 pan photos per user per hour). |
 
 Schema changes ship with an Alembic revision (`venv/bin/alembic revision -m "..."`; render it with
 `--autogenerate` against a database at head via `RACLOTTO_DATABASE_URL`). At startup `migrate()`
@@ -113,8 +113,8 @@ The deep modules in `interactor/` and what they own:
   rename, close, reactivate, delete, configure events for and take out of its party (linking two
   takes managing both, a party's shared events managing all of its sessions); a pan its author's; the global event
   configs and default preparation types an admin's. Admins may do all of it except delete someone
-  else's pan (only its author may, since its ratings go with it), and grant or revoke admin for
-  anyone but themselves, so the last admin can't be lost. A guest generates no pictures until they
+  else's pan (only its author may, since its ratings go with it) or add a photo to it (removing one is also
+  the session's creator's), and grant or revoke admin for anyone but themselves, so the last admin can't be lost. A guest generates no pictures until they
   keep their account. Rolling, rating and a session's ingredients are open to everyone signed in; a
   session's join code only to its members and admins (`SessionDto.of(session, viewer)` asks). Never
   check ownership in a route.
@@ -153,6 +153,11 @@ The deep modules in `interactor/` and what they own:
   else's is reported as missing); every change of stars reports `PanRated`.
 - **`pans.py` — `Pans`**: rename a pan, or delete it with its ratings (reports `PanDeleted`, so
   revocable achievements judge again); the XP it earned stays with its author.
+- **`pan_photos.py` — `PanPhotos`**: a pan's photo, one at most: add or replace it, remove it (in a closed
+  session too, the one exception to `refuse_if_closed`), and the file its address serves. The only writer of
+  `pan_photo`, whose bytes only serving one reads; pans carry its address (`Pan.photo_key`).
+- **`clean_picture.py` — `clean_jpeg`**: an uploaded JPEG without the segments made for metadata (place, time,
+  previews, whatever follows it), or `NotAPicture` (ADR 0015). No photo is stored without it.
 - **`preparation_types.py` — `PreparationTypes`**: add a session's own preparation type or a
   default one, and delete a session's own; the defaults stay.
 - **`ingredient_catalog.py`, `profile_pictures.py`, `user_stats.py`**: ingredient changes (each through
@@ -170,9 +175,9 @@ The deep modules in `interactor/` and what they own:
 | `lib/api/changes.ts` | Cache invalidation: callers `report` what happened (`panRolled`, `panRated`, …), never which keys to refetch; it refetches what the change alters and tells listeners (`onChange`, e.g. `usePanPages`). |
 | `lib/api/useChange.ts` | A change the user makes from a view: `run` it with its texts and it says how it went (the backend's error code before the caller's fallback, per-status texts where they say more), logs what the transport didn't, and keeps `pending`. Views never write their own `.catch` toast. |
 | `lib/api/swrHooks.ts` | SWR retry policy: quick retries, and after the tenth failure a polled request goes on at its interval while any other gives up. |
-| `model/diet.ts` (the one list of allergens and categories), `features/ingredients/ingredientDraft.ts`, `features/ingredients/allergenReview.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `model/cardFrames.ts`, `shared/PanCard/panFrame.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/rating/ratePan.ts`, `features/recap/recapImageLayout.ts`, `features/ingredients/ingredientCatalog.ts`, `features/ingredients/preparationTypes.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/dashboard/dashboardScope.ts`, `features/dashboard/panCelebration.ts`, `features/settings/ingredientImport.ts`, `features/settings/eventConfigEditor.ts`, `features/settings/parties.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myAccount.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
+| `model/diet.ts` (the one list of allergens and categories), `features/ingredients/ingredientDraft.ts`, `features/ingredients/allergenReview.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `model/cardFrames.ts`, `shared/PanCard/panFrame.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/rating/ratePan.ts`, `features/recap/recapImageLayout.ts`, `features/ingredients/ingredientCatalog.ts`, `features/ingredients/preparationTypes.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/history/panPhoto.ts`, `features/history/photoFile.ts`, `features/dashboard/dashboardScope.ts`, `features/dashboard/panCelebration.ts`, `features/settings/ingredientImport.ts`, `features/settings/eventConfigEditor.ts`, `features/settings/parties.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myAccount.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
 | `palette.ts` | The Melt palette, light and dark, for antd's theme (`AppTheme.tsx`) and the recap's image. |
-| `features/recap/recapImage.ts`, `shared/sharedFile.ts` | The recap as a PNG: `recapImageLayout.ts` decides what it says and where, without a canvas, `recapImage.ts` loads the fonts and paints it (always light); `lib/whenIdle.ts` puts drawing it ahead off until the browser is idle; `sharedFile.ts` saves or shares a file. |
+| `features/recap/recapImage.ts`, `shared/sharedFile.ts` | The recap as a PNG, or a JPEG once it shows photos: `recapImageLayout.ts` decides what it says and where, without a canvas, `recapImage.ts` loads the fonts and photos, waiting for neither forever, and paints it (always light); with photos `RecapImageButtons` asks for the recap anew first, so a removed one never goes out; `lib/whenIdle.ts` puts drawing it ahead off until the browser is idle; `sharedFile.ts` saves or shares a file. |
 | `features/`, `shared/` | Feature views and shared components. `shared/` never imports `features/`. |
 | `AuthSlice.ts`, `AppSlice.ts` | Zustand stores (signed-in user, XP notification and page width). The auth store is the one copy of the signed-in user (nothing caches `/auth/me`); `logout` also drops the SWR cache. |
 | `shared/currentSession.tsx` | The current session: the one the URL names, from the cached list of active sessions, which `report` refetches; `SessionLayout` resolves it and the views under it read it with `useCurrentSession()` (never null there). Creating, reactivating, renaming and closing a session go through `sessionLifecycle`, which reports them. |

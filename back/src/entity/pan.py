@@ -3,10 +3,11 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import Column, ForeignKey, ScalarSelect, Table, false, func, select
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from back.src.driver.database import Base
 from back.src.entity.mixin import DomainMixin
+from back.src.entity.pan_photo import PanPhoto
 from back.src.entity.rating import Rating
 
 if TYPE_CHECKING:
@@ -50,6 +51,13 @@ class Pan(DomainMixin, Base):
     )
 
     reached_level: Mapped[Level | None] = relationship("Level", lazy="selectin")
+
+    photo: Mapped[PanPhoto | None] = relationship("PanPhoto", cascade="all, delete-orphan")
+
+    # What its photo's address is made of, so listing pans loads no photo; null without one.
+    photo_key: Mapped[str | None] = column_property(
+        select(PanPhoto.key).where(PanPhoto.pan_id == id).correlate_except(PanPhoto).scalar_subquery()
+    )
 
     @hybrid_property
     def rating(self) -> float:

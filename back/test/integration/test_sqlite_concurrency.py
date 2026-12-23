@@ -1,3 +1,4 @@
+import base64
 import http.client
 import json
 import sqlite3
@@ -19,8 +20,10 @@ from back.src.entity.pan import Pan
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
+from back.src.interactor.pan_photos import PanPhotos
 from back.src.repository.level_repository import LevelRepository
 from back.test.integration.test_server import SECRET, ServerTest
+from back.test.unit.interactor.test_clean_picture import PLAIN, frame
 
 
 class SqliteConcurrencyTest(ServerTest):
@@ -86,15 +89,20 @@ class SqliteConcurrencyTest(ServerTest):
         with app.app_context():
             picture = ProfilePictureHistory(user_id=user_id, profile_picture="data:image/png;base64,iVBORw0KGgo=")
             db.session.add(picture)
+            pan = Pan(user_id=user_id, session_id=1)
+            db.session.add(pan)
+            db.session.flush()
+            PanPhotos().put(pan, PLAIN)
             db.session.commit()
-            picture_path = f"/api/pictures/{picture.key}"
+            picture_path, photo_path = f"/api/pictures/{picture.key}", f"/api/pictures/{pan.photo_key}"
             # One pooled connection serves the test; a read that waits fails soon instead of after 30 seconds.
             db.session.execute(text("PRAGMA busy_timeout = 200"))
 
         with closing(sqlite3.connect(self.database, isolation_level=None)) as writer:
             writer.execute("BEGIN IMMEDIATE")
             writer.execute("UPDATE user SET name = 'renamed'")
-            for method, path in (("GET", "/api/auth/me"), ("HEAD", "/api/auth/me"), ("GET", picture_path)):
+            gets = ("/api/auth/me", "/api/pans", picture_path, photo_path)
+            for method, path in (*(("GET", path) for path in gets), ("HEAD", "/api/auth/me")):
                 with self.subTest(method=method, path=path):
                     response = app.test_client().open(path, method=method, headers=self.headers(user_id))
                     self.assertEqual(response.status_code, 200)
@@ -335,3 +343,33 @@ class SqliteConcurrencyTest(ServerTest):
         self.assertEqual(statuses, [200] * len(user_ids) * 9)
         with app.app_context():
             self.assertEqual(db.session.query(Pan).count(), len(user_ids) * 3)
+
+    def test_two_photos_of_a_pan_sent_at_once_leave_one(self):
+        app = self.build()
+        [user_id] = self.seed(app, 1)
+        with app.app_context():
+            pan = Pan(user_id=user_id, session_id=1)
+            db.session.add(pan)
+            db.session.commit()
+            path = f"/api/pans/{pan.id}/photo"
+        photos = [PLAIN.replace(frame(), frame(width=100 + i)) for i in range(8)]
+        ready = threading.Barrier(len(photos))
+        answers: list[tuple[int, str]] = []
+
+        def put(photo: bytes) -> None:
+            body = {"photo": f"data:image/jpeg;base64,{base64.b64encode(photo).decode()}"}
+            client = app.test_client()
+            ready.wait()
+            response = client.put(path, json=body, headers=self.headers(user_id))
+            answers.append((response.status_code, response.get_json().get("photo")))
+
+        threads = [threading.Thread(target=put, args=(photo,)) for photo in photos]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        self.assertEqual({status for status, _ in answers}, {200})
+        served = [app.test_client().get(address) for _, address in answers]
+        [last] = [response for response in served if response.status_code == 200]
+        self.assertIn(last.data, photos)

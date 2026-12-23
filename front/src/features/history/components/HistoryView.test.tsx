@@ -325,3 +325,20 @@ it('opens with the sort and filters a link names, ignoring what it does not know
     });
     expect(screen.getByText('history.ingredientCounts')).toBeInTheDocument();
 });
+
+it("shows a pan's photo on its card, and the camera only on one's own", async () => {
+    const items = [
+        pan(2, { user_id: me.id, photo: '/api/pictures/mine' }),
+        pan(1, { user_id: me.id + 1, session_creator_id: null, photo: null }),
+    ];
+    useAuthStore.setState({ user: { ...me, is_admin: false } });
+    fake.on('GET', '/pans', { ...panPage, items, has_more: false });
+    renderHistory();
+
+    const own = within(await screen.findByText('Pan 2').then(() => cardOf('Pan 2')));
+    expect(own.getByRole('img', { name: 'panPhoto.alt' })).toHaveAttribute('src', '/api/pictures/mine');
+    expect(own.getByRole('button', { name: 'panPhoto.title' })).toBeInTheDocument();
+    const other = within(cardOf('Pan 1'));
+    expect(other.queryByRole('img', { name: 'panPhoto.alt' })).not.toBeInTheDocument();
+    expect(other.queryByRole('button', { name: 'panPhoto.title' })).not.toBeInTheDocument();
+});

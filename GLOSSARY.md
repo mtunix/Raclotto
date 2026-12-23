@@ -161,6 +161,13 @@ Code: `Pan`, `PanDto`. Without a name given, it gets a random "<Adjective> Raclo
 (German: "<Adjektiv> Raclotto-Pfanne") in its author's language (`pan_names.py`).
 _Avoid_: dish, plate, result
 
+**Pan photo**:
+A photo of the real pan, added by its author; at most one per pan. Kept without its metadata and served at a
+public address like a profile picture, which it is not. Its author, the session's creator or an admin may
+remove it, also once the session is closed.
+Code: `PanPhotos`, `Pan.photo_key`, `PanDto.photo`. UI: "Photo of the pan".
+_Avoid_: pan picture, image
+
 **Author**:
 The user a pan belongs to: the one who rolled it. It is theirs to rename (an admin may too) and
 theirs alone to delete; its ratings go with it, the XP it earned stays.
@@ -322,7 +329,7 @@ Code: `EventConfig` (`session_id` and `party_id` null for global), `EventConfigD
 What a session came to: pan and rating counts, the best and worst rated pan, the boldest pan
 (most XP), the favorite ingredient, and each participant's pans, XP and stars. Shown when a session
 is closed, and to anyone opening a closed session they cannot reactivate. Its best, boldest and
-worst pans can be saved or shared as an image.
+worst pans can be saved or shared as an image, with their photos.
 Code: `SessionRecaps().of`, `Recap`, `SessionRecapDto`.
 
 ## Profile pictures

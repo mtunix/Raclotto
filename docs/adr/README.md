@@ -21,3 +21,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0012](0012-let-reads-run-beside-a-write.md) | Let reads run beside a write | accepted | 2026-12-23 |
 | [0013](0013-answer-unchanged-polls-from-a-revision-in-memory.md) | Answer unchanged polls from a revision in memory | accepted | 2026-12-23 |
 | [0014](0014-keep-unchecked-ingredients-from-whoever-avoids-an-allergen.md) | Keep unchecked ingredients from whoever avoids an allergen | accepted | 2026-12-23 |
+| [0015](0015-keep-pan-photos-in-the-database-without-their-metadata.md) | Keep pan photos in the database, without their metadata | accepted | 2026-12-23 |

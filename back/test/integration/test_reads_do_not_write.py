@@ -12,9 +12,11 @@ from back.src.entity.ingredient import IngredientType
 from back.src.entity.preparation_type import PreparationType
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.rating import Rating
+from back.src.interactor.pan_photos import PanPhotos
 from back.src.interactor.parties import Parties
 from back.test.integration.probe_api import ProbeApi
 from back.test.support import AppTest
+from back.test.unit.interactor.test_clean_picture import PLAIN
 
 
 class EveryGetTest(AppTest):
@@ -30,6 +32,7 @@ class EveryGetTest(AppTest):
         sauce = self.make_ingredient(s1, "Pesto", IngredientType.SAUCE)
         pan = self.make_pan(self.ana, s1, [fill, sauce])
         self.make_pan(ben, s1, [fill], minutes_ago=5)
+        PanPhotos().put(pan, PLAIN)
         rating = Rating(rating=4, user_id=ben.id, pan_id=pan.id, session_id=s1.id)
         picture = ProfilePictureHistory(user_id=self.ana.id, profile_picture="data:image/png;base64,iVBORw0KGgo=")
         hour = Event(session_id=s1.id, event_type="ingredient_of_the_hour", message="", data={"ingredient_id": fill.id})
@@ -69,6 +72,7 @@ class EveryGetTest(AppTest):
             f"/pans/{pan.id}",
             "/pans/filters?session_key=s1",
             f"/pictures/{picture.key}",
+            f"/pictures/{pan.photo_key}",
             "/preparation_type",
             "/preparation_type?session_key=s1",
             "/ratings",

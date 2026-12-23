@@ -1,9 +1,10 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { useAuthStore } from '../../AuthSlice';
 import type { SessionRecapDto } from '../../api/generated/model';
-import { sessionRecap } from '../../lib/api/__fixtures__/backendResponses';
+import { me, sessionRecap } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
-import { currentPath, renderRoutes, setViewportWidth } from '../../testUtils';
+import { currentPath, renderRoutes, settle, setViewportWidth } from '../../testUtils';
 import { RecapView } from './RecapView';
 
 let fake: FakeTransport;
@@ -86,4 +87,41 @@ it('says the session is unknown when the recap fails', async () => {
     });
 
     expect(await screen.findByText('session.sessionNotFound')).toBeInTheDocument();
+});
+
+it("shows the photos of its pans, and lets the session's creator remove one once it is closed", async () => {
+    useAuthStore.setState({ user: { ...me, is_admin: false } });
+    const best = { ...sessionRecap.best_pan!, user_id: me.id + 1, session_active: false, session_creator_id: me.id };
+    renderRecap({ ...sessionRecap, best_pan: { ...best, photo: '/api/pictures/best' }, boldest_pan: null });
+
+    expect(await screen.findByRole('img', { name: 'panPhoto.alt' })).toHaveAttribute('src', '/api/pictures/best');
+    fireEvent.click(screen.getByRole('button', { name: 'panPhoto.title' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: /panPhoto\.remove/ })).toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /panPhoto\.take/ })).not.toBeInTheDocument();
+});
+
+it('drops a photo that was removed meanwhile when the user comes back, and keeps the page when asking fails', async () => {
+    const withPhoto = { ...sessionRecap, best_pan: { ...sessionRecap.best_pan!, photo: '/api/pictures/best' } };
+    renderRecap(withPhoto);
+    await screen.findByRole('img', { name: 'panPhoto.alt' });
+
+    // SWR asks again on focus at most every five seconds.
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now + 10_000);
+    fake.on('GET', '/sessions/recap', sessionRecap);
+    fireEvent.focus(window);
+    await waitFor(() => expect(screen.queryByRole('img', { name: 'panPhoto.alt' })).not.toBeInTheDocument());
+
+    clock.mockImplementation(() => now + 20_000);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const asked = fake.requests.length;
+    fake.on('GET', '/sessions/recap', () => {
+        throw new Error('offline');
+    });
+    fireEvent.focus(window);
+    await waitFor(() => expect(fake.requests.length).toBeGreaterThan(asked));
+    await settle();
+    expect(screen.getByText(sessionRecap.session.name)).toBeInTheDocument();
+    expect(screen.queryByText('session.sessionNotFound')).not.toBeInTheDocument();
 });

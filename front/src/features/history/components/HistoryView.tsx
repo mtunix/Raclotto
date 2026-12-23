@@ -7,10 +7,12 @@ import {useAuthStore} from "../../../AuthSlice";
 import {CopyOutlined, DownOutlined, FilterOutlined, UpOutlined} from "@ant-design/icons";
 import {useNavigate, useParams} from "react-router";
 import { PanCard, PanCardHeader, PanCardIngredients, PanScore } from "../../../shared/PanCard/PanCard";
+import { PanCardPhoto } from "../../../shared/PanCard/PanCardPhoto";
 import { UserAvatar } from "../../../shared/UserAvatar/UserAvatar";
 import "./HistoryView.css";
 import { HistoryCloneConfirmModal } from "./HistoryCloneConfirmModal";
 import { PanActionsMenu } from "./PanActionsMenu";
+import { PanPhotoButton } from "./PanPhotoButton";
 import { RollSessionModals } from "../../generation/RollSessionModals";
 import { useRollSession } from "../../generation/rollSession";
 import { usePanPages } from "../usePanPages";
@@ -160,10 +162,12 @@ export function HistoryView() {
                         extra={
                             <>
                                 <PanScore rating={pan.rating} count={pan.ratings.length} />
+                                <PanPhotoButton pan={pan} />
                                 <PanActionsMenu pan={pan} />
                             </>
                         }
                     />
+                    <PanCardPhoto pan={pan} />
                     <PanCardIngredients ingredients={pan.ingredients} />
                     <div className="pan-card-footer">
                         <Rate

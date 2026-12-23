@@ -16,7 +16,9 @@ can't overshoot the limit; one that fails gives its place back, so only pictures
     limit.take(key)             # None, and the generation counts; or how long until one may start
     limit.give_back(key)        # the generation failed
 
-Both live in memory, which fits the single waitress process; a restart forgets them.
+The photo limit counts each user's uploads of pan photos the same way.
+
+All live in memory, which fits the single waitress process; a restart forgets them.
 """
 
 from collections.abc import Callable
@@ -29,6 +31,8 @@ MAX_FAILURES = 5
 WINDOW = timedelta(minutes=15)
 MAX_GENERATIONS = 5
 GENERATION_WINDOW = timedelta(hours=1)
+MAX_PHOTOS = 30
+PHOTO_WINDOW = timedelta(hours=1)
 # Past this many keys, a record first drops the keys whose records are all outside the window.
 SWEEP_ABOVE = 10_000
 
@@ -127,6 +131,17 @@ class GenerationLimit(SlidingWindow):
         super().__init__(max_generations, window, clock, sweep_above)
 
 
+class PhotoLimit(SlidingWindow):
+    def __init__(
+        self,
+        max_photos: int = MAX_PHOTOS,
+        window: timedelta = PHOTO_WINDOW,
+        clock: Callable[[], datetime] = datetime.now,
+        sweep_above: int = SWEEP_ABOVE,
+    ):
+        super().__init__(max_photos, window, clock, sweep_above)
+
+
 def login_throttle() -> LoginThrottle:
     """The current app's throttle, made on first use."""
     throttle: LoginThrottle = current_app.extensions.setdefault("login_throttle", LoginThrottle())
@@ -136,4 +151,10 @@ def login_throttle() -> LoginThrottle:
 def generation_limit() -> GenerationLimit:
     """The current app's generation limit, made on first use; apart from the login throttle."""
     limit: GenerationLimit = current_app.extensions.setdefault("generation_limit", GenerationLimit())
+    return limit
+
+
+def photo_limit() -> PhotoLimit:
+    """The current app's limit on pan photos, made on first use."""
+    limit: PhotoLimit = current_app.extensions.setdefault("photo_limit", PhotoLimit())
     return limit

@@ -291,6 +291,23 @@ class MigrateTest(unittest.TestCase):
             ],
         )
 
+    def test_pans_gain_photos_of_which_each_has_one_at_most(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(path, "")
+        upgrade(path, "a7d3f09c5b12")
+
+        upgrade(path, "b83e5d7a1c60")
+
+        with sqlite3.connect(path) as connection:
+            connection.execute("INSERT INTO pan_photo (pan_id, key, created_at, content) VALUES (1, 'a', '', x'ff')")
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute(
+                    "INSERT INTO pan_photo (pan_id, key, created_at, content) VALUES (1, 'b', '', x'ff')"
+                )
+            keys = connection.execute("SELECT * FROM pragma_foreign_key_list('pan_photo')").fetchall()
+        connection.close()
+        self.assertEqual([(key[3], key[2], key[4]) for key in keys], [("pan_id", "pan", "id")])
+
     def test_the_revision_adds_parties_whose_sessions_reference_both(self):
         path = Path(self.dir.name) / "raclotto.db"
         old_database(path, "")
