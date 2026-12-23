@@ -210,7 +210,7 @@ class TestPanApi(AppTest):
         self.assertEqual([i.name for i in dto.ingredients], ["Potato"])
         assert dto.author is not None
         self.assertEqual(dto.author.name, "ana")
-        self.assertEqual(response.json["timestamp"], pan.timestamp.isoformat())
+        self.assertEqual(response.json["timestamp"], pan.timestamp.astimezone().isoformat())
 
     def test_missing_pan_is_404(self):
         for method, body in (("GET", None), ("PATCH", {"name": "Lunch"}), ("DELETE", None)):

@@ -194,7 +194,7 @@ class TestSessionRecap(SessionApiTest):
         bold_dto, xp = PanDto.of(bold, self.ben), Levels().xp_for(bold)
         self.assertEqual(recap.session, SessionDto.of(session, self.ana))
         self.assertEqual((recap.pan_count, recap.rating_count), (2, 2))
-        self.assertEqual(response.json["last_pan_at"], bold.timestamp.isoformat())
+        self.assertEqual(response.json["last_pan_at"], bold.timestamp.astimezone().isoformat())
         self.assertEqual((recap.best_pan, recap.worst_pan), (PanDto.of(plain, self.ana), bold_dto))
         self.assertEqual(recap.boldest_pan, BoldestPanDto(pan=bold_dto, xp=xp))
         self.assertEqual(
@@ -314,12 +314,14 @@ class TestChangeSession(SessionApiTest):
 
         self.assertEqual(self.changes(session, self.ana), [403, 403, 403, 403])
 
-    def test_timestamp_is_iso_without_a_zone(self):
+    def test_timestamp_is_iso_with_the_servers_offset(self):
         session = self.make_session("s1")
         session.timestamp = datetime(2026, 11, 18, 19, 30, 5)
         db.session.commit()
 
-        self.assertEqual(self.call("GET", f"/sessions/{session.id}", self.ana).json["timestamp"], "2026-11-18T19:30:05")
+        self.assertEqual(
+            self.call("GET", f"/sessions/{session.id}", self.ana).json["timestamp"], "2026-11-18T19:30:05+01:00"
+        )
 
 
 class TestDeleteSession(SessionApiTest):

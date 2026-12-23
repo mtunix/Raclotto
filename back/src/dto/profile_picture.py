@@ -1,8 +1,6 @@
-from datetime import datetime
-
 from pydantic import Field
 
-from back.src.dto.base import RequestDto, ResponseDto
+from back.src.dto.base import RequestDto, ResponseDto, Timestamp
 from back.src.dto.level import LevelDto
 
 
@@ -15,7 +13,7 @@ class ProfilePictureDto(ResponseDto):
     # The user's level when the picture was saved, or the level it was generated for.
     level_id: int | None
     level: LevelDto | None
-    created_at: datetime
+    created_at: Timestamp
     # The picture the next generation starts from; at most one per user.
     is_candidate: bool
 
@@ -28,7 +26,7 @@ class GeneratedPictureDto(ResponseDto):
     image_base64: str
     mime_type: str
     level_id: int | None
-    created_at: datetime
+    created_at: Timestamp
 
 
 class ImageGenerationDto(ResponseDto):

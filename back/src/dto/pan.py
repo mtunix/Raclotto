@@ -1,10 +1,9 @@
 from collections.abc import Mapping, Sequence
-from datetime import datetime
 
 from pydantic import Field
 
 from back.src.dto.achievement import AchievementDto
-from back.src.dto.base import MAX_NAME_LENGTH, Name, RequestDto, ResponseDto
+from back.src.dto.base import MAX_NAME_LENGTH, Name, RequestDto, ResponseDto, Timestamp
 from back.src.dto.event import EventDto
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.level import LevelDto
@@ -28,7 +27,7 @@ class PanDto(ResponseDto):
     session_id: int
     # The place it was rolled in.
     session_name: str
-    timestamp: datetime
+    timestamp: Timestamp
     preparation_type_id: int | None
     preparation_type: PrepTypeDto | None
     cheese_level: int | None

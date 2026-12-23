@@ -1,8 +1,6 @@
-from datetime import datetime
-
 from pydantic import Field
 
-from back.src.dto.base import Name, RequestDto, ResponseDto
+from back.src.dto.base import Name, RequestDto, ResponseDto, Timestamp
 from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
@@ -33,7 +31,7 @@ class SessionDto(ResponseDto):
     id: int
     key: str
     name: str
-    timestamp: datetime
+    timestamp: Timestamp
     # Closed sessions are inactive until someone reactivates them.
     active: bool
     # Null for sessions created without a signed-in creator.

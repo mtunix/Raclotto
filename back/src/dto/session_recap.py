@@ -1,6 +1,4 @@
-from datetime import datetime
-
-from back.src.dto.base import ResponseDto
+from back.src.dto.base import ResponseDto, Timestamp
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.pan import PanDto
 from back.src.dto.session import SessionDto
@@ -48,7 +46,7 @@ class SessionRecapDto(ResponseDto):
     pan_count: int
     rating_count: int
     # Null while nobody has rolled.
-    last_pan_at: datetime | None
+    last_pan_at: Timestamp | None
     # Rated pans only; the worst once two are rated.
     best_pan: PanDto | None
     worst_pan: PanDto | None

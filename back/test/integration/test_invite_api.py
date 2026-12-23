@@ -24,7 +24,9 @@ class TestInviteApi(AppTest):
         invite = InviteDto.model_validate(response.json)
         self.assertEqual((invite.is_used, invite.used_at), (False, None))
         self.assertTrue(invite.token)
-        self.assertAlmostEqual(invite.expires_at, datetime.now() + timedelta(days=7), delta=timedelta(minutes=1))
+        self.assertAlmostEqual(
+            invite.expires_at, datetime.now().astimezone() + timedelta(days=7), delta=timedelta(minutes=1)
+        )
         self.assertEqual(self.stored(), [(self.ben.id, False)])
 
     def test_create_requires_a_token(self):

@@ -4,6 +4,8 @@ from collections.abc import Mapping
 
 from flask import Config
 
+from back.src.driver.clock import DEFAULT_TIMEZONE, is_timezone
+
 DEV_JWT_SECRET = "dev-secret-key-change-in-production"
 # Secrets that have been in source; anyone can forge tokens signed with them.
 KNOWN_JWT_SECRETS = frozenset({DEV_JWT_SECRET, "production-secret-key-must-be-changed"})
@@ -20,6 +22,8 @@ class RaclottoConfig(Config):
     PORT = 8081
     # The reverse proxy whose X-Forwarded-* headers waitress believes; None: believe none.
     TRUSTED_PROXY: str | None = None
+    # What the server's clock shows; seasons, New Year and stored times follow it.
+    TIMEZONE = DEFAULT_TIMEZONE
     # None: no log file.
     LOG_FILE: str | None = None
     # Flask refuses a larger request body, chunked ones included, with a 413.
@@ -81,10 +85,17 @@ def _from_environment(
         "HOST": environ.get("RACLOTTO_HOST") or base.HOST,
         "PORT": _port(environ.get("RACLOTTO_PORT")) or base.PORT,
         "LOG_FILE": environ.get("RACLOTTO_LOG_FILE") or base.LOG_FILE,
+        "TIMEZONE": _timezone(environ.get("RACLOTTO_TIMEZONE") or base.TIMEZONE),
         "TRUSTED_PROXY": environ.get("RACLOTTO_TRUSTED_PROXY") or None,
         **overrides,
     }
     return type(base.__name__, (base,), settings)
+
+
+def _timezone(value: str) -> str:
+    if not is_timezone(value):
+        raise ConfigurationError(f"RACLOTTO_TIMEZONE must be a time zone such as Europe/Berlin, got {value!r}.")
+    return value
 
 
 def _port(value: str | None) -> int | None:

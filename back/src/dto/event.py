@@ -1,10 +1,9 @@
-from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
 from pydantic import Field, model_validator
 
-from back.src.dto.base import RequestDto, ResponseDto, omittable
+from back.src.dto.base import RequestDto, ResponseDto, Timestamp, omittable
 from back.src.dto.ingredient import IngredientForUserDto
 from back.src.interactor.diet import Diet
 from back.src.interactor.ingredient_of_the_hour import Pick
@@ -38,7 +37,7 @@ class EventDto(ResponseDto):
     # ingredient_of_the_hour: ingredient_id, ingredient_name; twin_pan: pan1_id, pan1_user_name,
     # pan1_session_name, pan2_id, pan2_user_name, pan2_session_name, time_window_minutes.
     data: dict[str, Any] | None
-    created_at: datetime
+    created_at: Timestamp
 
 
 class EventConfigDto(ResponseDto):
@@ -94,7 +93,7 @@ class IngredientOfTheHourDto(ResponseDto):
     """A session's ingredient of the hour; null until a roll picks one, and once it runs out."""
 
     ingredient: IngredientForUserDto | None
-    chosen_at: datetime | None
+    chosen_at: Timestamp | None
     # What a rolled pan with it earns on top.
     bonus_xp: int
 

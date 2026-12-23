@@ -73,7 +73,7 @@ class ImageApiTest(AppTest):
                     "label_de": self.levels[1].label_de,
                     "required_experience": self.levels[1].required_experience,
                 },
-                "created_at": new.created_at.isoformat(),
+                "created_at": new.created_at.astimezone().isoformat(),
                 "is_candidate": True,
             },
         )

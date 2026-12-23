@@ -8,6 +8,7 @@ from werkzeug.exceptions import NotFound
 
 from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, init_api_rules, serialize_error
 from back.src.api.registry import APIS
+from back.src.driver.clock import use_timezone
 from back.src.driver.migrations import migrate
 
 
@@ -37,6 +38,7 @@ class App(Flask):
         self.apis = APIS if apis is None else apis
         self.db = db
         self.config.from_object(config)
+        use_timezone(self.config["TIMEZONE"])
         self.db.init_app(self)
 
         with self.app_context() as app_context:

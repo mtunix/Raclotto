@@ -6,8 +6,10 @@ import tempfile
 import unittest
 from collections.abc import Callable
 from contextlib import redirect_stdout
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import waitress
 from flask.globals import app_ctx
@@ -16,6 +18,7 @@ from waitress.adjustments import Adjustments
 from back.src import dev, main
 from back.src.auth.jwt import decode_token, generate_token
 from back.src.driver.app import App
+from back.src.driver.clock import DEFAULT_TIMEZONE, use_timezone
 from back.src.driver.config import (
     DEV_JWT_SECRET,
     KNOWN_JWT_SECRETS,
@@ -161,6 +164,39 @@ class TestProductionConfig(ServerTest):
                 with self.assertRaises(ConfigurationError) as raised:
                     production_config({"RACLOTTO_JWT_SECRET": SECRET, "RACLOTTO_PORT": port})
                 self.assertIn("RACLOTTO_PORT", str(raised.exception))
+
+
+class TestTimezone(ServerTest):
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(use_timezone, DEFAULT_TIMEZONE)
+
+    def created_at(self, app: App) -> datetime:
+        login = self.login(app, "first-boot").json
+        assert login is not None
+        response = app.test_client().post(
+            "/api/sessions",
+            json={"name": "Friday"},
+            headers={"Accept": "application/json", "Authorization": f"Bearer {login['token']}"},
+        )
+        assert response.json is not None
+        return datetime.fromisoformat(response.json["timestamp"])
+
+    def test_a_new_session_was_created_now_wherever_it_is_read(self):
+        # What a container without a time zone of its own runs in.
+        use_timezone("UTC")
+        for zone, setting in ((DEFAULT_TIMEZONE, ""), ("Asia/Tokyo", "Asia/Tokyo")):
+            with self.subTest(zone=zone):
+                app = self.build(RACLOTTO_ADMIN_PASSWORD="first-boot", RACLOTTO_TIMEZONE=setting)
+
+                created = self.created_at(app)
+
+                self.assertAlmostEqual(created, datetime.now(UTC), delta=timedelta(minutes=1))
+                self.assertEqual(created.utcoffset(), datetime.now(ZoneInfo(zone)).utcoffset())
+
+    def test_an_unknown_time_zone_refuses_to_start(self):
+        with self.assertRaisesRegex(ConfigurationError, "RACLOTTO_TIMEZONE"):
+            production_config({**self.environ, "RACLOTTO_TIMEZONE": "Europe/Raclette"})
 
 
 class TestLogFile(ServerTest):

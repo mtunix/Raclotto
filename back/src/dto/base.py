@@ -1,15 +1,19 @@
 """Base classes for the request and response DTOs, and the error body every endpoint shares."""
 
+from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 MAX_NAME_LENGTH = 100
 
 # A name a user gives a user, session, pan, ingredient or preparation type. Only requests are held to
 # it: responses return whatever is stored, older and longer names included.
 Name = Annotated[str, StringConstraints(min_length=1, max_length=MAX_NAME_LENGTH)]
+
+# When something happened, in a response: stored times are naive in the server's zone (`driver/clock.py`).
+Timestamp = Annotated[datetime, AfterValidator(datetime.astimezone)]
 
 
 class ResponseDto(BaseModel):

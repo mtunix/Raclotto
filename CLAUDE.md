@@ -247,6 +247,7 @@ otherwise; run them from the repo root.
 | `RACLOTTO_DATABASE_URL` | `sqlite:///raclotto.db` | `alembic` reads it too, but not from `.env`; give SQLite an absolute path so both open the same file. |
 | `RACLOTTO_ADMIN_PASSWORD` | — | Creates user `admin` only when none exists; never changes an existing one. |
 | `RACLOTTO_HOST`, `RACLOTTO_PORT` | `127.0.0.1`, `8081` | Production listen address. The dev server always binds 127.0.0.1. |
+| `RACLOTTO_TIMEZONE` | `Europe/Berlin` | The server's clock (`driver/clock.py`): stored times are naive in it, response DTOs send them with its offset (`Timestamp`). |
 | `RACLOTTO_LOG_FILE` | `raclotto-api.log` | App log; a relative path is under the instance folder (`instance/raclotto-api.log`). Test and in-memory configs write no log file. |
 | `RACLOTTO_TRUSTED_PROXY` | — | The reverse proxy whose `X-Forwarded-For/-Proto/-Host` waitress believes (`127.0.0.1`, or `*` in compose). |
 | `GOOGLE_GENAI_API_KEY` | — | Image generation; unavailable without it. |

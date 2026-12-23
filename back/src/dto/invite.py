@@ -1,6 +1,4 @@
-from datetime import datetime
-
-from back.src.dto.base import ResponseDto
+from back.src.dto.base import ResponseDto, Timestamp
 
 
 class InviteDto(ResponseDto):
@@ -8,13 +6,13 @@ class InviteDto(ResponseDto):
 
     id: int
     token: str
-    created_at: datetime
-    expires_at: datetime
+    created_at: Timestamp
+    expires_at: Timestamp
     is_used: bool
-    used_at: datetime | None
+    used_at: Timestamp | None
 
 
 class InviteLookupDto(ResponseDto):
     """What the registration page shows for a valid invite link."""
 
-    expires_at: datetime
+    expires_at: Timestamp
