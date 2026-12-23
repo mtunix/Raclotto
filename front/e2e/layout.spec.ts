@@ -1,4 +1,7 @@
-import { PANTRY, addIngredients, api, createSession, expect, t, test } from "./support";
+import { addIngredients, api, createSession, expect, t, test } from "./support";
+
+// As long as a name may be, with a word wider than a phone.
+const long = (name: string) => `${name} Donaudampfschifffahrtsgesellschaftskapitänsmützenknopf mit extra viel Käse und Zwiebeln`.slice(0, 100);
 
 // Only a browser lays the page out; a view wider than a phone scrolls sideways.
 test.describe("on a phone", () => {
@@ -6,14 +9,18 @@ test.describe("on a phone", () => {
 
   test("no view is wider than the screen", async ({ page }) => {
     const session = await createSession(page);
-    await addIngredients(page, session, PANTRY);
+    await addIngredients(page, session, [
+      { name: long("Potato"), type: 1 },
+      { name: long("Leek"), type: 1 },
+      { name: long("Aioli"), type: 2 },
+    ]);
     await (await api(page)).post("/pans/generate", { num_fill: 2, num_sauce: 1 }, { session_key: session.key });
 
     for (const view of ["", "dashboard", "generate", "history", "add", "achievements", "settings", "profile"]) {
       await page.goto(`/${session.id}/${view}`);
       await page.waitForLoadState("networkidle");
       const overflow = Number(await page.evaluate("document.documentElement.scrollWidth - window.innerWidth"));
-      expect(overflow, `/${view} is ${overflow}px too wide`).toBeLessThanOrEqual(0);
+      expect.soft(overflow, `/${view} is ${overflow}px too wide`).toBeLessThanOrEqual(0);
     }
   });
 });

@@ -31,6 +31,8 @@
 }
 
 .ingredient-of-the-hour-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: var(--rc-font-size-lg);
     font-weight: 600;
 }

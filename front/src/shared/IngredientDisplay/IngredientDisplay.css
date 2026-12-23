@@ -32,9 +32,12 @@
     margin-bottom: 6px;
     margin-right: 6px;
     padding: 6px 12px;
-    border-radius: var(--rc-radius-pill);
+    border-radius: var(--ant-border-radius-lg);
     font-weight: 500;
     border: none;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 /* Only read, never tapped: under a mouse they can sit tight. */
