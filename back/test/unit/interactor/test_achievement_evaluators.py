@@ -1,4 +1,5 @@
 import unittest
+from dataclasses import replace
 from datetime import datetime, timedelta
 
 from back.src.entity.ingredient import Ingredient, IngredientType
@@ -8,24 +9,31 @@ from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audience, History
 from back.src.interactor.achievement_evaluators.biotonne_evaluator import BiotonneEvaluator
+from back.src.interactor.achievement_evaluators.copy_paste_evaluator import CopyPasteEvaluator
 from back.src.interactor.achievement_evaluators.double_kill_evaluator import DoubleKillEvaluator
+from back.src.interactor.achievement_evaluators.duel_evaluator import DuelEvaluator
 from back.src.interactor.achievement_evaluators.first_blood_evaluator import FirstBloodEvaluator
 from back.src.interactor.achievement_evaluators.garbage_collector_evaluator import GarbageCollectorEvaluator
 from back.src.interactor.achievement_evaluators.gotta_eat_em_all_evaluator import GottaEatEmAllEvaluator
+from back.src.interactor.achievement_evaluators.happy_new_year_evaluator import HappyNewYearEvaluator
 from back.src.interactor.achievement_evaluators.japan_evaluator import JapanEvaluator
 from back.src.interactor.achievement_evaluators.king_of_the_grill_evaluator import KingOfTheGrillEvaluator
 from back.src.interactor.achievement_evaluators.king_of_the_sauce_evaluator import KingOfTheSauceEvaluator
 from back.src.interactor.achievement_evaluators.last_pan_standing_evaluator import LastPanStandingEvaluator
 from back.src.interactor.achievement_evaluators.local_guide_evaluator import LocalGuideEvaluator
 from back.src.interactor.achievement_evaluators.local_host_evaluator import LocalHostEvaluator
+from back.src.interactor.achievement_evaluators.marzi_pan_evaluator import MarziPanEvaluator
+from back.src.interactor.achievement_evaluators.pan_sexual_evaluator import PanSexualEvaluator
 from back.src.interactor.achievement_evaluators.pandler_evaluator import PandlerEvaluator
 from back.src.interactor.achievement_evaluators.pantastic_evaluator import PantasticEvaluator
+from back.src.interactor.achievement_evaluators.second_to_none_evaluator import SecondToNoneEvaluator
 from back.src.interactor.achievement_evaluators.stack_overflow_evaluator import StackOverflowEvaluator
 from back.src.interactor.achievement_evaluators.steakholder_evaluator import SteakholderEvaluator
 from back.src.interactor.achievement_evaluators.survival_of_the_fittest_evaluator import (
     SurvivalOfTheFittestEvaluator,
 )
 from back.src.interactor.achievement_evaluators.vanilla_evaluator import VanillaEvaluator
+from back.src.interactor.achievement_evaluators.verpant_evaluator import VerpantEvaluator
 from back.src.interactor.facts import (
     CatalogChanged,
     Fact,
@@ -118,6 +126,126 @@ class TestJapan(unittest.TestCase):
         for name, (p, expected) in cases.items():
             with self.subTest(name):
                 self.assertEqual(self.progress(history(p)), expected)
+
+
+class TestHappyNewYear(unittest.TestCase):
+    progress = HappyNewYearEvaluator().progress
+
+    def test_the_first_pan_after_midnight(self):
+        before, first = pan(ANA, at=datetime(2026, 12, 31, 23, 59)), pan(BEN, at=datetime(2027, 1, 1, 0, 4))
+        second = pan(ANA, at=datetime(2027, 1, 1, 0, 5))
+
+        self.assertEqual(self.progress(history(before, first, second, of=BEN)), 1.0)
+        self.assertEqual(self.progress(history(before, first, second)), 0.0)
+
+    def test_the_first_pan_of_a_later_session_is_none(self):
+        self.assertEqual(self.progress(history(pan(ANA, at=datetime(2027, 1, 2)))), 0.0)
+        self.assertEqual(self.progress(history(pan(ANA))), 0.0)
+
+
+class TestSecondToNone(unittest.TestCase):
+    progress = SecondToNoneEvaluator().progress
+
+    def test_only_the_last_minute_of_the_year(self):
+        for at, expected in (
+            (datetime(2026, 12, 31, 23, 58, 59), 0.0),
+            (datetime(2026, 12, 31, 23, 59), 1.0),
+            (datetime(2026, 12, 31, 23, 59, 59), 1.0),
+            (datetime(2027, 1, 1), 0.0),
+            (datetime(2026, 11, 30, 23, 59), 0.0),
+        ):
+            with self.subTest(at=at):
+                self.assertEqual(self.progress(history(pan(ANA, at=at))), expected)
+                self.assertEqual(self.progress(history(pan(ANA, at=at), of=BEN)), 0.0)
+
+
+class TestVerpant(unittest.TestCase):
+    progress = VerpantEvaluator().progress
+
+    def test_a_first_pan_an_hour_after_the_sessions_first(self):
+        for minutes, expected in ((59, 0.0), (60, 1.0)):
+            with self.subTest(minutes=minutes):
+                pans = (pan(BEN), pan(ANA, at=later(minutes)))
+                self.assertEqual(self.progress(history(*pans)), expected)
+
+    def test_a_second_pan_is_not_late(self):
+        pans = (pan(BEN), pan(ANA, at=later(10)), pan(ANA, at=later(hours=2)))
+
+        self.assertEqual(self.progress(history(*pans)), 0.0)
+        self.assertEqual(self.progress(history(pan(BEN))), 0.0)
+
+
+class TestDuel(unittest.TestCase):
+    def progress(self, *pans: Pan, of: User = ANA, active: bool = False) -> float:
+        return DuelEvaluator().progress(replace(history(*pans, of=of), session=RaclottoSession(id=1, active=active)))
+
+    def test_a_closed_session_of_two(self):
+        pans = (pan(ANA), pan(BEN), pan(ANA))
+
+        self.assertEqual((self.progress(*pans), self.progress(*pans, of=BEN)), (1.0, 1.0))
+        self.assertEqual(self.progress(*pans, active=True), 0.0)
+
+    def test_neither_one_nor_three_nor_a_spectator(self):
+        cat = User(id=3, name="cat")
+
+        self.assertEqual(self.progress(pan(ANA)), 0.0)
+        self.assertEqual(self.progress(pan(ANA), pan(BEN), pan(cat)), 0.0)
+        self.assertEqual(self.progress(pan(ANA), pan(BEN), of=cat), 0.0)
+
+
+class TestPanSexual(unittest.TestCase):
+    @staticmethod
+    def progress(*stars: tuple[User, float]) -> float:
+        pans = [pan(ANA, session_id=n) for n in range(len(stars))]
+        for p, (rater, rating) in zip(pans, stars, strict=True):
+            p.ratings = [Rating(user_id=rater.id, pan_id=p.id, rating=rating)]
+        return PanSexualEvaluator().progress(history(own_pans=tuple(pans)))
+
+    def test_the_users_own_stars_average_four(self):
+        self.assertEqual(self.progress((ANA, 5), (ANA, 3)), 1.0)
+        self.assertEqual(self.progress((ANA, 3), (ANA, 1)), 0.5)
+
+    def test_the_stars_of_others_count_for_nothing(self):
+        self.assertEqual(self.progress((BEN, 5)), 0.0)
+        self.assertEqual(self.progress((ANA, 2), (BEN, 5)), 0.5)
+
+
+class TestMarziPan(unittest.TestCase):
+    progress = MarziPanEvaluator().progress
+
+    def test_a_pan_whose_fills_are_all_sweet(self):
+        cases = {
+            "sweet, any sauce": (pan(ANA, ingredient(sweet=True), ingredient(SAUCE)), 1.0),
+            "sweet and savoury": (pan(ANA, ingredient(sweet=True), ingredient()), 0.0),
+            "sweet sauce only": (pan(ANA, ingredient(SAUCE, sweet=True)), 0.0),
+            "someone else's": (pan(BEN, ingredient(sweet=True)), 0.0),
+        }
+        for name, (p, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.progress(history(p)), expected)
+
+
+class TestCopyPaste(unittest.TestCase):
+    progress = CopyPasteEvaluator().progress
+    ham, leek = ingredient(), ingredient()
+
+    def copy(self, user: User, *ingredients: Ingredient) -> Pan:
+        copied = pan(user, *ingredients, at=later(5))
+        copied.hand_picked = True
+        return copied
+
+    def test_a_hand_picked_pan_like_someone_elses(self):
+        bens = pan(BEN, self.ham, self.leek)
+
+        self.assertEqual(self.progress(history(bens, self.copy(ANA, self.leek, self.ham))), 1.0)
+        self.assertEqual(self.progress(history(bens, self.copy(ANA, self.ham))), 0.0)
+
+    def test_neither_ones_own_nor_a_later_nor_a_rolled_twin(self):
+        copied = self.copy(ANA, self.ham)
+
+        self.assertEqual(self.progress(history(pan(ANA, self.ham), copied)), 0.0)
+        self.assertEqual(self.progress(history(copied, pan(BEN, self.ham, at=later(10)))), 0.0)
+        self.assertEqual(self.progress(history(pan(BEN, self.ham), pan(ANA, self.ham, at=later(5)))), 0.0)
 
 
 class TestGarbageCollector(unittest.TestCase):

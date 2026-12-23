@@ -5,6 +5,8 @@ from back.src.entity.achievement import Achievement, AchievementKey
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.rating import Rating
 from back.src.entity.user_achievement_progress import UserAchievementProgress
+from back.src.interactor.achievement_evaluators.placeholder_evaluator import PlaceholderEvaluator
+from back.src.interactor.achievement_registry import get_registry
 from back.src.interactor.achievements import (
     Achievements,
     CatalogChanged,
@@ -14,10 +16,12 @@ from back.src.interactor.achievements import (
     SessionClosed,
 )
 from back.src.interactor.pan_roll import PanRoll, RollOptions
+from back.src.interactor.sessions import Sessions
 from back.src.repository.achievement_repository import AchievementRepository
 from back.test.support import AppTest
 
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
+DUEL = "Zeit für ein D- D- D- Duell!"
 
 
 def titles(achievements):
@@ -56,6 +60,28 @@ class TestAchievements(AppTest):
 
         self.assertEqual(titles(changes.unlocked_for(self.ben.id)), {"Last Pan standing"})
         self.assertNotIn("Last Pan standing", held(self.ana))
+
+    def test_closing_a_session_of_two_is_a_duel_for_both(self):
+        self.roll_pan(self.ana)
+        self.roll_pan(self.ben)
+        self.assertNotIn(DUEL, held(self.ana))
+
+        Sessions(achievements=self.achievements).close(self.session, self.ana)
+
+        self.assertIn(DUEL, held(self.ana))
+        self.assertIn(DUEL, held(self.ben))
+
+    def test_rebuilding_a_neighbours_pan_unlocks_copy_and_paste(self):
+        bens = self.roll_pan(self.ben).pan
+
+        outcome = self.roll_pan(self.ana, ingredient_ids=[i.id for i in bens.ingredients])
+
+        self.assertIn("Copy & Paste", titles(outcome.achievements))
+
+    def test_ten_achievements_still_wait_for_a_rule(self):
+        waiting = [k for k, e in get_registry().evaluators.items() if isinstance(e, PlaceholderEvaluator)]
+
+        self.assertEqual(len(waiting), 10, sorted(waiting))
 
     def test_a_roll_loads_the_session_once_however_many_joined(self):
         for user in (self.ana, self.ben, *(self.make_user(f"guest {n}", meat=True) for n in range(6))):

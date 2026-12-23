@@ -41,8 +41,14 @@ def initialize_registry() -> None:
     from back.src.interactor.achievement_evaluators.connoisseur_evaluator import (
         ConnoisseurEvaluator,
     )
+    from back.src.interactor.achievement_evaluators.copy_paste_evaluator import (
+        CopyPasteEvaluator,
+    )
     from back.src.interactor.achievement_evaluators.double_kill_evaluator import (
         DoubleKillEvaluator,
+    )
+    from back.src.interactor.achievement_evaluators.duel_evaluator import (
+        DuelEvaluator,
     )
     from back.src.interactor.achievement_evaluators.first_blood_evaluator import (
         FirstBloodEvaluator,
@@ -52,6 +58,9 @@ def initialize_registry() -> None:
     )
     from back.src.interactor.achievement_evaluators.gotta_eat_em_all_evaluator import (
         GottaEatEmAllEvaluator,
+    )
+    from back.src.interactor.achievement_evaluators.happy_new_year_evaluator import (
+        HappyNewYearEvaluator,
     )
     from back.src.interactor.achievement_evaluators.japan_evaluator import (
         JapanEvaluator,
@@ -71,6 +80,12 @@ def initialize_registry() -> None:
     from back.src.interactor.achievement_evaluators.local_host_evaluator import (
         LocalHostEvaluator,
     )
+    from back.src.interactor.achievement_evaluators.marzi_pan_evaluator import (
+        MarziPanEvaluator,
+    )
+    from back.src.interactor.achievement_evaluators.pan_sexual_evaluator import (
+        PanSexualEvaluator,
+    )
     from back.src.interactor.achievement_evaluators.pandler_evaluator import (
         PandlerEvaluator,
     )
@@ -79,6 +94,9 @@ def initialize_registry() -> None:
     )
     from back.src.interactor.achievement_evaluators.placeholder_evaluator import (
         PlaceholderEvaluator,
+    )
+    from back.src.interactor.achievement_evaluators.second_to_none_evaluator import (
+        SecondToNoneEvaluator,
     )
     from back.src.interactor.achievement_evaluators.stack_overflow_evaluator import (
         StackOverflowEvaluator,
@@ -91,6 +109,9 @@ def initialize_registry() -> None:
     )
     from back.src.interactor.achievement_evaluators.vanilla_evaluator import (
         VanillaEvaluator,
+    )
+    from back.src.interactor.achievement_evaluators.verpant_evaluator import (
+        VerpantEvaluator,
     )
 
     # Register specific evaluators
@@ -112,6 +133,13 @@ def initialize_registry() -> None:
     _registry.register_evaluator(AchievementKey.biotonne, BiotonneEvaluator())
     _registry.register_evaluator(AchievementKey.gotta_eat_em_all, GottaEatEmAllEvaluator())
     _registry.register_evaluator(AchievementKey.japan, JapanEvaluator())
+    _registry.register_evaluator(AchievementKey.happy_new_year, HappyNewYearEvaluator())
+    _registry.register_evaluator(AchievementKey.second_to_none, SecondToNoneEvaluator())
+    _registry.register_evaluator(AchievementKey.verpant, VerpantEvaluator())
+    _registry.register_evaluator(AchievementKey.duel, DuelEvaluator())
+    _registry.register_evaluator(AchievementKey.pan_sexual, PanSexualEvaluator())
+    _registry.register_evaluator(AchievementKey.marzi_pan, MarziPanEvaluator())
+    _registry.register_evaluator(AchievementKey.copy_paste, CopyPasteEvaluator())
 
     # Get all achievements from database
     from back.src.repository.achievement_repository import AchievementRepository
