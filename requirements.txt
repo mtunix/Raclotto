@@ -18,5 +18,4 @@ waitress==3.0.2
 Werkzeug==3.1.9
 wonderwords==3.0.1
 google-genai==2.34.0
-Pillow==13.0.0
 python-dotenv==1.2.4
