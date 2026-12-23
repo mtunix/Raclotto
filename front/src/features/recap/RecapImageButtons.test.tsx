@@ -252,15 +252,19 @@ it("draws again after a font was missing, and keeps the image once it has them a
 });
 
 it("shares what it drew without a font on the tap it asked for, or a slow font would block every tap", async () => {
+    // Never idle: an image drawn ahead between the taps would count as one more.
+    window.requestIdleCallback = () => 0;
+    window.cancelIdleCallback = () => {};
     loadFont.mockImplementation(() => Promise.reject(new Error("offline")));
     const share = stubShare(() => Promise.reject(new DOMException("", "NotAllowedError")));
-    renderRoute(<RecapImageButtons recap={sessionRecap} />);
+    const { unmount } = renderRoute(<RecapImageButtons recap={sessionRecap} />);
     fireEvent.click(shareButton());
     expect(await screen.findByText("recap.imageReady")).toBeInTheDocument();
     const before = drawn.length;
     fireEvent.click(shareButton());
     await waitFor(() => expect(share).toHaveBeenCalledTimes(2));
     expect(drawn).toHaveLength(before);
+    unmount();
 });
 
 it("draws ahead only when the browser is idle, and once though the texts are looked up anew", async () => {
