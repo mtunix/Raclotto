@@ -4,8 +4,7 @@ from pydantic import Field
 
 from back.src.dto.base import RequestDto, ResponseDto
 
-# What the UI's Rate controls send: 0 (cleared) to 5 stars in half steps. The column is an
-# Integer, but SQLite stores half stars as they are, so ratings come back as floats.
+# What the UI's Rate controls send: 0 (cleared) to 5 stars in half steps.
 Stars = Annotated[float, Field(ge=0, le=5, multiple_of=0.5)]
 
 

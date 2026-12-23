@@ -524,6 +524,66 @@ class PictureKeysTest(unittest.TestCase):
         self.assertTrue(keys[1] and keys[2] and keys[1] != keys[2], keys)
 
 
+class StarsTest(unittest.TestCase):
+    """Ratings were in an Integer column, which holds whole stars as integers and half stars as they are."""
+
+    BEFORE = "c41d8e0b7a35"
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "raclotto.db"
+        old_database(
+            self.path,
+            """
+            INSERT INTO user (id, name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose,
+                gluten, language, is_admin, token_version, experience_points)
+                VALUES (1, 'ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0),
+                       (2, 'ben', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0);
+            INSERT INTO session (id, key, name, timestamp, active) VALUES (3, 's3', 's3', '2025-12-24', 1);
+            INSERT INTO pan (id, user_id, timestamp, snacked, rolled_preparation_type, rolled_cheese, name,
+                session_id) VALUES (4, 1, '2025-12-24', 0, 0, 0, 'old', 3);
+            INSERT INTO rating (id, rating, user_id, pan_id, session_id) VALUES (5, 4, 1, 4, 3), (6, 4.5, 2, 4, 3);
+            """,
+        )
+
+    def query(self, sql: str) -> list:
+        with sqlite3.connect(self.path) as connection:
+            rows = connection.execute(sql).fetchall()
+        connection.close()
+        return rows
+
+    def test_whole_and_half_stars_become_decimals_and_keep_their_references(self):
+        upgrade(self.path, self.BEFORE)
+        references = sorted(row[2:7] for row in self.query("PRAGMA foreign_key_list(rating)"))
+        self.assertEqual(self.query("SELECT typeof(rating) FROM rating ORDER BY id"), [("integer",), ("real",)])
+
+        upgrade(self.path, "head")
+
+        self.assertEqual(
+            self.query("SELECT id, rating, typeof(rating), user_id, pan_id, session_id FROM rating ORDER BY id"),
+            [(5, 4.0, "real", 1, 4, 3), (6, 4.5, "real", 2, 4, 3)],
+        )
+        self.assertEqual(sorted(row[2:7] for row in self.query("PRAGMA foreign_key_list(rating)")), references)
+        self.assertEqual([row[0] for row in references], ["pan", "session", "user"])
+
+    def test_half_stars_survive_a_downgrade(self):
+        upgrade(self.path, "head")
+        engine = create_engine(f"sqlite:///{self.path}")
+        with engine.begin() as migrating:
+            config = AlembicConfig()
+            config.set_main_option("script_location", str(SCRIPT_LOCATION))
+            config.attributes["connection"] = migrating
+            command.downgrade(config, self.BEFORE)
+        engine.dispose()
+        self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(self.BEFORE,)])
+        self.assertEqual(self.query("SELECT rating FROM rating ORDER BY id"), [(4.0,), (4.5,)])
+
+        upgrade(self.path, "head")
+
+        self.assertEqual(self.query("SELECT rating FROM rating ORDER BY id"), [(4.0,), (4.5,)])
+
+
 class ForeignKeysTest(unittest.TestCase):
     """The app migrates with foreign keys off, refuses a result that violates one, then enforces them."""
 
