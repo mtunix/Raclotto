@@ -3,17 +3,20 @@ import json
 import sqlite3
 import threading
 import time
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 
 from flask.globals import app_ctx
+from sqlalchemy import Engine, event, text
 from waitress.server import BaseWSGIServer, create_server
 
 from back.src import main
 from back.src.auth.jwt import generate_token
 from back.src.driver.app import App
-from back.src.driver.database import BUSY_TIMEOUT_SECONDS, db
+from back.src.driver.database import BUSY_TIMEOUT_SECONDS, begin_reading, commit_before_slow_work, db
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
+from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.repository.level_repository import LevelRepository
@@ -38,6 +41,25 @@ class SqliteConcurrencyTest(ServerTest):
             db.session.commit()
             return [user.id for user in added]
 
+    @contextmanager
+    def recorded_begins(self) -> Iterator[list[str]]:
+        """The BEGIN of each transaction inside the block, of apps built in it too."""
+        begins: list[str] = []
+
+        def record(conn, cursor, statement, *args):
+            if statement.startswith("BEGIN"):
+                begins.append(statement)
+
+        event.listen(Engine, "before_cursor_execute", record)
+        try:
+            yield begins
+        finally:
+            event.remove(Engine, "before_cursor_execute", record)
+
+    @staticmethod
+    def headers(user_id: int) -> dict[str, str]:
+        return {"Accept": "application/json", "Authorization": f"Bearer {generate_token(user_id, SECRET)}"}
+
     def test_a_file_database_runs_in_wal_mode_and_waits_for_locks(self):
         app = self.build()
         names = ("journal_mode", "busy_timeout", "synchronous")
@@ -57,6 +79,115 @@ class SqliteConcurrencyTest(ServerTest):
         with closing(sqlite3.connect(self.database, timeout=0, isolation_level=None)) as other:
             other.execute("BEGIN IMMEDIATE")
             other.execute("ROLLBACK")
+
+    def test_reads_answer_while_another_transaction_writes(self):
+        app = self.build()
+        [user_id] = self.seed(app, 1)
+        with app.app_context():
+            picture = ProfilePictureHistory(user_id=user_id, profile_picture="data:image/png;base64,iVBORw0KGgo=")
+            db.session.add(picture)
+            db.session.commit()
+            picture_path = f"/api/pictures/{picture.key}"
+            # One pooled connection serves the test; a read that waits fails soon instead of after 30 seconds.
+            db.session.execute(text("PRAGMA busy_timeout = 200"))
+
+        with closing(sqlite3.connect(self.database, isolation_level=None)) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            writer.execute("UPDATE user SET name = 'renamed'")
+            for method, path in (("GET", "/api/auth/me"), ("HEAD", "/api/auth/me"), ("GET", picture_path)):
+                with self.subTest(method=method, path=path):
+                    response = app.test_client().open(path, method=method, headers=self.headers(user_id))
+                    self.assertEqual(response.status_code, 200)
+            unchanged = app.test_client().get("/api/auth/me", headers=self.headers(user_id))
+            writer.execute("COMMIT")
+        changed = app.test_client().get("/api/auth/me", headers=self.headers(user_id))
+
+        self.assertEqual([r.get_json()["name"] for r in (unchanged, changed)], ["guest0", "renamed"])
+
+    def test_a_reading_transaction_sees_one_state_of_the_database(self):
+        app = self.build()
+        [user_id] = self.seed(app, 1)
+        name = text("SELECT name FROM user WHERE id = :id").bindparams(id=user_id)
+
+        with app.app_context(), closing(sqlite3.connect(self.database, isolation_level=None)) as writer:
+            begin_reading()
+            names = [db.session.scalar(name)]
+            writer.execute("UPDATE user SET name = 'renamed'")
+            names.append(db.session.scalar(name))
+            db.session.rollback()
+            names.append(db.session.scalar(name))
+
+        self.assertEqual(names, ["guest0", "guest0", "renamed"])
+
+    def test_startup_takes_the_write_lock_for_every_transaction(self):
+        with self.recorded_begins() as begins:
+            self.build(RACLOTTO_ADMIN_PASSWORD="first-boot")
+            self.build(RACLOTTO_ADMIN_PASSWORD="first-boot")
+
+        self.assertEqual(set(begins), {"BEGIN IMMEDIATE"})
+
+    def test_a_request_after_a_read_on_the_same_thread_and_connection_takes_the_write_lock(self):
+        app = self.build()
+        [user_id] = self.seed(app, 1)
+        client = app.test_client()
+
+        # A read that succeeds, one that fails in its handler, one refused before it, and an unknown picture.
+        for path, headers, status in (
+            ("/api/auth/me", self.headers(user_id), 200),
+            ("/api/pans/999", self.headers(user_id), 404),
+            ("/api/auth/me", self.headers(999), 401),
+            ("/api/pictures/unknown", {}, 404),
+        ):
+            # Pushed as in the tests, where requests share one session.
+            for shared in (False, True):
+                with self.subTest(path=path, status=status, shared=shared), self.recorded_begins() as begins:
+                    if shared:
+                        app.app_context().push()
+                    try:
+                        read = client.get(path, headers=headers)
+                        write = client.post("/api/sessions", json={"name": "Friday"}, headers=self.headers(user_id))
+                    finally:
+                        if shared:
+                            app_ctx.pop()
+
+                    self.assertEqual((read.status_code, write.status_code), (status, 200))
+                    self.assertEqual(begins, ["BEGIN", "BEGIN IMMEDIATE"])
+
+    def test_the_mark_ends_with_its_transaction(self):
+        app = self.build()
+
+        def query() -> None:
+            db.session.execute(text("SELECT 1"))
+
+        with app.app_context():
+            for name, end in (
+                ("commit", db.session.commit),
+                ("rollback", db.session.rollback),
+                ("remove", db.session.remove),
+                ("slow work", commit_before_slow_work),
+            ):
+                with self.subTest(name), self.recorded_begins() as begins:
+                    begin_reading()
+                    query()
+                    end()
+                    query()
+                    db.session.rollback()
+                    self.assertEqual(begins, ["BEGIN", "BEGIN IMMEDIATE"])
+
+            with self.subTest("nested app context"), self.recorded_begins() as begins:
+                begin_reading()
+                with app.app_context():
+                    query()
+                query()
+                db.session.rollback()
+                self.assertEqual(begins, ["BEGIN", "BEGIN IMMEDIATE"])
+
+            with self.subTest("a transaction already open keeps its lock"), self.recorded_begins() as begins:
+                query()
+                begin_reading()
+                query()
+                db.session.rollback()
+                self.assertEqual(begins, ["BEGIN IMMEDIATE"])
 
     def test_a_roll_commits_while_a_reader_holds_a_snapshot(self):
         app = self.build()

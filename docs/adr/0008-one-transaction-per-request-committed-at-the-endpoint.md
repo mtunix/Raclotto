@@ -1,6 +1,7 @@
 # One transaction per request, committed at the endpoint
 
-- Status: accepted; supersedes the transaction part of [0002](0002-achievements-and-events-react-to-facts.md)
+- Status: accepted; supersedes the transaction part of [0002](0002-achievements-and-events-react-to-facts.md);
+  what it says about a GET's lock and writes is superseded by [0012](0012-let-reads-run-beside-a-write.md)
 - Date: 2026-11-20 (`2e946c5` Commit each request's transaction at the endpoint boundary)
 
 ## Context

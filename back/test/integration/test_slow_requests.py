@@ -92,6 +92,20 @@ class TestSlowRequests(ServerTest):
         self.assertGreaterEqual(waited, 250)
         self.assertGreaterEqual(ms, waited)
 
+    def test_a_read_beside_a_writer_has_not_waited(self):
+        app = self.slow_app()
+        headers = self.signed_in(app)
+        client = app.test_client()
+
+        client.get("/api/auth/me", headers=headers)
+        with closing(sqlite3.connect(self.database, isolation_level=None)) as other:
+            other.execute("BEGIN IMMEDIATE")
+            client.get("/api/auth/me", headers=headers)
+
+        [(_, _, _, alone), (what, _, waited, beside)] = self.logged()
+        self.assertEqual((what, beside), ("GET /api/auth/me 200", alone))
+        self.assertLess(waited, 100)
+
     def test_a_wait_that_ends_without_the_lock_counts_too(self):
         app = self.slow_app()
         headers = self.signed_in(app)

@@ -1,12 +1,18 @@
-"""The app's SQLAlchemy object, with the connection settings SQLite needs (ADR 0007, 0009).
+"""The app's SQLAlchemy object, with the connection settings SQLite needs (ADR 0007, 0009, 0012).
 
 Every SQLite connection, in memory too, enforces foreign keys. Every connection to a file runs in
-WAL mode, waits up to `BUSY_TIMEOUT_SECONDS` for a lock, and begins each transaction with
+WAL mode, waits up to `BUSY_TIMEOUT_SECONDS` for a lock, and begins a transaction with
 `BEGIN IMMEDIATE`: it takes the write lock up front, so a transaction that reads and then writes
-can't fail when another one wrote in between. Readers outside the app (the backup) never wait.
-The cost: a transaction holds the lock from its first query to its commit, so nothing slow (a
-network call) may run inside one. In-memory databases keep the driver's transaction defaults; the
-tests share one connection between sessions, which explicit BEGINs would refuse.
+can't fail when another one wrote in between. The cost: a transaction holds the lock from its first
+query to its commit, so nothing slow (a network call) may run inside one.
+
+The exception is a transaction begun with `begin_reading()`, as GET and HEAD requests do. It begins
+with a plain `BEGIN`, takes no lock, runs beside a write and sees the database as of its first query.
+It must not write: its write fails at once if another transaction has committed since that query, or
+is writing at that moment.
+
+In-memory databases keep the driver's transaction defaults; the tests share one connection between
+sessions, which explicit BEGINs would refuse.
 """
 
 import sqlite3
@@ -19,6 +25,8 @@ from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase
 
 BUSY_TIMEOUT_SECONDS = 30
+# The execution option that marks a connection's transaction as one that only reads.
+_READS_ONLY = "raclotto_reads_only"
 
 
 class Base(DeclarativeBase):
@@ -56,7 +64,8 @@ def _on_connect(connection: sqlite3.Connection, _: object) -> None:
 
 
 def _on_begin(connection: Connection) -> None:
-    connection.exec_driver_sql("BEGIN IMMEDIATE")
+    reads_only = connection.get_execution_options().get(_READS_ONLY, False)
+    connection.exec_driver_sql("BEGIN" if reads_only else "BEGIN IMMEDIATE")
 
 
 class _SQLAlchemy(SQLAlchemy):
@@ -70,6 +79,15 @@ class _SQLAlchemy(SQLAlchemy):
 
 
 db = _SQLAlchemy(model_class=Base)
+
+
+def begin_reading() -> None:
+    """Begin the session's transaction as one that only reads, so it doesn't wait for a write.
+
+    The mark ends with the transaction. One that is open already stays as it is.
+    """
+    if not db.session().in_transaction():
+        db.session.connection(execution_options={_READS_ONLY: True})
 
 
 def commit_before_slow_work() -> None:

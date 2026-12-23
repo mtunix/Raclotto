@@ -55,9 +55,10 @@ Every endpoint is typed: `BaseApi.endpoint(route, methods, query=, body=, respon
   (5 MB, `driver/config.py`; not listed in the spec, like 406/415; waitress refuses past twice that before
   buffering it). A permission check runs inside `with guarded():` (`api/guard.py`), which turns
   `Forbidden` into a 403; a `ClosedSessionError` from any module answers 409 `session_closed`.
-- One transaction per request: the machinery commits after the handler returns (a GET's rolls
-  back) and rolls back if it raises; handlers and modules flush, never commit, except
-  `commit_before_slow_work()` (`driver/database.py`) ahead of slow work.
+- One transaction per request: the machinery commits after the handler returns and rolls back if it
+  raises; handlers and modules flush, never commit, except `commit_before_slow_work()`
+  (`driver/database.py`) ahead of slow work. A GET's or HEAD's only reads (`begin_reading()`, ADR 0012)
+  and always rolls back: whatever writes goes in another method.
 - `operation_id` names the generated client function (`rollPan`); unique across the app.
 - Responses are plain JSON (`application/json` only, 406/415 otherwise). Errors are
   `{"errors": [ApiErrorDto, …]}` (`ErrorResponseDto`); raise `ApiError` to produce one. Its `code`
@@ -316,7 +317,8 @@ images (patch and digest only), pip and npm; Node, Python and TypeScript major l
   real app, in-memory SQLite, fresh schema and default data per test, builders
   (`make_user`, `make_session`, `make_ingredient`, `make_pan`, `make_invite`),
   `self.call(method, path, user, body=, query=)` for plain-JSON requests, `recorded_writes()` to
-  assert what reached the database.
+  assert what reached the database. A test in which a GET writes, or leaves changes in the session, fails,
+  and a new GET route needs an address that answers 200 in `test_reads_do_not_write.py`.
 - **Contract tests** (`test/integration/test_openapi.py`): the committed spec matches the code
   (drift), and every routed endpoint appears in the spec.
 - **Frontend:** Vitest (jest-style globals, `vi.*`). Call the generated functions against `FakeTransport` (`setTransport(fake)`,
@@ -375,9 +377,11 @@ an ordering that matters, a deliberate deviation. Never restate *what* the line 
 - **Models** subclass `Base` (`driver/database.py`) and declare columns as
   `name: Mapped[T] = mapped_column(...)`: `Mapped[T | None]` makes the column nullable, so the
   annotation is the schema; relationships are `Mapped[list[X]]` / `Mapped[X | None]`.
-- **Nothing slow inside a transaction.** File-backed SQLite runs every transaction as `BEGIN IMMEDIATE`
-  (ADR 0007), so a request holds the database's one write lock from its first query to its commit:
-  call `commit_before_slow_work()` before calling out (image model, network) or doing slow work.
+- **Nothing slow inside a transaction.** On a SQLite file a transaction begins with `BEGIN IMMEDIATE`
+  (ADR 0007), so a request that may write holds the database's one write lock from its first query to its
+  commit: call `commit_before_slow_work()` before calling out (image model, network) or doing slow work.
+  Only GET, HEAD and pictures begin with a plain `BEGIN`, through `begin_reading()` (ADR 0012), and run
+  beside a write; code that doesn't ask for it gets the lock.
 - **SQLite enforces foreign keys** (ADR 0009): a delete declares what happens to the rows that reference
   it (a cascade or `back_populates` relationship on the model), or the request ends in a 409.
 - **React Compiler 1.x skips** a component or hook with `try/finally`, or a conditional, `&&`/`||`

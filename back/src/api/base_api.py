@@ -27,7 +27,7 @@ from sqlalchemy.orm import scoped_session
 from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import RequestEntityTooLarge
 
-from ..driver.database import db
+from ..driver.database import begin_reading, db
 from ..dto.base import ApiErrorCode as ApiErrorCode  # routes raise ApiError with it from here
 from ..interactor.sessions import ClosedSessionError
 from .naming import un_camel_case
@@ -353,13 +353,15 @@ def _routed_endpoint() -> Callable[..., Any]:
 def one_transaction[**P, R](session: scoped_session[Any], commit: bool) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """The request's transaction: committed once the response is rendered, rolled back if anything raises.
 
-    With ``commit=False`` (GET) it ends with a rollback too, so a read never writes.
+    With ``commit=False`` (GET, HEAD) it only reads: it doesn't wait for a write, and ends with a rollback too.
     """
 
     def decorator(func: Callable[P, R]) -> Callable[P, R]:
         @wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
             try:
+                if not commit:
+                    begin_reading()
                 result = func(*args, **kwargs)
                 if commit:
                     session.commit()
@@ -450,7 +452,8 @@ class BaseApi(View):
     def dispatch_request(self, **kwargs: Any) -> ft.ResponseReturnValue:
         endpoint = self.get_endpoint()
         meth = self.typed_wrapper(endpoint, typed_endpoint(endpoint))
-        meth = one_transaction(self.session, commit=request.method != "GET")(meth)
+        # Flask answers HEAD with the GET endpoint.
+        meth = one_transaction(self.session, commit=request.method not in ("GET", "HEAD"))(meth)
         meth = catch_integrity_errors(meth)
         meth = catch_closed_sessions(meth)
         meth = catch_processing_exceptions(meth)

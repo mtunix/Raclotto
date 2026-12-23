@@ -1,10 +1,12 @@
 """Shared base for tests that need the real app on an in-memory database."""
 
+import sqlite3
 import unittest
 from collections.abc import Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
 from datetime import datetime, timedelta
 
+from flask import has_request_context, request, request_started, request_tearing_down
 from sqlalchemy import event
 
 from back.src.api.base_api import BaseApi
@@ -38,10 +40,79 @@ def get_app(extra_apis: Sequence[type[BaseApi]] = ()) -> App:
     return _apps[key]
 
 
+def _in_a_read() -> bool:
+    return has_request_context() and request.method in ("GET", "HEAD")
+
+
+class WritesOnRead:
+    """Notes what GET and HEAD requests write, or leave changed in the session, on the test's one connection.
+
+    SQLite itself says what a statement does. Nothing is refused, so a handler can't swallow the report.
+    """
+
+    READING = frozenset(
+        {
+            sqlite3.SQLITE_SELECT,
+            sqlite3.SQLITE_READ,
+            sqlite3.SQLITE_FUNCTION,
+            sqlite3.SQLITE_RECURSIVE,
+            sqlite3.SQLITE_PRAGMA,
+            sqlite3.SQLITE_TRANSACTION,
+            sqlite3.SQLITE_SAVEPOINT,
+        }
+    )
+
+    def __init__(self, app: App):
+        self.noted: list[str] = []
+        self._app = app
+        self._engine = db.engine
+        with self._engine.connect() as connection:
+            driver_connection = connection.connection.driver_connection
+        assert isinstance(driver_connection, sqlite3.Connection)
+        self._connection = driver_connection
+
+    def watch(self) -> None:
+        request_started.connect(self._begin, self._app)
+        request_tearing_down.connect(self._end, self._app)
+        event.listen(self._engine, "rollback", self._inspect_session)
+
+    def stop(self) -> None:
+        request_started.disconnect(self._begin, self._app)
+        request_tearing_down.disconnect(self._end, self._app)
+        event.remove(self._engine, "rollback", self._inspect_session)
+
+    def _begin(self, *_: object, **__: object) -> None:
+        if _in_a_read():
+            # Set per request: SQLite then asks again about the statements it has prepared before.
+            self._connection.set_authorizer(self._authorize)
+
+    def _end(self, *_: object, **__: object) -> None:
+        self._connection.set_authorizer(None)
+
+    def _authorize(self, action: int, subject: str | None, *_: object) -> int:
+        if action not in self.READING:
+            self._note(f"writes to {subject} (SQLite action {action})")
+        return sqlite3.SQLITE_OK
+
+    def _inspect_session(self, _: object) -> None:
+        # A read ends with a rollback, which empties the session only after the connection's.
+        if _in_a_read():
+            session = db.session()
+            for changed in (*session.new, *session.deleted, *(o for o in session.dirty if session.is_modified(o))):
+                self._note(f"leaves a changed {type(changed).__name__} in the session")
+
+    def _note(self, what: str) -> None:
+        self.noted.append(f"{request.method} {request.path} {what}")
+
+
 class AppTest(unittest.TestCase):
-    """Fresh schema + default data (levels, achievements, preparation types) per test."""
+    """Fresh schema + default data (levels, achievements, preparation types) per test.
+
+    A test fails when a GET in it writes, whatever the GET answers: its transaction only reads (ADR 0012).
+    """
 
     extra_apis: Sequence[type[BaseApi]] = ()
+    gets_may_write = False
 
     def setUp(self):
         self.app = get_app(self.extra_apis)
@@ -54,6 +125,11 @@ class AppTest(unittest.TestCase):
         self.app.extensions["login_throttle"] = LoginThrottle()
         self.app.extensions["generation_limit"] = GenerationLimit()
         self.client = self.app.test_client()
+        if not self.gets_may_write:
+            self.writes_on_read = WritesOnRead(self.app)
+            self.writes_on_read.watch()
+            self.addCleanup(lambda: self.assertEqual(self.writes_on_read.noted, [], "a GET or HEAD may not write"))
+            self.addCleanup(self.writes_on_read.stop)
 
     def tearDown(self):
         db.session.remove()

@@ -2,7 +2,8 @@
 
 The line names the route's pattern, never the address: join codes, invite tokens and picture keys are
 in addresses. `waited_ms` is the time spent waiting for the database's write lock (ADR 0007), so a
-request that is slow itself can be told from one that waited for another.
+request that is slow itself can be told from one that waited for another. It is about 0 for a GET,
+which takes no lock (ADR 0012).
 
 The clock starts when a server thread takes the request: time in waitress's queue, and time sending
 the answer, are not in it.
@@ -83,7 +84,7 @@ def _count(statement: str) -> None:
     tally = _current.get()
     if tally is None or tally.statement_started is None:
         return
-    # The transaction's BEGIN is what waits for the lock (`driver/database.py`).
+    # A writing transaction waits for the lock in its BEGIN IMMEDIATE; a reading one's BEGIN returns at once.
     if statement.startswith("BEGIN"):
         tally.waited += perf_counter() - tally.statement_started
     else:

@@ -1,6 +1,9 @@
 """Test-only endpoints exercising what no production endpoint declares yet."""
 
+from contextlib import suppress
 from enum import Enum
+
+from sqlalchemy import text
 
 from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, ErrorMap, ErrorSpec
 from back.src.auth.middleware import require_auth
@@ -102,6 +105,33 @@ class ProbeApi(BaseApi):
     def write_on_read(self, query: ProbeKey) -> ProbeDto:
         _add_session(query.key)
         return ProbeDto(name=query.key, count=1, limit=0, tags=[])
+
+    @BaseApi.endpoint("/reads/<string:kind>", ["GET"], status=204)
+    def read_and(self, kind: str) -> None:
+        """What a GET may do (`cte_read`) or not, as a statement or left in the session."""
+        stored = db.session.query(RaclottoSession).first()
+        match kind:
+            case "cte_read":
+                db.session.execute(
+                    text("WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n LIMIT 3) SELECT i FROM n")
+                )
+            case "cte_write":
+                db.session.execute(
+                    text("WITH n AS (SELECT 'x' AS name) UPDATE session SET name = (SELECT name FROM n)")
+                )
+            case "swallowed_write":
+                with suppress(Exception):
+                    db.session.execute(text("INSERT INTO session (key) VALUES (NULL)"))
+            case "add":
+                db.session.add(RaclottoSession(key="added", name="added"))
+            case "change":
+                assert stored is not None
+                stored.name = "changed"
+            case "same_value":
+                assert stored is not None
+                stored.name = str(stored.name)
+            case "delete":
+                db.session.delete(stored)
 
 
 def _add_session(key: str) -> None:

@@ -7,7 +7,7 @@ from flask import Config, Flask, Response, jsonify, send_from_directory
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.exceptions import NotFound
 
-from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, init_api_rules, serialize_error
+from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, init_api_rules, one_transaction, serialize_error
 from back.src.api.registry import APIS
 from back.src.driver.clock import use_timezone
 from back.src.driver.migrations import migrate
@@ -117,9 +117,7 @@ class App(Flask):
 
     def serve_picture(self, key: str) -> Response:
         """A profile picture. Outside the typed endpoints: an <img> sends no token and takes no JSON."""
-        picture = ProfilePictures().file(key)
-        # Gives up the database's lock (ADR 0007) before the picture is sent.
-        self.db.session.rollback()
+        picture = one_transaction(self.db.session, commit=False)(ProfilePictures().file)(key)
         if picture is None:
             raise NotFound()
         response = Response(picture.content, mimetype=picture.mime_type)

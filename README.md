@@ -144,9 +144,10 @@ raclotto.example.com {
 
 A request that takes longer than 200 ms leaves a line in the app log: its method and route, status,
 total time, the part of it spent waiting for the database's write lock, and its number of queries.
+A GET takes no lock, so it never waits for it.
 
 ```
-Slow request: GET /api/stats 200 ms=412 waited_ms=230 queries=57
+Slow request: POST /api/pans/generate 200 ms=412 waited_ms=230 queries=57
 ```
 
 This lists the slowest routes first, by the average time they took themselves, without the waiting:
