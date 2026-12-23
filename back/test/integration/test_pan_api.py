@@ -156,6 +156,18 @@ class TestPanApi(AppTest):
         self.assertEqual({p.author.name if p.author else None for p in page.items}, {"ana", "ben", "carl"})
         self.assertEqual(len(six_pans), len(one_pan), "\n".join(six_pans))
 
+    def test_sessions_the_authors_never_joined_load_together(self):
+        for key in ("s3", "s4", "s5", "s6"):
+            session = self.make_session(key)
+            self.make_pan(self.ben, session, [self.make_ingredient(session, "Potato")])
+        for path in ("/pans", "/stats"):
+            with self.subTest(path=path):
+                user = self.alone(self.ana.id)
+                with self.recorded_statements(("SELECT",)) as selects:
+                    response = self.call("GET", path, user)
+                self.assertEqual(response.status_code, 200, response.json)
+                self.assertEqual(sum("FROM session \nWHERE session.id" in s for s in selects), 1)
+
     def test_list_query_is_validated(self):
         for query, pointer in (
             ({"limit": 0}, "/query/limit"),

@@ -4,6 +4,7 @@ from back.src.driver.database import db
 from back.src.entity.achievement import Achievement, AchievementKey
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.rating import Rating
+from back.src.entity.user import User
 from back.src.entity.user_achievement_progress import UserAchievementProgress
 from back.src.interactor.achievement_evaluators.placeholder_evaluator import PlaceholderEvaluator
 from back.src.interactor.achievement_registry import get_registry
@@ -18,6 +19,7 @@ from back.src.interactor.achievements import (
 from back.src.interactor.pan_roll import PanRoll, RollOptions
 from back.src.interactor.sessions import Sessions
 from back.src.repository.achievement_repository import AchievementRepository
+from back.src.repository.user_achievement_progress_repository import UserAchievementProgressRepository
 from back.test.support import AppTest
 
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
@@ -94,6 +96,28 @@ class TestAchievements(AppTest):
         self.assertEqual(sum("WHERE pan.session_id = ?" in s for s in statements), 1)
         self.assertEqual(sum("WHERE ingredient.session_id = ?" in s for s in statements), 2)
 
+    def test_a_roll_reads_the_stored_progress_once_however_many_joined(self):
+        for user in (self.ana, self.ben, *(self.make_user(f"guest {n}", meat=True) for n in range(6))):
+            self.roll_pan(user)
+        db.session.commit()
+
+        with self.recorded_statements(("SELECT",)) as reads:
+            self.achievements.record(PanRolled(self.session.pans[-1], self.ana, self.session))
+
+        self.assertEqual(sum("FROM user_achievement_progress" in s for s in reads), 1)
+
+    def test_a_revoked_achievement_stores_its_lower_progress(self):
+        self.roll_pan(self.ana)
+        grill = AchievementRepository().by_title("King of the Grill")
+        assert grill is not None
+        stored = db.session.query(UserAchievementProgress).filter_by(user_id=self.ana.id, achievement_id=grill.id)
+        self.assertEqual(stored.one().progress_value, 1.0)
+
+        self.roll_pan(self.ben)
+        self.roll_pan(self.ben)
+
+        self.assertEqual(stored.one().progress_value, 0.5)
+
     def test_king_of_the_grill_moves_to_whoever_leads(self):
         self.roll_pan(self.ana)
         self.assertIn("King of the Grill", held(self.ana))
@@ -163,6 +187,56 @@ class TestAchievements(AppTest):
         self.assertTrue(by_title["First Blood!"].unlocked)
         self.assertFalse(by_title["Last Pan standing"].unlocked)
 
+    def test_statuses_take_no_more_queries_for_more_achievements(self):
+        self.roll_pan(self.ana)
+        db.session.commit()
+        ana_id = self.ana.id
+        evaluators = dict(get_registry().evaluators)
+
+        def count_statements() -> int:
+            db.session.expunge_all()
+            ana = db.session.get_one(User, ana_id)
+            with self.recorded_statements() as statements:
+                Achievements(evaluators=evaluators).statuses(ana)
+            return len(statements)
+
+        before = count_statements()
+
+        extras = [Achievement(key=f"extra_{n}", title=f"extra {n}", value=1, hidden=False) for n in range(20)]
+        evaluators.update((f"extra_{n}", evaluators["first_blood"]) for n in range(20))
+        db.session.add_all(extras)
+        holder = db.session.get_one(User, ana_id)
+        holder.achievements.extend(extras[:10])
+        db.session.commit()
+
+        self.assertEqual(count_statements(), before)
+
+    def king_of_the_sauce(self, user):
+        return next(s for s in self.achievements.statuses(user) if s.achievement.key == "king_of_the_sauce")
+
+    def test_statuses_judge_in_the_session_of_the_newest_pan(self):
+        later = self.make_session("s2")
+        self.make_ingredient(later, "Mayo", SAUCE)
+        # The newest by time, not by id.
+        self.make_pan(self.ana, later, [self.make_ingredient(later, "Potato")], minutes_ago=1)
+        self.make_pan(self.ana, self.session, [self.aioli], minutes_ago=5)
+
+        self.assertEqual(self.king_of_the_sauce(self.ana).progress, 0.0)
+
+    def test_the_page_and_a_deleted_session_agree_on_the_latest_of_two_pans_at_once(self):
+        other, doomed = self.make_session("s2"), self.make_session("doomed", creator=self.ana)
+        self.make_ingredient(other, "Mayo", SAUCE)
+        doomed.members.append(self.ana)
+        first = self.make_pan(self.ana, self.session, [self.aioli])
+        second = self.make_pan(self.ana, other, [self.make_ingredient(other, "Potato")])
+        second.timestamp = first.timestamp
+        db.session.commit()
+        self.assertEqual(self.king_of_the_sauce(self.ana).progress, 0.0)
+
+        Sessions(achievements=self.achievements).delete(doomed, self.ana)
+
+        self.assertEqual(self.king_of_the_sauce(self.ana).progress, 0.0)
+
     def test_achievements_route_lists_status_and_progress(self):
         self.roll_pan(self.ana)
         response = self.call("GET", "/achievements", self.ana)
@@ -170,6 +244,21 @@ class TestAchievements(AppTest):
         self.assertEqual(response.status_code, 200, response.json)
         first_blood = next(a for a in response.json if a["key"] == "first_blood")
         self.assertTrue(first_blood["unlocked"])
+
+
+class TestStoredProgress(AppTest):
+    def test_storing_updates_and_adds_only_what_it_is_given(self):
+        ana, ben = self.make_user("ana"), self.make_user("ben")
+        first, second = (achievement.id for achievement in AchievementRepository().all()[:2])
+        repository = UserAchievementProgressRepository()
+        repository.store({(ana.id, first): 0.2, (ben.id, first): 0.3})
+        db.session.commit()
+
+        repository.store({(ana.id, first): 0.5, (ana.id, second): 0.7})
+        db.session.commit()
+
+        self.assertEqual(repository.of_user(ana.id), {first: 0.5, second: 0.7})
+        self.assertEqual(repository.of_user(ben.id), {first: 0.3})
 
 
 class TestSeededAchievements(AppTest):

@@ -3,7 +3,10 @@ from pydantic import TypeAdapter
 from back.src.driver.database import db
 from back.src.dto.achievement import AchievementDto, AchievementStatusDto, LeaderboardEntryDto
 from back.src.entity.ingredient import IngredientType
+from back.src.entity.preparation_type import PreparationType
+from back.src.entity.rating import Rating
 from back.src.repository.achievement_repository import AchievementRepository
+from back.src.repository.user_repository import UserRepository
 from back.test.support import AppTest
 
 
@@ -67,6 +70,34 @@ class TestAchievementApi(AppTest):
             self.statuses()
 
         self.assertEqual(writes, [])
+
+    def many_sessions(self):
+        """Eight sessions where the user and a friend rolled five pans each, rated and with the session's own types."""
+        friend = self.make_user("friend")
+        for n in range(8):
+            session = self.make_session(f"evening {n}", creator=self.user)
+            session.members.extend([self.user, friend])
+            kinds = [PreparationType(name=name, session_id=session.id) for name in ("Raclette", "Grill")]
+            db.session.add_all(kinds)
+            fill = self.make_ingredient(session, "Potato")
+            sauce = self.make_ingredient(session, "Aioli", IngredientType.SAUCE)
+            for minutes_ago in range(5):
+                for author, rater in ((self.user, friend), (friend, self.user)):
+                    pan = self.make_pan(author, session, [fill, sauce], minutes_ago)
+                    pan.preparation_type = kinds[minutes_ago % 2]
+                    db.session.add(Rating(rating=4, pan_id=pan.id, user_id=rater.id, session_id=session.id))
+        db.session.commit()
+
+    def test_listing_takes_few_queries_after_many_sessions(self):
+        self.many_sessions()
+        db.session.expunge_all()
+        user = UserRepository().by_name("testuser")
+
+        with self.recorded_statements() as statements:
+            self.statuses(user)
+
+        # 14 today; loading the user's pans twice, or each pan's session eagerly, goes over.
+        self.assertLessEqual(len(statements), 16, "\n".join(statements))
 
     def test_progress_after_three_ratings(self):
         self.rate_distinct_pans(3)

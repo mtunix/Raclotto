@@ -17,7 +17,7 @@ class SessionMixin:
     @declared_attr
     def session(cls) -> Mapped[RaclottoSession]:
         # Pairs with the session's collection named after the table: pans, ingredients, ratings.
-        return relationship("RaclottoSession", back_populates=f"{cls.__tablename__}s", lazy="selectin")
+        return relationship("RaclottoSession", back_populates=f"{cls.__tablename__}s")
 
 
 class DomainMixin(SessionMixin):

@@ -4,6 +4,7 @@ from typing import Any, Literal
 
 from sqlalchemy import ColumnElement, Integer, SQLColumnExpression, and_, cast, func, or_, select, true
 from sqlalchemy.exc import NoResultFound
+from sqlalchemy.orm import selectinload
 
 from back.src.driver.database import db
 from back.src.entity.pan import Pan, pan_ingredients
@@ -62,7 +63,8 @@ class PanRepository(BaseRepository[Pan]):
         ingredient_count = (
             select(func.count()).where(pan_ingredients.c.pan_id == Pan.id).correlate(Pan).scalar_subquery()
         )
-        query = db.session.query(Pan)
+        # Each pan names its session, and an author need not have joined it.
+        query = db.session.query(Pan).options(selectinload(Pan.session))
         if session_key is not None:
             query = query.join(Pan.session).filter(RaclottoSession.key == session_key)
         if user_ids:
@@ -87,7 +89,8 @@ class PanRepository(BaseRepository[Pan]):
         return query.all(), total
 
     def by_user(self, user_id: int, limit: int | None = None, offset: int = 0) -> list[Pan]:
-        query = db.session.query(Pan).filter_by(user_id=user_id).order_by(Pan.timestamp.desc())
+        """The user's pans in every session, newest first."""
+        query = db.session.query(Pan).filter_by(user_id=user_id).order_by(Pan.timestamp.desc(), Pan.id.desc())
 
         if offset > 0:
             query = query.offset(offset)
@@ -117,7 +120,7 @@ class PanRepository(BaseRepository[Pan]):
 
     def newest(self, session_ids: Collection[int] | None, limit: int) -> list[Pan]:
         """The newest pans of these sessions, or of all (None), newest first."""
-        query = db.session.query(Pan)
+        query = db.session.query(Pan).options(selectinload(Pan.session))
         if session_ids is not None:
             query = query.filter(Pan.session_id.in_(session_ids))
         return query.order_by(Pan.timestamp.desc(), Pan.id.desc()).limit(limit).all()

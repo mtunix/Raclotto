@@ -139,8 +139,8 @@ class SessionDeletionAchievementsTest(AppTest):
     def standing(self, user: User, key: AchievementKey) -> tuple[bool, float | None]:
         db.session.expire_all()
         achievement = db.session.query(Achievement).filter_by(key=key).one()
-        progress = UserAchievementProgressRepository().by_user_and_achievement(user.id, achievement.id)
-        return achievement in user.achievements, progress.progress_value if progress else None
+        progress = UserAchievementProgressRepository().of_user(user.id).get(achievement.id)
+        return achievement in user.achievements, progress
 
     def test_king_of_the_grill_is_judged_again_in_each_members_last_session(self):
         potato, onion = self.make_ingredient(self.doomed, "Potato"), self.make_ingredient(self.kept, "Onion")
