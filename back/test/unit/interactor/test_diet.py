@@ -6,7 +6,7 @@ from parameterized import parameterized
 
 from back.src.dto.ingredient import CreateIngredientBody, ImportedIngredient, IngredientDto, UpdateIngredientBody
 from back.src.dto.user import MeDto, UpdateMeBody, UserProfileDto
-from back.src.entity.ingredient import Ingredient
+from back.src.entity.ingredient import Ingredient, IngredientTrait
 from back.src.entity.user import User
 from back.src.interactor.diet import CATEGORIES, SUBSTANCES, CheckRefused, Diet, settle_check, settle_import
 
@@ -15,7 +15,7 @@ def ingredient(category: str, **flags) -> SimpleNamespace:
     """One nobody has checked for allergens, unless ``allergens_checked`` says so."""
     none = dict.fromkeys((*CATEGORIES, *SUBSTANCES, "allergens_checked"), False)
     return SimpleNamespace(
-        **{"name": "Leek", "available": True, "label_version": "v1", **none, category: True, **flags}
+        **{"name": "Leek", "available": True, "label_version": "v1", "traits": [], **none, category: True, **flags}
     )
 
 
@@ -174,6 +174,45 @@ class TestSettleCheck(unittest.TestCase):
         )
         self.assertNotIn("label_since", settle_check({"allergens_checked": False}, ingredient("vegan")))
 
+    def test_the_trait_egg_enters_the_allergen_and_voids_the_check_of_whoever_had_it_off(self):
+        self.assertEqual(
+            settle_check({"traits": ["egg"]}), {"traits": ["egg"], "egg": True, "allergens_checked": False}
+        )
+        leek = ingredient("vegan", allergens_checked=True)
+        for check, version in (({}, None), ({"allergens_checked": True}, "v1")):
+            with self.subTest(check):
+                settled = settle_check({"traits": ["egg"], **check}, leek, version)
+                self.assertEqual((settled["egg"], settled["allergens_checked"]), (True, False))
+                self.assertIn("label_since", settled)
+        with self.assertRaises(CheckRefused):
+            settle_check({"traits": ["egg"], "allergens_checked": True}, leek, "v0")
+
+    def test_a_check_that_states_the_allergen_stands_beside_the_trait(self):
+        check = {"traits": ["egg"], "egg": True, "allergens_checked": True}
+        self.assertTrue(settle_check(check, ingredient("vegan"), "v1")["allergens_checked"])
+        self.assertTrue(settle_check({**dict.fromkeys(SUBSTANCES, False), **check})["allergens_checked"])
+        self.assertFalse(self.voided({"traits": ["egg"]}, egg=True))
+
+    def test_the_allergen_egg_stays_while_the_trait_does(self):
+        egg = ingredient("vegetarian", egg=True, traits=["egg"], allergens_checked=True)
+
+        self.assertTrue(settle_check({"egg": False}, egg)["egg"])
+        self.assertFalse(settle_check({"egg": False, "allergens_checked": True}, egg, "v1")["allergens_checked"])
+        self.assertTrue(settle_import({"egg": False, "traits": ["egg"]})["egg"])
+
+    def test_taking_a_trait_off_takes_no_allergen_off(self):
+        egg = ingredient("vegetarian", egg=True, traits=["egg"], allergens_checked=True)
+
+        self.assertEqual(settle_check({"traits": []}, egg), {"traits": []})
+        self.assertFalse(settle_check({"traits": [], "egg": False}, egg)["egg"])
+
+    def test_no_other_trait_says_anything_about_an_allergen(self):
+        others = [trait for trait in IngredientTrait if trait != IngredientTrait.EGG]
+
+        self.assertEqual(settle_check({"traits": others}), {"traits": others, "allergens_checked": False})
+        self.assertFalse(self.voided({"traits": others}))
+        self.assertEqual(settle_import({"traits": others}, ingredient("vegan")), {"traits": others})
+
     def refusal(self, *args) -> CheckRefused.Kind:
         with self.assertRaises(CheckRefused) as raised:
             settle_check(*args)
@@ -193,6 +232,12 @@ class TestSettleCheck(unittest.TestCase):
         for allergen in SUBSTANCES:
             incomplete = {key: value for key, value in check.items() if key != allergen}
             self.assertEqual(self.refusal(incomplete), CheckRefused.Kind.LABEL_NOT_STATED)
+
+    def test_the_trait_egg_does_not_state_the_allergen_for_a_new_ingredients_check(self):
+        check = {"name": "Egg", **dict.fromkeys(SUBSTANCES, False), "traits": ["egg"], "allergens_checked": True}
+        del check["egg"]
+
+        self.assertEqual(self.refusal(check), CheckRefused.Kind.LABEL_NOT_STATED)
 
 
 class TestAllowsFrom(unittest.TestCase):

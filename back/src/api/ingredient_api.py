@@ -53,8 +53,8 @@ def _dtos(ingredients: Iterable[Ingredient]) -> list[IngredientDto]:
 
 
 def _unmentioned(item: CreateIngredientBody | ImportedIngredient) -> set[str]:
-    """The allergens the item doesn't mention: unknown, not absent."""
-    return set(SUBSTANCES) - item.model_fields_set
+    """The allergens and traits the item doesn't mention: unknown, not absent."""
+    return {*SUBSTANCES, "traits"} - item.model_fields_set
 
 
 def _fields(item: ImportedIngredient) -> dict[str, Any]:

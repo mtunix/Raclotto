@@ -52,3 +52,26 @@
     margin-bottom: 8px;
     font-size: var(--rc-font-size-md);
 }
+
+.ingredient-modal-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+}
+
+/* The form is several screens long on a phone; saving shouldn't take scrolling past all of it.
+   On a low screen the footer would cover too much of it. */
+@media (width <= 575px) and (height >= 500px) {
+    /* Keeps what gets the focus clear of the footer. */
+    .ingredient-modal-scroll {
+        scroll-padding-bottom: 80px;
+    }
+
+    .ingredient-modal-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 1;
+        padding-block: 12px;
+        background-color: var(--ant-color-bg-elevated);
+    }
+}

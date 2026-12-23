@@ -2,7 +2,7 @@ import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Enum, false, text
+from sqlalchemy import JSON, CheckConstraint, Enum, false, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from back.src.driver.clock import utc_now
@@ -16,6 +16,20 @@ if TYPE_CHECKING:
 class IngredientType(enum.IntEnum):
     FILL = 1
     SAUCE = 2
+
+
+class IngredientTrait(enum.StrEnum):
+    """What an ingredient counts as, for achievements only; a missing one says nothing about allergens."""
+
+    # A new trait ships with a revision, even an empty one, so that an older release refuses the database (ADR 0016).
+    CHEESE = "cheese"
+    POTATO = "potato"
+    # The ingredient is egg; the allergen `egg` says it contains some, as mayonnaise does.
+    EGG = "egg"
+    CHILI = "chili"
+    BUTTER = "butter"
+    DOUGH = "dough"
+    VEGETABLE = "vegetable"
 
 
 class Ingredient(DomainMixin, Base):
@@ -58,8 +72,14 @@ class Ingredient(DomainMixin, Base):
     wildcard: Mapped[bool] = mapped_column(default=False)
     sweet: Mapped[bool] = mapped_column(default=False)
 
+    # IngredientTrait values; replace the list, a change inside it goes unseen. Empty also when nobody has said yet.
+    traits: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
+
     # A deleted ingredient leaves the pans it was in.
     pans: Mapped[list[Pan]] = relationship(secondary="pan_ingredients", back_populates="ingredients")
+
+    def counts_as(self, trait: IngredientTrait) -> bool:
+        return trait in self.traits
 
     @property
     def label_version(self) -> str:

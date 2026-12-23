@@ -86,7 +86,12 @@
     "changedMeanwhile": "Jemand anderes hat die Zutat gerade geändert. Schau sie dir noch mal an, bevor du sie prüfst. Was du angetippt hast, ist noch da.",
     "changedAndAdded": "Jemand anderes hat die Zutat gerade geändert. Die Allergene, die du angetippt hast, sind schon eingetragen. Schau sie dir noch mal an, bevor du sie prüfst.",
     "changedAndRenamed": "Jemand anderes hat die Zutat gerade umbenannt, sie heißt jetzt „{{name}}“. Was du angetippt hast, ist noch nicht eingetragen. Schau nach, ob es hier auch stimmt.",
-    "changedNotSaved": "Jemand anderes hat die Zutat gerade geändert. Was du angetippt hast, ließ sich nicht speichern. Es ist noch da, versuch es noch mal."
+    "changedNotSaved": "Jemand anderes hat die Zutat gerade geändert. Was du angetippt hast, ließ sich nicht speichern. Es ist noch da, versuch es noch mal.",
+    "countsAs": "Zählt für Erfolge als",
+    "countsAsHint": "Nur für Erfolge, sagt nichts über Allergene. Ohne Angabe zählt die Zutat als nichts davon.",
+    "eggEntersAllergen": "Das Allergen Ei ist damit auch an.",
+    "eggStays": "Ei bleibt an, solange die Zutat für Erfolge als ganzes Ei zählt.",
+    "confirmCheckAgain": "Bestätige bei den Allergenen, dass du sie geprüft hast, sonst gilt die Zutat als ungeprüft."
   },
   "tags": {
     "meat": "Fleisch",
@@ -100,6 +105,15 @@
     "nuts": "Nüsse, auch Erdnüsse",
     "egg": "Ei",
     "shellfish": "Krebs- und Weichtiere"
+  },
+  "traits": {
+    "cheese": "Käse",
+    "potato": "Kartoffel",
+    "egg": "Ganzes Ei",
+    "chili": "Chili",
+    "butter": "Butter",
+    "dough": "Teig",
+    "vegetable": "Gemüse"
   },
   "session": {
     "session": "Session",
@@ -264,7 +278,9 @@
     "allergenNotInFile": "Mit Fragezeichen: Dazu steht nichts in der Datei.",
     "reimportUnchecked": "Die Datei prüft keine Zutat. Schon eingetragene Allergene bleiben, und eine geprüfte Zutat bleibt geprüft, solange sich weder Name noch Allergene ändern und sie nicht wieder verfügbar wird.",
     "allergenUnreadable": "Nicht lesbar, was dazu in der Datei steht: {{allergens}}. Bitte selbst antippen, was drin ist.",
-    "unreadableInFile": "in der Datei nicht lesbar"
+    "unreadableInFile": "in der Datei nicht lesbar",
+    "traitsNotInFile": "Dazu steht nichts in der Datei.",
+    "unknownTraits": "Unbekannt, wird nicht übernommen: {{traits}}"
   },
   "events": {
     "dismiss": "Ausblenden",
@@ -477,7 +493,8 @@
       "hidden": "Versteckt"
     },
     "hiddenTitle": "Geheimer Erfolg",
-    "hiddenHint": "Zeigt sich, sobald du ihn freischaltest."
+    "hiddenHint": "Zeigt sich, sobald du ihn freischaltest.",
+    "traitsHint": "Ob eine Zutat Käse, Kartoffel, Ei, Chili, Butter, Teig oder Gemüse ist, weiß die App nur, wenn es jemand bei der Zutat angetippt hat."
   },
   "level": {
     "leveledUp": "Level aufgestiegen!",
@@ -662,7 +679,7 @@
     },
     "easter_egg": {
       "title": "Easter Egg",
-      "description": "An Ostern eine Pfanne mit Ei essen"
+      "description": "Am Ostersonntag oder Ostermontag eine Pfanne mit Ei essen"
     },
     "vanilla": {
       "title": "Vanilla",
@@ -742,7 +759,7 @@
     },
     "cheese_not_found": {
       "title": "404 Cheese not found",
-      "description": "Eine Pfanne ohne Käse essen"
+      "description": "Käse würfeln, keinen bekommen und auch keinen unter den Zutaten haben"
     },
     "retired": {
       "title": "Ehemaliger Erfolg",

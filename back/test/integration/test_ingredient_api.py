@@ -243,6 +243,24 @@ class TestChangeIngredient(IngredientApiTest):
         stored = self.stored(self.leek.id)
         self.assertEqual((stored.egg, stored.nuts, stored.allergens_checked), (True, False, False))
 
+    def test_traits_are_stored_once_each_in_order_and_unknown_ones_refused(self):
+        response = self.update({"traits": ["vegetable", "potato", "vegetable"]})
+        self.assertEqual((response.status_code, response.json["traits"]), (200, ["potato", "vegetable"]))
+        self.assertEqual(self.stored(self.leek.id).traits, ["potato", "vegetable"])
+
+        self.assertEqual(self.pointers(self.update({"traits": ["sausage"]})), ["/body/traits/0"])
+        self.assertEqual(self.update({"spicy": 1}).json["traits"], ["potato", "vegetable"])
+
+    def test_the_trait_egg_enters_the_allergen_and_ends_a_check_based_on_the_label_before(self):
+        read = self.leek.label_version
+        tagged = self.update({"traits": ["egg"]}).json
+        self.assertEqual((tagged["egg"], tagged["allergens_checked"]), (True, False))
+        late = self.update({"allergens_checked": True, "label_version": read})
+        self.assertEqual(late.status_code, 409, late.json)
+
+        untagged = self.update({"traits": []}).json
+        self.assertEqual((untagged["egg"], untagged["traits"]), (True, []))
+
     def test_a_new_ingredient_is_checked_only_with_every_allergen_given(self):
         def create(**fields):
             body = {"name": "Corn", "type": 1, "vegan": True, "allergens_checked": True, **fields}
@@ -353,14 +371,14 @@ class TestExportAndImport(IngredientApiTest):
             for i in self.in_session(session)
         ]
 
-    def test_export_adds_only_the_check_and_the_new_allergens_to_the_format_users_already_have(self):
+    def test_export_adds_only_the_check_the_new_allergens_and_traits_to_the_format_users_already_have(self):
         session = self.old_catalog()
 
         response = self.call("GET", "/ingredients/export", self.ana, query={"session_key": "old-export"})
 
         self.assertEqual(response.status_code, 200, response.json)
         self.assertEqual(session.id, OLD_EXPORT["session_id"])
-        new = dict.fromkeys(("nuts", "egg", "shellfish", "allergens_checked"), False)
+        new = {**dict.fromkeys(("nuts", "egg", "shellfish", "allergens_checked"), False), "traits": []}
         expected = [{**ingredient, **new} for ingredient in OLD_EXPORT["ingredients"]]
         self.assertEqual(response.json, {**OLD_EXPORT, "ingredients": expected})
 
@@ -384,7 +402,7 @@ class TestExportAndImport(IngredientApiTest):
         self.assertEqual(response.status_code, 201, response.json)
         self.assertEqual(response.json["created"], 4)
         self.assertEqual({i["session_id"] for i in response.json["ingredients"]}, {target.id})
-        new = dict.fromkeys(("nuts", "egg", "shellfish", "allergens_checked"), False)
+        new = {**dict.fromkeys(("nuts", "egg", "shellfish", "allergens_checked"), False), "traits": []}
         expected = [
             {**{k: v for k, v in i.items() if k not in ("id", "session_id")}, **new} for i in OLD_EXPORT["ingredients"]
         ]
@@ -436,6 +454,45 @@ class TestExportAndImport(IngredientApiTest):
         self.assertTrue(after["Pesto"]["nuts"])
         self.assertTrue(after["Potato"]["lactose"])
         self.assertTrue(after["Potato"]["allergens_checked"])
+
+    def reimport(self, session, *items):
+        response = self.call(
+            "POST",
+            "/ingredients/reimport",
+            self.ana,
+            query={"session_key": session.key},
+            body={"ingredients": list(items)},
+        )
+        self.assertEqual(response.status_code, 200, response.json)
+        return {i["name"]: i for i in response.json["ingredients"]}
+
+    def test_a_file_carries_traits_and_one_from_before_them_leaves_them_alone(self):
+        session = self.old_catalog()
+        potato = next(i for i in self.in_session(session) if i.name == "Potato")
+        potato.traits = ["potato", "vegetable"]
+        db.session.commit()
+
+        after = self.reimport(session, *OLD_EXPORT["ingredients"])
+        self.assertEqual((after["Potato"]["traits"], after["Salmon"]["traits"]), (["potato", "vegetable"], []))
+
+        exported = self.call("GET", "/ingredients/export", self.ana, query={"session_key": session.key}).json
+        self.make_session("target")
+        copied = self.call(
+            "POST",
+            "/ingredients/import",
+            self.ana,
+            query={"session_key": "target"},
+            body={"ingredients": exported["ingredients"]},
+        ).json["ingredients"]
+        self.assertEqual({i["name"]: i["traits"] for i in copied}["Potato"], ["potato", "vegetable"])
+        self.assertEqual(self.reimport(session, {**after["Potato"], "traits": []})["Potato"]["traits"], [])
+
+    def test_the_trait_egg_in_a_file_is_a_warning_that_drops_the_check(self):
+        quail = self.make_ingredient(self.session, "Quail egg", vegetarian=True, allergens_checked=True)
+        item = {"id": quail.id, "name": "Quail egg", "type": 1, "vegetarian": True, "egg": False, "traits": ["egg"]}
+
+        after = self.reimport(self.session, item)["Quail egg"]
+        self.assertEqual((after["egg"], after["allergens_checked"], after["traits"]), (True, False, ["egg"]))
 
     def test_import_rejects_a_broken_item_and_imports_nothing(self):
         flags, message = CATEGORY_RULE["meat and vegan"]

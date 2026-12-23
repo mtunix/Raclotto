@@ -1,10 +1,12 @@
-import { Card, Checkbox, Col, Form, Input, Row, Select, Slider, Space, Switch } from "antd";
+import { Card, Checkbox, Col, Form, Input, Row, Select, Slider, Space, Switch, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import { type IngredientDto, IngredientType } from "../../../api/generated/model";
 import type { StagedIngredient } from "../ingredientImport";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import { ALLERGENS, CATEGORIES, type Category, isAllergen } from "../../../model/diet";
+import { allergensBy, withTrait } from "../../../model/traits";
 import { TagChipGroup } from "../../../shared/TagChipGroup";
+import { TraitPicker } from "../../ingredients/components/TraitPicker";
 import "../SettingsView.css";
 
 export type StagedFieldChange = <K extends keyof StagedIngredient>(
@@ -28,6 +30,8 @@ export function StagedIngredientCard({ ingredient, stored, index, onChange, erro
     const { t } = useTranslation();
 
     const kept = ALLERGENS.filter((allergen) => stored?.[allergen]);
+    const traits = ingredient.traits ?? stored?.traits ?? [];
+    const eggStays = allergensBy(traits).length > 0;
     const allergens = Object.fromEntries(ALLERGENS.map((allergen) => [allergen, kept.includes(allergen) || ingredient[allergen]]));
     const unknown = ALLERGENS.filter((allergen) => allergens[allergen] === undefined);
     const unreadable = unknown.filter((allergen) => ingredient.unreadable.includes(allergen));
@@ -110,6 +114,7 @@ export function StagedIngredientCard({ ingredient, stored, index, onChange, erro
                             label={t("ingredient.allergens")}
                             extra={
                                 <>
+                                    {eggStays && <div>{t("ingredient.eggStays")}</div>}
                                     {unknown.length > unreadable.length && <div>{t("settings.allergenNotInFile")}</div>}
                                     {unreadable.length > 0 && (
                                         <div>
@@ -125,7 +130,7 @@ export function StagedIngredientCard({ ingredient, stored, index, onChange, erro
                                 <TagChipGroup
                                     options={allergenOptions}
                                     values={allergens}
-                                    locked={kept}
+                                    locked={[...kept, ...allergensBy(traits)]}
                                     unknown={(allergen) =>
                                         isAllergen(allergen) && unreadable.includes(allergen)
                                             ? t("settings.unreadableInFile")
@@ -167,6 +172,25 @@ export function StagedIngredientCard({ ingredient, stored, index, onChange, erro
                                 </Checkbox>
                             </Space>
                         </Form.Item>
+                    </Col>
+                    <Col xs={24}>
+                        <TraitPicker
+                            traits={traits}
+                            onChange={(trait, on) => {
+                                const chosen = withTrait(traits, trait, on);
+                                onChange(index, "traits", chosen);
+                                for (const allergen of allergensBy(chosen)) onChange(index, allergen, true);
+                            }}
+                        >
+                            {ingredient.traits === undefined && ingredient.unknownTraits.length === 0 && (
+                                <Typography.Text type="secondary">{t("settings.traitsNotInFile")}</Typography.Text>
+                            )}
+                            {ingredient.unknownTraits.length > 0 && (
+                                <Typography.Text type="secondary">
+                                    {t("settings.unknownTraits", { traits: ingredient.unknownTraits.join(", ") })}
+                                </Typography.Text>
+                            )}
+                        </TraitPicker>
                     </Col>
                 </Row>
             </div>

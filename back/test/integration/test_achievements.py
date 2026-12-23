@@ -2,7 +2,7 @@ import random
 
 from back.src.driver.database import db
 from back.src.entity.achievement import Achievement, AchievementKey
-from back.src.entity.ingredient import IngredientType
+from back.src.entity.ingredient import IngredientTrait, IngredientType
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.entity.user_achievement_progress import UserAchievementProgress
@@ -179,7 +179,23 @@ class TestAchievements(AppTest):
         self.assertEqual(db.session.query(UserAchievementProgress).count(), before)
         by_title = {s.achievement.title: s for s in statuses}
         self.assertTrue(by_title["First Blood!"].unlocked)
+        self.assertEqual(by_title["First Blood!"].progress, 1.0)
         self.assertFalse(by_title["Last Pan standing"].unlocked)
+
+    def test_what_is_not_unlocked_never_reads_as_complete(self):
+        self.roll_pan(self.ana)
+        self.roll_pan(self.ben)
+        almost = AchievementRepository().by_title("Local Guide")
+        assert almost is not None
+        UserAchievementProgressRepository().store({(self.ben.id, almost.id): 0.996})
+        db.session.commit()
+
+        statuses = {s.achievement.key: s for s in self.achievements.statuses(self.ben)}
+
+        # Nobody rolled after Ben, but the session is still open.
+        self.assertFalse(statuses["last_pan_standing"].unlocked)
+        self.assertEqual(statuses["last_pan_standing"].progress, 0.99)
+        self.assertEqual(statuses["local_guide"].progress, 0.99)
 
     def test_statuses_take_no_more_queries_for_more_achievements(self):
         self.roll_pan(self.ana)
@@ -256,6 +272,11 @@ class TestStoredProgress(AppTest):
 
 
 class TestSeededAchievements(AppTest):
+    def test_every_key_has_the_evaluator_named_after_it(self):
+        named = {key: key.replace("_", "") + "evaluator" for key in EVALUATORS}
+
+        self.assertEqual({key: type(evaluator).__name__.lower() for key, evaluator in EVALUATORS.items()}, named)
+
     def listed(self, user):
         response = self.call("GET", "/achievements", user)
         self.assertEqual(response.status_code, 200, response.json)
@@ -285,6 +306,53 @@ class TestSeededAchievements(AppTest):
 
         self.assertIn(None, self.listed(ana))
         self.assertNotIn(None, self.listed(ben))
+
+
+class TestTraitAchievements(AppTest):
+    BY_TRAIT = (
+        AchievementKey.raclotto_normalverbraucher,
+        AchievementKey.cheesus_christ,
+        AchievementKey.easter_egg,
+        AchievementKey.firewall,
+        AchievementKey.pan_o_rama,
+        AchievementKey.panini,
+        AchievementKey.panda,
+        AchievementKey.cheese_not_found,
+    )
+
+    def setUp(self):
+        super().setUp()
+        self.ana = self.make_user("ana")
+        self.session = self.make_session("s1")
+        self.butter = self.make_ingredient(self.session, "Butter")
+        self.potato = self.make_ingredient(self.session, "Potato")
+        self.achievements = Achievements()
+
+    def judge(self, *ingredients):
+        pan = self.make_pan(self.ana, self.session, ingredients)
+        changes = self.achievements.record(PanRolled(pan=pan, user=self.ana, session=self.session))
+        return {a.key for a in changes.unlocked_for(self.ana.id)} & set(self.BY_TRAIT)
+
+    def test_a_catalog_without_traits_unlocks_none(self):
+        self.assertEqual(self.judge(self.butter, self.potato), set())
+
+    def test_a_trait_given_later_counts_for_earlier_pans_from_the_next_roll_on(self):
+        self.judge(self.butter)
+        self.butter.traits = [IngredientTrait.BUTTER]
+        db.session.commit()
+
+        self.achievements.record(CatalogChanged(session=self.session, actor=self.ana))
+        self.assertNotIn("Pan-O-Rama", held(self.ana))
+        self.assertEqual(self.judge(self.potato), {AchievementKey.pan_o_rama})
+
+    def test_whoever_holds_one_keeps_it_without_a_pan_that_earns_it(self):
+        self.ana.achievements.extend(a for a in AchievementRepository().all() if a.key in self.BY_TRAIT)
+        db.session.commit()
+
+        self.judge(self.potato)
+        self.achievements.record(CatalogChanged(session=self.session, actor=self.ana))
+
+        self.assertLessEqual(set(self.BY_TRAIT), {a.key for a in self.ana.achievements})
 
 
 class TestGottaEatEmAll(AppTest):

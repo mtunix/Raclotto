@@ -4,12 +4,13 @@
  * Raclotto API
  * OpenAPI spec version: 1.0.0
  */
+import type { IngredientTrait } from './ingredientTrait';
 import type { IngredientType } from './ingredientType';
 
 /**
  * An ingredient as an export file lists it. Import ignores `id` and `session_id`; reimport
  * updates the ingredient with that `id` and rejects a `session_id` of another session. Both ignore
- * `allergens_checked`, and reimport keeps an allergen the item leaves out or denies.
+ * `allergens_checked`, and reimport keeps an allergen the item leaves out or denies, and traits it leaves out.
  */
 export interface ImportedIngredient {
   allergens_checked?: boolean;
@@ -36,6 +37,7 @@ export interface ImportedIngredient {
      */
   spicy?: number;
   sweet?: boolean;
+  traits?: IngredientTrait[];
   type: IngredientType;
   vegan?: boolean;
   vegetarian?: boolean;

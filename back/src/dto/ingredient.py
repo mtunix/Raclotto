@@ -1,12 +1,19 @@
-from typing import Self
+from typing import Annotated, Self
 
-from pydantic import Field, model_validator
+from pydantic import AfterValidator, Field, model_validator
 from pydantic_core import PydanticCustomError
 
 from back.src.dto.base import Name, RequestDto, ResponseDto, omittable
-from back.src.entity.ingredient import Ingredient, IngredientType
+from back.src.entity.ingredient import Ingredient, IngredientTrait, IngredientType
 from back.src.interactor.diet import CATEGORIES, Diet
 from back.src.interactor.ingredient_category import category_problem
+
+
+def _in_order(traits: list[IngredientTrait]) -> list[IngredientTrait]:
+    return [trait for trait in IngredientTrait if trait in traits]
+
+
+Traits = Annotated[list[IngredientTrait], AfterValidator(_in_order)]
 
 
 class IngredientDto(ResponseDto):
@@ -31,6 +38,8 @@ class IngredientDto(ResponseDto):
     spicy: int
     wildcard: bool
     sweet: bool
+    # What it counts as in the game; says nothing about allergens. Empty also when nobody has said yet.
+    traits: list[IngredientTrait]
     session_id: int
 
 
@@ -114,6 +123,8 @@ class _EditableIngredient(RequestDto):
     spicy: int = Field(default=0, ge=0, le=3)
     wildcard: bool = False
     sweet: bool = False
+    # `egg` also sets the allergen `egg`, never the other way round.
+    traits: Traits = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _one_category(self) -> Self:
@@ -128,7 +139,7 @@ class CreateIngredientBody(_EditableIngredient):
 class ImportedIngredient(_EditableIngredient):
     """An ingredient as an export file lists it. Import ignores `id` and `session_id`; reimport
     updates the ingredient with that `id` and rejects a `session_id` of another session. Both ignore
-    `allergens_checked`, and reimport keeps an allergen the item leaves out or denies."""
+    `allergens_checked`, and reimport keeps an allergen the item leaves out or denies, and traits it leaves out."""
 
     available: bool = True
     id: int | None = None
@@ -163,6 +174,8 @@ class UpdateIngredientBody(RequestDto):
     spicy: int = omittable(ge=0, le=3)
     wildcard: bool = omittable()
     sweet: bool = omittable()
+    # Replaces them all. With `egg` in them the allergen `egg` stays set, whatever is sent for it.
+    traits: Traits = omittable()
 
     @model_validator(mode="after")
     def _changes_something(self) -> UpdateIngredientBody:

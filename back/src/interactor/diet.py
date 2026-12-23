@@ -31,6 +31,7 @@ from typing import Any
 from sqlalchemy import ColumnElement, and_, false, not_, true
 
 from back.src.driver.clock import utc_now
+from back.src.entity.ingredient import IngredientTrait
 
 CATEGORIES = ("meat", "vegetarian", "vegan", "fish")
 # Adding one voids every check anyone made: nobody looked for it.
@@ -153,11 +154,12 @@ def settle_check(
     A check the changes state themselves stands only if it says what it is based on: every allergen of a new
     ingredient, the ``label_version`` of a stored one. ``CheckRefused`` without that, or if the stored version is
     another by now: the check would cover a package, a name or a finding that person never saw.
+    The trait egg enters the allergen egg like anybody else would; no trait takes one away.
     """
-    settled = dict(changes)
-    checks = bool(settled.get("allergens_checked"))
+    settled = _with_egg(changes, ingredient)
+    checks = bool(changes.get("allergens_checked"))
     if ingredient is None:
-        if checks and any(allergen not in settled for allergen in SUBSTANCES):
+        if checks and any(allergen not in changes for allergen in SUBSTANCES):
             raise CheckRefused(CheckRefused.Kind.LABEL_NOT_STATED, "A check has to say every allergen it is based on")
         return {"allergens_checked": False, **settled}
 
@@ -173,6 +175,15 @@ def settle_check(
         settled["label_since"] = utc_now()
         settled.setdefault("allergens_checked", False)
     return settled
+
+
+def _with_egg(changes: Mapping[str, Any], ingredient: Any | None) -> dict[str, Any]:
+    traits = changes.get("traits", () if ingredient is None else ingredient.traits)
+    contains_egg = changes.get("egg", ingredient is not None and ingredient.egg)
+    if IngredientTrait.EGG not in traits or contains_egg:
+        return dict(changes)
+    # Whoever checked it had the allergen off.
+    return {**changes, "egg": True, "allergens_checked": False}
 
 
 def settle_import(fields: Mapping[str, Any], ingredient: Any | None = None) -> dict[str, Any]:

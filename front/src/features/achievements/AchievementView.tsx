@@ -62,6 +62,7 @@ export function AchievementView() {
                     strokeColor={PROGRESS_GRADIENT}
                     aria-label={t("achievement.summaryLabel")}
                 />
+                <Typography.Text type="secondary">{t("achievement.traitsHint")}</Typography.Text>
             </Card>
 
             {GROUPS.map((state) => {

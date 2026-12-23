@@ -57,6 +57,10 @@ __all__ = [
 ]
 
 
+# What isn't unlocked never reads as 100 %, as Last Pan standing would until its session closes.
+MOST_WHILE_LOCKED = 0.99
+
+
 @dataclass
 class AchievementChanges:
     unlocked: list[tuple[int, Achievement]] = field(default_factory=list)
@@ -151,10 +155,13 @@ class Achievements:
             evaluator = self._evaluator(achievement)
             if evaluator is None and achievement.id not in held:
                 continue
-            progress = 1.0 if achievement.id in held else stored.get(achievement.id)
+            unlocked = achievement.id in held
+            progress = 1.0 if unlocked else stored.get(achievement.id)
             if progress is None and history is not None and evaluator is not None:
                 progress = evaluator.progress(history)
-            statuses.append(AchievementStatus(achievement, achievement.id in held, progress))
+            if progress is not None and not unlocked:
+                progress = min(MOST_WHILE_LOCKED, progress)
+            statuses.append(AchievementStatus(achievement, unlocked, progress))
         return statuses
 
     def _evaluator(self, achievement: Achievement) -> AchievementEvaluator | None:

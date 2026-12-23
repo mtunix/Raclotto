@@ -1,8 +1,9 @@
 import { IngredientType } from "../../api/generated/model";
-import type { ImportedIngredient } from "../../api/generated/model";
+import type { ImportedIngredient, IngredientTrait } from "../../api/generated/model";
 import { type Allergen, ALLERGENS } from "../../model/diet";
+import { allergensBy, isTrait, TRAITS } from "../../model/traits";
 
-type Stated = Omit<ImportedIngredient, "id" | "session_id" | "type" | "allergens_checked" | Allergen>;
+type Stated = Omit<ImportedIngredient, "id" | "session_id" | "type" | "allergens_checked" | "traits" | Allergen>;
 
 /**
  * An ingredient of a pasted export file with every field filled in, editable before it is sent. An allergen the file
@@ -14,6 +15,10 @@ export interface StagedIngredient extends Required<Stated>, Partial<Record<Aller
   // Whatever number the file says; validation reports one that is no ingredient type.
   type: number;
   unreadable: Allergen[];
+  /** None when the file names none the app knows, not even an empty list: a reimport then leaves the stored ones. */
+  traits?: IngredientTrait[];
+  /** What the file lists as traits and the app doesn't know; not imported. */
+  unknownTraits: string[];
 }
 
 type Raw = Record<string, unknown>;
@@ -39,8 +44,28 @@ function readAllergens(raw: Raw): Pick<StagedIngredient, Allergen | "unreadable"
   return read;
 }
 
+function readTraits(raw: Raw): Pick<StagedIngredient, "traits" | "unknownTraits"> {
+  const listed: unknown = typeof raw.traits === "string" ? [raw.traits] : raw.traits;
+  if (!Array.isArray(listed)) return { unknownTraits: [] };
+  const named = listed.map((trait: unknown) => (typeof trait === "string" ? trait.trim().toLowerCase() : JSON.stringify(trait)));
+  const unknownTraits = named.filter((trait) => !isTrait(trait));
+  const traits = TRAITS.filter((trait) => named.includes(trait));
+  return traits.length === 0 && unknownTraits.length > 0 ? { unknownTraits } : { traits, unknownTraits };
+}
+
+/** The allergens a trait enters count as said by the file, whatever it says about them itself. */
+function withAllergensBy(read: Pick<StagedIngredient, Allergen | "unreadable">, traits: IngredientTrait[]) {
+  const entered = allergensBy(traits);
+  return {
+    ...read,
+    ...Object.fromEntries(entered.map((allergen) => [allergen, true])),
+    unreadable: read.unreadable.filter((allergen) => !entered.includes(allergen)),
+  };
+}
+
 function stage(item: unknown): StagedIngredient {
   const raw = isRaw(item) ? item : {};
+  const traits = readTraits(raw);
   return {
     id: typeof raw.id === "number" && raw.id > 0 ? raw.id : null,
     name: typeof raw.name === "string" ? raw.name : "",
@@ -55,10 +80,11 @@ function stage(item: unknown): StagedIngredient {
     vegetarian: bool(raw.vegetarian),
     vegan: bool(raw.vegan),
     fish: bool(raw.fish),
-    ...readAllergens(raw),
+    ...withAllergensBy(readAllergens(raw), traits.traits ?? []),
     spicy: typeof raw.spicy === "number" ? raw.spicy : 0,
     wildcard: bool(raw.wildcard),
     sweet: bool(raw.sweet),
+    ...traits,
   };
 }
 
@@ -83,7 +109,7 @@ export function isIngredientType(type: number): type is IngredientType {
  * ingredient to update, an import leaves it out. Null for a type that does not exist.
  */
 export function toImported(staged: StagedIngredient, keepId: boolean): ImportedIngredient | null {
-  const { id, type, unreadable: _, ...fields } = staged;
+  const { id, type, unreadable: _, unknownTraits: __, ...fields } = staged;
   if (!isIngredientType(type)) return null;
   return keepId && id !== null ? { ...fields, type, id } : { ...fields, type };
 }

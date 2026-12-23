@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { IngredientForUserDto, UpdateIngredientBody } from "../../api/generated/model";
 import { useChange } from "../../lib/api/useChange";
 import { type Allergen, ALLERGENS } from "../../model/diet";
+import { allergensBy } from "../../model/traits";
 import { ingredientCatalog, type Marked, type MarkedOutcome, StaleCheck } from "./ingredientCatalog";
 import { allergensOf } from "./ingredientDraft";
 
@@ -12,12 +13,13 @@ export function toReview(ingredients: IngredientForUserDto[]): IngredientForUser
   return [...open.filter((ingredient) => ingredient.awaits_check), ...open.filter((ingredient) => !ingredient.awaits_check)];
 }
 
-/** Those of `tapped` that `ingredient` doesn't say yet. */
+/** Those of `tapped` that `ingredient` doesn't say yet and its traits don't settle. */
 function changedBy(tapped: Marked, ingredient: IngredientForUserDto): Marked {
   const changed: Marked = {};
+  const locked = allergensBy(ingredient.traits);
   for (const allergen of ALLERGENS) {
     const on = tapped[allergen];
-    if (on !== undefined && on !== ingredient[allergen]) changed[allergen] = on;
+    if (on !== undefined && !locked.includes(allergen) && on !== ingredient[allergen]) changed[allergen] = on;
   }
   return changed;
 }
@@ -77,6 +79,10 @@ export function useAllergenReview(ingredients: IngredientForUserDto[], sessionKe
 
   const [closingFailed, setClosingFailed] = useState(false);
 
+  const locked = allergensBy(current?.traits ?? []);
+  // Someone may have given the trait after the user tapped its allergen off.
+  const lockedOn: Marked = Object.fromEntries(locked.map((allergen) => [allergen, true]));
+
   const changes = current ? changedBy(tapped, current) : {};
   const found = foundIn(changes);
   let notice: ReviewNotice | null = null;
@@ -124,7 +130,9 @@ export function useAllergenReview(ingredients: IngredientForUserDto[], sessionKe
     /** Changes with everything about the step but what the user taps. */
     state,
     left: waiting.filter((ingredient) => ingredient.id !== currentId).length + 1,
-    allergens: current ? { ...allergensOf(current), ...tapped } : allergensOf(null),
+    allergens: current ? { ...allergensOf(current), ...tapped, ...lockedOn } : allergensOf(null),
+    /** Allergens its traits keep on. */
+    locked,
     notice,
     /** What became of the taps when a check of this ingredient was refused. */
     marked: current && refused?.id === current.id ? refused.marked : null,

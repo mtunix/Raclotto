@@ -86,7 +86,12 @@
     "changedMeanwhile": "Someone else has just changed this ingredient. Look at it again before you check it. What you tapped is still there.",
     "changedAndAdded": "Someone else has just changed this ingredient. The allergens you tapped are already entered. Look at it again before you check it.",
     "changedAndRenamed": "Someone else has just renamed this ingredient, it is now “{{name}}”. What you tapped is not entered yet. See whether it is true here too.",
-    "changedNotSaved": "Someone else has just changed this ingredient. What you tapped could not be saved. It is still there, try again."
+    "changedNotSaved": "Someone else has just changed this ingredient. What you tapped could not be saved. It is still there, try again.",
+    "countsAs": "Counts for achievements as",
+    "countsAsHint": "Only for achievements, says nothing about allergens. Unless you say so, it counts as none of these.",
+    "eggEntersAllergen": "This also turns on the allergen egg.",
+    "eggStays": "Egg stays on as long as the ingredient counts as a whole egg for achievements.",
+    "confirmCheckAgain": "Confirm under allergens that you checked it, or the ingredient counts as not checked."
   },
   "tags": {
     "meat": "Meat",
@@ -100,6 +105,15 @@
     "nuts": "Nuts, incl. peanuts",
     "egg": "Egg",
     "shellfish": "Shellfish and molluscs"
+  },
+  "traits": {
+    "cheese": "Cheese",
+    "potato": "Potato",
+    "egg": "Whole egg",
+    "chili": "Chili",
+    "butter": "Butter",
+    "dough": "Dough",
+    "vegetable": "Vegetable"
   },
   "session": {
     "session": "Session",
@@ -264,7 +278,9 @@
     "allergenNotInFile": "With a question mark: the file says nothing about it.",
     "reimportUnchecked": "The file checks no ingredient. Allergens already entered stay, and a checked ingredient stays checked as long as neither its name nor its allergens change and it doesn't become available again.",
     "allergenUnreadable": "Can't read what the file says about: {{allergens}}. Please tap what it contains.",
-    "unreadableInFile": "unreadable in the file"
+    "unreadableInFile": "unreadable in the file",
+    "traitsNotInFile": "The file says nothing about this.",
+    "unknownTraits": "Unknown, left out: {{traits}}"
   },
   "events": {
     "dismiss": "Dismiss",
@@ -477,7 +493,8 @@
       "hidden": "Hidden"
     },
     "hiddenTitle": "Secret achievement",
-    "hiddenHint": "Shows itself once you unlock it."
+    "hiddenHint": "Shows itself once you unlock it.",
+    "traitsHint": "The app only knows that an ingredient is cheese, potato, egg, chili, butter, dough or a vegetable if someone has tapped it on the ingredient."
   },
   "level": {
     "leveledUp": "Level Up!",
@@ -662,7 +679,7 @@
     },
     "easter_egg": {
       "title": "Easter Egg",
-      "description": "Eat a pan with egg at Easter"
+      "description": "Eat a pan with egg on Easter Sunday or Monday"
     },
     "vanilla": {
       "title": "Vanilla",
@@ -742,7 +759,7 @@
     },
     "cheese_not_found": {
       "title": "404 Cheese not found",
-      "description": "Eat a pan without cheese"
+      "description": "Roll cheese, get none and have none among the ingredients either"
     },
     "retired": {
       "title": "Retired achievement",

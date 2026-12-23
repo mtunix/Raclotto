@@ -79,11 +79,13 @@ export function AllergenReviewModal({ ingredients, sessionKey, onClose }: Allerg
                             <TagChipGroup
                                 options={allergenOptions}
                                 values={review.allergens}
+                                locked={review.locked}
                                 onChange={(allergen, on) => {
                                     if (isAllergen(allergen)) review.tap(allergen, on);
                                 }}
                                 disabled={review.pending}
                             />
+                            {review.locked.length > 0 && <Typography.Text type="secondary">{t("ingredient.eggStays")}</Typography.Text>}
                         </div>
                     </>
                 )}

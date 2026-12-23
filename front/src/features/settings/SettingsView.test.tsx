@@ -6,6 +6,7 @@ import {
     grantedAdmin,
     ingredientExport,
     ingredientImport,
+    ingredientReimport,
     ingredientsForUser,
     invite,
     me,
@@ -266,6 +267,35 @@ describe('session settings', () => {
         expect(within(dialog).queryByText('settings.importUnchecked')).not.toBeInTheDocument();
         await waitFor(() => expect(chips.getByRole('button', { name: 'tags.nuts' })).toHaveAttribute('aria-pressed', 'true'));
         expect(chips.getByRole('button', { name: 'tags.nuts' })).toBeDisabled();
+    });
+
+    it('shows the traits a file and the stored ingredient have, and enters the allergen with egg', async () => {
+        const [stored] = ingredientsForUser;
+        fake.on('GET', '/ingredients', [{ ...stored, traits: ['potato'] }]).on('POST', '/ingredients/reimport', ingredientReimport);
+        await renderSettings();
+        await openTab('settings.sessionSettings');
+        fireEvent.click(button('settings.import', screen.getByRole('tabpanel')));
+        const dialog = await screen.findByRole('dialog');
+        const row = { id: stored.id, name: 'Potato', type: 1, vegan: true, egg: false };
+        fireEvent.change(within(dialog).getByPlaceholderText('settings.pasteJsonHere'), {
+            target: { value: JSON.stringify({ ingredients: [row] }) },
+        });
+        const traits = within(within(dialog).getByRole('group', { name: 'ingredient.countsAs' }));
+        const trait = (name: string) => traits.getByRole('button', { name: `traits.${name}` });
+        expect(traits.getByText('settings.traitsNotInFile')).toBeInTheDocument();
+        expect(trait('potato')).toHaveAttribute('aria-pressed', 'false');
+
+        fireEvent.click(within(dialog).getByText('settings.importModeUpdate'));
+        await waitFor(() => expect(trait('potato')).toHaveAttribute('aria-pressed', 'true'));
+        fireEvent.click(trait('egg'));
+
+        const allergens = within(within(dialog).getByRole('group', { name: 'ingredient.allergens' }));
+        expect(allergens.getByRole('button', { name: 'tags.egg' })).toHaveAttribute('aria-pressed', 'true');
+        expect(allergens.getByRole('button', { name: 'tags.egg' })).toBeDisabled();
+        fireEvent.click(button('settings.reimport', dialog));
+        await waitFor(() => expect(fake.last('POST', '/ingredients/reimport')).toBeDefined());
+        const [sent] = (fake.last('POST', '/ingredients/reimport')?.body as { ingredients: object[] }).ingredients;
+        expect(sent).toMatchObject({ traits: ['potato', 'egg'], egg: true });
     });
 
     it('imports nothing while a pasted name is longer than the backend takes', async () => {

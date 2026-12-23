@@ -1,17 +1,21 @@
 import unittest
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
-from back.src.entity.ingredient import Ingredient, IngredientType
+from back.src.entity.ingredient import Ingredient, IngredientTrait, IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audience, History
 from back.src.interactor.achievement_evaluators.biotonne_evaluator import BiotonneEvaluator
+from back.src.interactor.achievement_evaluators.cheese_not_found_evaluator import CheeseNotFoundEvaluator
+from back.src.interactor.achievement_evaluators.cheesus_christ_evaluator import CheesusChristEvaluator
 from back.src.interactor.achievement_evaluators.copy_paste_evaluator import CopyPasteEvaluator
 from back.src.interactor.achievement_evaluators.double_kill_evaluator import DoubleKillEvaluator
 from back.src.interactor.achievement_evaluators.duel_evaluator import DuelEvaluator
+from back.src.interactor.achievement_evaluators.easter_egg_evaluator import EasterEggEvaluator, easter_sunday
+from back.src.interactor.achievement_evaluators.firewall_evaluator import FirewallEvaluator
 from back.src.interactor.achievement_evaluators.first_blood_evaluator import FirstBloodEvaluator
 from back.src.interactor.achievement_evaluators.garbage_collector_evaluator import GarbageCollectorEvaluator
 from back.src.interactor.achievement_evaluators.gotta_eat_em_all_evaluator import GottaEatEmAllEvaluator
@@ -23,9 +27,15 @@ from back.src.interactor.achievement_evaluators.last_pan_standing_evaluator impo
 from back.src.interactor.achievement_evaluators.local_guide_evaluator import LocalGuideEvaluator
 from back.src.interactor.achievement_evaluators.local_host_evaluator import LocalHostEvaluator
 from back.src.interactor.achievement_evaluators.marzi_pan_evaluator import MarziPanEvaluator
+from back.src.interactor.achievement_evaluators.pan_o_rama_evaluator import PanORamaEvaluator
 from back.src.interactor.achievement_evaluators.pan_sexual_evaluator import PanSexualEvaluator
+from back.src.interactor.achievement_evaluators.panda_evaluator import PandaEvaluator
 from back.src.interactor.achievement_evaluators.pandler_evaluator import PandlerEvaluator
+from back.src.interactor.achievement_evaluators.panini_evaluator import PaniniEvaluator
 from back.src.interactor.achievement_evaluators.pantastic_evaluator import PantasticEvaluator
+from back.src.interactor.achievement_evaluators.raclotto_normalverbraucher_evaluator import (
+    RaclottoNormalverbraucherEvaluator,
+)
 from back.src.interactor.achievement_evaluators.second_to_none_evaluator import SecondToNoneEvaluator
 from back.src.interactor.achievement_evaluators.stack_overflow_evaluator import StackOverflowEvaluator
 from back.src.interactor.achievement_evaluators.steakholder_evaluator import SteakholderEvaluator
@@ -56,7 +66,16 @@ _ids = iter(range(1, 10_000))
 
 
 def ingredient(type_: IngredientType = FILL, **flags: bool) -> Ingredient:
-    return Ingredient(id=next(_ids), name="x", type=type_, **flags)
+    return Ingredient(id=next(_ids), name="x", type=type_, spicy=0, traits=[], **flags)
+
+
+def counting_as(*traits: IngredientTrait, type_: IngredientType = FILL, name: str = "x", spicy: int = 0) -> Ingredient:
+    return Ingredient(id=next(_ids), name=name, type=type_, spicy=spicy, traits=list(traits))
+
+
+def with_cheese_rolled(p: Pan, level: int) -> Pan:
+    p.rolled_cheese, p.cheese_level = True, level
+    return p
 
 
 def pan(user: User, *ingredients: Ingredient, at: datetime = NOON, session_id: int = 1) -> Pan:
@@ -455,6 +474,158 @@ class TestSurvivalOfTheFittest(unittest.TestCase):
 
     def test_one_rating_is_not_enough(self):
         self.assertEqual(self.progress(history(rated(pan(ANA), 1))), 0.0)
+
+
+class TestRaclottoNormalverbraucher(unittest.TestCase):
+    progress = RaclottoNormalverbraucherEvaluator().progress
+
+    def test_a_potato_with_cheese_from_the_catalog_or_rolled(self):
+        potato, gouda = counting_as(IngredientTrait.POTATO), counting_as(IngredientTrait.CHEESE)
+        cases = {
+            "both": (pan(ANA, potato, gouda), 1.0),
+            "rolled cheese": (with_cheese_rolled(pan(ANA, potato), 1), 1.0),
+            "rolled in vain": (with_cheese_rolled(pan(ANA, potato), 0), 0.0),
+            "no cheese": (pan(ANA, potato, ingredient()), 0.0),
+            "no potato": (with_cheese_rolled(pan(ANA, gouda), 9), 0.0),
+            "someone else's": (pan(BEN, potato, gouda), 0.0),
+        }
+        for name, (p, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.progress(history(p)), expected)
+
+    def test_on_one_pan(self):
+        apart = pan(ANA, counting_as(IngredientTrait.POTATO)), pan(ANA, counting_as(IngredientTrait.CHEESE))
+        self.assertEqual(self.progress(history(*apart)), 0.0)
+
+
+class TestCheesusChrist(unittest.TestCase):
+    progress = CheesusChristEvaluator().progress
+
+    @staticmethod
+    def cheeses(*names: str) -> list[Ingredient]:
+        return [counting_as(IngredientTrait.CHEESE, name=name) for name in names]
+
+    def test_three_cheeses_on_one_pan(self):
+        self.assertEqual(self.progress(history(pan(ANA, *self.cheeses("Gouda", "Feta", "Brie")))), 1.0)
+        two = pan(ANA, *self.cheeses("Gouda", "Feta"), ingredient())
+        self.assertEqual(self.progress(history(two, pan(ANA, *self.cheeses("Brie")))), 2 / 3)
+        self.assertEqual(self.progress(history()), 0.0)
+
+    def test_the_same_cheese_twice_counts_once(self):
+        self.assertEqual(self.progress(history(pan(ANA, *self.cheeses("Gouda", " gouda ", "Feta")))), 2 / 3)
+
+
+class TestCheeseNotFound(unittest.TestCase):
+    progress = CheeseNotFoundEvaluator().progress
+
+    def test_only_a_roll_for_cheese_that_gave_none(self):
+        cases = {
+            "in vain": (with_cheese_rolled(pan(ANA, ingredient()), 0), 1.0),
+            "got some": (with_cheese_rolled(pan(ANA, ingredient()), 1), 0.0),
+            "in vain, but a cheese": (with_cheese_rolled(pan(ANA, counting_as(IngredientTrait.CHEESE)), 0), 0.0),
+            "someone else's": (with_cheese_rolled(pan(BEN, ingredient()), 0), 0.0),
+        }
+        for name, (p, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.progress(history(p)), expected)
+
+    def test_a_pan_nobody_rolled_cheese_for_says_nothing(self):
+        # What the column defaults to.
+        never_asked = pan(ANA, ingredient())
+        never_asked.rolled_cheese, never_asked.cheese_level = False, 0
+
+        self.assertEqual(self.progress(history(never_asked)), 0.0)
+
+
+class TestEasterEgg(unittest.TestCase):
+    progress = EasterEggEvaluator().progress
+
+    def test_an_egg_on_easter_sunday_or_monday(self):
+        for at, expected in (
+            (datetime(2027, 3, 27, 23, 59), 0.0),
+            (datetime(2027, 3, 28), 1.0),
+            (datetime(2027, 3, 29, 23, 59), 1.0),
+            (datetime(2027, 3, 30), 0.0),
+        ):
+            with self.subTest(at):
+                self.assertEqual(self.progress(history(pan(ANA, counting_as(IngredientTrait.EGG), at=at))), expected)
+
+    def test_what_only_contains_egg_is_none(self):
+        mayonnaise = pan(ANA, ingredient(SAUCE, egg=True), at=datetime(2027, 3, 28))
+        self.assertEqual(self.progress(history(mayonnaise)), 0.0)
+
+    def test_easter_sundays(self):
+        for expected in (
+            date(2000, 4, 23),
+            date(2008, 3, 23),
+            date(2024, 3, 31),
+            date(2025, 4, 20),
+            date(2026, 4, 5),
+            date(2027, 3, 28),
+            date(2028, 4, 16),
+            date(2038, 4, 25),
+            date(2049, 4, 18),
+            date(2076, 4, 19),
+        ):
+            self.assertEqual(easter_sunday(expected.year), expected)
+
+
+class TestFirewall(unittest.TestCase):
+    progress = FirewallEvaluator().progress
+
+    def test_a_chili_and_another_spicy_sauce(self):
+        chili = counting_as(IngredientTrait.CHILI, spicy=3)
+        chili_sauce = counting_as(IngredientTrait.CHILI, type_=SAUCE, spicy=3)
+        sriracha, ketchup = (counting_as(type_=SAUCE, spicy=spicy) for spicy in (2, 1))
+        cases = {
+            "both": (pan(ANA, chili, sriracha), 1.0),
+            "two chili sauces": (pan(ANA, chili_sauce, sriracha), 1.0),
+            "one chili sauce is not both": (pan(ANA, chili_sauce), 0.0),
+            "mild sauce": (pan(ANA, chili, ketchup), 0.0),
+            "hot fill instead of a sauce": (pan(ANA, chili, counting_as(spicy=3)), 0.0),
+            "no chili": (pan(ANA, sriracha, counting_as(spicy=3)), 0.0),
+            "someone else's": (pan(BEN, chili, sriracha), 0.0),
+        }
+        for name, (p, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.progress(history(p)), expected)
+
+
+class TestPanORamaAndPanini(unittest.TestCase):
+    def test_one_ingredient_that_counts_as_it(self):
+        for evaluator, trait in (
+            (PanORamaEvaluator(), IngredientTrait.BUTTER),
+            (PaniniEvaluator(), IngredientTrait.DOUGH),
+        ):
+            with self.subTest(trait):
+                others = [other for other in IngredientTrait if other != trait]
+                self.assertEqual(evaluator.progress(history(pan(ANA, ingredient(), counting_as(trait)))), 1.0)
+                self.assertEqual(evaluator.progress(history(pan(ANA, counting_as(*others)))), 0.0)
+                self.assertEqual(evaluator.progress(history(pan(BEN, counting_as(trait)))), 0.0)
+
+
+class TestPanda(unittest.TestCase):
+    progress = PandaEvaluator().progress
+
+    def test_five_vegetables_and_nothing_else(self):
+        def vegetables(count: int) -> list[Ingredient]:
+            return [counting_as(IngredientTrait.VEGETABLE) for _ in range(count)]
+
+        salsa = counting_as(IngredientTrait.VEGETABLE, type_=SAUCE)
+        cases = {
+            "five": (pan(ANA, *vegetables(5)), 1.0),
+            "one of them a sauce": (pan(ANA, *vegetables(4), salsa), 1.0),
+            "rolled no cheese": (with_cheese_rolled(pan(ANA, *vegetables(5)), 0), 1.0),
+            "with cheese": (with_cheese_rolled(pan(ANA, *vegetables(5)), 1), 0.0),
+            "four": (pan(ANA, *vegetables(4)), 0.0),
+            "six": (pan(ANA, *vegetables(6)), 0.0),
+            "four and a sauce": (pan(ANA, *vegetables(4), ingredient(SAUCE)), 0.0),
+            "five and a sauce": (pan(ANA, *vegetables(5), ingredient(SAUCE)), 0.0),
+            "someone else's": (pan(BEN, *vegetables(5)), 0.0),
+        }
+        for name, (p, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.progress(history(p)), expected)
 
 
 def rolled() -> PanRolled:

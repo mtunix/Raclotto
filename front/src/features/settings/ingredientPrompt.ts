@@ -24,7 +24,8 @@ Here is the JSON structure format for ingredients by example of a tomato and chi
       "shellfish": false,
       "spicy": 0,
       "wildcard": false,
-      "sweet": false
+      "sweet": false,
+      "traits": ["vegetable"]
     },
     {
       "id": 2,
@@ -44,7 +45,8 @@ Here is the JSON structure format for ingredients by example of a tomato and chi
       "shellfish": false,
       "spicy": 0,
       "wildcard": false,
-      "sweet": false
+      "sweet": false,
+      "traits": []
     }
   ]
 }
@@ -60,5 +62,6 @@ Field explanations:
 - spicy: Spice level (0-3)
 - wildcard: Special ingredient flag, true if the ingredient is a bold choice for raclette
 - sweet: Whether the ingredient is sweet
+- traits: What the ingredient itself is, only for the achievements of the game. Any of "cheese", "potato", "egg", "chili", "butter", "dough" and "vegetable", or an empty list if none fits. Traits say nothing about allergens: always fill out the allergens too. The trait "egg" is for eggs, such as quail eggs; mayonnaise is no egg, so it gets no trait "egg", but its allergen "egg" is true
 
 Please now transform the list of ingredients into this format.`;

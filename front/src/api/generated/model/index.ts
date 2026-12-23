@@ -56,6 +56,7 @@ export * from './ingredientImportDto';
 export * from './ingredientOfTheHourDto';
 export * from './ingredientRatingDto';
 export * from './ingredientReimportDto';
+export * from './ingredientTrait';
 export * from './ingredientType';
 export * from './ingredientUsageDto';
 export * from './inviteDto';

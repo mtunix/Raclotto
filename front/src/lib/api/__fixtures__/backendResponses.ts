@@ -30,7 +30,7 @@ export const rollOutcome: RollOutcomeDto = {
   ],
   "events": [
     {
-      "created_at": "2026-12-24T00:09:32.156397+01:00",
+      "created_at": "2026-12-24T00:58:25.505616+01:00",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -53,9 +53,9 @@ export const rollOutcome: RollOutcomeDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+      "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
     },
-    "cheese_level": 3,
+    "cheese_level": 8,
     "highlights": [
       "ingredient_of_the_hour",
       "pan_swap"
@@ -80,6 +80,7 @@ export const rollOutcome: RollOutcomeDto = {
         "shellfish": false,
         "spicy": 0,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": true,
         "vegetarian": false,
@@ -102,6 +103,7 @@ export const rollOutcome: RollOutcomeDto = {
         "shellfish": false,
         "spicy": 2,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": false,
         "vegetarian": false,
@@ -124,13 +126,14 @@ export const rollOutcome: RollOutcomeDto = {
         "shellfish": false,
         "spicy": 0,
         "sweet": false,
+        "traits": [],
         "type": 2,
         "vegan": false,
         "vegetarian": true,
         "wildcard": false
       }
     ],
-    "name": "Pr\u00e4chtige Raclotto-Pfanne",
+    "name": "W\u00fcrzige Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -153,7 +156,7 @@ export const rollOutcome: RollOutcomeDto = {
     "session_creator_id": 1,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-24T00:09:32.140058+01:00",
+    "timestamp": "2026-12-24T00:58:25.495567+01:00",
     "user_id": 1
   },
   "reward": {
@@ -203,7 +206,7 @@ export const handPickedOutcome: RollOutcomeDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+      "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
     },
     "cheese_level": 0,
     "highlights": [],
@@ -227,6 +230,7 @@ export const handPickedOutcome: RollOutcomeDto = {
         "shellfish": false,
         "spicy": 0,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": true,
         "vegetarian": false,
@@ -249,6 +253,7 @@ export const handPickedOutcome: RollOutcomeDto = {
         "shellfish": false,
         "spicy": 2,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": false,
         "vegetarian": false,
@@ -271,13 +276,14 @@ export const handPickedOutcome: RollOutcomeDto = {
         "shellfish": false,
         "spicy": 0,
         "sweet": false,
+        "traits": [],
         "type": 2,
         "vegan": false,
         "vegetarian": true,
         "wildcard": false
       }
     ],
-    "name": "Pr\u00e4chtige Raclotto-Pfanne",
+    "name": "W\u00fcrzige Raclotto-Pfanne",
     "photo": null,
     "preparation_type": null,
     "preparation_type_id": null,
@@ -290,7 +296,7 @@ export const handPickedOutcome: RollOutcomeDto = {
     "session_creator_id": 1,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-24T00:09:33.996529+01:00",
+    "timestamp": "2026-12-24T00:58:26.468570+01:00",
     "user_id": 1
   },
   "reward": {
@@ -341,9 +347,9 @@ export const panPage: PanPageDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+        "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
       },
-      "cheese_level": 3,
+      "cheese_level": 8,
       "highlights": [
         "ingredient_of_the_hour",
         "pan_swap"
@@ -368,6 +374,7 @@ export const panPage: PanPageDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 1,
           "vegan": true,
           "vegetarian": false,
@@ -390,6 +397,7 @@ export const panPage: PanPageDto = {
           "shellfish": false,
           "spicy": 2,
           "sweet": false,
+          "traits": [],
           "type": 1,
           "vegan": false,
           "vegetarian": false,
@@ -412,13 +420,14 @@ export const panPage: PanPageDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 2,
           "vegan": false,
           "vegetarian": true,
           "wildcard": false
         }
       ],
-      "name": "Pr\u00e4chtige Raclotto-Pfanne",
+      "name": "W\u00fcrzige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": {
         "id": 1,
@@ -449,7 +458,7 @@ export const panPage: PanPageDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T00:09:32.140058+01:00",
+      "timestamp": "2026-12-24T00:58:25.495567+01:00",
       "user_id": 1
     }
   ],
@@ -473,7 +482,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+      "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
     },
     {
       "border_effect": "none",
@@ -488,7 +497,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
 };
 
 export const loginResult: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5ODY3MjE3MiwiaWF0IjoxNzk4MDY3MzcyfQ.BUSQskZ5s5XCFFkaG9k0okeAKclW65WXo17cZqCL-GM",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5ODY3NTEwNSwiaWF0IjoxNzk4MDcwMzA1fQ.l8ztbAN_EGix997WRaDYeDI7hcBMGZ-9MNQsz_hFPdE",
   "user": {
     "add_ingredient_of_the_hour": false,
     "allergen_notice_due": false,
@@ -525,7 +534,7 @@ export const loginResult: AuthResultDto = {
       "required_experience": 250
     },
     "nuts": true,
-    "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w",
+    "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA",
     "shellfish": true,
     "vegan": true,
     "vegetarian": true
@@ -568,7 +577,7 @@ export const me: MeDto = {
     "required_experience": 250
   },
   "nuts": true,
-  "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w",
+  "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA",
   "shellfish": true,
   "vegan": true,
   "vegetarian": true
@@ -879,7 +888,7 @@ export const userProfile: UserProfileDto = {
     "name": "level.kartoffelPionier",
     "required_experience": 250
   },
-  "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+  "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
 };
 
 export const userStats: UserStatsDto = {
@@ -904,6 +913,7 @@ export const userStats: UserStatsDto = {
       "shellfish": false,
       "spicy": 0,
       "sweet": false,
+      "traits": [],
       "type": 2,
       "vegan": false,
       "vegetarian": true,
@@ -927,6 +937,7 @@ export const userStats: UserStatsDto = {
     "shellfish": false,
     "spicy": 0,
     "sweet": false,
+    "traits": [],
     "type": 1,
     "vegan": true,
     "vegetarian": false,
@@ -940,9 +951,9 @@ export const userStats: UserStatsDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+      "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
     },
-    "cheese_level": 3,
+    "cheese_level": 8,
     "highlights": [
       "ingredient_of_the_hour",
       "pan_swap"
@@ -967,6 +978,7 @@ export const userStats: UserStatsDto = {
         "shellfish": false,
         "spicy": 0,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": true,
         "vegetarian": false,
@@ -989,6 +1001,7 @@ export const userStats: UserStatsDto = {
         "shellfish": false,
         "spicy": 2,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": false,
         "vegetarian": false,
@@ -1011,13 +1024,14 @@ export const userStats: UserStatsDto = {
         "shellfish": false,
         "spicy": 0,
         "sweet": false,
+        "traits": [],
         "type": 2,
         "vegan": false,
         "vegetarian": true,
         "wildcard": false
       }
     ],
-    "name": "Pr\u00e4chtige Raclotto-Pfanne",
+    "name": "W\u00fcrzige Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -1048,7 +1062,7 @@ export const userStats: UserStatsDto = {
     "session_creator_id": 1,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-24T00:09:32.140058+01:00",
+    "timestamp": "2026-12-24T00:58:25.495567+01:00",
     "user_id": 1
   },
   "most_pans_session": {
@@ -1063,20 +1077,20 @@ export const userStats: UserStatsDto = {
 };
 
 export const invite: InviteDto = {
-  "created_at": "2026-12-24T00:09:32.955699+01:00",
-  "expires_at": "2026-12-31T00:09:32.953345+01:00",
+  "created_at": "2026-12-24T00:58:26.020837+01:00",
+  "expires_at": "2026-12-31T00:58:26.019249+01:00",
   "id": 1,
   "is_used": false,
-  "token": "wsf7va_PIsjFV867isyXW_Duw6_yQnIZhx2hbXTd6Gg",
+  "token": "0Kn7t55OC80Zd06t7ap3K0xSw-Wm2_b6CXTCJxfI5m4",
   "used_at": null
 };
 
 export const inviteLookup: InviteLookupDto = {
-  "expires_at": "2026-12-31T00:09:32.953345+01:00"
+  "expires_at": "2026-12-31T00:58:26.019249+01:00"
 };
 
 export const registration: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5ODY3MjE3NSwiaWF0IjoxNzk4MDY3Mzc1fQ.k3U2UxM7i41u4IAmNLq2XsGJS83YD3kbwsH37ffz7XQ",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5ODY3NTEwNywiaWF0IjoxNzk4MDcwMzA3fQ.QZReoIZlnprY5SJo2qY2pQHqMWWjWxZIqPhjvnBmshY",
   "user": {
     "add_ingredient_of_the_hour": false,
     "allergen_notice_due": false,
@@ -1124,18 +1138,18 @@ export const session: SessionDto = {
   "active": true,
   "created_by_user_id": 1,
   "id": 1,
-  "join_code": "ZYsJe5XPY3XD",
+  "join_code": "Z9rTd7AX-yUn",
   "key": "s1",
   "name": "s1",
   "party": null,
-  "timestamp": "2026-12-24T00:09:31.505735+01:00"
+  "timestamp": "2026-12-24T00:58:25.227901+01:00"
 };
 
 export const partySession: SessionDto = {
   "active": true,
   "created_by_user_id": 1,
   "id": 1,
-  "join_code": "ZYsJe5XPY3XD",
+  "join_code": "Z9rTd7AX-yUn",
   "key": "s1",
   "name": "s1",
   "party": {
@@ -1152,12 +1166,12 @@ export const partySession: SessionDto = {
         "active": false,
         "created_by_user_id": 1,
         "id": 2,
-        "key": "bc27d8c7-e4f1-4d75-8b87-5a4bb4256377",
+        "key": "db0f7a6f-ca5f-468e-9146-ba3ccdbce334",
         "name": "Garden"
       }
     ]
   },
-  "timestamp": "2026-12-24T00:09:31.505735+01:00"
+  "timestamp": "2026-12-24T00:58:25.227901+01:00"
 };
 
 export const sessions: SessionDto[] = [
@@ -1165,11 +1179,11 @@ export const sessions: SessionDto[] = [
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "ZYsJe5XPY3XD",
+    "join_code": "Z9rTd7AX-yUn",
     "key": "s1",
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-24T00:09:31.505735+01:00"
+    "timestamp": "2026-12-24T00:58:25.227901+01:00"
   }
 ];
 
@@ -1204,6 +1218,7 @@ export const ingredient: IngredientDto = {
   "shellfish": false,
   "spicy": 1,
   "sweet": false,
+  "traits": [],
   "type": 1,
   "vegan": true,
   "vegetarian": false,
@@ -1231,6 +1246,7 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "shellfish": false,
     "spicy": 0,
     "sweet": false,
+    "traits": [],
     "type": 1,
     "vegan": true,
     "vegetarian": false,
@@ -1256,6 +1272,7 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "shellfish": false,
     "spicy": 2,
     "sweet": false,
+    "traits": [],
     "type": 1,
     "vegan": false,
     "vegetarian": false,
@@ -1281,6 +1298,7 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "shellfish": false,
     "spicy": 0,
     "sweet": false,
+    "traits": [],
     "type": 2,
     "vegan": false,
     "vegetarian": true,
@@ -1297,7 +1315,7 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "gluten": false,
     "histamine": false,
     "id": 4,
-    "label_version": "2026-12-23T23:09:33.037382",
+    "label_version": "2026-12-23T23:58:26.076105",
     "lactose": false,
     "meat": false,
     "name": "Leek",
@@ -1306,6 +1324,7 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "shellfish": false,
     "spicy": 1,
     "sweet": false,
+    "traits": [],
     "type": 1,
     "vegan": true,
     "vegetarian": false,
@@ -1341,6 +1360,7 @@ export const ingredientExport: IngredientExportDto = {
       "shellfish": false,
       "spicy": 0,
       "sweet": false,
+      "traits": [],
       "type": 1,
       "vegan": true,
       "vegetarian": false,
@@ -1363,6 +1383,7 @@ export const ingredientExport: IngredientExportDto = {
       "shellfish": false,
       "spicy": 2,
       "sweet": false,
+      "traits": [],
       "type": 1,
       "vegan": false,
       "vegetarian": false,
@@ -1385,6 +1406,7 @@ export const ingredientExport: IngredientExportDto = {
       "shellfish": false,
       "spicy": 0,
       "sweet": false,
+      "traits": [],
       "type": 2,
       "vegan": false,
       "vegetarian": true,
@@ -1407,6 +1429,7 @@ export const ingredientExport: IngredientExportDto = {
       "shellfish": false,
       "spicy": 1,
       "sweet": false,
+      "traits": [],
       "type": 1,
       "vegan": true,
       "vegetarian": false,
@@ -1437,6 +1460,7 @@ export const ingredientImport: IngredientImportDto = {
       "shellfish": false,
       "spicy": 0,
       "sweet": false,
+      "traits": [],
       "type": 1,
       "vegan": true,
       "vegetarian": false,
@@ -1466,6 +1490,7 @@ export const ingredientReimport: IngredientReimportDto = {
       "shellfish": false,
       "spicy": 0,
       "sweet": false,
+      "traits": [],
       "type": 1,
       "vegan": true,
       "vegetarian": false,
@@ -1488,6 +1513,7 @@ export const ingredientReimport: IngredientReimportDto = {
       "shellfish": false,
       "spicy": 2,
       "sweet": false,
+      "traits": [],
       "type": 1,
       "vegan": false,
       "vegetarian": false,
@@ -1510,6 +1536,7 @@ export const ingredientReimport: IngredientReimportDto = {
       "shellfish": false,
       "spicy": 0,
       "sweet": false,
+      "traits": [],
       "type": 2,
       "vegan": false,
       "vegetarian": true,
@@ -1532,6 +1559,7 @@ export const ingredientReimport: IngredientReimportDto = {
       "shellfish": false,
       "spicy": 1,
       "sweet": false,
+      "traits": [],
       "type": 1,
       "vegan": true,
       "vegetarian": false,
@@ -1554,6 +1582,7 @@ export const ingredientReimport: IngredientReimportDto = {
       "shellfish": false,
       "spicy": 0,
       "sweet": false,
+      "traits": [],
       "type": 1,
       "vegan": true,
       "vegetarian": false,
@@ -1576,6 +1605,7 @@ export const ingredientReimport: IngredientReimportDto = {
       "shellfish": false,
       "spicy": 3,
       "sweet": false,
+      "traits": [],
       "type": 2,
       "vegan": true,
       "vegetarian": false,
@@ -1694,9 +1724,17 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "hidden": false,
     "id": 14,
     "key": "last_pan_standing",
-    "progress": 1.0,
+    "progress": 0.99,
     "unlocked": false,
     "value": 8
+  },
+  {
+    "hidden": false,
+    "id": 15,
+    "key": "easter_egg",
+    "progress": 0.0,
+    "unlocked": false,
+    "value": 50
   },
   {
     "hidden": false,
@@ -1721,6 +1759,14 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "progress": 0.0,
     "unlocked": false,
     "value": 10
+  },
+  {
+    "hidden": false,
+    "id": 20,
+    "key": "raclotto_normalverbraucher",
+    "progress": 0.0,
+    "unlocked": false,
+    "value": 12
   },
   {
     "hidden": true,
@@ -1771,6 +1817,30 @@ export const achievementStatuses: AchievementStatusDto[] = [
     "value": 12
   },
   {
+    "hidden": false,
+    "id": 27,
+    "key": "pan_o_rama",
+    "progress": 0.0,
+    "unlocked": false,
+    "value": 5
+  },
+  {
+    "hidden": false,
+    "id": 28,
+    "key": "panini",
+    "progress": 0.0,
+    "unlocked": false,
+    "value": 6
+  },
+  {
+    "hidden": false,
+    "id": 29,
+    "key": "panda",
+    "progress": 0.0,
+    "unlocked": false,
+    "value": 11
+  },
+  {
     "hidden": true,
     "id": 31,
     "key": "copy_paste",
@@ -1780,11 +1850,35 @@ export const achievementStatuses: AchievementStatusDto[] = [
   },
   {
     "hidden": false,
+    "id": 32,
+    "key": "cheesus_christ",
+    "progress": 0.0,
+    "unlocked": false,
+    "value": 12
+  },
+  {
+    "hidden": false,
     "id": 33,
     "key": "marzi_pan",
     "progress": 0.0,
     "unlocked": false,
     "value": 5
+  },
+  {
+    "hidden": false,
+    "id": 34,
+    "key": "firewall",
+    "progress": 0.0,
+    "unlocked": false,
+    "value": 10
+  },
+  {
+    "hidden": true,
+    "id": 35,
+    "key": "cheese_not_found",
+    "progress": 0.0,
+    "unlocked": false,
+    "value": 20
   }
 ];
 
@@ -1814,7 +1908,7 @@ export const leaderboard: LeaderboardEntryDto[] = [
 
 export const events: EventDto[] = [
   {
-    "created_at": "2026-12-24T00:09:32.156397+01:00",
+    "created_at": "2026-12-24T00:58:25.505616+01:00",
     "data": {
       "pan1_id": 2,
       "pan1_user_id": 1,
@@ -1829,7 +1923,7 @@ export const events: EventDto[] = [
     "session_id": 1
   },
   {
-    "created_at": "2026-12-24T00:09:31.642653+01:00",
+    "created_at": "2026-12-24T00:58:25.347208+01:00",
     "data": {
       "ingredient_id": 2,
       "ingredient_name": "Pork"
@@ -1868,7 +1962,7 @@ export const stats: StatsDto = {
   },
   "events": [
     {
-      "created_at": "2026-12-24T00:09:32.156397+01:00",
+      "created_at": "2026-12-24T00:58:25.505616+01:00",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -1883,7 +1977,7 @@ export const stats: StatsDto = {
       "session_id": 1
     },
     {
-      "created_at": "2026-12-24T00:09:31.642653+01:00",
+      "created_at": "2026-12-24T00:58:25.347208+01:00",
       "data": {
         "ingredient_id": 2,
         "ingredient_name": "Pork"
@@ -1903,14 +1997,14 @@ export const stats: StatsDto = {
     },
     {
       "ingredient": {
-        "name": "Pork",
+        "name": "Potato",
         "type": 1
       },
       "pan_count": 2
     },
     {
       "ingredient": {
-        "name": "Potato",
+        "name": "Pork",
         "type": 1
       },
       "pan_count": 1
@@ -1971,9 +2065,9 @@ export const stats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+        "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
       },
-      "cheese_level": 3,
+      "cheese_level": 8,
       "highlights": [
         "ingredient_of_the_hour",
         "pan_swap"
@@ -1998,6 +2092,7 @@ export const stats: StatsDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 1,
           "vegan": true,
           "vegetarian": false,
@@ -2020,6 +2115,7 @@ export const stats: StatsDto = {
           "shellfish": false,
           "spicy": 2,
           "sweet": false,
+          "traits": [],
           "type": 1,
           "vegan": false,
           "vegetarian": false,
@@ -2042,13 +2138,14 @@ export const stats: StatsDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 2,
           "vegan": false,
           "vegetarian": true,
           "wildcard": false
         }
       ],
-      "name": "Pr\u00e4chtige Raclotto-Pfanne",
+      "name": "W\u00fcrzige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": {
         "id": 1,
@@ -2079,7 +2176,7 @@ export const stats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T00:09:32.140058+01:00",
+      "timestamp": "2026-12-24T00:58:25.495567+01:00",
       "user_id": 1
     },
     {
@@ -2107,17 +2204,18 @@ export const stats: StatsDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 2,
+          "id": 1,
           "lactose": false,
-          "meat": true,
-          "name": "Pork",
+          "meat": false,
+          "name": "Potato",
           "nuts": false,
           "session_id": 1,
           "shellfish": false,
-          "spicy": 2,
+          "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 1,
-          "vegan": false,
+          "vegan": true,
           "vegetarian": false,
           "wildcard": false
         },
@@ -2138,13 +2236,14 @@ export const stats: StatsDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 2,
           "vegan": false,
           "vegetarian": true,
           "wildcard": false
         }
       ],
-      "name": "Stolze Raclotto-Pfanne",
+      "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2157,7 +2256,7 @@ export const stats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T00:09:31.611684+01:00",
+      "timestamp": "2026-12-24T00:58:25.331970+01:00",
       "user_id": 2
     }
   ],
@@ -2181,6 +2280,7 @@ export const stats: StatsDto = {
         "shellfish": false,
         "spicy": 2,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": false,
         "vegetarian": false,
@@ -2210,7 +2310,7 @@ export const stats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+        "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
       },
       "xp": 48
     },
@@ -2240,7 +2340,7 @@ export const partyStats: StatsDto = {
   },
   "events": [
     {
-      "created_at": "2026-12-24T00:09:34.270611+01:00",
+      "created_at": "2026-12-24T00:58:26.653116+01:00",
       "data": {
         "ingredient_id": 7,
         "ingredient_name": "potato "
@@ -2250,7 +2350,7 @@ export const partyStats: StatsDto = {
       "session_id": 2
     },
     {
-      "created_at": "2026-12-24T00:09:32.156397+01:00",
+      "created_at": "2026-12-24T00:58:25.505616+01:00",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -2265,7 +2365,7 @@ export const partyStats: StatsDto = {
       "session_id": 1
     },
     {
-      "created_at": "2026-12-24T00:09:31.642653+01:00",
+      "created_at": "2026-12-24T00:58:25.347208+01:00",
       "data": {
         "ingredient_id": 2,
         "ingredient_name": "Pork"
@@ -2278,6 +2378,13 @@ export const partyStats: StatsDto = {
   "ingredients_most_used": [
     {
       "ingredient": {
+        "name": "Potato",
+        "type": 1
+      },
+      "pan_count": 4
+    },
+    {
+      "ingredient": {
         "name": "Aioli",
         "type": 2
       },
@@ -2288,14 +2395,7 @@ export const partyStats: StatsDto = {
         "name": "Pork",
         "type": 1
       },
-      "pan_count": 3
-    },
-    {
-      "ingredient": {
-        "name": "Potato",
-        "type": 1
-      },
-      "pan_count": 3
+      "pan_count": 2
     }
   ],
   "ingredients_top_rated": [
@@ -2377,13 +2477,14 @@ export const partyStats: StatsDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 1,
           "vegan": true,
           "vegetarian": false,
           "wildcard": false
         }
       ],
-      "name": "Gratinierte Raclotto-Pfanne",
+      "name": "M\u00e4chtige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2396,7 +2497,7 @@ export const partyStats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 2,
       "session_name": "Garden",
-      "timestamp": "2026-12-24T00:09:34.253789+01:00",
+      "timestamp": "2026-12-24T00:58:26.646328+01:00",
       "user_id": 2
     },
     {
@@ -2407,7 +2508,7 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/_plFrZSEhVdx4RTilJ9D8Q"
+        "profile_picture": "/api/pictures/7pGGYZLacSLGbvfcv7w5Bg"
       },
       "cheese_level": 0,
       "highlights": [],
@@ -2431,6 +2532,7 @@ export const partyStats: StatsDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 1,
           "vegan": true,
           "vegetarian": false,
@@ -2453,6 +2555,7 @@ export const partyStats: StatsDto = {
           "shellfish": false,
           "spicy": 2,
           "sweet": false,
+          "traits": [],
           "type": 1,
           "vegan": false,
           "vegetarian": false,
@@ -2475,13 +2578,14 @@ export const partyStats: StatsDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 2,
           "vegan": false,
           "vegetarian": true,
           "wildcard": false
         }
       ],
-      "name": "Pr\u00e4chtige Raclotto-Pfanne",
+      "name": "W\u00fcrzige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2494,7 +2598,7 @@ export const partyStats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T00:09:33.996529+01:00",
+      "timestamp": "2026-12-24T00:58:26.468570+01:00",
       "user_id": 1
     },
     {
@@ -2505,9 +2609,9 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/_plFrZSEhVdx4RTilJ9D8Q"
+        "profile_picture": "/api/pictures/7pGGYZLacSLGbvfcv7w5Bg"
       },
-      "cheese_level": 3,
+      "cheese_level": 8,
       "highlights": [
         "ingredient_of_the_hour",
         "pan_swap"
@@ -2532,6 +2636,7 @@ export const partyStats: StatsDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 1,
           "vegan": true,
           "vegetarian": false,
@@ -2554,6 +2659,7 @@ export const partyStats: StatsDto = {
           "shellfish": false,
           "spicy": 2,
           "sweet": false,
+          "traits": [],
           "type": 1,
           "vegan": false,
           "vegetarian": false,
@@ -2576,13 +2682,14 @@ export const partyStats: StatsDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 2,
           "vegan": false,
           "vegetarian": true,
           "wildcard": false
         }
       ],
-      "name": "Pr\u00e4chtige Raclotto-Pfanne",
+      "name": "W\u00fcrzige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": {
         "id": 1,
@@ -2613,7 +2720,7 @@ export const partyStats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T00:09:32.140058+01:00",
+      "timestamp": "2026-12-24T00:58:25.495567+01:00",
       "user_id": 1
     },
     {
@@ -2641,17 +2748,18 @@ export const partyStats: StatsDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 2,
+          "id": 1,
           "lactose": false,
-          "meat": true,
-          "name": "Pork",
+          "meat": false,
+          "name": "Potato",
           "nuts": false,
           "session_id": 1,
           "shellfish": false,
-          "spicy": 2,
+          "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 1,
-          "vegan": false,
+          "vegan": true,
           "vegetarian": false,
           "wildcard": false
         },
@@ -2672,13 +2780,14 @@ export const partyStats: StatsDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 2,
           "vegan": false,
           "vegetarian": true,
           "wildcard": false
         }
       ],
-      "name": "Stolze Raclotto-Pfanne",
+      "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2691,7 +2800,7 @@ export const partyStats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T00:09:31.611684+01:00",
+      "timestamp": "2026-12-24T00:58:25.331970+01:00",
       "user_id": 2
     }
   ],
@@ -2715,6 +2824,7 @@ export const partyStats: StatsDto = {
         "shellfish": false,
         "spicy": 2,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": false,
         "vegetarian": false,
@@ -2750,6 +2860,7 @@ export const partyStats: StatsDto = {
         "shellfish": false,
         "spicy": 0,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": true,
         "vegetarian": false,
@@ -2761,7 +2872,7 @@ export const partyStats: StatsDto = {
         "active": false,
         "created_by_user_id": 1,
         "id": 2,
-        "key": "bc27d8c7-e4f1-4d75-8b87-5a4bb4256377",
+        "key": "db0f7a6f-ca5f-468e-9146-ba3ccdbce334",
         "name": "Garden"
       },
       "xp": 15
@@ -2779,7 +2890,7 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/_plFrZSEhVdx4RTilJ9D8Q"
+        "profile_picture": "/api/pictures/7pGGYZLacSLGbvfcv7w5Bg"
       },
       "xp": 48
     },
@@ -2803,7 +2914,7 @@ export const partyStats: StatsDto = {
 
 export const ingredientOfTheHour: IngredientOfTheHourDto = {
   "bonus_xp": 15,
-  "chosen_at": "2026-12-24T00:09:31.642653+01:00",
+  "chosen_at": "2026-12-24T00:58:25.347208+01:00",
   "ingredient": {
     "allergens_checked": false,
     "applicable": true,
@@ -2824,6 +2935,7 @@ export const ingredientOfTheHour: IngredientOfTheHourDto = {
     "shellfish": false,
     "spicy": 2,
     "sweet": false,
+    "traits": [],
     "type": 1,
     "vegan": false,
     "vegetarian": false,
@@ -2842,7 +2954,7 @@ export const joinResult: JoinResultDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "ZYsJe5XPY3XD",
+    "join_code": "Z9rTd7AX-yUn",
     "key": "s1",
     "name": "s1",
     "party": {
@@ -2859,14 +2971,14 @@ export const joinResult: JoinResultDto = {
           "active": false,
           "created_by_user_id": 1,
           "id": 2,
-          "key": "bc27d8c7-e4f1-4d75-8b87-5a4bb4256377",
+          "key": "db0f7a6f-ca5f-468e-9146-ba3ccdbce334",
           "name": "Garden"
         }
       ]
     },
-    "timestamp": "2026-12-24T00:09:31.505735+01:00"
+    "timestamp": "2026-12-24T00:58:25.227901+01:00"
   },
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5ODY3MjE3NSwiaWF0IjoxNzk4MDY3Mzc1fQ.08lEVhnNj1KbpgTYRAvzrbxkbQOCiFCikFZftukGGIU",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5ODY3NTEwNywiaWF0IjoxNzk4MDcwMzA3fQ.6FOTDDikBjaObkTAH8J9eF4C0fs3g8mYTRUgl1kq0lU",
   "user": {
     "add_ingredient_of_the_hour": false,
     "allergen_notice_due": false,
@@ -2961,9 +3073,9 @@ export const sessionRecap: SessionRecapDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+      "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
     },
-    "cheese_level": 3,
+    "cheese_level": 8,
     "highlights": [
       "ingredient_of_the_hour",
       "pan_swap"
@@ -2988,6 +3100,7 @@ export const sessionRecap: SessionRecapDto = {
         "shellfish": false,
         "spicy": 0,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": true,
         "vegetarian": false,
@@ -3010,6 +3123,7 @@ export const sessionRecap: SessionRecapDto = {
         "shellfish": false,
         "spicy": 2,
         "sweet": false,
+        "traits": [],
         "type": 1,
         "vegan": false,
         "vegetarian": false,
@@ -3032,13 +3146,14 @@ export const sessionRecap: SessionRecapDto = {
         "shellfish": false,
         "spicy": 0,
         "sweet": false,
+        "traits": [],
         "type": 2,
         "vegan": false,
         "vegetarian": true,
         "wildcard": false
       }
     ],
-    "name": "Pr\u00e4chtige Raclotto-Pfanne",
+    "name": "W\u00fcrzige Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -3069,7 +3184,7 @@ export const sessionRecap: SessionRecapDto = {
     "session_creator_id": 1,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-24T00:09:32.140058+01:00",
+    "timestamp": "2026-12-24T00:58:25.495567+01:00",
     "user_id": 1
   },
   "boldest_pan": {
@@ -3098,17 +3213,18 @@ export const sessionRecap: SessionRecapDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 2,
+          "id": 1,
           "lactose": false,
-          "meat": true,
-          "name": "Pork",
+          "meat": false,
+          "name": "Potato",
           "nuts": false,
           "session_id": 1,
           "shellfish": false,
-          "spicy": 2,
+          "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 1,
-          "vegan": false,
+          "vegan": true,
           "vegetarian": false,
           "wildcard": false
         },
@@ -3129,13 +3245,14 @@ export const sessionRecap: SessionRecapDto = {
           "shellfish": false,
           "spicy": 0,
           "sweet": false,
+          "traits": [],
           "type": 2,
           "vegan": false,
           "vegetarian": true,
           "wildcard": false
         }
       ],
-      "name": "Stolze Raclotto-Pfanne",
+      "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -3148,7 +3265,7 @@ export const sessionRecap: SessionRecapDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T00:09:31.611684+01:00",
+      "timestamp": "2026-12-24T00:58:25.331970+01:00",
       "user_id": 2
     },
     "xp": 20
@@ -3162,23 +3279,24 @@ export const sessionRecap: SessionRecapDto = {
       "fructose": false,
       "gluten": false,
       "histamine": false,
-      "id": 2,
+      "id": 1,
       "lactose": false,
-      "meat": true,
-      "name": "Pork",
+      "meat": false,
+      "name": "Potato",
       "nuts": false,
       "session_id": 1,
       "shellfish": false,
-      "spicy": 2,
+      "spicy": 0,
       "sweet": false,
+      "traits": [],
       "type": 1,
-      "vegan": false,
+      "vegan": true,
       "vegetarian": false,
       "wildcard": false
     },
     "pan_count": 2
   },
-  "last_pan_at": "2026-12-24T00:09:32.140058+01:00",
+  "last_pan_at": "2026-12-24T00:58:25.495567+01:00",
   "pan_count": 2,
   "participants": [
     {
@@ -3192,7 +3310,7 @@ export const sessionRecap: SessionRecapDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+        "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
       },
       "xp": 48
     },
@@ -3217,11 +3335,11 @@ export const sessionRecap: SessionRecapDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "ZYsJe5XPY3XD",
+    "join_code": "Z9rTd7AX-yUn",
     "key": "s1",
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-24T00:09:31.505735+01:00"
+    "timestamp": "2026-12-24T00:58:25.227901+01:00"
   },
   "worst_pan": null
 };
@@ -3235,7 +3353,7 @@ export const imageGenerationUnavailable: ImageGenerationDto = {
 };
 
 export const generatedPicture: GeneratedPictureDto = {
-  "created_at": "2026-12-24T00:09:34.112632+01:00",
+  "created_at": "2026-12-24T00:58:26.571852+01:00",
   "id": 2,
   "image_base64": "iVBORw0KGgo=",
   "level_id": 2,
@@ -3244,7 +3362,7 @@ export const generatedPicture: GeneratedPictureDto = {
 
 export const pictureHistory: ProfilePictureDto[] = [
   {
-    "created_at": "2026-12-24T00:09:34.112632+01:00",
+    "created_at": "2026-12-24T00:58:26.571852+01:00",
     "id": 2,
     "is_candidate": true,
     "level": {
@@ -3255,15 +3373,15 @@ export const pictureHistory: ProfilePictureDto[] = [
       "required_experience": 100
     },
     "level_id": 2,
-    "profile_picture": "/api/pictures/_plFrZSEhVdx4RTilJ9D8Q"
+    "profile_picture": "/api/pictures/7pGGYZLacSLGbvfcv7w5Bg"
   },
   {
-    "created_at": "2026-12-24T00:09:31.520015+01:00",
+    "created_at": "2026-12-24T00:58:25.232564+01:00",
     "id": 1,
     "is_candidate": false,
     "level": null,
     "level_id": null,
-    "profile_picture": "/api/pictures/c9-q9tTuKhYJz7dV2E4B3w"
+    "profile_picture": "/api/pictures/jL5J8ZkFWdwh-WLMj_k9aA"
   }
 ];
 
@@ -3276,7 +3394,7 @@ export const users: UserAccountDto[] = [
     "id": 1,
     "is_admin": false,
     "name": "Ada",
-    "profile_picture": "/api/pictures/_plFrZSEhVdx4RTilJ9D8Q"
+    "profile_picture": "/api/pictures/7pGGYZLacSLGbvfcv7w5Bg"
   },
   {
     "border_effect": "none",

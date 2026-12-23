@@ -1,7 +1,7 @@
 from .achievement import Achievement
 from .event import Event
 from .event_config import EventConfig
-from .ingredient import Ingredient, IngredientType
+from .ingredient import Ingredient, IngredientTrait, IngredientType
 from .invite_token import InviteToken
 from .level import Level
 from .pan import Pan
@@ -19,6 +19,7 @@ __all__ = [
     "Event",
     "EventConfig",
     "Ingredient",
+    "IngredientTrait",
     "IngredientType",
     "InviteToken",
     "Level",

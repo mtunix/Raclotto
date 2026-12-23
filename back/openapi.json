@@ -495,6 +495,13 @@
             "title": "Sweet",
             "type": "boolean"
           },
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/IngredientTrait"
+            },
+            "title": "Traits",
+            "type": "array"
+          },
           "type": {
             "$ref": "#/components/schemas/IngredientType"
           },
@@ -973,7 +980,7 @@
       },
       "ImportedIngredient": {
         "additionalProperties": false,
-        "description": "An ingredient as an export file lists it. Import ignores `id` and `session_id`; reimport\nupdates the ingredient with that `id` and rejects a `session_id` of another session. Both ignore\n`allergens_checked`, and reimport keeps an allergen the item leaves out or denies.",
+        "description": "An ingredient as an export file lists it. Import ignores `id` and `session_id`; reimport\nupdates the ingredient with that `id` and rejects a `session_id` of another session. Both ignore\n`allergens_checked`, and reimport keeps an allergen the item leaves out or denies, and traits it leaves out.",
         "properties": {
           "allergens_checked": {
             "default": false,
@@ -1071,6 +1078,13 @@
             "default": false,
             "title": "Sweet",
             "type": "boolean"
+          },
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/IngredientTrait"
+            },
+            "title": "Traits",
+            "type": "array"
           },
           "type": {
             "$ref": "#/components/schemas/IngredientType"
@@ -1171,6 +1185,13 @@
             "title": "Sweet",
             "type": "boolean"
           },
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/IngredientTrait"
+            },
+            "title": "Traits",
+            "type": "array"
+          },
           "type": {
             "$ref": "#/components/schemas/IngredientType"
           },
@@ -1207,6 +1228,7 @@
           "spicy",
           "wildcard",
           "sweet",
+          "traits",
           "session_id"
         ],
         "title": "IngredientDto",
@@ -1325,6 +1347,13 @@
             "title": "Sweet",
             "type": "boolean"
           },
+          "traits": {
+            "items": {
+              "$ref": "#/components/schemas/IngredientTrait"
+            },
+            "title": "Traits",
+            "type": "array"
+          },
           "type": {
             "$ref": "#/components/schemas/IngredientType"
           },
@@ -1361,6 +1390,7 @@
           "spicy",
           "wildcard",
           "sweet",
+          "traits",
           "session_id",
           "applicable",
           "awaits_check",
@@ -1475,6 +1505,29 @@
         ],
         "title": "IngredientReimportDto",
         "type": "object"
+      },
+      "IngredientTrait": {
+        "description": "What an ingredient counts as, for achievements only; a missing one says nothing about allergens.",
+        "enum": [
+          "cheese",
+          "potato",
+          "egg",
+          "chili",
+          "butter",
+          "dough",
+          "vegetable"
+        ],
+        "title": "IngredientTrait",
+        "type": "string",
+        "x-enum-varnames": [
+          "CHEESE",
+          "POTATO",
+          "EGG",
+          "CHILI",
+          "BUTTER",
+          "DOUGH",
+          "VEGETABLE"
+        ]
       },
       "IngredientType": {
         "enum": [
@@ -3434,6 +3487,14 @@
             "default": null,
             "title": "Sweet",
             "type": "boolean"
+          },
+          "traits": {
+            "default": null,
+            "items": {
+              "$ref": "#/components/schemas/IngredientTrait"
+            },
+            "title": "Traits",
+            "type": "array"
           },
           "type": {
             "$ref": "#/components/schemas/IngredientType",

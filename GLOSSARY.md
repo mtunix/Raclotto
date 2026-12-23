@@ -129,6 +129,16 @@ Code: `allergens_checked`, `settle_check`, `settle_import`, `useAllergenReview`.
 for allergens", "Check for allergens".
 _Avoid_: safe, free of, verified
 
+**Trait**:
+What an ingredient counts as for achievements: cheese, potato, egg, chili, butter, dough or vegetable, any
+number of them. Somebody has to say so; one that isn't given may just not have been said yet, and nothing is
+guessed from the name. A trait is for play and never says that an ingredient contains no allergen. The trait
+egg (the ingredient is an egg) and the allergen egg (it contains some, as mayonnaise does) are two things: the
+trait enters the allergen, the allergen never the trait.
+Code: `IngredientTrait`, `Ingredient.traits`, `counts_as`, `settle_check`; `model/traits.ts`, `TraitPicker`.
+UI: "Counts for achievements as", the trait egg as "Whole egg".
+_Avoid_: tag, allergen, property
+
 **Tag**:
 The UI's name for the category and allergen labels shown on an ingredient (`tags.*` in the
 translations). Not a separate concept in the code.
@@ -257,7 +267,7 @@ Code: `Reward`, `RewardDto`, part of `RollOutcome`.
 
 **Achievement**:
 A titled goal worth a number of points; some are hidden until unlocked. A user holds it or not,
-and may have progress (0 to 1) towards it. An unfinished one has no rule yet, and a
+and may have progress (0 to 1) towards it, shown below 1 until they hold it. An unfinished one has no rule yet, and a
 retired one (null `key`) is no longer seeded: neither can be earned, so only a user who holds it sees it.
 Code: `Achievement` (`key`, `value` = points, `hidden`), `AchievementKey`,
 `AchievementStatusDto`, `UserAchievementProgress`, `UNFINISHED`. The leaderboard sums points. The UI shows its title

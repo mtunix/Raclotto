@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { type IngredientForUserDto, IngredientType } from "../../api/generated/model";
 import { ingredientsForUser } from "../../lib/api/__fixtures__/backendResponses";
-import { bodyOf, changesOf, draftOf, rebase, useIngredientDraft } from "./ingredientDraft";
+import { bodyOf, changesOf, draftOf, rebase, traitPatch, useIngredientDraft } from "./ingredientDraft";
 
 const [, pork, aioli] = ingredientsForUser;
 
@@ -16,6 +16,7 @@ describe("draftOf", () => {
       category: "vegetarian",
       allergens: { histamine: false, gluten: false, fructose: false, lactose: false, nuts: false, egg: false, shellfish: false },
       allergensChecked: false,
+      traits: [],
     });
   });
 
@@ -55,7 +56,25 @@ describe("bodyOf", () => {
       egg: false,
       shellfish: false,
       allergens_checked: false,
+      traits: [],
     });
+  });
+});
+
+describe("traitPatch", () => {
+  const draft = { ...draftOf(aioli, IngredientType.FILL), allergensChecked: true };
+
+  it("enters the allergen egg with the trait egg, and leaves it when the trait goes", () => {
+    const egg = { ...draft, ...traitPatch(draft, "egg", true) };
+    expect(egg.allergens).toEqual({ ...draft.allergens, egg: true });
+
+    expect(traitPatch(egg, "egg", false)).toEqual({ traits: [] });
+  });
+
+  it("leaves the allergens alone for any other trait, or when egg is entered already", () => {
+    expect(traitPatch(draft, "cheese", true)).toEqual({ traits: ["cheese"] });
+    const withEgg = { ...draft, traits: ["vegetable" as const], allergens: { ...draft.allergens, egg: true } };
+    expect(traitPatch(withEgg, "egg", true)).toEqual({ traits: ["egg", "vegetable"] });
   });
 });
 
@@ -74,6 +93,13 @@ describe("changesOf", () => {
     });
     const egg = { ...draft, name: "Mayo", allergens: { ...draft.allergens, egg: true }, allergensChecked: false };
     expect(changesOf(egg, cheese)).toEqual({ name: "Mayo", egg: true, allergens_checked: false });
+  });
+
+  it("sends the traits as a whole, and only when one changed", () => {
+    const tagged = { ...cheese, traits: ["cheese" as const] };
+
+    expect(changesOf(draftOf(tagged, IngredientType.FILL), tagged)).toEqual({});
+    expect(changesOf({ ...draft, traits: ["cheese", "dough"] }, tagged)).toEqual({ traits: ["cheese", "dough"] });
   });
 
   it("sends a check with the version the form was filled from", () => {
@@ -103,6 +129,24 @@ describe("rebase", () => {
     const removed = { ...draft, allergens: { ...draft.allergens, nuts: false } };
 
     expect(rebase(removed, nutty, { ...nutty, egg: true, label_version: "theirs" }).allergens).toMatchObject({ nuts: true, egg: true });
+  });
+
+  it("keeps the traits either of them gave or took", () => {
+    const tagged = { ...pork, traits: ["cheese" as const, "dough" as const] };
+    const change = { ...draftOf(tagged, IngredientType.FILL), traits: ["dough" as const, "chili" as const] };
+
+    expect(rebase(change, tagged, { ...tagged, traits: ["cheese", "butter"] }).traits).toEqual(["chili", "butter"]);
+  });
+
+  it("puts the allergen egg back on, unchecked, when someone else made it an egg", () => {
+    const eggy = { ...pork, egg: true };
+    const unticked = { ...draftOf(eggy, IngredientType.FILL), allergensChecked: true };
+    unticked.allergens = { ...unticked.allergens, egg: false };
+
+    const rebased = rebase(unticked, eggy, { ...eggy, traits: ["egg"] });
+
+    expect(rebased).toMatchObject({ traits: ["egg"], allergensChecked: false });
+    expect(rebased.allergens.egg).toBe(true);
   });
 
   it("takes over someone else's check only as they left it", () => {

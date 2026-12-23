@@ -7,7 +7,9 @@ import { useChange } from "../../../lib/api/useChange";
 import { changedText } from "../changedText";
 import { ingredientCatalog, StaleCheck } from "../ingredientCatalog";
 import { ALLERGENS, CATEGORIES, isAllergen, isCategory } from "../../../model/diet";
-import { useIngredientDraft } from "../ingredientDraft";
+import { allergensBy } from "../../../model/traits";
+import { traitPatch, useIngredientDraft } from "../ingredientDraft";
+import { TraitPicker } from "./TraitPicker";
 import { ExclusiveTagChipGroup, TagChipGroup } from "../../../shared/TagChipGroup";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./IngredientModal.css";
@@ -70,7 +72,7 @@ export function IngredientModal(props: IngredientModalProps) {
     const { pending: loading, run } = useChange();
     const editing = props.mode === 'edit' ? props.ingredient ?? null : null;
     const newType = props.initialType ?? (props.context === 'sauces' ? IngredientType.SAUCE : IngredientType.FILL);
-    const { draft, body, changes, nameMissing, categoryMissing, changedMeanwhile, marked, refuse, change, check } = useIngredientDraft(props.visible, editing, newType);
+    const { draft, body, changes, nameMissing, categoryMissing, checkDropped, changedMeanwhile, marked, refuse, change, check } = useIngredientDraft(props.visible, editing, newType);
 
     /** The request the save button makes; null when there is nothing to save to. */
     const save = (): Promise<void> | null => {
@@ -123,6 +125,7 @@ export function IngredientModal(props: IngredientModalProps) {
                 </Button>,
             ]}
             width={600}
+            classNames={{ wrapper: "ingredient-modal-scroll", footer: "ingredient-modal-footer" }}
             destroyOnHidden={true}
         >
             <Form layout="vertical">
@@ -172,10 +175,12 @@ export function IngredientModal(props: IngredientModalProps) {
                     <TagChipGroup
                         options={allergenOptions}
                         values={draft.allergens}
+                        locked={allergensBy(draft.traits)}
                         onChange={(allergen, on) => {
                             if (isAllergen(allergen)) change({ allergens: { ...draft.allergens, [allergen]: on } });
                         }}
                     />
+                    {allergensBy(draft.traits).length > 0 && <Typography.Text type="secondary">{t("ingredient.eggStays")}</Typography.Text>}
                     <Typography.Text type="secondary">{t("ingredient.unlistedAllergens")}</Typography.Text>
                     <Checkbox
                         checked={draft.allergensChecked}
@@ -200,21 +205,28 @@ export function IngredientModal(props: IngredientModalProps) {
                         />
                     </div>
 
-                    <Checkbox
-                        checked={draft.wildcard}
-                        onChange={(e) => change({ wildcard: e.target.checked })}
-                        className="ingredient-modal-check"
-                    >
-                        {t("ingredient.wildcard")}
-                    </Checkbox>
+                    <div className="ingredient-modal-flags">
+                        <Checkbox
+                            checked={draft.wildcard}
+                            onChange={(e) => change({ wildcard: e.target.checked })}
+                            className="ingredient-modal-check"
+                        >
+                            {t("ingredient.wildcard")}
+                        </Checkbox>
+                        <Checkbox
+                            checked={draft.sweet}
+                            onChange={(e) => change({ sweet: e.target.checked })}
+                            className="ingredient-modal-check"
+                        >
+                            {t("ingredient.sweet")}
+                        </Checkbox>
+                    </div>
 
-                    <Checkbox
-                        checked={draft.sweet}
-                        onChange={(e) => change({ sweet: e.target.checked })}
-                        className="ingredient-modal-check"
-                    >
-                        {t("ingredient.sweet")}
-                    </Checkbox>
+                    <TraitPicker
+                        traits={draft.traits}
+                        onChange={(trait, on) => change(traitPatch(draft, trait, on))}
+                        checkDropped={checkDropped}
+                    />
                 </Section>
             </div>
             </Form>

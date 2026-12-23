@@ -3,6 +3,7 @@ import {
   ApiErrorCode,
   EventType,
   FrameOptionDtoSeason,
+  IngredientTrait,
   PanDtoHighlightsItem,
   UserSummaryDtoBorderEffect,
   UserSummaryDtoBorderStyle,
@@ -78,6 +79,7 @@ const serverTexts = {
     `achievements.${key}.description`,
   ]),
   events: Object.values(EventType).flatMap((type) => [`events.types.${type}.name`, `events.types.${type}.message`]),
+  traits: Object.values(IngredientTrait).map((trait) => `traits.${trait}`),
   apiError: [...Object.values(ApiErrorCode).map((code) => `apiError.${code}`), "apiError.unknown"],
   "frame.style": Object.values(UserSummaryDtoBorderStyle).map((style) => `frame.style.${style}`),
   // "none": the frontend's own swatch for taking the texture off.
@@ -105,6 +107,10 @@ it("has no English fallbacks behind t(), which never show: t() returns the key w
     [...text.matchAll(/\bt\([^()]*\)\s*\|\|\s*["'`]/g)].map((match) => `${file}: ${match[0]}`),
   );
   expect(fallbacks).toEqual([]);
+});
+
+it.each(Object.entries({ de, en }))("gives no trait the name of an allergen or category in %s", (_, { traits, tags }) => {
+  expect(Object.values(traits).filter((name) => Object.values(tags).includes(name))).toEqual([]);
 });
 
 it("promises nobody that something is safe or free of an allergen: the app only knows what was entered", () => {

@@ -26,6 +26,7 @@ const staged = (overrides: Partial<StagedIngredient>): StagedIngredient => ({
   wildcard: false,
   sweet: false,
   unreadable: [],
+  unknownTraits: [],
   ...overrides,
 });
 
@@ -89,6 +90,45 @@ it("keeps an allergen the file doesn't answer clearly unknown, never absent", ()
   const sent = toImported(corn, true)!;
   expect(sent).not.toHaveProperty("unreadable");
   expect(ALLERGENS.filter((allergen) => allergen in sent)).toEqual(["egg"]);
+});
+
+describe("traits", () => {
+  const stage = (fields: object) => stageExportFile(JSON.stringify({ ingredients: [{ name: "Corn", type: 1, vegan: true, ...fields }] }))![0];
+
+  it("reads those it knows once each, however they are written, and names the rest", () => {
+    const corn = stage({ traits: ["vegetable", " Dough", "sausage", "vegetable", 7] });
+
+    expect(corn).toMatchObject({ traits: ["dough", "vegetable"], unknownTraits: ["sausage", "7"] });
+    const sent = toImported(corn, true)!;
+    expect(sent.traits).toEqual(["dough", "vegetable"]);
+    expect(sent).not.toHaveProperty("unknownTraits");
+  });
+
+  it.each([undefined, null, "sausage", ["sausage"], true])("leaves the stored ones alone when the file says %j", (traits) => {
+    expect(JSON.parse(JSON.stringify(toImported(stage({ traits }), true)))).not.toHaveProperty("traits");
+  });
+
+  it("reads a single word as a list of one", () => {
+    expect(stage({ traits: "Cheese" }).traits).toEqual(["cheese"]);
+  });
+
+  it("sends an empty list as none", () => {
+    expect(toImported(stage({ traits: [] }), true)).toMatchObject({ traits: [] });
+  });
+
+  it("takes the trait egg for the allergen too, whatever the file says about that, and never the other way round", () => {
+    for (const egg of [false, "traces", undefined]) {
+      expect(stage({ traits: ["egg"], egg })).toMatchObject({ egg: true, unreadable: [] });
+    }
+    expect(stage({ traits: [], egg: true })).toMatchObject({ traits: [], egg: true });
+    expect(stage({ traits: ["cheese", "dough"] })).not.toHaveProperty("lactose");
+  });
+
+  it("survives an export", () => {
+    const [first] = ingredientExport.ingredients;
+    const [read] = stageExportFile(JSON.stringify({ ingredients: [{ ...first, traits: ["potato", "vegetable"] }] }))!;
+    expect(toImported(read, false)?.traits).toEqual(["potato", "vegetable"]);
+  });
 });
 
 it("takes no check over from a file", () => {

@@ -71,6 +71,30 @@ it('checks one ingredient after the other, stating what was read', async () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
 });
 
+it('keeps the allergen egg on for what counts as a whole egg', async () => {
+    renderRoute(<Table initial={[{ ...potato, egg: true, traits: ['egg'] }]} />);
+    await heading(potato);
+
+    expect(button('tags.egg')).toBeDisabled();
+    expect(button('tags.nuts')).toBeEnabled();
+    expect(screen.getByText('ingredient.eggStays')).toBeInTheDocument();
+    await check();
+    await waitFor(() => expect(sent(potato)).toEqual({ allergens_checked: true, label_version: potato.label_version }));
+});
+
+it('shows the allergen egg on once someone calls it a whole egg, whatever was tapped', async () => {
+    const withEgg = { ...potato, egg: true };
+    renderRoute(<Table initial={[withEgg]} />);
+    await heading(potato);
+    fireEvent.click(button('tags.egg'));
+    expect(button('tags.egg')).toHaveAttribute('aria-pressed', 'false');
+
+    act(() => update([{ ...withEgg, traits: ['egg'] }]));
+
+    expect(button('tags.egg')).toBeDisabled();
+    expect(button('tags.egg')).toHaveAttribute('aria-pressed', 'true');
+});
+
 it('skipping checks nothing but keeps an allergen already found', async () => {
     renderRoute(<Table initial={[potato, aioli]} />);
     await heading(potato);

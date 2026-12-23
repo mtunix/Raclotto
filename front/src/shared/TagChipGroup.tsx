@@ -14,16 +14,17 @@ interface TagChipProps {
     disabled: boolean;
     /** Neither on nor off yet, and what to call that. */
     unknown?: string;
+    neutral?: boolean;
     onClick: () => void;
 }
 
 /** A toggle in the colour of the tag it stands for. */
-function TagChip({option, on, disabled, unknown, onClick}: TagChipProps) {
+function TagChip({option, on, disabled, unknown, neutral = false, onClick}: TagChipProps) {
     const { t } = useTranslation();
     return (
         <button
             type="button"
-            className={`tag-chip tag-color-${option.name}${on ? " tag-chip-on" : ""}${unknown ? " tag-chip-unknown" : ""}`}
+            className={`tag-chip${neutral ? "" : ` tag-color-${option.name}`}${on ? " tag-chip-on" : ""}${unknown ? " tag-chip-unknown" : ""}`}
             onClick={onClick}
             disabled={disabled}
             aria-pressed={on}
@@ -45,15 +46,17 @@ interface TagChipGroupProps {
     unknown?: (optionName: string) => string;
     /** Tags that can't be changed here. */
     locked?: readonly string[];
+    /** Without the tags' colours, for names that mean something else than the tag of that name. */
+    neutral?: boolean;
 }
 
 /** Tags that are each on or off, or unknown until clicked. */
-export function TagChipGroup({ options, values, onChange, disabled = false, unknown, locked = [] }: TagChipGroupProps) {
+export function TagChipGroup({ options, values, onChange, disabled = false, unknown, locked = [], neutral }: TagChipGroupProps) {
     return (
         <div className="tag-chip-group">
             {options.map((option) => {
                 const on = values[option.name] || false;
-                return <TagChip key={option.name} option={option} on={on} disabled={disabled || locked.includes(option.name)} unknown={values[option.name] === undefined ? unknown?.(option.name) : undefined} onClick={() => onChange(option.name, !on)} />;
+                return <TagChip key={option.name} option={option} on={on} neutral={neutral} disabled={disabled || locked.includes(option.name)} unknown={values[option.name] === undefined ? unknown?.(option.name) : undefined} onClick={() => onChange(option.name, !on)} />;
             })}
         </div>
     );

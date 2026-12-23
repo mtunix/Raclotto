@@ -1,0 +1,9 @@
+.trait-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.trait-picker-label {
+    font-size: var(--rc-font-size-md);
+}

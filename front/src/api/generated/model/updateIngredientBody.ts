@@ -4,6 +4,7 @@
  * Raclotto API
  * OpenAPI spec version: 1.0.0
  */
+import type { IngredientTrait } from './ingredientTrait';
 import type { IngredientType } from './ingredientType';
 
 /**
@@ -32,6 +33,7 @@ export interface UpdateIngredientBody {
      */
   spicy?: number;
   sweet?: boolean;
+  traits?: IngredientTrait[];
   type?: IngredientType;
   vegan?: boolean;
   vegetarian?: boolean;

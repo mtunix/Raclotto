@@ -27,6 +27,7 @@ const nothingTicked = {
     egg: false,
     shellfish: false,
     allergens_checked: false,
+    traits: [],
 };
 
 let fake: FakeTransport;
@@ -293,6 +294,55 @@ describe('editing', () => {
 
         await waitFor(() => expect(onSave).toHaveBeenCalled());
         expect(onSave).toHaveBeenCalledWith(aioli, { nuts: true, allergens_checked: true, label_version: aioli.label_version });
+    });
+
+    it('enters the allergen with the trait egg, says so, and keeps it on', async () => {
+        renderEdit({ ...aioli, allergens_checked: true });
+        const checked = () => within(dialog()).getByRole('checkbox', { name: 'ingredient.allergensChecked' });
+        const traits = within(within(dialog()).getByRole('group', { name: 'ingredient.countsAs' }));
+        expect(chip('egg')).toHaveAttribute('aria-pressed', 'false');
+
+        fireEvent.click(traits.getByRole('button', { name: 'traits.egg' }));
+
+        expect(traits.getByRole('status')).toHaveTextContent('ingredient.eggEntersAllergen ingredient.confirmCheckAgain');
+        expect(chip('egg')).toHaveAttribute('aria-pressed', 'true');
+        expect(chip('egg')).toBeDisabled();
+        expect(checked()).not.toBeChecked();
+        // The trait must not look like the allergen of that name.
+        expect(traits.getByRole('button', { name: 'traits.egg' })).not.toHaveClass('tag-color-egg');
+        press('common.save');
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(onSave.mock.lastCall?.[1]).toEqual({ traits: ['egg'], egg: true, allergens_checked: false });
+    });
+
+    it.each([
+        ['a new ingredient', () => renderAdd()],
+        ['a stored one', () => renderEdit(aioli)],
+    ])('says that the trait egg took back the check just ticked for %s', (_, render) => {
+        render();
+        const check = () => within(dialog()).getByRole('checkbox', { name: 'ingredient.allergensChecked' });
+        const traits = within(within(dialog()).getByRole('group', { name: 'ingredient.countsAs' }));
+        const again = 'ingredient.confirmCheckAgain';
+        fireEvent.click(check());
+
+        fireEvent.click(traits.getByRole('button', { name: 'traits.egg' }));
+
+        expect(check()).not.toBeChecked();
+        expect(traits.getByRole('status')).toHaveTextContent(`ingredient.eggEntersAllergen ${again}`);
+        fireEvent.click(check());
+        expect(traits.getByRole('status')).not.toHaveTextContent(again);
+        fireEvent.click(check());
+        expect(traits.getByRole('status')).not.toHaveTextContent(again);
+    });
+
+    it('asks for no new check with the trait egg when there was none', () => {
+        renderAdd();
+        const traits = within(within(dialog()).getByRole('group', { name: 'ingredient.countsAs' }));
+
+        fireEvent.click(traits.getByRole('button', { name: 'traits.egg' }));
+
+        expect(traits.getByRole('status')).toHaveTextContent('ingredient.eggEntersAllergen');
+        expect(traits.getByRole('status')).not.toHaveTextContent('ingredient.confirmCheckAgain');
     });
 
     it('starts over from the ingredient when reopened', async () => {

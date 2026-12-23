@@ -680,6 +680,11 @@ class AllergensTest(unittest.TestCase):
         self.assertEqual(self.execute("SELECT DISTINCT label_since FROM ingredient"), [("1970-01-01 00:00:00",)])
         self.assertEqual(self.execute("SELECT pan_id, ingredient_id FROM pan_ingredients"), [(6, 4)])
 
+    def test_ingredients_have_no_traits_until_someone_gives_them_some(self):
+        upgrade(self.path, "head")
+
+        self.assertEqual(self.execute("SELECT DISTINCT traits FROM ingredient"), [("[]",)])
+
     def test_users_keep_what_they_avoid_and_tolerate_the_allergens_nobody_asked_about(self):
         upgrade(self.path, "head")
 
@@ -705,7 +710,7 @@ class AllergensTest(unittest.TestCase):
 
         self.assertEqual(self.execute("PRAGMA foreign_key_check"), [])
         self.assertEqual(self.execute("PRAGMA integrity_check"), [("ok",)])
-        for broken in ("meat = 1", "vegan = 0", "spicy = 4", "session_id = 99", "nuts = NULL"):
+        for broken in ("meat = 1", "vegan = 0", "spicy = 4", "session_id = 99", "nuts = NULL", "traits = NULL"):
             with self.subTest(broken), self.assertRaises(sqlite3.IntegrityError):
                 self.execute(f"UPDATE ingredient SET {broken} WHERE id = 4")
 
