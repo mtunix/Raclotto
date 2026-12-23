@@ -252,3 +252,24 @@ it("pans and ingredients the old API left without a name show as unnamed", async
   fireEvent.click(screen.getByText("dashboard.usage"));
   await waitFor(() => expect(screen.getAllByText("common.unnamed").length).toBeGreaterThanOrEqual(3));
 });
+
+it("keeps the screen on while it fills it", async () => {
+  const lock = { release: vi.fn(() => Promise.resolve()) };
+  const request = vi.fn(() => Promise.resolve(lock));
+  Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+  const fill = (element: Element | null) => {
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, value: element });
+    fireEvent(document, new Event("fullscreenchange"));
+  };
+  renderDashboard();
+  await screen.findByText("dashboard.tonight");
+  expect(request).not.toHaveBeenCalled();
+
+  fill(document.querySelector(".dashboard"));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(1));
+  fill(null);
+
+  await waitFor(() => expect(lock.release).toHaveBeenCalledTimes(1));
+  Reflect.deleteProperty(document, "fullscreenElement");
+  Reflect.deleteProperty(navigator, "wakeLock");
+});

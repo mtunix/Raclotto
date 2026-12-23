@@ -9,6 +9,7 @@ import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { effectiveScope, scopesOf, statsParams, type DashboardScope } from "../dashboardScope";
 import { useFullscreen } from "../useFullscreen";
+import { useWakeLock } from "../useWakeLock";
 import { CountersCard } from "./CountersCard";
 import { FeedCard } from "./FeedCard";
 import { HeadToHeadCard } from "./HeadToHeadCard";
@@ -40,6 +41,7 @@ export function Dashboard() {
     const [chosen, setChosen] = useState<DashboardScope>("session");
     const containerRef = useRef<HTMLDivElement>(null);
     const { fullscreen, supported, toggle } = useFullscreen(containerRef);
+    useWakeLock(fullscreen);
 
     const scope = effectiveScope(chosen, session);
     const { data: stats } = useGetStats(statsParams(scope, session), { swr: POLL });
