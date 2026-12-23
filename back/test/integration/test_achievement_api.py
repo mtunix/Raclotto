@@ -5,6 +5,7 @@ from back.src.dto.achievement import AchievementDto, AchievementStatusDto, Leade
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.preparation_type import PreparationType
 from back.src.entity.rating import Rating
+from back.src.interactor.achievement_registry import EVALUATORS
 from back.src.repository.achievement_repository import AchievementRepository
 from back.src.repository.user_repository import UserRepository
 from back.test.support import AppTest
@@ -54,7 +55,7 @@ class TestAchievementApi(AppTest):
         response = self.call("GET", "/achievements", self.user)
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.json), len(AchievementRepository().all()))
+        self.assertEqual(len(response.json), len(EVALUATORS))
         for achievement in response.json:
             self.assertEqual(set(achievement), set(AchievementStatusDto.model_fields))
             self.assertIsInstance(achievement["unlocked"], bool)

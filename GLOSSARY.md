@@ -228,9 +228,10 @@ Code: `Reward`, `RewardDto`, part of `RollOutcome`.
 
 **Achievement**:
 A titled goal worth a number of points; some are hidden until unlocked. A user holds it or not,
-and may have progress (0 to 1) towards it.
+and may have progress (0 to 1) towards it. An unfinished one has no rule yet, and a
+retired one (null `key`) is no longer seeded: neither can be earned, so only a user who holds it sees it.
 Code: `Achievement` (`key`, `value` = points, `hidden`), `AchievementKey`,
-`AchievementStatusDto`, `UserAchievementProgress`. The leaderboard sums points. The UI shows its title
+`AchievementStatusDto`, `UserAchievementProgress`, `UNFINISHED`. The leaderboard sums points. The UI shows its title
 and description from the translations, by key; the stored `title` only names the row.
 
 **Fact**:

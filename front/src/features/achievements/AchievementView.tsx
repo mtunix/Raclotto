@@ -17,7 +17,7 @@ const stateOf = (achievement: AchievementStatusDto): AchievementState =>
 
 const GROUPS: AchievementState[] = ["unlocked", "open", "hidden"];
 
-/** Every achievement, the unlocked first, then the open ones furthest along, then the hidden. */
+/** The achievements the user can earn or holds, the unlocked first, then the open ones furthest along, then the hidden. */
 export function AchievementView() {
     const { t } = useTranslation();
     const language = useLanguage();

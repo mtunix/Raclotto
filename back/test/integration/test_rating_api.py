@@ -2,7 +2,7 @@ from back.src.driver.database import db
 from back.src.dto.rating import RatingDto
 from back.src.entity.rating import Rating
 from back.src.interactor.achievement_evaluator import AchievementEvaluator
-from back.src.interactor.achievement_registry import get_registry
+from back.src.interactor.achievement_registry import EVALUATORS
 from back.src.interactor.facts import PanRated
 from back.test.support import AppTest
 
@@ -45,9 +45,8 @@ class TestRatingApi(AppTest):
         self.assertEqual(self.stored(), [(self.ben.id, self.pan.id, self.s1.id, 4)])
 
     def test_a_rating_whose_achievements_fail_is_not_saved(self):
-        evaluators = get_registry().evaluators
-        self.addCleanup(evaluators.__setitem__, "local_guide", evaluators["local_guide"])
-        evaluators["local_guide"] = BrokenOnRating()
+        self.addCleanup(EVALUATORS.__setitem__, "local_guide", EVALUATORS["local_guide"])
+        EVALUATORS["local_guide"] = BrokenOnRating()
 
         response = self.rate(self.ben, 4)
 

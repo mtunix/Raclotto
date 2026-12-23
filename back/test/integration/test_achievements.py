@@ -6,8 +6,7 @@ from back.src.entity.ingredient import IngredientType
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.entity.user_achievement_progress import UserAchievementProgress
-from back.src.interactor.achievement_evaluators.placeholder_evaluator import PlaceholderEvaluator
-from back.src.interactor.achievement_registry import get_registry
+from back.src.interactor.achievement_registry import EVALUATORS, UNFINISHED
 from back.src.interactor.achievements import (
     Achievements,
     CatalogChanged,
@@ -79,11 +78,6 @@ class TestAchievements(AppTest):
         outcome = self.roll_pan(self.ana, ingredient_ids=[i.id for i in bens.ingredients])
 
         self.assertIn("Copy & Paste", titles(outcome.achievements))
-
-    def test_ten_achievements_still_wait_for_a_rule(self):
-        waiting = [k for k, e in get_registry().evaluators.items() if isinstance(e, PlaceholderEvaluator)]
-
-        self.assertEqual(len(waiting), 10, sorted(waiting))
 
     def test_a_roll_loads_the_session_once_however_many_joined(self):
         for user in (self.ana, self.ben, *(self.make_user(f"guest {n}", meat=True) for n in range(6))):
@@ -191,7 +185,7 @@ class TestAchievements(AppTest):
         self.roll_pan(self.ana)
         db.session.commit()
         ana_id = self.ana.id
-        evaluators = dict(get_registry().evaluators)
+        evaluators = dict(EVALUATORS)
 
         def count_statements() -> int:
             db.session.expunge_all()
@@ -262,6 +256,25 @@ class TestStoredProgress(AppTest):
 
 
 class TestSeededAchievements(AppTest):
+    def listed(self, user):
+        response = self.call("GET", "/achievements", user)
+        self.assertEqual(response.status_code, 200, response.json)
+        return [achievement["key"] for achievement in response.json]
+
+    def test_every_key_has_a_rule_or_is_unfinished(self):
+        self.assertCountEqual([*EVALUATORS, *UNFINISHED], AchievementKey)
+
+    def test_unfinished_achievements_are_not_listed(self):
+        self.assertCountEqual(self.listed(self.make_user("ana")), EVALUATORS)
+
+    def test_an_unfinished_achievement_is_listed_for_its_holder(self):
+        ana, ben = self.make_user("ana"), self.make_user("ben")
+        ana.achievements.extend(a for a in AchievementRepository().all() if a.key == AchievementKey.wizard)
+        db.session.commit()
+
+        self.assertIn("wizard", self.listed(ana))
+        self.assertNotIn("wizard", self.listed(ben))
+
     def test_every_key_is_seeded_once(self):
         self.assertCountEqual([a.key for a in AchievementRepository().all()], list(AchievementKey))
 
@@ -277,14 +290,13 @@ class TestSeededAchievements(AppTest):
         self.assertEqual(len(AchievementRepository().all()), len(AchievementKey))
         self.assertEqual((first_blood.title, first_blood.value), ("First Blood!", 10))
 
-    def test_an_achievement_no_longer_seeded_is_listed_without_a_key(self):
-        db.session.add(Achievement(title="First blood!", value=10, hidden=False))
+    def test_an_achievement_no_longer_seeded_is_listed_without_a_key_for_its_holder(self):
+        ana, ben = self.make_user("ana"), self.make_user("ben")
+        ana.achievements.append(Achievement(title="First blood!", value=10, hidden=False))
         db.session.commit()
 
-        response = self.call("GET", "/achievements", self.make_user("ana"))
-
-        self.assertEqual(response.status_code, 200, response.json)
-        self.assertEqual([a["value"] for a in response.json if a["key"] is None], [10])
+        self.assertIn(None, self.listed(ana))
+        self.assertNotIn(None, self.listed(ben))
 
 
 class TestGottaEatEmAll(AppTest):

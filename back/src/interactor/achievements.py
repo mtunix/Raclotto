@@ -20,7 +20,7 @@ from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audience, History
-from back.src.interactor.achievement_registry import get_registry
+from back.src.interactor.achievement_registry import EVALUATORS
 from back.src.interactor.drawable import Drawable
 from back.src.interactor.facts import (
     CatalogChanged,
@@ -88,8 +88,8 @@ class _Table:
 
 class Achievements:
     def __init__(self, evaluators: Mapping[str, AchievementEvaluator] | None = None):
-        """``evaluators`` maps achievement key to evaluator; defaults to the app registry."""
-        self._evaluators = evaluators if evaluators is not None else get_registry().evaluators
+        """``evaluators`` maps achievement key to evaluator; defaults to the app's."""
+        self._evaluators = evaluators if evaluators is not None else EVALUATORS
         self._achievements = AchievementRepository()
         self._users = UserRepository()
         self._pans = PanRepository()
@@ -139,7 +139,7 @@ class Achievements:
         return changes
 
     def statuses(self, user: User) -> list[AchievementStatus]:
-        """Every achievement with the user's unlocked flag and progress. Read-only."""
+        """The achievements that can be earned or that the user holds, with unlocked flag and progress. Read-only."""
         held = {a.id for a in user.achievements}
         own_pans = self._own_pans(user)
         session = own_pans[-1].session if own_pans else self._last_joined(user)
@@ -148,8 +148,10 @@ class Achievements:
 
         statuses = []
         for achievement in self._achievements.all():
-            progress = 1.0 if achievement.id in held else stored.get(achievement.id)
             evaluator = self._evaluator(achievement)
+            if evaluator is None and achievement.id not in held:
+                continue
+            progress = 1.0 if achievement.id in held else stored.get(achievement.id)
             if progress is None and history is not None and evaluator is not None:
                 progress = evaluator.progress(history)
             statuses.append(AchievementStatus(achievement, achievement.id in held, progress))

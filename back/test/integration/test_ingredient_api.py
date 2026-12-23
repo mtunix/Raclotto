@@ -6,7 +6,7 @@ from back.src.dto.base import ApiErrorCode
 from back.src.dto.ingredient import IngredientDto, IngredientForUserDto
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.interactor.achievement_evaluator import AchievementEvaluator
-from back.src.interactor.achievement_registry import get_registry
+from back.src.interactor.achievement_registry import EVALUATORS
 from back.src.interactor.facts import CatalogChanged, IngredientAdded
 from back.test.support import AppTest
 
@@ -457,9 +457,8 @@ class TestChangesWhoseAchievementsFail(IngredientApiTest):
     def setUp(self):
         super().setUp()
         self.potato = self.make_ingredient(self.session, "Potato", vegan=True)
-        evaluators = get_registry().evaluators
-        self.addCleanup(evaluators.__setitem__, "connoisseur", evaluators["connoisseur"])
-        evaluators["connoisseur"] = BrokenOnCatalog()
+        self.addCleanup(EVALUATORS.__setitem__, "connoisseur", EVALUATORS["connoisseur"])
+        EVALUATORS["connoisseur"] = BrokenOnCatalog()
 
     def test_are_not_saved(self):
         query = {"session_key": "s1"}

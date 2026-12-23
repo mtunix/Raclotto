@@ -25,7 +25,7 @@ import type { ErrorType } from '../../../../lib/api/orvalMutator';
 
 
  /**
- * @summary List every achievement with the signed-in user's unlocked flag and progress.
+ * @summary List the achievements the signed-in user can earn or holds, with their unlocked flag and progress.
  */
 export const listAchievements = (
 
@@ -43,7 +43,7 @@ export const getListAchievementsKey = () => [`/achievements`] as const;
 export type ListAchievementsQueryResult = NonNullable<Awaited<ReturnType<typeof listAchievements>>>
 
 /**
- * @summary List every achievement with the signed-in user's unlocked flag and progress.
+ * @summary List the achievements the signed-in user can earn or holds, with their unlocked flag and progress.
  */
 export const useListAchievements = <TError = ErrorType<ErrorResponseDto>>(
    options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof listAchievements>>, TError> & { swrKey?: Key, enabled?: boolean },  }

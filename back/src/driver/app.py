@@ -53,10 +53,6 @@ class App(Flask):
             # After the levels: the admin starts at the lowest.
             self.init_admin_user()
             self.init_preparation_types()
-            # Initialize achievement registry with evaluators
-            from back.src.interactor.achievement_registry import initialize_registry
-
-            initialize_registry()
             # The context stays pushed; a transaction left open in it would keep the database locked.
             self.db.session.remove()
             app_context.push()

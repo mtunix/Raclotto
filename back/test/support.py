@@ -19,7 +19,6 @@ from back.src.entity.invite_token import InviteToken
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
-from back.src.interactor.achievement_registry import initialize_registry
 from back.src.repository.level_repository import LevelRepository
 
 
@@ -53,7 +52,6 @@ class AppTest(unittest.TestCase):
         self.app.init_levels()
         self.app.init_achievements()
         self.app.init_preparation_types()
-        initialize_registry()
         self.app.extensions["login_throttle"] = LoginThrottle()
         self.app.extensions["generation_limit"] = GenerationLimit()
         self.client = self.app.test_client()

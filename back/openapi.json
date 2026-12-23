@@ -3736,7 +3736,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "List every achievement with the signed-in user's unlocked flag and progress.",
+        "summary": "List the achievements the signed-in user can earn or holds, with their unlocked flag and progress.",
         "tags": [
           "achievements"
         ]

@@ -15,7 +15,7 @@ class AchievementApi(BaseApi):
     @BaseApi.endpoint("", ["GET"], response=list[AchievementStatusDto], operation_id="listAchievements")
     @require_auth
     def list_achievements(self) -> list[AchievementStatusDto]:
-        """List every achievement with the signed-in user's unlocked flag and progress."""
+        """List the achievements the signed-in user can earn or holds, with their unlocked flag and progress."""
         return [AchievementStatusDto.of(status) for status in Achievements().statuses(get_current_user())]
 
     @BaseApi.endpoint(
