@@ -9,10 +9,10 @@ from back.src.driver.database import db
 from back.src.entity.event import Event
 from back.src.entity.event_config import EventConfig
 from back.src.entity.ingredient import IngredientType
-from back.src.entity.party import Party
 from back.src.entity.preparation_type import PreparationType
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.rating import Rating
+from back.src.interactor.parties import Parties
 from back.test.integration.probe_api import ProbeApi
 from back.test.support import AppTest
 
@@ -25,7 +25,7 @@ class EveryGetTest(AppTest):
         s1 = self.make_session("s1", creator=self.ana)
         s2 = self.make_session("s2", creator=ben)
         s1.members = [self.ana, ben]
-        party = Party(sessions=[s1, s2])
+        party = Parties().link(s1, s2)
         fill = self.make_ingredient(s1, "Potato")
         sauce = self.make_ingredient(s1, "Pesto", IngredientType.SAUCE)
         pan = self.make_pan(self.ana, s1, [fill, sauce])
@@ -33,7 +33,7 @@ class EveryGetTest(AppTest):
         rating = Rating(rating=4, user_id=ben.id, pan_id=pan.id, session_id=s1.id)
         picture = ProfilePictureHistory(user_id=self.ana.id, profile_picture="data:image/png;base64,iVBORw0KGgo=")
         hour = Event(session_id=s1.id, event_type="ingredient_of_the_hour", message="", data={"ingredient_id": fill.id})
-        db.session.add_all([party, rating, picture, hour, PreparationType(name="Pancake", session_id=s1.id)])
+        db.session.add_all([rating, picture, hour, PreparationType(name="Pancake", session_id=s1.id)])
         db.session.add(EventConfig(event_type="pan_swap", session_id=s1.id, enabled=True))
         db.session.add(EventConfig(event_type="ingredient_of_the_hour", party=party, enabled=True))
         db.session.commit()
