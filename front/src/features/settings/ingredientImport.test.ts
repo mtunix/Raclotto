@@ -1,6 +1,7 @@
 import { ingredientExport } from "../../lib/api/__fixtures__/backendResponses";
 // What users downloaded from the export before the typed endpoints; the backend tests import it too.
 import OLD_EXPORT_FILE from "../../../../back/test/fixtures/ingredient_export_before_dtos.json?raw";
+import { ALLERGENS } from "../../model/diet";
 import { categoryProblem } from "../ingredients/ingredientCatalog";
 import {
   stageExportFile,
@@ -24,6 +25,7 @@ const staged = (overrides: Partial<StagedIngredient>): StagedIngredient => ({
   spicy: 0,
   wildcard: false,
   sweet: false,
+  unreadable: [],
   ...overrides,
 });
 
@@ -66,8 +68,33 @@ it("is no file when the text is not JSON or has no ingredient list", () => {
 
 it("fills in what a hand-written file leaves out", () => {
   expect(stageExportFile('{"ingredients": [{"name": "Corn", "type": "FILL", "vegan": true}]}')).toEqual([
-    staged({ id: null, name: "Corn" }),
+    { ...staged({ id: null, name: "Corn" }), gluten: undefined, histamine: undefined, fructose: undefined, lactose: undefined },
   ]);
+});
+
+it.each(["yes", "Ja", " TRUE ", "1", 1, true])("reads %j as an allergen the ingredient contains", (nuts) => {
+  const [corn] = stageExportFile(JSON.stringify({ ingredients: [{ name: "Corn", type: 1, vegan: true, nuts }] }))!;
+
+  expect(corn.unreadable).toEqual([]);
+  expect(toImported(corn, false)).toMatchObject({ nuts: true });
+});
+
+it("keeps an allergen the file doesn't answer clearly unknown, never absent", () => {
+  const text = '{"ingredients": [{"name": "Corn", "type": 1, "vegan": true, "gluten": "traces", "lactose": "no", "nuts": null, "egg": false}]}';
+  const [corn] = stageExportFile(text)!;
+
+  expect(corn.unreadable).toEqual(["gluten", "lactose"]);
+  expect(corn.gluten).toBeUndefined();
+  expect(corn.egg).toBe(false);
+  const sent = toImported(corn, true)!;
+  expect(sent).not.toHaveProperty("unreadable");
+  expect(ALLERGENS.filter((allergen) => allergen in sent)).toEqual(["egg"]);
+});
+
+it("takes no check over from a file", () => {
+  const [corn] = stageExportFile('{"ingredients": [{"name": "Corn", "type": 1, "vegan": true, "allergens_checked": true}]}')!;
+
+  expect(toImported(corn, true)).not.toHaveProperty("allergens_checked");
 });
 
 it("an ingredient without an id is created by a reimport", () => {

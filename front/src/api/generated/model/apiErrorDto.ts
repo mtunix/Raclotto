@@ -6,11 +6,13 @@
  */
 import type { ApiErrorCode } from './apiErrorCode';
 import type { ApiErrorSourceDto } from './apiErrorSourceDto';
+import type { RefusedIngredientsDto } from './refusedIngredientsDto';
 
 export interface ApiErrorDto {
   code: ApiErrorCode;
   detail: string | null;
   id_: string;
+  refused: RefusedIngredientsDto | null;
   source: ApiErrorSourceDto | null;
   status: number;
   title: string | null;

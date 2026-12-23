@@ -7,17 +7,29 @@
 
 /**
  * Sign up with an unused invite; the email is optional and only another way to sign in.
+ * Without a diet they tolerate every allergen.
  */
 export interface RegisterBody {
+  egg?: boolean;
   email?: string | null;
+  fish?: boolean;
+  fructose?: boolean;
+  gluten?: boolean;
+  histamine?: boolean;
+  lactose?: boolean;
+  meat?: boolean;
   /**
      * @minLength 1
      * @maxLength 100
      */
   name: string;
+  nuts?: boolean;
   /** @minLength 8 */
   password: string;
   profile_picture?: string | null;
+  shellfish?: boolean;
   /** @minLength 1 */
   token: string;
+  vegan?: boolean;
+  vegetarian?: boolean;
 }

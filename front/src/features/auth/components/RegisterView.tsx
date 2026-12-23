@@ -5,7 +5,8 @@ import { lookupInvite, register } from "../../../api/generated/endpoints/auth/au
 import { useTranslation } from "react-i18next";
 import { DietPicker } from "../../../shared/DietPicker/DietPicker";
 import { ProfilePictureManager } from "../../../shared/ProfilePictureManager";
-import { myAccount } from "../../../shared/myAccount";
+import { useAuthStore } from "../../../AuthSlice";
+import { normalizeDiet } from "../../../model/diet";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
 import { useChange } from "../../../lib/api/useChange";
@@ -92,7 +93,11 @@ export function RegisterView() {
           name: values.name,
           password: values.password,
           ...(profilePicture ? { profile_picture: profilePicture } : {}),
-        }).then((result) => myAccount.signInNew(result, tagValues).then(() => navigate("/"))),
+          ...normalizeDiet(tagValues),
+        }).then((result) => {
+          useAuthStore.getState().login(result.token, result.user);
+          return navigate("/");
+        }),
       { failed: t("auth.registrationFailed"), showFailure: setError },
     );
   };

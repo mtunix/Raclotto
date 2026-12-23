@@ -32,6 +32,7 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
                         variant="compact"
                         showTags={true}
                         showIcon={true}
+                        showUnchecked
                     />
                 </div>
                 <div className="ingredient-list-item-actions">

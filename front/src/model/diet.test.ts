@@ -1,4 +1,5 @@
-import { DEFAULT_DIET_PREFERENCES, normalizeDiet, toggleDietPreference } from "./diet";
+import { ingredient, me } from "../lib/api/__fixtures__/backendResponses";
+import { ALLERGENS, CATEGORIES, DEFAULT_DIET_PREFERENCES, normalizeDiet, toggleDietPreference } from "./diet";
 
 const diet = (meat: boolean, vegetarian: boolean, vegan: boolean, fish = false) => ({
     meat,
@@ -55,4 +56,11 @@ describe("toggleDietPreference", () => {
             DEFAULT_DIET_PREFERENCES,
         );
     });
+});
+
+it("knows every allergen the backend has, on an ingredient and on a user alike", () => {
+    const user = new Map<string, unknown>(Object.entries(me));
+    const shared = Object.entries(ingredient).filter(([flag, value]) => typeof value === "boolean" && typeof user.get(flag) === "boolean");
+
+    expect(shared.map(([flag]) => flag).sort()).toEqual([...CATEGORIES, ...ALLERGENS].sort());
 });

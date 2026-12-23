@@ -181,6 +181,10 @@
           "api_error_code.forbidden",
           "api_error_code.conflict",
           "api_error_code.session_closed",
+          "api_error_code.ingredient_changed",
+          "api_error_code.duplicate_ingredient",
+          "api_error_code.allergens_unchecked",
+          "api_error_code.not_tolerated",
           "api_error_code.party_conflict",
           "api_error_code.frame_locked",
           "api_error_code.too_many_requests",
@@ -204,6 +208,10 @@
           "forbidden",
           "conflict",
           "session_closed",
+          "ingredient_changed",
+          "duplicate_ingredient",
+          "allergens_unchecked",
+          "not_tolerated",
           "party_conflict",
           "frame_locked",
           "too_many_requests",
@@ -232,6 +240,16 @@
           "id_": {
             "title": "Id",
             "type": "string"
+          },
+          "refused": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefusedIngredientsDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "source": {
             "anyOf": [
@@ -265,7 +283,8 @@
           "code",
           "title",
           "detail",
-          "source"
+          "source",
+          "refused"
         ],
         "title": "ApiErrorDto",
         "type": "object"
@@ -317,13 +336,23 @@
           "total_sauce_count": {
             "title": "Total Sauce Count",
             "type": "integer"
+          },
+          "unchecked_fill_count": {
+            "title": "Unchecked Fill Count",
+            "type": "integer"
+          },
+          "unchecked_sauce_count": {
+            "title": "Unchecked Sauce Count",
+            "type": "integer"
           }
         },
         "required": [
           "fill_count",
           "sauce_count",
           "total_fill_count",
-          "total_sauce_count"
+          "total_sauce_count",
+          "unchecked_fill_count",
+          "unchecked_sauce_count"
         ],
         "title": "AvailableCountsDto",
         "type": "object"
@@ -396,7 +425,18 @@
       },
       "CreateIngredientBody": {
         "additionalProperties": false,
+        "description": "With `allergens_checked` it has to give every allergen, false ones too.",
         "properties": {
+          "allergens_checked": {
+            "default": false,
+            "title": "Allergens Checked",
+            "type": "boolean"
+          },
+          "egg": {
+            "default": false,
+            "title": "Egg",
+            "type": "boolean"
+          },
           "fish": {
             "default": false,
             "title": "Fish",
@@ -432,6 +472,16 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "nuts": {
+            "default": false,
+            "title": "Nuts",
+            "type": "boolean"
+          },
+          "shellfish": {
+            "default": false,
+            "title": "Shellfish",
+            "type": "boolean"
           },
           "spicy": {
             "default": 0,
@@ -923,11 +973,21 @@
       },
       "ImportedIngredient": {
         "additionalProperties": false,
-        "description": "An ingredient as an export file lists it. Import ignores `id` and `session_id`; reimport\nupdates the ingredient with that `id` and rejects a `session_id` of another session.",
+        "description": "An ingredient as an export file lists it. Import ignores `id` and `session_id`; reimport\nupdates the ingredient with that `id` and rejects a `session_id` of another session. Both ignore\n`allergens_checked`, and reimport keeps an allergen the item leaves out or denies.",
         "properties": {
+          "allergens_checked": {
+            "default": false,
+            "title": "Allergens Checked",
+            "type": "boolean"
+          },
           "available": {
             "default": true,
             "title": "Available",
+            "type": "boolean"
+          },
+          "egg": {
+            "default": false,
+            "title": "Egg",
             "type": "boolean"
           },
           "fish": {
@@ -978,6 +1038,11 @@
             "title": "Name",
             "type": "string"
           },
+          "nuts": {
+            "default": false,
+            "title": "Nuts",
+            "type": "boolean"
+          },
           "session_id": {
             "anyOf": [
               {
@@ -989,6 +1054,11 @@
             ],
             "default": null,
             "title": "Session Id"
+          },
+          "shellfish": {
+            "default": false,
+            "title": "Shellfish",
+            "type": "boolean"
           },
           "spicy": {
             "default": 0,
@@ -1030,8 +1100,16 @@
       },
       "IngredientDto": {
         "properties": {
+          "allergens_checked": {
+            "title": "Allergens Checked",
+            "type": "boolean"
+          },
           "available": {
             "title": "Available",
+            "type": "boolean"
+          },
+          "egg": {
+            "title": "Egg",
             "type": "boolean"
           },
           "fish": {
@@ -1073,9 +1151,17 @@
             ],
             "title": "Name"
           },
+          "nuts": {
+            "title": "Nuts",
+            "type": "boolean"
+          },
           "session_id": {
             "title": "Session Id",
             "type": "integer"
+          },
+          "shellfish": {
+            "title": "Shellfish",
+            "type": "boolean"
           },
           "spicy": {
             "title": "Spicy",
@@ -1114,6 +1200,10 @@
           "histamine",
           "fructose",
           "lactose",
+          "nuts",
+          "egg",
+          "shellfish",
+          "allergens_checked",
           "spicy",
           "wildcard",
           "sweet",
@@ -1152,12 +1242,24 @@
       "IngredientForUserDto": {
         "description": "An ingredient and whether the signed-in user's diet allows it.",
         "properties": {
+          "allergens_checked": {
+            "title": "Allergens Checked",
+            "type": "boolean"
+          },
           "applicable": {
             "title": "Applicable",
             "type": "boolean"
           },
           "available": {
             "title": "Available",
+            "type": "boolean"
+          },
+          "awaits_check": {
+            "title": "Awaits Check",
+            "type": "boolean"
+          },
+          "egg": {
+            "title": "Egg",
             "type": "boolean"
           },
           "fish": {
@@ -1180,6 +1282,10 @@
             "title": "Id",
             "type": "integer"
           },
+          "label_version": {
+            "title": "Label Version",
+            "type": "string"
+          },
           "lactose": {
             "title": "Lactose",
             "type": "boolean"
@@ -1199,9 +1305,17 @@
             ],
             "title": "Name"
           },
+          "nuts": {
+            "title": "Nuts",
+            "type": "boolean"
+          },
           "session_id": {
             "title": "Session Id",
             "type": "integer"
+          },
+          "shellfish": {
+            "title": "Shellfish",
+            "type": "boolean"
           },
           "spicy": {
             "title": "Spicy",
@@ -1240,11 +1354,17 @@
           "histamine",
           "fructose",
           "lactose",
+          "nuts",
+          "egg",
+          "shellfish",
+          "allergens_checked",
           "spicy",
           "wildcard",
           "sweet",
           "session_id",
-          "applicable"
+          "applicable",
+          "awaits_check",
+          "label_version"
         ],
         "title": "IngredientForUserDto",
         "type": "object"
@@ -1451,18 +1571,58 @@
       },
       "JoinBody": {
         "additionalProperties": false,
-        "description": "Join a session as a guest: a name is all it takes.",
+        "description": "Join a session as a guest: a name is all it takes. Without a diet they tolerate every allergen.",
         "properties": {
+          "egg": {
+            "default": null,
+            "title": "Egg",
+            "type": "boolean"
+          },
+          "fish": {
+            "default": null,
+            "title": "Fish",
+            "type": "boolean"
+          },
+          "fructose": {
+            "default": null,
+            "title": "Fructose",
+            "type": "boolean"
+          },
+          "gluten": {
+            "default": null,
+            "title": "Gluten",
+            "type": "boolean"
+          },
+          "histamine": {
+            "default": null,
+            "title": "Histamine",
+            "type": "boolean"
+          },
           "join_code": {
             "minLength": 1,
             "title": "Join Code",
             "type": "string"
+          },
+          "lactose": {
+            "default": null,
+            "title": "Lactose",
+            "type": "boolean"
+          },
+          "meat": {
+            "default": null,
+            "title": "Meat",
+            "type": "boolean"
           },
           "name": {
             "maxLength": 100,
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "nuts": {
+            "default": null,
+            "title": "Nuts",
+            "type": "boolean"
           },
           "profile_picture": {
             "anyOf": [
@@ -1476,6 +1636,21 @@
             ],
             "default": null,
             "title": "Profile Picture"
+          },
+          "shellfish": {
+            "default": null,
+            "title": "Shellfish",
+            "type": "boolean"
+          },
+          "vegan": {
+            "default": null,
+            "title": "Vegan",
+            "type": "boolean"
+          },
+          "vegetarian": {
+            "default": null,
+            "title": "Vegetarian",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1638,6 +1813,10 @@
             "title": "Add Ingredient Of The Hour",
             "type": "boolean"
           },
+          "allergen_notice_due": {
+            "title": "Allergen Notice Due",
+            "type": "boolean"
+          },
           "border_effect": {
             "enum": [
               "none",
@@ -1688,6 +1867,10 @@
           "color": {
             "title": "Color",
             "type": "string"
+          },
+          "egg": {
+            "title": "Egg",
+            "type": "boolean"
           },
           "email": {
             "anyOf": [
@@ -1772,6 +1955,10 @@
               }
             ]
           },
+          "nuts": {
+            "title": "Nuts",
+            "type": "boolean"
+          },
           "profile_picture": {
             "anyOf": [
               {
@@ -1782,6 +1969,10 @@
               }
             ],
             "title": "Profile Picture"
+          },
+          "shellfish": {
+            "title": "Shellfish",
+            "type": "boolean"
           },
           "vegan": {
             "title": "Vegan",
@@ -1809,10 +2000,14 @@
           "fructose",
           "lactose",
           "gluten",
+          "nuts",
+          "egg",
+          "shellfish",
           "language",
           "is_admin",
           "is_guest",
           "add_ingredient_of_the_hour",
+          "allergen_notice_due",
           "experience_points",
           "level",
           "next_level"
@@ -2362,10 +2557,40 @@
         "title": "RefillIngredientBody",
         "type": "object"
       },
+      "RefusedIngredientsDto": {
+        "description": "Names of the ingredients an error is about, by why they were refused.",
+        "properties": {
+          "not_tolerated": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Tolerated",
+            "type": "array"
+          },
+          "unchecked": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unchecked",
+            "type": "array"
+          }
+        },
+        "required": [
+          "not_tolerated",
+          "unchecked"
+        ],
+        "title": "RefusedIngredientsDto",
+        "type": "object"
+      },
       "RegisterBody": {
         "additionalProperties": false,
-        "description": "Sign up with an unused invite; the email is optional and only another way to sign in.",
+        "description": "Sign up with an unused invite; the email is optional and only another way to sign in.\nWithout a diet they tolerate every allergen.",
         "properties": {
+          "egg": {
+            "default": null,
+            "title": "Egg",
+            "type": "boolean"
+          },
           "email": {
             "anyOf": [
               {
@@ -2378,11 +2603,46 @@
             "default": null,
             "title": "Email"
           },
+          "fish": {
+            "default": null,
+            "title": "Fish",
+            "type": "boolean"
+          },
+          "fructose": {
+            "default": null,
+            "title": "Fructose",
+            "type": "boolean"
+          },
+          "gluten": {
+            "default": null,
+            "title": "Gluten",
+            "type": "boolean"
+          },
+          "histamine": {
+            "default": null,
+            "title": "Histamine",
+            "type": "boolean"
+          },
+          "lactose": {
+            "default": null,
+            "title": "Lactose",
+            "type": "boolean"
+          },
+          "meat": {
+            "default": null,
+            "title": "Meat",
+            "type": "boolean"
+          },
           "name": {
             "maxLength": 100,
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "nuts": {
+            "default": null,
+            "title": "Nuts",
+            "type": "boolean"
           },
           "password": {
             "minLength": 8,
@@ -2402,10 +2662,25 @@
             "default": null,
             "title": "Profile Picture"
           },
+          "shellfish": {
+            "default": null,
+            "title": "Shellfish",
+            "type": "boolean"
+          },
           "token": {
             "minLength": 1,
             "title": "Token",
             "type": "string"
+          },
+          "vegan": {
+            "default": null,
+            "title": "Vegan",
+            "type": "boolean"
+          },
+          "vegetarian": {
+            "default": null,
+            "title": "Vegetarian",
+            "type": "boolean"
           }
         },
         "required": [
@@ -2590,6 +2865,7 @@
           "frequency_minutes": {
             "anyOf": [
               {
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -2634,6 +2910,7 @@
           "frequency_minutes": {
             "anyOf": [
               {
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -3021,6 +3298,7 @@
           "frequency_minutes": {
             "anyOf": [
               {
+                "minimum": 0,
                 "type": "integer"
               },
               {
@@ -3038,6 +3316,16 @@
         "additionalProperties": false,
         "description": "Omitted fields are left unchanged; null is not a value any field takes.",
         "properties": {
+          "allergens_checked": {
+            "default": null,
+            "title": "Allergens Checked",
+            "type": "boolean"
+          },
+          "egg": {
+            "default": null,
+            "title": "Egg",
+            "type": "boolean"
+          },
           "fish": {
             "default": null,
             "title": "Fish",
@@ -3058,6 +3346,11 @@
             "title": "Histamine",
             "type": "boolean"
           },
+          "label_version": {
+            "default": null,
+            "title": "Label Version",
+            "type": "string"
+          },
           "lactose": {
             "default": null,
             "title": "Lactose",
@@ -3074,6 +3367,16 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "nuts": {
+            "default": null,
+            "title": "Nuts",
+            "type": "boolean"
+          },
+          "shellfish": {
+            "default": null,
+            "title": "Shellfish",
+            "type": "boolean"
           },
           "spicy": {
             "default": null,
@@ -3117,6 +3420,12 @@
           "add_ingredient_of_the_hour": {
             "default": null,
             "title": "Add Ingredient Of The Hour",
+            "type": "boolean"
+          },
+          "allergen_notice_due": {
+            "const": false,
+            "default": null,
+            "title": "Allergen Notice Due",
             "type": "boolean"
           },
           "border_effect": {
@@ -3182,6 +3491,11 @@
             "default": null,
             "title": "Color"
           },
+          "egg": {
+            "default": null,
+            "title": "Egg",
+            "type": "boolean"
+          },
           "fish": {
             "default": null,
             "title": "Fish",
@@ -3228,6 +3542,11 @@
             "title": "Name",
             "type": "string"
           },
+          "nuts": {
+            "default": null,
+            "title": "Nuts",
+            "type": "boolean"
+          },
           "profile_picture": {
             "anyOf": [
               {
@@ -3240,6 +3559,11 @@
             ],
             "default": null,
             "title": "Profile Picture"
+          },
+          "shellfish": {
+            "default": null,
+            "title": "Shellfish",
+            "type": "boolean"
           },
           "vegan": {
             "default": null,
@@ -5731,7 +6055,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Add every listed ingredient to a session as a new one.",
+        "summary": "Add every listed ingredient to a session as a new one, not checked for allergens.",
         "tags": [
           "ingredients"
         ]
@@ -5807,7 +6131,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Mark an ingredient available again.",
+        "summary": "Mark an ingredient available again; it has to be checked for allergens anew.",
         "tags": [
           "ingredients"
         ]
@@ -6120,7 +6444,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Change an ingredient's name, type, category or properties.",
+        "summary": "Change an ingredient's name, type, category or properties, or mark it checked for allergens.",
         "tags": [
           "ingredients"
         ]

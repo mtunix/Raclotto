@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { IngredientForUserDto } from "../../api/generated/model";
 import { useAuthStore } from "../../AuthSlice";
 import {
     availableCounts,
@@ -16,7 +18,8 @@ import { setTransport, type Transport } from "../../lib/api/transport";
 import { renderRoute } from "../../testUtils";
 import { BanditView } from "./BanditView";
 
-const { pan } = rollOutcome;
+// A bandit pan has one ingredient per column; the fixture's comes from a roll of three.
+const pan = { ...rollOutcome.pan, ingredients: rollOutcome.pan.ingredients.slice(0, 2) };
 
 let fake: FakeTransport;
 let previous: Transport;
@@ -24,7 +27,7 @@ let previous: Transport;
 beforeEach(() => {
     fake = new FakeTransport()
         .on("GET", "/ingredients/available-counts", availableCounts)
-        .on("POST", "/pans/generate/bandit", rollOutcome)
+        .on("POST", "/pans/generate/bandit", { ...rollOutcome, pan })
         .on("POST", "/ratings", rating)
         .on("GET", `/pans/${pan.id}`, pan)
         .on("POST", "/images/generate-profile-picture", generatedPicture)
@@ -39,17 +42,25 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-function renderBandit() {
-    renderRoute(
+let update: (ingredients: IngredientForUserDto[]) => void;
+
+function Bandit() {
+    const [ingredients, setIngredients] = useState(ingredientsForUser);
+    update = setIngredients;
+    return (
         <BanditView
-            ingredients={ingredientsForUser}
+            ingredients={ingredients}
             sessionKey={session.key}
             rollPreparationType={false}
             onRollPreparationTypeChange={() => {}}
             rollCheese={true}
             onRollCheeseChange={() => {}}
-        />,
+        />
     );
+}
+
+function renderBandit() {
+    renderRoute(<Bandit />);
 }
 
 /** Spins two columns, the most the fixture's applicable ingredients allow, and lets them stop. */
@@ -133,3 +144,33 @@ it("reports a failed roll and offers the lever again", async () => {
     expect(screen.getByText("generate.banditSpin")).toBeInTheDocument();
 });
 
+describe("when more becomes drawable meanwhile", () => {
+    // Someone else has just checked it.
+    const more = [...ingredientsForUser, { ...ingredientsForUser[0], id: 91, name: "Corn" }];
+    const rolled = [expect.stringContaining("Potato"), expect.stringContaining("Pork")];
+    const shownIn = (dialog: HTMLElement) => [...dialog.querySelectorAll(".bandit-reel")].map((reel) => reel.textContent);
+
+    it("the reels keep spinning onto the rolled pan", async () => {
+        renderBandit();
+        fireEvent.click(await screen.findByRole("button", { name: "generate.decrease" }));
+        vi.useFakeTimers();
+        fireEvent.click(screen.getByRole("button", { name: "generate.banditSpin" }));
+        await act(() => vi.advanceTimersByTimeAsync(3000));
+
+        act(() => update(more));
+
+        expect(document.querySelectorAll(".bandit-spinning-emoji")).toHaveLength(2);
+        await act(() => vi.advanceTimersByTimeAsync(17000));
+        vi.useRealTimers();
+        expect(shownIn(await screen.findByRole("dialog"))).toEqual(rolled);
+    });
+
+    it("the open result keeps showing the rolled pan", async () => {
+        const dialog = await spin();
+
+        act(() => update(more));
+
+        expect(shownIn(dialog)).toEqual(rolled);
+        expect(dialog.querySelectorAll(".bandit-locked-emoji")).toHaveLength(2);
+    });
+});

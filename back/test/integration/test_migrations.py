@@ -619,6 +619,95 @@ class StarsTest(unittest.TestCase):
         self.assertEqual(self.query("SELECT rating FROM rating ORDER BY id"), [(4.0,), (4.5,)])
 
 
+class AllergensTest(unittest.TestCase):
+    """Nobody can tell an allergen that was checked and absent from a box nobody looked at."""
+
+    BEFORE = "7d2b9e4f6a18"
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "raclotto.db"
+        old_database(
+            self.path,
+            """
+            INSERT INTO user (id, name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose,
+                gluten, language, is_admin, token_version, experience_points)
+                VALUES (1, 'ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0),
+                       (2, 'ben', 'x', 0, 1, 1, 0, 1, 1, 0, 1, 'de', 0, 0, 0);
+            INSERT INTO session (id, key, name, timestamp, active) VALUES (3, 's3', 's3', '2025-12-24', 1);
+            INSERT INTO ingredient (id, type, available, meat, vegetarian, vegan, fish, gluten, histamine, fructose,
+                lactose, spicy, wildcard, sweet, name, session_id)
+                VALUES (4, 'FILL', 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 'Bread', 3),
+                       (5, 'SAUCE', 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 'Aioli', 3);
+            INSERT INTO pan (id, user_id, timestamp, snacked, rolled_preparation_type, rolled_cheese, name,
+                session_id) VALUES (6, 1, '2025-12-24', 0, 0, 0, 'old', 3);
+            INSERT INTO pan_ingredients (pan_id, ingredient_id) VALUES (6, 4);
+            """,
+        )
+        upgrade(self.path, self.BEFORE)
+
+    def execute(self, sql: str) -> list:
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            connection.execute("PRAGMA foreign_keys = ON")
+            return connection.execute(sql).fetchall()
+
+    def test_every_ingredient_is_unchecked_and_keeps_what_it_contains(self):
+        upgrade(self.path, "head")
+
+        self.assertEqual(
+            self.execute("SELECT name, gluten, nuts, egg, shellfish, allergens_checked FROM ingredient ORDER BY id"),
+            [("Bread", 1, 0, 0, 0, 0), ("Aioli", 0, 0, 0, 0, 0)],
+        )
+        # No pan counts as rolled before its ingredients' labels changed.
+        self.assertEqual(self.execute("SELECT DISTINCT label_since FROM ingredient"), [("1970-01-01 00:00:00",)])
+        self.assertEqual(self.execute("SELECT pan_id, ingredient_id FROM pan_ingredients"), [(6, 4)])
+
+    def test_users_keep_what_they_avoid_and_tolerate_the_allergens_nobody_asked_about(self):
+        upgrade(self.path, "head")
+
+        self.assertEqual(
+            self.execute("SELECT name, lactose, nuts, egg, shellfish FROM user ORDER BY id"),
+            [("ana", 1, 1, 1, 1), ("ben", 0, 1, 1, 1)],
+        )
+
+    def test_whoever_was_there_before_is_told_about_the_new_allergens(self):
+        upgrade(self.path, "head")
+        self.execute(
+            "INSERT INTO user (id, name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose, gluten,"
+            " language, is_admin, token_version, experience_points)"
+            " VALUES (3, 'eve', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0)"
+        )
+
+        self.assertEqual(
+            self.execute("SELECT name, allergen_notice_due FROM user ORDER BY id"), [("ana", 1), ("ben", 1), ("eve", 0)]
+        )
+
+    def test_the_table_keeps_its_constraints(self):
+        upgrade(self.path, "head")
+
+        self.assertEqual(self.execute("PRAGMA foreign_key_check"), [])
+        self.assertEqual(self.execute("PRAGMA integrity_check"), [("ok",)])
+        for broken in ("meat = 1", "vegan = 0", "spicy = 4", "session_id = 99", "nuts = NULL"):
+            with self.subTest(broken), self.assertRaises(sqlite3.IntegrityError):
+                self.execute(f"UPDATE ingredient SET {broken} WHERE id = 4")
+
+    def test_a_downgrade_drops_only_the_new_columns(self):
+        before = self.execute("SELECT * FROM ingredient ORDER BY id")
+        upgrade(self.path, "a7d3f09c5b12")
+        engine = create_engine(f"sqlite:///{self.path}")
+        with engine.begin() as migrating:
+            config = AlembicConfig()
+            config.set_main_option("script_location", str(SCRIPT_LOCATION))
+            config.attributes["connection"] = migrating
+            command.downgrade(config, self.BEFORE)
+        engine.dispose()
+
+        self.assertEqual(self.execute("SELECT * FROM ingredient ORDER BY id"), before)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.execute("UPDATE ingredient SET meat = 1 WHERE id = 4")
+
+
 class ForeignKeysTest(unittest.TestCase):
     """The app migrates with foreign keys off, refuses a result that violates one, then enforces them."""
 

@@ -7,7 +7,9 @@
 import type { IngredientType } from './ingredientType';
 
 export interface IngredientDto {
+  allergens_checked: boolean;
   available: boolean;
+  egg: boolean;
   fish: boolean;
   fructose: boolean;
   gluten: boolean;
@@ -16,7 +18,9 @@ export interface IngredientDto {
   lactose: boolean;
   meat: boolean;
   name: string | null;
+  nuts: boolean;
   session_id: number;
+  shellfish: boolean;
   spicy: number;
   sweet: boolean;
   type: IngredientType;

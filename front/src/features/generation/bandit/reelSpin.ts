@@ -66,8 +66,19 @@ export function shuffledReels(items: readonly IngredientDto[], count: number, ra
     });
 }
 
+/** The same one every time, so a reel keeps its emoji when the result takes over from the spin. */
+function emojiOf(ingredient: IngredientDto): string {
+    const emojis = emojisFor(ingredient);
+    return emojis[ingredient.id % emojis.length];
+}
+
+/** The reels as they stand once stopped: one per ingredient of the rolled pan, whatever the session has by now. */
+export function landedReels(panIngredients: readonly IngredientDto[]): Reel[] {
+    return panIngredients.map((ingredient) => ({ status: "locked", items: [ingredient], index: 0, emoji: emojiOf(ingredient) }));
+}
+
 /** Aims each reel at the pan ingredient of its position; they stop one after another, left to right. */
-export function aimReels(reels: readonly Reel[], panIngredients: readonly IngredientDto[], random: Random = Math.random): ReelSpin[] {
+export function aimReels(reels: readonly Reel[], panIngredients: readonly IngredientDto[]): ReelSpin[] {
     if (panIngredients.length < reels.length) {
         throw new Error(`Not enough ingredients in result: expected ${reels.length}, got ${panIngredients.length}`);
     }
@@ -75,13 +86,12 @@ export function aimReels(reels: readonly Reel[], panIngredients: readonly Ingred
         const ingredient = panIngredients[position];
         const found = reel.items.findIndex((item) => item.id === ingredient.id);
         const items = found < 0 ? [...reel.items, ingredient] : reel.items;
-        const emojis = emojisFor(ingredient);
         return {
             items,
             from: reel.index,
             target: found < 0 ? items.length - 1 : found,
-            emojis,
-            targetEmoji: pick(emojis, random),
+            emojis: emojisFor(ingredient),
+            targetEmoji: emojiOf(ingredient),
             stopsAt: FIRST_STOP_MS + position * STOP_GAP_MS,
         };
     });

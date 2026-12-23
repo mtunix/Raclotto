@@ -5,7 +5,9 @@
 Made for snack lovers by snack lovers <3
 
 Raclotto is a raclette lottery. Everyone at the table joins a session and rolls pans of random
-ingredients from the session's catalog, filtered by their diet, then rates what they got. Rolling
+ingredients from the session's catalog, filtered by their diet, then rates what they got. Whoever
+avoids an allergen gets only what someone at the table has checked for allergens; the app knows no
+more than what the table entered. Rolling
 earns XP and levels, rolling and rating earn achievements, and session events such as a pan swap
 keep the table moving. When the session's creator ends it, everyone gets a recap of the evening;
 the rules are in the app under Rules. Guests join a session by its link or QR code with just a name and can keep the account later;
@@ -75,10 +77,15 @@ checkout. GitHub creates the package as private on the first release: make it pu
 package settings, or run `docker login ghcr.io` on the server with a token that has `read:packages`.
 
 - **Update:** `docker compose pull && docker compose up -d`. The app migrates its database when it
-  starts, and [copies it first](#undoing-a-migration).
+  starts, and [copies it first](#undoing-a-migration). After the update that brings the allergen
+  check, no ingredient counts as checked: until someone goes through them under "Ingredients",
+  whoever avoids an allergen can't roll. Everyone else rolls as before. Nuts, egg and shellfish are new, and
+  every existing user starts as tolerating them: whoever avoids one has to enter it in their settings after
+  the update, or they keep getting it. The app tells each of them once, inside a session.
 - **Pin or roll back:** set `RACLOTTO_IMAGE=ghcr.io/mtunix/raclotto:2026.01` in `.env`, then
   `docker compose up -d`. An older release refuses a database that a newer one migrated:
-  [undo the migration](#undoing-a-migration) first.
+  [undo the migration](#undoing-a-migration) first. A release without the allergen check deals
+  unchecked ingredients to everyone again.
 - **Which version runs:** `curl https://<domain>/api/health`.
 - **Build on the server instead:** `docker compose up -d --build` (reports version `dev`).
 - **Logs:** `docker compose logs -f app`; the app log is also in the volume (`raclotto-api.log`).

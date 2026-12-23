@@ -10,10 +10,13 @@ import type { IngredientType } from './ingredientType';
  * Omitted fields are left unchanged; null is not a value any field takes.
  */
 export interface UpdateIngredientBody {
+  allergens_checked?: boolean;
+  egg?: boolean;
   fish?: boolean;
   fructose?: boolean;
   gluten?: boolean;
   histamine?: boolean;
+  label_version?: string;
   lactose?: boolean;
   meat?: boolean;
   /**
@@ -21,6 +24,8 @@ export interface UpdateIngredientBody {
      * @maxLength 100
      */
   name?: string;
+  nuts?: boolean;
+  shellfish?: boolean;
   /**
      * @minimum 0
      * @maximum 3

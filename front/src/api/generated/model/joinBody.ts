@@ -6,15 +6,26 @@
  */
 
 /**
- * Join a session as a guest: a name is all it takes.
+ * Join a session as a guest: a name is all it takes. Without a diet they tolerate every allergen.
  */
 export interface JoinBody {
+  egg?: boolean;
+  fish?: boolean;
+  fructose?: boolean;
+  gluten?: boolean;
+  histamine?: boolean;
   /** @minLength 1 */
   join_code: string;
+  lactose?: boolean;
+  meat?: boolean;
   /**
      * @minLength 1
      * @maxLength 100
      */
   name: string;
+  nuts?: boolean;
   profile_picture?: string | null;
+  shellfish?: boolean;
+  vegan?: boolean;
+  vegetarian?: boolean;
 }

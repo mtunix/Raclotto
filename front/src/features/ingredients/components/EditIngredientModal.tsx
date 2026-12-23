@@ -5,7 +5,7 @@ interface EditIngredientModalProps {
     ingredient: IngredientForUserDto | null;
     visible: boolean;
     onCancel: () => void;
-    onSave: (ingredientId: number, data: UpdateIngredientBody) => Promise<void>;
+    onSave: (ingredient: IngredientForUserDto, data: UpdateIngredientBody) => Promise<void>;
 }
 
 export function EditIngredientModal(props: EditIngredientModalProps) {

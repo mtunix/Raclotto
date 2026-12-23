@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PanDto, RollOutcomeDto } from "../../api/generated/model";
+import { report } from "../../lib/api/changes";
 import { useChange } from "../../lib/api/useChange";
 import { useImageGeneration } from "../../shared/imageGeneration";
 import { ratePan } from "../rating/ratePan";
@@ -75,6 +76,8 @@ export interface RollOptions {
   animated: boolean;
   /** What a failed roll says when the server gave no reason. */
   failure: string;
+  /** Where the reason goes instead of a toast. */
+  showFailure?: (text: string) => void;
 }
 
 export interface RollSession {
@@ -117,7 +120,7 @@ export function useRollSession(sessionKey: string): RollSession {
   // A view left with its result open still owes the notification.
   useEffect(() => () => celebrateOnce(uncelebratedRef), []);
 
-  const roll = (request: () => Promise<RollOutcomeDto>, { animated, failure }: RollOptions) => {
+  const roll = (request: () => Promise<RollOutcomeDto>, { animated, failure, showFailure }: RollOptions) => {
     if (currentRef.current.phase !== "idle" && currentRef.current.phase !== "result") {
       return Promise.reject(new Error(`Cannot roll while ${currentRef.current.phase}`));
     }
@@ -132,9 +135,13 @@ export function useRollSession(sessionKey: string): RollSession {
           send({ type: "rolled", pan: outcome.pan, levelUp: applyRollOutcome(outcome, sessionKey) });
           rolled = outcome.pan;
         }),
-      { failed: t(failure) },
+      { failed: t(failure), showFailure },
     ).then((succeeded) => {
-      if (!succeeded) send({ type: "failed" });
+      if (!succeeded) {
+        send({ type: "failed" });
+        // What refused it, such as ingredients that lost their allergen check, this view may not know yet.
+        void report({ type: "catalogChanged", sessionKey });
+      }
       return rolled;
     });
   };

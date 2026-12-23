@@ -19,6 +19,9 @@ Here is the JSON structure format for ingredients by example of a tomato and chi
       "histamine": false,
       "fructose": false,
       "lactose": false,
+      "nuts": false,
+      "egg": false,
+      "shellfish": false,
       "spicy": 0,
       "wildcard": false,
       "sweet": false
@@ -36,6 +39,9 @@ Here is the JSON structure format for ingredients by example of a tomato and chi
       "histamine": false,
       "fructose": false,
       "lactose": false,
+      "nuts": false,
+      "egg": false,
+      "shellfish": false,
       "spicy": 0,
       "wildcard": false,
       "sweet": false
@@ -50,7 +56,7 @@ Field explanations:
 - type: 1 for FILL, 2 for SAUCE
 - available: Whether the ingredient is available in this import it should always be true
 - meat, vegetarian, vegan, fish: Dietary categories (only one can be true!)
-- gluten, histamine, fructose, lactose: Allergen/intolerance flags
+- gluten, histamine, fructose, lactose, nuts (peanuts included), egg, shellfish (crustaceans and molluscs): Allergens. Set an allergen to true if the ingredient usually contains it, or if you are not sure. A person checks every ingredient afterwards
 - spicy: Spice level (0-3)
 - wildcard: Special ingredient flag, true if the ingredient is a bold choice for raclette
 - sweet: Whether the ingredient is sweet

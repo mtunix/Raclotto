@@ -34,6 +34,8 @@ export type Change =
     | { type: "panDeleted"; pan: PanDto }
     /** Their name, picture or card decoration, which their pans show too. */
     | { type: "profileChanged"; userId: number }
+    /** What they eat or tolerate, which every session's ingredients are marked and counted by. */
+    | { type: "dietChanged" }
     | { type: "candidatePictureChosen"; userId: number }
     | { type: "catalogChanged"; sessionKey: string }
     | { type: "preparationTypesChanged"; sessionKey: string }
@@ -114,6 +116,14 @@ function refetches(change: Change): Promise<unknown>[] {
                 panLists(),
                 swr(getGetUserProfileKey(change.userId)),
                 swr(getGetProfilePictureHistoryKey(change.userId)),
+            ];
+        case "dietChanged":
+            return [
+                byPath(
+                    getListIngredientsKey()[0],
+                    getGetAvailableCountsKey({ session_key: "" })[0],
+                    getGetIngredientOfTheHourKey({ session_key: "" })[0],
+                ),
             ];
         case "candidatePictureChosen":
             return [swr(getGetProfilePictureHistoryKey(change.userId))];

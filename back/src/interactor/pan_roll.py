@@ -47,8 +47,8 @@ class RollOptions:
 
     * ``num_fill`` / ``num_sauce``: classic roll with fixed counts
     * ``total_columns``: bandit roll, the fill/sauce split is random
-    * ``ingredient_ids``: a hand-picked pan, every one drawable; the diet doesn't apply, and it
-      earns no XP
+    * ``ingredient_ids``: a hand-picked pan, every one drawable; of the diet only the allergens
+      apply, and it earns no XP
     """
 
     num_fill: int | None = None
@@ -61,6 +61,15 @@ class RollOptions:
     roll_cheese: bool = False
 
 
+@dataclass(frozen=True)
+class RefusedIngredients:
+    """Names of what the roller's allergens keep out of a hand-picked pan, and why."""
+
+    not_tolerated: list[str]
+    # Someone has to check them first; they may turn out fine.
+    unchecked: list[str]
+
+
 class RollError(Exception):
     """The roll could not happen. ``kind`` says why."""
 
@@ -70,13 +79,16 @@ class RollError(Exception):
         PREPARATION_TYPE_NOT_FOUND = "preparation_type_not_found"
         PREPARATION_TYPE_NOT_IN_SESSION = "preparation_type_not_in_session"
         NO_INGREDIENTS = "no_ingredients"
+        NOTHING_CHECKED = "nothing_checked"
         INGREDIENT_NOT_DRAWABLE = "ingredient_not_drawable"
+        NOT_TOLERATED = "not_tolerated"
         INVALID_OPTIONS = "invalid_options"
 
-    def __init__(self, kind: Kind, detail: str):
+    def __init__(self, kind: Kind, detail: str, refused: RefusedIngredients | None = None):
         super().__init__(detail)
         self.kind = kind
         self.detail = detail
+        self.refused = refused
 
 
 @dataclass
@@ -193,7 +205,7 @@ class PanRoll:
         self, user: User, session: RaclottoSession, options: RollOptions, pick: Pick | None
     ) -> list[Ingredient]:
         if options.ingredient_ids is not None:
-            return self._picked(session, options.ingredient_ids)
+            return self._picked(session, options.ingredient_ids, Diet.of(user))
 
         diet = Diet.of(user)
         pool = Drawable(session)
@@ -204,14 +216,19 @@ class PanRoll:
             if options.total_columns < 1:
                 raise RollError(RollError.Kind.INVALID_OPTIONS, "total_columns must be at least 1")
             if not fills and not sauces:
+                self._refuse_if_unchecked(pool, diet, set(IngredientType))
                 raise RollError(
                     RollError.Kind.NO_INGREDIENTS,
                     "No available ingredients found for this session",
                 )
             num_fill, num_sauce = split_columns(options.total_columns, len(fills), len(sauces), self._rng)
         else:
-            num_fill = min(max(options.num_fill if options.num_fill is not None else 3, 0), len(fills))
-            num_sauce = min(max(options.num_sauce if options.num_sauce is not None else 2, 0), len(sauces))
+            asked_fill = max(options.num_fill if options.num_fill is not None else 3, 0)
+            asked_sauce = max(options.num_sauce if options.num_sauce is not None else 2, 0)
+            num_fill, num_sauce = min(asked_fill, len(fills)), min(asked_sauce, len(sauces))
+            if num_fill == 0 and num_sauce == 0:
+                asked = {IngredientType.FILL: asked_fill, IngredientType.SAUCE: asked_sauce}
+                self._refuse_if_unchecked(pool, diet, {kind for kind, count in asked.items() if count > 0})
 
         if num_fill == 0 and num_sauce == 0:
             raise RollError(
@@ -240,7 +257,17 @@ class PanRoll:
         return lambda ingredient: weights.get(ingredient.id, 1.0)
 
     @staticmethod
-    def _picked(session: RaclottoSession, ids: Sequence[int]) -> list[Ingredient]:
+    def _refuse_if_unchecked(pool: Drawable, diet: Diet, asked: Collection[IngredientType]) -> None:
+        """With nothing to draw for ``diet``, say so if checking what was asked for would help."""
+        unchecked = sum(counts.unchecked for kind, counts in pool.counts(diet).items() if kind in asked)
+        if unchecked > 0:
+            raise RollError(
+                RollError.Kind.NOTHING_CHECKED,
+                f"{unchecked} ingredients still have to be checked for allergens",
+            )
+
+    @staticmethod
+    def _picked(session: RaclottoSession, ids: Sequence[int], diet: Diet) -> list[Ingredient]:
         if not ids:
             raise RollError(RollError.Kind.INVALID_OPTIONS, "ingredients must be a non-empty list")
         wanted = set(ids)
@@ -250,6 +277,18 @@ class PanRoll:
             raise RollError(
                 RollError.Kind.INGREDIENT_NOT_DRAWABLE,
                 f"Not drawable in this session: ingredients {', '.join(map(str, missing))}",
+            )
+        refused = [ingredient for ingredient in found if not diet.tolerates(ingredient)]
+        if refused:
+            why = RefusedIngredients(
+                not_tolerated=[str(i.name) for i in refused if diet.contains_avoided(i)],
+                unchecked=[str(i.name) for i in refused if not diet.contains_avoided(i)],
+            )
+            raise RollError(
+                RollError.Kind.NOT_TOLERATED,
+                f"Not tolerated: {', '.join(why.not_tolerated) or 'none'}; "
+                f"not checked for allergens: {', '.join(why.unchecked) or 'none'}",
+                refused=why,
             )
         return found
 

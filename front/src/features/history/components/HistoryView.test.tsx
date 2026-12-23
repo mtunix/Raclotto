@@ -3,7 +3,7 @@ import { type RouteObject } from 'react-router';
 import i18n from '../../../i18n';
 import { useAppStore } from '../../../AppSlice';
 import { useAuthStore } from '../../../AuthSlice';
-import type { PanDto, PanPageDto, SessionDto } from '../../../api/generated/model';
+import { ApiErrorCode, type PanDto, type PanPageDto, type SessionDto } from '../../../api/generated/model';
 import { handPickedOutcome, imageGeneration, me, panFilterOptions, panPage, rating, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
@@ -155,6 +155,26 @@ it('rolls a copy of a pan after asking, which earns no XP', async () => {
     expect(await screen.findByText('history.panCloned')).toBeInTheDocument();
     expect(useAuthStore.getState().user?.experience_points).toBe(me.experience_points);
     expect(useAppStore.getState().xpNotification.visible).toBe(false);
+});
+
+it('says which ingredients keep a copy from the user until they close that', async () => {
+    fake.on('GET', '/pans', { ...panPage, has_more: false }).on('POST', '/pans', () => {
+        throw Object.assign(new Error('Request failed with status code 409'), {
+            response: { status: 409, data: { errors: [{ code: ApiErrorCode.not_tolerated, refused: { not_tolerated: ['Walnut'], unchecked: ['Potato'] } }] } },
+        });
+    });
+    renderHistory();
+    const card = await screen.findByText(newest.name as string).then(() => cardOf(newest.name as string));
+
+    fireEvent.click(within(card).getByText('history.iWantThisToo'));
+    const confirm = await screen.findByRole('dialog');
+    expect(within(confirm).getByText('history.cloneConfirmMessage')).toBeInTheDocument();
+    fireEvent.click(within(confirm).getByText('OK'));
+
+    const names = await screen.findByText('common.refusedNotTolerated common.refusedUnchecked');
+    const refusal = names.closest('.ant-modal') as HTMLElement;
+    fireEvent.click(within(refusal).getByText('common.close'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
 
 it("shows the copy without a level-up, and offers no picture once it closes", async () => {

@@ -6,10 +6,11 @@ from back.src.driver.database import db
 from back.src.dto.event import IngredientOfTheHourDto
 from back.src.entity.event import Event
 from back.src.entity.ingredient import Ingredient, IngredientType
+from back.src.entity.raclotto_session import RaclottoSession
 from back.src.interactor.events import Events
 from back.src.interactor.ingredient_of_the_hour import EVENT_TYPE, IngredientOfTheHour
 from back.src.interactor.levels import INGREDIENT_OF_THE_HOUR_BONUS, Levels
-from back.src.interactor.pan_roll import PanRoll, RollOptions
+from back.src.interactor.pan_roll import PanRoll, RollError, RollOptions
 from back.src.interactor.parties import Parties
 from back.test.support import AppTest
 
@@ -37,10 +38,10 @@ class IngredientOfTheHourTest(AppTest):
     def pick(self, ingredient: Ingredient, minutes_ago: int = 0) -> None:
         self.announce({"ingredient_id": ingredient.id, "ingredient_name": ingredient.name}, minutes_ago)
 
-    def announce(self, data: dict[str, Any], minutes_ago: int = 0) -> None:
+    def announce(self, data: dict[str, Any], minutes_ago: int = 0, session: RaclottoSession | None = None) -> None:
         db.session.add(
             Event(
-                session_id=self.session.id,
+                session_id=(session or self.session).id,
                 event_type=EVENT_TYPE,
                 message="",
                 data=data,
@@ -164,6 +165,18 @@ class TestSharedAcrossAParty(IngredientOfTheHourTest):
 
         self.assertIn(self.current(), [self.potato, self.onion, self.leek, self.pork])
         self.assertIsNone(self.current_in(self.garden))
+
+    def test_a_check_in_one_place_never_counts_for_the_same_name_in_another(self):
+        garden = self.garden_leek.session
+        self.leek.allergens_checked = True
+        self.pick(self.leek)
+        self.announce({"ingredient_id": self.garden_leek.id, "ingredient_name": "leek"}, session=garden)
+        nora = self.make_user("nora", nuts=False, add_ingredient_of_the_hour=True)
+
+        self.assertEqual(self.roller().roll(nora, "s1", RollOptions(num_fill=1)).pan.ingredients, [self.leek])
+        with self.assertRaises(RollError) as raised:
+            self.roller().roll(nora, garden.key, RollOptions(num_fill=1))
+        self.assertEqual(raised.exception.kind, RollError.Kind.NOTHING_CHECKED)
 
     def test_a_closed_place_is_left_out(self):
         cellar = self.make_session("cellar", creator=self.ana)

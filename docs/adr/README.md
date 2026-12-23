@@ -7,7 +7,7 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 
 | # | Decision | Status | Date |
 |---|---|---|---|
-| [0001](0001-diet-is-the-one-translation-between-categories-and-diets.md) | Diet is the one translation between ingredient categories and a user's diet | accepted | 2026-11-18 |
+| [0001](0001-diet-is-the-one-translation-between-categories-and-diets.md) | Diet is the one translation between ingredient categories and a user's diet | accepted; hand-picked pans narrowed by 0014 | 2026-11-18 |
 | [0002](0002-achievements-and-events-react-to-facts.md) | Achievements and events react to facts, inside the caller's transaction | accepted; transaction part superseded by 0008 | 2026-11-18 |
 | [0003](0003-generate-the-api-client-from-typed-endpoints.md) | Generate the API client from typed endpoint declarations | accepted | 2026-11-18 |
 | [0004](0004-the-database-migrates-itself-at-startup.md) | The database migrates itself at startup | accepted | 2026-11-18 |
@@ -20,3 +20,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0011](0011-copy-the-database-before-migrating-it.md) | Copy the database before migrating it | accepted | 2026-12-23 |
 | [0012](0012-let-reads-run-beside-a-write.md) | Let reads run beside a write | accepted | 2026-12-23 |
 | [0013](0013-answer-unchanged-polls-from-a-revision-in-memory.md) | Answer unchanged polls from a revision in memory | accepted | 2026-12-23 |
+| [0014](0014-keep-unchecked-ingredients-from-whoever-avoids-an-allergen.md) | Keep unchecked ingredients from whoever avoids an allergen | accepted | 2026-12-23 |

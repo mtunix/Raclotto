@@ -1,20 +1,24 @@
 import {
   createIngredient,
   deleteIngredient,
+  getIngredient,
   importIngredients,
   refillIngredient,
   reimportIngredients,
   updateIngredient,
 } from "../../api/generated/endpoints/ingredients/ingredients";
-import type {
-  CreateIngredientBody,
-  ImportedIngredient,
-  IngredientDto,
-  IngredientImportDto,
-  IngredientReimportDto,
-  UpdateIngredientBody,
+import {
+  ApiErrorCode,
+  type CreateIngredientBody,
+  type ImportedIngredient,
+  type IngredientDto,
+  type IngredientImportDto,
+  type IngredientReimportDto,
+  type UpdateIngredientBody,
 } from "../../api/generated/model";
 import { report } from "../../lib/api/changes";
+import { failedCode, failedStatus } from "../../lib/api/failedRequest";
+import { type Allergen, ALLERGENS } from "../../model/diet";
 
 export type CategoryProblem = "none" | "several";
 
@@ -31,14 +35,64 @@ async function thenRefetch<T>(sessionKey: string, change: Promise<T>): Promise<T
   return result;
 }
 
+export type Marked = Partial<Record<Allergen, boolean>>;
+
+/**
+ * What became of the allergens the user had marked when their check was refused: `added` without another tap,
+ * `renamed` and so not added, since they may be about something else, `failed` to be added, or `none` was missing.
+ */
+export type MarkedOutcome = { kind: "added" | "failed" | "none" } | { kind: "renamed"; name: string };
+
+/** Someone else changed the ingredient since it was read, so the check was refused. Reads like the failure it wraps. */
+export class StaleCheck extends Error {
+  readonly response: unknown;
+  readonly marked: MarkedOutcome;
+
+  constructor(refusal: Error, marked: MarkedOutcome) {
+    super(refusal.message, { cause: refusal });
+    this.response = "response" in refusal ? refusal.response : undefined;
+    this.marked = marked;
+  }
+}
+
+/** Adds the allergens in `marked` to the ingredient as it is now stored: a warning must not wait for a new check. */
+async function addMarked(read: IngredientDto, marked: Marked): Promise<MarkedOutcome> {
+  if (!ALLERGENS.some((allergen) => marked[allergen])) return { kind: "none" };
+  try {
+    const now = await getIngredient(read.id);
+    if (now.name !== read.name || now.session_id !== read.session_id) return { kind: "renamed", name: now.name ?? "" };
+    const missing: Marked = {};
+    for (const allergen of ALLERGENS) if (marked[allergen] && !now[allergen]) missing[allergen] = true;
+    if (Object.keys(missing).length === 0) return { kind: "none" };
+    await updateIngredient(read.id, missing);
+    return { kind: "added" };
+  } catch {
+    // The transport has logged it; whoever shows the refusal says that nothing was saved.
+    return { kind: "failed" };
+  }
+}
+
 /** Every change to a session's ingredients, each reported as a catalog change. */
 export const ingredientCatalog = {
   create(sessionKey: string, body: CreateIngredientBody): Promise<IngredientDto> {
     return thenRefetch(sessionKey, createIngredient(body, { session_key: sessionKey }));
   },
 
-  update(sessionKey: string, ingredientId: number, body: UpdateIngredientBody): Promise<IngredientDto> {
-    return thenRefetch(sessionKey, updateIngredient(ingredientId, body));
+  /**
+   * Changes the ingredient the user has `read`. When its check comes too late (`StaleCheck`), the allergens the user
+   * `marked` are added all the same.
+   */
+  update(sessionKey: string, read: IngredientDto, body: UpdateIngredientBody, marked: Marked = body): Promise<IngredientDto> {
+    return thenRefetch(
+      sessionKey,
+      updateIngredient(read.id, body).catch(async (error: unknown) => {
+        const stale = error instanceof Error && failedCode(error) === ApiErrorCode.ingredient_changed;
+        const refusal = stale ? new StaleCheck(error, await addMarked(read, marked)) : error;
+        // Someone else's edit refused it, which this list doesn't show yet.
+        if (failedStatus(error) === 409) void report({ type: "catalogChanged", sessionKey });
+        throw refusal;
+      }),
+    );
   },
 
   /** Marks the ingredient unavailable; it stays in the session. */

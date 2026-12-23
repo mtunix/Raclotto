@@ -1,9 +1,11 @@
 import enum
+from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Enum
+from sqlalchemy import CheckConstraint, Enum, false, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from back.src.driver.clock import utc_now
 from back.src.driver.database import Base
 from back.src.entity.mixin import DomainMixin
 
@@ -34,13 +36,22 @@ class Ingredient(DomainMixin, Base):
     fish: Mapped[bool] = mapped_column(default=False)
 
     """
-    The columns histamine, fructose, lactose and gluten are not mutually exclusive.
-    They note that an ingredient contains certain substances.
+    The allergens (SUBSTANCES in interactor/diet.py) are not mutually exclusive.
+    They note that an ingredient contains a substance; one that is off means "contains none" only
+    once allergens_checked is on.
     """
     gluten: Mapped[bool] = mapped_column(default=False)
     histamine: Mapped[bool] = mapped_column(default=False)
     fructose: Mapped[bool] = mapped_column(default=False)
     lactose: Mapped[bool] = mapped_column(default=False)
+    nuts: Mapped[bool] = mapped_column(default=False, server_default=false())
+    egg: Mapped[bool] = mapped_column(default=False, server_default=false())
+    shellfish: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Someone read this product's label for every allergen.
+    allergens_checked: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Since when name, allergens and package are these ones, in UTC; whatever voids a check moves it
+    # (settle_check in interactor/diet.py). Unique enough to tell two ingredients with a reused id apart.
+    label_since: Mapped[datetime] = mapped_column(default=utc_now, server_default=text("'1970-01-01 00:00:00'"))
 
     # Additional ingredient properties for XP calculation
     spicy: Mapped[int] = mapped_column(default=0)  # 0-3 spiciness level
@@ -49,6 +60,11 @@ class Ingredient(DomainMixin, Base):
 
     # A deleted ingredient leaves the pans it was in.
     pans: Mapped[list[Pan]] = relationship(secondary="pan_ingredients", back_populates="ingredients")
+
+    @property
+    def label_version(self) -> str:
+        """What a check has to name: another one once the label changes or someone checks it."""
+        return self.label_since.isoformat() + ("/checked" if self.allergens_checked else "")
 
     __table_args__ = (
         CheckConstraint("NOT (meat AND (vegetarian OR vegan OR fish))", name="check_not_meat_and_other_categories"),

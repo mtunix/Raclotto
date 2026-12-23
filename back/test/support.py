@@ -159,7 +159,10 @@ class AppTest(unittest.TestCase):
     ) -> Ingredient:
         if not any(flags.get(c) for c in ("meat", "vegetarian", "vegan", "fish")):
             flags["vegan"] = True
-        ingredient = Ingredient(name=name, type=kind, session_id=session.id, **flags)
+        # On the table for long, so no pan of a test was rolled before it.
+        ingredient = Ingredient(
+            **{"name": name, "type": kind, "session_id": session.id, "label_since": datetime(2025, 12, 1), **flags}
+        )
         db.session.add(ingredient)
         db.session.commit()
         return ingredient

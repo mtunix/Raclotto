@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useAuthStore } from '../../../AuthSlice';
-import type { RollOutcomeDto } from '../../../api/generated/model';
+import { ApiErrorCode, type RollOutcomeDto } from '../../../api/generated/model';
 import {
     availableCounts,
     generatedPicture,
@@ -14,7 +14,7 @@ import {
 } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
-import { renderInSession } from '../../../testUtils';
+import { currentPath, renderInSession } from '../../../testUtils';
 import { GenerateView } from './GenerateView';
 import { useIngredientStore } from './ingredientStore';
 
@@ -182,4 +182,50 @@ it('returns to the controls when the roll fails', async () => {
     expect(screen.getByText('generate.generateButton')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useAuthStore.getState().user).toEqual(me);
+});
+
+it('says how much nobody checked for allergens and leads to where that is done', async () => {
+    fake.on('GET', '/ingredients/available-counts', { ...availableCounts, unchecked_fill_count: 2, unchecked_sauce_count: 1 });
+    await renderView();
+
+    const notice = (await screen.findByText('generate.unchecked')).closest<HTMLElement>('[role="alert"]')!;
+    fireEvent.click(within(notice).getByRole('button', { name: 'generate.checkThem' }));
+
+    await waitFor(() => expect(currentPath()).toBe(`/${session.id}/add`));
+});
+
+it('notices a sauce alone, and when others have checked it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let unchecked = 1;
+    fake.on('GET', '/ingredients/available-counts', () => ({ ...availableCounts, unchecked_sauce_count: unchecked }));
+    await renderView();
+    expect(await screen.findByText('generate.unchecked')).toBeInTheDocument();
+
+    unchecked = 0;
+    await act(() => vi.advanceTimersByTimeAsync(10_000));
+
+    await waitFor(() => expect(screen.queryByText('generate.unchecked')).not.toBeInTheDocument());
+    vi.useRealTimers();
+});
+
+it('says nothing about checks to someone who avoids no allergen', async () => {
+    await renderView();
+
+    expect(screen.queryByText('generate.unchecked')).not.toBeInTheDocument();
+});
+
+it('says why nothing could be rolled, and how much is left out by now', async () => {
+    useIngredientStore.setState({ ingredientCount: 2 });
+    fake.on('POST', '/pans/generate', () => {
+        throw Object.assign(new Error('Request failed with status code 409'), {
+            response: { status: 409, data: { errors: [{ code: ApiErrorCode.allergens_unchecked }] } },
+        });
+    });
+    await renderView();
+    fake.on('GET', '/ingredients/available-counts', { ...availableCounts, unchecked_fill_count: 2 });
+
+    fireEvent.click(generateButton());
+
+    expect(await screen.findByText('apiError.api_error_code.allergens_unchecked')).toBeInTheDocument();
+    expect(await screen.findByText('generate.unchecked')).toBeInTheDocument();
 });

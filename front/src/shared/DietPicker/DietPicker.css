@@ -17,3 +17,9 @@
     letter-spacing: 0.04em;
     text-transform: uppercase;
 }
+
+.diet-picker-note {
+    margin: 0;
+    color: var(--ant-color-text-secondary);
+    font-size: var(--rc-font-size-sm);
+}

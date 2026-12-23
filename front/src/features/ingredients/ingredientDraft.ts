@@ -1,15 +1,13 @@
 import { useState } from "react";
-import type { CreateIngredientBody, IngredientForUserDto, IngredientType } from "../../api/generated/model";
-import { categoryProblem } from "./ingredientCatalog";
-
-export const CATEGORIES = ["meat", "vegetarian", "vegan", "fish"] as const;
-export type Category = (typeof CATEGORIES)[number];
-
-export const ALLERGENS = ["histamine", "gluten", "fructose", "lactose"] as const;
-export type Allergen = (typeof ALLERGENS)[number];
-
-export const isCategory = (value: string | null): value is Category => CATEGORIES.some((category) => category === value);
-export const isAllergen = (value: string): value is Allergen => ALLERGENS.some((allergen) => allergen === value);
+import type {
+  CreateIngredientBody,
+  IngredientDto,
+  IngredientForUserDto,
+  IngredientType,
+  UpdateIngredientBody,
+} from "../../api/generated/model";
+import { type Allergen, ALLERGENS, CATEGORIES, type Category } from "../../model/diet";
+import { categoryProblem, type MarkedOutcome } from "./ingredientCatalog";
 
 /** An ingredient as the ingredient modal edits it: one category at most, where the body has a flag each. */
 export interface IngredientDraft {
@@ -20,6 +18,21 @@ export interface IngredientDraft {
   sweet: boolean;
   category: Category | null;
   allergens: Record<Allergen, boolean>;
+  /** Whether someone read the label for every allergen; another name or allergen takes it back. */
+  allergensChecked: boolean;
+}
+
+/** The allergens `ingredient` says it contains; none for a new one. */
+export function allergensOf(ingredient: IngredientDto | null): Record<Allergen, boolean> {
+  return {
+    histamine: ingredient?.histamine ?? false,
+    gluten: ingredient?.gluten ?? false,
+    fructose: ingredient?.fructose ?? false,
+    lactose: ingredient?.lactose ?? false,
+    nuts: ingredient?.nuts ?? false,
+    egg: ingredient?.egg ?? false,
+    shellfish: ingredient?.shellfish ?? false,
+  };
 }
 
 /** A draft of `ingredient`, or of a new, vegetarian one of `type`. */
@@ -31,12 +44,8 @@ export function draftOf(ingredient: IngredientForUserDto | null, type: Ingredien
     wildcard: ingredient?.wildcard || false,
     sweet: ingredient?.sweet || false,
     category: ingredient ? (CATEGORIES.find((category) => ingredient[category]) ?? null) : "vegetarian",
-    allergens: {
-      histamine: ingredient?.histamine || false,
-      gluten: ingredient?.gluten || false,
-      fructose: ingredient?.fructose || false,
-      lactose: ingredient?.lactose || false,
-    },
+    allergens: allergensOf(ingredient),
+    allergensChecked: ingredient?.allergens_checked ?? false,
   };
 }
 
@@ -50,31 +59,96 @@ function categoryFlags(category: Category | null): Record<Category, boolean> {
 }
 
 export function bodyOf(draft: IngredientDraft): CreateIngredientBody {
+  const { name, type, spicy, wildcard, sweet, category } = draft;
   return {
-    name: draft.name,
-    type: draft.type,
-    spicy: draft.spicy,
-    wildcard: draft.wildcard,
-    sweet: draft.sweet,
-    ...categoryFlags(draft.category),
+    name,
+    type,
+    spicy,
+    wildcard,
+    sweet,
+    ...categoryFlags(category),
     ...draft.allergens,
+    allergens_checked: draft.allergensChecked,
+  };
+}
+
+/**
+ * What saving the edited `ingredient` sends: only what the user changed, so a form opened a while ago takes back
+ * nothing someone else entered since. Empty when nothing changed.
+ */
+export function changesOf(draft: IngredientDraft, ingredient: IngredientForUserDto): UpdateIngredientBody {
+  const before = draftOf(ingredient, ingredient.type);
+  const changes: UpdateIngredientBody = {};
+  if (draft.name !== before.name) changes.name = draft.name;
+  if (draft.type !== before.type) changes.type = draft.type;
+  if (draft.spicy !== before.spicy) changes.spicy = draft.spicy;
+  if (draft.wildcard !== before.wildcard) changes.wildcard = draft.wildcard;
+  if (draft.sweet !== before.sweet) changes.sweet = draft.sweet;
+  if (draft.category !== before.category) Object.assign(changes, categoryFlags(draft.category));
+  for (const allergen of ALLERGENS) {
+    if (draft.allergens[allergen] !== before.allergens[allergen]) changes[allergen] = draft.allergens[allergen];
+  }
+
+  const relabelled = changes.name !== undefined || ALLERGENS.some((allergen) => changes[allergen] !== undefined);
+  if (draft.allergensChecked && (relabelled || !before.allergensChecked)) {
+    return { ...changes, allergens_checked: true, label_version: ingredient.label_version };
+  }
+  if (!draft.allergensChecked && before.allergensChecked) changes.allergens_checked = false;
+  return changes;
+}
+
+/**
+ * The draft of `before`, carried over to what is stored `now`: what the user changed stays. With another label
+ * version the user has to check again: their added allergens stay on top of the stored ones, their removed ones don't.
+ */
+export function rebase(draft: IngredientDraft, before: IngredientForUserDto, now: IngredientForUserDto): IngredientDraft {
+  const from = draftOf(before, before.type);
+  const to = draftOf(now, now.type);
+  const relabelled = before.label_version !== now.label_version;
+  const allergens = { ...draft.allergens };
+  if (relabelled) {
+    for (const allergen of ALLERGENS) allergens[allergen] = to.allergens[allergen] || (draft.allergens[allergen] && !from.allergens[allergen]);
+  }
+  const mine = <T>(changed: T, was: T, is: T) => (changed === was ? is : changed);
+  const name = mine(draft.name, from.name, to.name);
+  const asStored = name === to.name && ALLERGENS.every((allergen) => allergens[allergen] === to.allergens[allergen]);
+  return {
+    name,
+    type: mine(draft.type, from.type, to.type),
+    spicy: mine(draft.spicy, from.spicy, to.spicy),
+    wildcard: mine(draft.wildcard, from.wildcard, to.wildcard),
+    sweet: mine(draft.sweet, from.sweet, to.sweet),
+    category: mine(draft.category, from.category, to.category),
+    allergens,
+    allergensChecked: relabelled
+      ? asStored && to.allergensChecked
+      : mine(draft.allergensChecked, from.allergensChecked, to.allergensChecked),
   };
 }
 
 /**
  * The draft the ingredient modal shows: it starts over from `ingredient` (or a new one of `type`)
- * whenever the modal opens or what it edits changes. The name is reported missing once it was
+ * whenever the modal opens or it edits another one; a newer version of the same ingredient keeps what the
+ * user changed (`rebase`). The name is reported missing once it was
  * changed or a save was tried, as a form field validates.
  */
 export function useIngredientDraft(open: boolean, ingredient: IngredientForUserDto | null, type: IngredientType) {
   const [draft, setDraft] = useState(() => draftOf(ingredient, type));
   const [nameChecked, setNameChecked] = useState(false);
   const [shownFrom, setShownFrom] = useState({ open, ingredient, type });
+  const [changedMeanwhile, setChangedMeanwhile] = useState(false);
+  const [refused, setRefused] = useState<{ id: number; marked: MarkedOutcome } | null>(null);
   if (shownFrom.open !== open || shownFrom.ingredient !== ingredient || shownFrom.type !== type) {
     setShownFrom({ open, ingredient, type });
-    if (open) {
+    const before = shownFrom.open ? shownFrom.ingredient : null;
+    if (open && ingredient && before?.id === ingredient.id) {
+      setDraft((current) => rebase(current, before, ingredient));
+      if (before.label_version !== ingredient.label_version) setChangedMeanwhile(true);
+    } else if (open) {
       setDraft(draftOf(ingredient, type));
       setNameChecked(false);
+      setChangedMeanwhile(false);
+      setRefused(null);
     }
   }
 
@@ -85,10 +159,19 @@ export function useIngredientDraft(open: boolean, ingredient: IngredientForUserD
   return {
     draft,
     body: bodyOf(draft),
+    changes: ingredient ? changesOf(draft, ingredient) : null,
     nameMissing: nameChecked && nameMissing,
     categoryMissing,
+    /** Someone else changed or checked the label while the form was open. */
+    changedMeanwhile,
+    /** What became of the allergens marked in the form when its check was refused. */
+    marked: refused && refused.id === ingredient?.id ? refused.marked : null,
+    refuse: (marked: MarkedOutcome) => {
+      if (ingredient) setRefused({ id: ingredient.id, marked });
+    },
     change: (patch: Partial<IngredientDraft>) => {
-      setDraft((current) => ({ ...current, ...patch }));
+      const relabels = patch.name !== undefined || patch.allergens !== undefined;
+      setDraft((current) => ({ ...current, ...(relabels ? { allergensChecked: false } : {}), ...patch }));
       if (patch.name !== undefined) setNameChecked(true);
     },
     /** Shows what is missing; true when the draft can be saved. */

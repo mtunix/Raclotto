@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, DateTime, ForeignKey, Table, false, select
+from sqlalchemy import Column, DateTime, ForeignKey, Table, false, select, true
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from back.src.driver.database import Base
@@ -55,12 +55,17 @@ class User(Base):
     fructose: Mapped[bool] = mapped_column(default=True)
     lactose: Mapped[bool] = mapped_column(default=True)
     gluten: Mapped[bool] = mapped_column(default=True)
+    nuts: Mapped[bool] = mapped_column(default=True, server_default=true())
+    egg: Mapped[bool] = mapped_column(default=True, server_default=true())
+    shellfish: Mapped[bool] = mapped_column(default=True, server_default=true())
     color: Mapped[str | None] = mapped_column(default=None)
     language: Mapped[str] = mapped_column(default="de")  # Language preference: 'en' or 'de'
     # Admins may change any session, pan and the global settings.
     is_admin: Mapped[bool] = mapped_column(default=False)
     # Put the session's ingredient of the hour into every rolled pan the diet allows.
     add_ingredient_of_the_hour: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Their account is older than an allergen the app learned, and nobody has told them yet.
+    allergen_notice_due: Mapped[bool] = mapped_column(default=False, server_default=false())
     # Tokens signed with an older version are rejected; a password change bumps it.
     token_version: Mapped[int] = mapped_column(default=0)
 

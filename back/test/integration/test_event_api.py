@@ -159,6 +159,15 @@ class EventApiTest(AppTest):
         self.assertEqual((changed.json["enabled"], changed.json["frequency_minutes"]), (True, 20))
         self.assertEqual(db.session.query(EventConfig).count(), 1)
 
+    def test_a_negative_frequency_is_refused_but_a_stored_one_still_answers(self):
+        config = self.make_config(True, self.session, frequency_minutes=-5)
+        body = {"event_type": "pan_swap", "enabled": True, "frequency_minutes": -5, "session_key": "s1"}
+
+        self.assertEqual(self.call("POST", "/events/configs", self.ana, body=body).status_code, 400)
+        changed = self.call("PATCH", f"/events/configs/{config.id}", self.ana, body={"frequency_minutes": -1})
+        self.assertEqual(changed.status_code, 400)
+        self.assertEqual([c.frequency_minutes for c in self.configs(session_key="s1")], [-5])
+
     def test_saving_a_session_config_leaves_the_global_one_alone(self):
         global_config = self.make_config(enabled=True)
 

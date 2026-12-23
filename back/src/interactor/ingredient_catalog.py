@@ -5,7 +5,9 @@
     counts = IngredientCatalog().available_counts(session_key, diet)
 
 Every change reports its fact (``IngredientAdded`` or ``CatalogChanged``) to
-achievements in the same transaction, which the endpoint commits (ADR 0008). A closed session's
+achievements in the same transaction, which the endpoint commits (ADR 0008). What a change does to
+the ingredient's allergen check is ``Diet``'s rule (``settle_check``), so every write path asks it; an
+imported ingredient is never a checked one (ADR 0014). A closed session's
 catalog stays as it is (``ClosedSessionError``).
 """
 
@@ -14,12 +16,13 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
+from back.src.driver.database import db
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievements import Achievements
-from back.src.interactor.diet import Diet
-from back.src.interactor.drawable import Drawable
+from back.src.interactor.diet import Diet, settle_check, settle_import
+from back.src.interactor.drawable import Counts, Drawable
 from back.src.interactor.facts import CatalogChanged, IngredientAdded
 from back.src.interactor.sessions import refuse_if_closed
 from back.src.repository.ingredient_repository import IngredientRepository
@@ -47,12 +50,14 @@ class Reimported:
 
 @dataclass(frozen=True)
 class AvailableCounts:
-    """A session's available fills and sauces: those a diet allows, and all of them."""
+    """A session's available fills and sauces: those a diet allows, all of them, and those it awaits a check of."""
 
     fills: int
     sauces: int
     total_fills: int
     total_sauces: int
+    unchecked_fills: int
+    unchecked_sauces: int
 
 
 class CatalogError(Exception):
@@ -61,6 +66,7 @@ class CatalogError(Exception):
     class Kind(Enum):
         OTHER_SESSION = "other_session"
         UNKNOWN_INGREDIENT = "unknown_ingredient"
+        DUPLICATE_ID = "duplicate_id"
 
     def __init__(self, kind: Kind, index: int, detail: str):
         super().__init__(detail)
@@ -77,44 +83,51 @@ class IngredientCatalog:
 
     def add(self, user: User, session: RaclottoSession, fields: Fields) -> Ingredient:
         refuse_if_closed(session)
-        ingredient = self._ingredients.create({**fields, "session": session})
+        ingredient = self._ingredients.create({**settle_check(fields), "session": session})
         self._achievements.record(IngredientAdded(ingredient=ingredient, user=user, session=session))
         return ingredient
 
-    def update(self, user: User, ingredient: Ingredient, changes: Fields) -> None:
+    def update(self, user: User, ingredient: Ingredient, changes: Fields, read_version: str | None = None) -> None:
+        """A change that checks the ingredient needs the ``label_version`` it is based on (``CheckRefused``)."""
         refuse_if_closed(ingredient.session)
-        for name, value in changes.items():
+        for name, value in settle_check(changes, ingredient, read_version).items():
             setattr(ingredient, name, value)
+        db.session.flush()
         self._changed(user, ingredient.session)
 
     def set_available(self, user: User, ingredient: Ingredient, available: bool) -> None:
         """Unavailable ingredients stay in the session and their pans; rolls skip them."""
-        refuse_if_closed(ingredient.session)
-        if available:
-            self._ingredients.mark_available(ingredient.id)
-        else:
-            self._ingredients.mark_unavailable(ingredient.id)
-        self._changed(user, ingredient.session)
+        self.update(user, ingredient, {"available": available})
 
     def available_counts(self, session_key: str, diet: Diet) -> AvailableCounts:
         """Zero for a session that does not exist."""
         session = self._sessions.by_key(session_key)
         counts = Drawable(session).counts(diet) if session else {}
-        fills = counts.get(IngredientType.FILL, (0, 0))
-        sauces = counts.get(IngredientType.SAUCE, (0, 0))
-        return AvailableCounts(fills=fills[0], sauces=sauces[0], total_fills=fills[1], total_sauces=sauces[1])
+        fills = counts.get(IngredientType.FILL, Counts())
+        sauces = counts.get(IngredientType.SAUCE, Counts())
+        return AvailableCounts(
+            fills=fills.allowed,
+            sauces=sauces.allowed,
+            total_fills=fills.total,
+            total_sauces=sauces.total,
+            unchecked_fills=fills.unchecked,
+            unchecked_sauces=sauces.unchecked,
+        )
 
     def import_new(self, user: User, session: RaclottoSession, items: Sequence[CatalogItem]) -> list[Ingredient]:
-        """Add every item as a new ingredient, whatever ``id`` and ``session_id`` it names."""
+        """Add every item as a new, unchecked ingredient, whatever ``id`` and ``session_id`` it names."""
         refuse_if_closed(session)
-        created = self._ingredients.bulk_create([dict(item.fields) for item in items], session.id)
+        created = self._ingredients.bulk_create([settle_import(item.fields) for item in items], session.id)
         self._changed(user, session)
         return created
 
     def reimport(self, user: User, session: RaclottoSession, items: Sequence[CatalogItem]) -> Reimported:
-        """Make the session's catalog the list: update listed ids, create the rest, make the unlisted unavailable."""
+        """Make the session's catalog the list: update listed ids, create the rest, make the unlisted unavailable.
+
+        The list may add an allergen to an ingredient, but not take one away.
+        """
         refuse_if_closed(session)
-        current_ids = {ingredient.id for ingredient in self._ingredients.by_session(session.key)}
+        current = {ingredient.id: ingredient for ingredient in self._ingredients.by_session(session.key)}
 
         to_create: list[Fields] = []
         to_update: list[Fields] = []
@@ -128,20 +141,26 @@ class IngredientCatalog:
                     f"All ingredients must belong to session_id {session.id}",
                 )
             if item.id is None:
-                to_create.append(dict(item.fields))
+                to_create.append(settle_import(item.fields))
                 continue
-            if item.id not in current_ids:
+            if item.id not in current:
                 raise CatalogError(
                     CatalogError.Kind.UNKNOWN_INGREDIENT,
                     index,
                     f"ingredients[{index}] with id {item.id} does not exist in this session",
                 )
-            to_update.append({"id": item.id, **item.fields})
+            if item.id in listed_ids:
+                raise CatalogError(
+                    CatalogError.Kind.DUPLICATE_ID,
+                    index,
+                    f"ingredients[{index}] repeats id {item.id}",
+                )
+            to_update.append({"id": item.id, **settle_import(item.fields, current[item.id])})
             listed_ids.add(item.id)
 
         created = self._ingredients.bulk_create(to_create, session.id) if to_create else []
         updated = self._ingredients.bulk_update(to_update) if to_update else []
-        unlisted = current_ids - listed_ids
+        unlisted = current.keys() - listed_ids
         unavailable = self._ingredients.mark_unavailable_by_ids(list(unlisted)) if unlisted else 0
         self._changed(user, session)
         return Reimported(created=len(created), updated=len(updated), unavailable=unavailable)

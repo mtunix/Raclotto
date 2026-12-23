@@ -7,8 +7,8 @@ import type { JoinLookupDto } from "../../../api/generated/model";
 import { useAuthStore } from "../../../AuthSlice";
 import { useChange } from "../../../lib/api/useChange";
 import { LoadingPage } from "../../../shared/Loading/Loading";
-import { myAccount } from "../../../shared/myAccount";
 import { DietPicker } from "../../../shared/DietPicker/DietPicker";
+import { normalizeDiet } from "../../../model/diet";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./auth.css";
@@ -51,9 +51,10 @@ export function JoinView() {
     setError(null);
     void run(
       () =>
-        joinAsGuest({ join_code: code, name: name.trim() }).then((result) =>
-          myAccount.signInNew(result, prefs).then(() => navigate(`/${result.session.id}/generate`)),
-        ),
+        joinAsGuest({ join_code: code, name: name.trim(), ...normalizeDiet(prefs) }).then((result) => {
+          useAuthStore.getState().login(result.token, result.user);
+          return navigate(`/${result.session.id}/generate`);
+        }),
       { failed: t("join.failed"), byStatus: { 429: t("auth.tooManyAttempts") }, showFailure: setError },
     );
   }

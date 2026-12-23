@@ -33,14 +33,18 @@ export function toggleDietPreference<T extends DietFlags>(
     return normalizeDiet({ ...prefs, [name]: checked });
 }
 
+export const CATEGORIES = ["meat", "vegetarian", "vegan", "fish"] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+/** Every allergen the app knows; "contains" on an ingredient, "tolerates" on a user. The backend's `SUBSTANCES`. */
+export const ALLERGENS = ["histamine", "gluten", "fructose", "lactose", "nuts", "egg", "shellfish"] as const;
+export type Allergen = (typeof ALLERGENS)[number];
+
+export const isCategory = (value: string | null): value is Category => CATEGORIES.some((category) => category === value);
+export const isAllergen = (value: string): value is Allergen => ALLERGENS.some((allergen) => allergen === value);
+
 /** The diet & intolerance flags a user picks ("all ok to snack"). */
-export type DietPreferences = DietFlags & {
-    fish: boolean;
-    gluten: boolean;
-    histamine: boolean;
-    fructose: boolean;
-    lactose: boolean;
-};
+export type DietPreferences = Record<Category | Allergen, boolean>;
 
 export const DEFAULT_DIET_PREFERENCES: DietPreferences = {
     meat: false,
@@ -51,4 +55,14 @@ export const DEFAULT_DIET_PREFERENCES: DietPreferences = {
     histamine: true,
     fructose: true,
     lactose: true,
+    nuts: true,
+    egg: true,
+    shellfish: true,
 };
+
+/** The diet among a user's fields. */
+export function dietOf(user: DietPreferences): DietPreferences {
+    const diet = { ...DEFAULT_DIET_PREFERENCES };
+    for (const flag of [...CATEGORIES, ...ALLERGENS]) diet[flag] = user[flag];
+    return diet;
+}

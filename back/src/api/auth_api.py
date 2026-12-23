@@ -118,7 +118,9 @@ class AuthApi(BaseApi):
         """Register a new user with an invite token and sign them in; too many wrong tokens pause the address."""
         _refuse_if_paused(_invite_key(), "invite tokens")
         try:
-            user = Accounts().register(body.token, body.name, body.email, body.password, body.profile_picture)
+            user = Accounts().register(
+                body.token, body.name, body.email, body.password, body.profile_picture, body.diet()
+            )
         except AccountError as e:
             if e.kind in _INVITE_GUESSES:
                 login_throttle().failed(_invite_key())
@@ -156,7 +158,7 @@ class AuthApi(BaseApi):
         """Join an active session as a guest and sign in; too many wrong codes pause the address."""
         _refuse_if_paused(_invite_key(), "join links")
         try:
-            user, session = Accounts().join_as_guest(body.join_code, body.name, body.profile_picture)
+            user, session = Accounts().join_as_guest(body.join_code, body.name, body.profile_picture, body.diet())
         except AccountError as e:
             if e.kind == AccountError.Kind.UNKNOWN_JOIN_CODE:
                 login_throttle().failed(_invite_key())

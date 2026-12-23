@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from "react";
-import { Button, Card, Input, message, Modal, Radio, Space } from "antd";
+import { Alert, Button, Card, Input, message, Modal, Radio, Space } from "antd";
 import { useTranslation } from "react-i18next";
+import { useListIngredients } from "../../../api/generated/endpoints/ingredients/ingredients";
 import type { ImportedIngredient } from "../../../api/generated/model";
 import { useChange } from "../../../lib/api/useChange";
 import { categoryProblem, ingredientCatalog } from "../../ingredients/ingredientCatalog";
@@ -24,6 +25,8 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
     const [json, setJson] = useState("");
     const [staged, setStaged] = useState<StagedIngredient[]>([]);
     const { pending: submitting, run } = useChange();
+    // A reimport takes no allergen away, so its rows show those already entered.
+    const { data: stored = [] } = useListIngredients({ session_key: sessionKey }, { swr: { enabled: open && mode === "reimport" } });
 
     const errors: Record<number, Record<string, string>> = {};
     staged.forEach((ingredient, index) => {
@@ -141,6 +144,7 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
 
             {staged.length > 0 && (
                 <div>
+                    <Alert type="info" showIcon title={mode === "import" ? t("settings.importUnchecked") : t("settings.reimportUnchecked")} className="mb-16" />
                     <div className="settings-import-preview-title">
                         {t("settings.stagingArea")} ({staged.length} {t("settings.ingredients")})
                     </div>
@@ -150,6 +154,7 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
                                 // eslint-disable-next-line @eslint-react/no-array-index-key -- staged rows have no id until imported, and are never reordered
                                 key={index}
                                 ingredient={ingredient}
+                                stored={mode === "reimport" ? stored.find((item) => item.id === ingredient.id) : undefined}
                                 index={index}
                                 onChange={changeField}
                                 errors={errors[index]}

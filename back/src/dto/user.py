@@ -25,6 +25,7 @@ from back.src.interactor.card_frames import (
     Season,
     shown_texture,
 )
+from back.src.interactor.diet import CATEGORIES, SUBSTANCES
 from back.src.interactor.levels import LevelProgress
 
 # The languages the frontend ships translations for.
@@ -152,6 +153,9 @@ class MeDto(_UserCard):
     fructose: bool
     lactose: bool
     gluten: bool
+    nuts: bool
+    egg: bool
+    shellfish: bool
     language: Language
     # Admins may change any session and pan, and the global settings.
     is_admin: bool
@@ -159,6 +163,8 @@ class MeDto(_UserCard):
     is_guest: bool
     # Every rolled pan gets the session's ingredient of the hour, where the diet allows it.
     add_ingredient_of_the_hour: bool
+    # Tell them once that the app has learned allergens they count as tolerating.
+    allergen_notice_due: bool
     experience_points: int
     # Null only while no levels exist.
     level: LevelDto | None
@@ -179,17 +185,20 @@ class MeDto(_UserCard):
             fructose=user.fructose,
             lactose=user.lactose,
             gluten=user.gluten,
+            nuts=user.nuts,
+            egg=user.egg,
+            shellfish=user.shellfish,
             language=user.language if _is_language(user.language) else DEFAULT_LANGUAGE,
             is_admin=user.is_admin,
             is_guest=user.password is None,
             add_ingredient_of_the_hour=user.add_ingredient_of_the_hour,
+            allergen_notice_due=user.allergen_notice_due,
         )
 
 
-class UpdateMeBody(RequestDto):
-    """Omitted fields are left unchanged; null is only a value where the type says so."""
+class DietBody(RequestDto):
+    """What a user eats and which allergens they tolerate; an omitted flag is left as it is."""
 
-    name: Name = omittable()
     meat: bool = omittable()
     vegetarian: bool = omittable()
     vegan: bool = omittable()
@@ -198,6 +207,19 @@ class UpdateMeBody(RequestDto):
     fructose: bool = omittable()
     lactose: bool = omittable()
     gluten: bool = omittable()
+    nuts: bool = omittable()
+    egg: bool = omittable()
+    shellfish: bool = omittable()
+
+    def diet(self) -> dict[str, Any]:
+        """The flags given."""
+        return self.model_dump(include=self.model_fields_set & {*CATEGORIES, *SUBSTANCES})
+
+
+class UpdateMeBody(DietBody):
+    """Omitted fields are left unchanged; null is only a value where the type says so."""
+
+    name: Name = omittable()
     # Null shows the default color.
     color: Color | None = None
     language: Language = omittable()
@@ -208,6 +230,8 @@ class UpdateMeBody(RequestDto):
     border_texture: BorderTexture | None = None
     border_effect: BorderEffect = omittable()
     add_ingredient_of_the_hour: bool = omittable()
+    # They know. Not derived from a changed diet: a page from before the update never named the new allergens.
+    allergen_notice_due: Literal[False] = omittable()
 
     @model_validator(mode="after")
     def _changes_something(self) -> UpdateMeBody:

@@ -118,6 +118,13 @@
 
     .ingredient-tags-container-mobile .ingredient-tags-container {
         margin-top: 0;
+        min-width: 0;
+    }
+
+    /* A narrow row breaks a long tag instead of cutting off a warning. */
+    .ingredient-tags-container-mobile .ingredient-tag {
+        max-width: 100%;
+        white-space: normal;
     }
 }
 

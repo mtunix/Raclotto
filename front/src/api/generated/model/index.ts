@@ -98,6 +98,7 @@ export * from './prepTypeDto';
 export * from './profilePictureDto';
 export * from './ratingDto';
 export * from './refillIngredientBody';
+export * from './refusedIngredientsDto';
 export * from './registerBody';
 export * from './reimportIngredientsParams';
 export * from './rewardDto';

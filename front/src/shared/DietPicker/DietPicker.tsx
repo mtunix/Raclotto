@@ -1,22 +1,11 @@
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import type { DietPreferences } from "../../model/diet";
+import { ALLERGENS, CATEGORIES, type DietPreferences } from "../../model/diet";
 import { TagChipGroup } from "../TagChipGroup";
 import "./DietPicker.css";
 
-const EATS = [
-    { name: "meat", key: "tags.meat" },
-    { name: "vegetarian", key: "tags.vegetarian" },
-    { name: "vegan", key: "tags.vegan" },
-    { name: "fish", key: "tags.fish" },
-];
-
-const TOLERATES = [
-    { name: "histamine", key: "tags.histamine" },
-    { name: "gluten", key: "tags.gluten" },
-    { name: "fructose", key: "tags.fructose" },
-    { name: "lactose", key: "tags.lactose" },
-];
+const EATS = CATEGORIES.map((name) => ({ name, key: `tags.${name}` }));
+const TOLERATES = ALLERGENS.map((name) => ({ name, key: `tags.${name}` }));
 
 interface DietPickerProps {
     values: DietPreferences;
@@ -41,6 +30,7 @@ export function DietPicker({ values, onChange, disabled = false }: DietPickerPro
                     <TagChipGroup options={group.options} values={values} onChange={onChange} disabled={disabled} />
                 </div>
             ))}
+            <p className="diet-picker-note">{t("diet.allergenNote")}</p>
         </div>
     );
 }

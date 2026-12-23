@@ -1,14 +1,19 @@
 from datetime import datetime, timedelta
 
+from back.src.driver.clock import use_timezone
 from back.src.driver.database import db
 from back.src.dto.event import EventType, SharedEventType
 from back.src.entity.event import Event
 from back.src.entity.event_config import EventConfig
 from back.src.entity.ingredient import IngredientType
+from back.src.entity.pan import Pan
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
+from back.src.interactor.event_evaluators.pan_swap_evaluator import PanSwapEvaluator
 from back.src.interactor.event_evaluators.twin_pan_evaluator import TwinPanEvaluator
 from back.src.interactor.events import SHARED_EVENT_TYPES, Events, NotSharedError, default_evaluators
 from back.src.interactor.facts import Fact, PanRolled, SessionClosed
+from back.src.interactor.ingredient_catalog import IngredientCatalog
+from back.src.interactor.pans import Pans
 from back.src.interactor.parties import Parties
 from back.test.support import AppTest
 
@@ -167,6 +172,130 @@ class PanSwapTest(AppTest):
         self.roll(self.ana, minutes_ago=11)
         self.assertEqual(self.roll(self.ben), [])
         self.assertEqual(self.roll(self.ben), [])
+
+    def test_no_swap_that_hands_either_what_their_diet_refuses(self):
+        walnut = self.make_ingredient(self.session, "Walnut", nuts=True, allergens_checked=True)
+        bacon = self.make_ingredient(self.session, "Bacon", meat=True, allergens_checked=True)
+        checked = self.make_ingredient(self.session, "Leek", allergens_checked=True)
+        nora = self.make_user("nora", nuts=False)
+        cases = {
+            "contains what they avoid": walnut,
+            "nobody checked it": self.potato,
+            "wrong category": bacon,
+        }
+
+        for reason, handed in cases.items():
+            for first, second in ((nora, self.ben), (self.ben, nora)):
+                with self.subTest(reason, second=second.name):
+                    for earlier in db.session.query(Pan).all():
+                        db.session.delete(earlier)
+                    for user in (first, second):
+                        pan = self.make_pan(user, self.session, [checked] if user is nora else [checked, handed])
+                        rolled = PanRolled(pan=pan, user=user, session=self.session)
+                        self.assertEqual(Events([PanSwapEvaluator()]).record(rolled), [])
+
+        # A swap that didn't happen starts no cooldown.
+        self.assertEqual(len(Events([PanSwapEvaluator()]).record(self.fact(self.ana, [checked]))), 1)
+
+    def test_a_checked_pan_swaps_with_someone_who_avoids_an_allergen(self):
+        checked = self.make_ingredient(self.session, "Leek", egg=True, allergens_checked=True)
+        nora = self.make_user("nora", nuts=False)
+        self.make_pan(self.ben, self.session, [checked])
+
+        [event] = Events([PanSwapEvaluator()]).record(self.fact(nora, [checked]))
+
+        self.assertEqual(event.event_type, "pan_swap")
+
+    def test_a_pan_is_swapped_once(self):
+        """With a short frequency ben would hand on ana's walnuts while only his own pan is judged."""
+        walnut = self.make_ingredient(self.session, "Walnut", nuts=True, allergens_checked=True)
+        leek = self.make_ingredient(self.session, "Leek", allergens_checked=True)
+        nora = self.make_user("nora", nuts=False)
+        Events().configure("pan_swap", enabled=True, frequency_minutes=0, session=self.session)
+        self.make_pan(self.ana, self.session, [walnut], minutes_ago=2)
+        events = Events([PanSwapEvaluator()])
+        self.assertEqual(len(events.record(self.fact(self.ben, [leek]))), 1)
+
+        self.assertEqual(events.record(self.fact(nora, [leek])), [])
+
+        # A pan nobody swapped yet still can be.
+        self.assertEqual(len(events.record(self.fact(self.ana, [leek]))), 1)
+
+    def test_no_swap_of_a_pan_rolled_before_its_label_changed(self):
+        nora = self.make_user("nora", nuts=False)
+        catalog = IngredientCatalog()
+        leek = self.make_ingredient(self.session, "Leek", allergens_checked=True)
+        pesto = self.make_ingredient(self.session, "Pesto", nuts=True, allergens_checked=True)
+        self.make_pan(self.ben, self.session, [pesto])
+        # A new jar without nuts, read; ben still has the old one.
+        catalog.set_available(self.ana, pesto, False)
+        catalog.set_available(self.ana, pesto, True)
+        catalog.update(self.ana, pesto, {"nuts": False, "allergens_checked": True}, pesto.label_version)
+
+        self.assertEqual(Events([PanSwapEvaluator()]).record(self.fact(nora, [leek])), [])
+
+        self.make_pan(self.ben, self.session, [pesto])
+        self.assertEqual(len(Events([PanSwapEvaluator()]).record(self.fact(nora, [leek]))), 1)
+
+    def test_a_changed_label_stops_no_swap_between_people_who_avoid_nothing(self):
+        pesto = self.make_ingredient(self.session, "Pesto")
+        self.make_pan(self.ana, self.session, [pesto])
+        IngredientCatalog().update(self.ben, pesto, {"name": "Pesto rosso", "nuts": True})
+
+        self.assertEqual(len(Events([PanSwapEvaluator()]).record(self.fact(self.ben, [pesto]))), 1)
+
+    def test_neither_pan_of_a_swap_is_swapped_again(self):
+        Events().configure("pan_swap", enabled=True, frequency_minutes=0, session=self.session)
+        events = Events([PanSwapEvaluator()])
+        cleo = self.make_user("cleo")
+        # ana's is the newer one, so cleo's partner is the event's second pan.
+        anas = self.make_pan(self.ana, self.session, [self.potato], minutes_ago=1)
+        bens = self.make_pan(self.ben, self.session, [self.potato], minutes_ago=2)
+        [event] = events.record(PanRolled(pan=bens, user=self.ben, session=self.session))
+        assert event.data is not None
+        self.assertEqual((event.data["pan1_id"], event.data["pan2_id"]), (bens.id, anas.id))
+
+        self.assertEqual(events.record(self.fact(cleo, [self.potato])), [])
+
+    def test_a_pan_with_the_id_of_a_deleted_one_can_still_be_swapped(self):
+        Events().configure("pan_swap", enabled=True, frequency_minutes=0, session=self.session)
+        events = Events([PanSwapEvaluator()])
+        self.make_pan(self.ana, self.session, [self.potato])
+        swapped = self.fact(self.ben, [self.potato])
+        self.assertEqual(len(events.record(swapped)), 1)
+        db.session.commit()
+        old_id = swapped.pan.id
+        Pans().delete(swapped.pan)
+        db.session.commit()
+        self.assertEqual(self.make_pan(self.ben, self.session, [self.potato]).id, old_id)
+
+        self.assertEqual(len(events.record(self.fact(self.ana, [self.potato]))), 1)
+
+    def test_a_swap_in_the_hour_that_comes_twice_still_counts(self):
+        """Rolled at 02:55 before the clock went back and swapped at 02:01 after it."""
+        pan = self.make_pan(self.ana, self.session, [self.potato])
+        pan.timestamp = datetime(2026, 10, 25, 2, 55)
+        db.session.add(
+            Event(
+                session_id=self.session.id,
+                event_type="pan_swap",
+                message="",
+                data={"pan1_id": pan.id, "pan2_id": 99},
+                created_at=datetime(2026, 10, 25, 2, 1),
+            )
+        )
+        bens = self.make_pan(self.ben, self.session, [self.potato])
+        bens.timestamp = datetime(2026, 10, 25, 2, 56)
+        db.session.commit()
+        self.addCleanup(use_timezone, self.app.config["TIMEZONE"])
+        use_timezone("Europe/Berlin")
+
+        self.assertEqual(
+            Events([PanSwapEvaluator()]).record(PanRolled(pan=bens, user=self.ben, session=self.session)), []
+        )
+
+    def fact(self, user, ingredients) -> PanRolled:
+        return PanRolled(pan=self.make_pan(user, self.session, ingredients), user=user, session=self.session)
 
 
 class Shared(EventEvaluator):

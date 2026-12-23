@@ -3,7 +3,7 @@ import { Button, Card, Col, Modal, Rate, Row, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { PanDto } from "../../../api/generated/model";
 import { displayName } from "../../../shared/displayName";
-import { type Reel } from "./reelSpin";
+import { landedReels, type Reel } from "./reelSpin";
 import { BanditReels } from "./BanditReels";
 import "./bandit.css";
 
@@ -14,6 +14,7 @@ interface BanditResultModalProps {
     spinning: boolean;
     /** The rolled pan once the reels stopped. */
     pan: PanDto | null;
+    /** Only for the spin; the result shows the pan's own ingredients. */
     reels: Reel[];
     rating: number;
     onRate: (stars: number) => void;
@@ -68,7 +69,7 @@ export function BanditResultModal(props: BanditResultModalProps) {
                             </Row>
                         </Card>
 
-                        <BanditReels reels={reels} />
+                        <BanditReels reels={landedReels(pan.ingredients)} />
 
                         <Row className="mt-24">
                             <Col span={24}>

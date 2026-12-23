@@ -41,6 +41,10 @@
     color: var(--tag-text, var(--ant-color-text));
 }
 
+.tag-chip.tag-chip-unknown {
+    border-style: dashed;
+}
+
 .tag-chip-check {
     font-size: var(--rc-font-size-xs);
 }

@@ -45,6 +45,15 @@ it('says when the diet does not allow it, and when there is none yet', async () 
     expect(await screen.findByText('ingredientOfTheHour.none')).toBeInTheDocument();
 });
 
+it('says when nobody checked it for an allergen the user avoids', async () => {
+    const ingredient = { ...ingredientOfTheHour.ingredient!, applicable: false, awaits_check: true };
+    fake.on('GET', '/events/ingredient-of-the-hour', { ...ingredientOfTheHour, ingredient });
+    renderRoute(<IngredientOfTheHourCard sessionKey="s1" />);
+
+    expect(await screen.findByText('ingredient.unchecked')).toBeInTheDocument();
+    expect(screen.queryByText('ingredient.nonApplicable')).not.toBeInTheDocument();
+});
+
 it('lets the user opt in to always getting it, saved on their profile', async () => {
     renderRoute(<IngredientOfTheHourCard sessionKey="s1" optIn />);
 

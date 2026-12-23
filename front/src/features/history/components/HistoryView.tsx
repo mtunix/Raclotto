@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {createPan, useGetPanFilterOptions} from "../../../api/generated/endpoints/pans/pans";
 import type {PanDto} from "../../../api/generated/model";
-import {Card, Row, Col, Rate, Button, Tag, message, Grid} from "antd";
+import {Card, Row, Col, Rate, Button, Tag, message, Grid, Modal} from "antd";
 import {useTranslation} from "react-i18next";
 import {useAuthStore} from "../../../AuthSlice";
 import {CopyOutlined, DownOutlined, FilterOutlined, UpOutlined} from "@ant-design/icons";
@@ -39,6 +39,8 @@ export function HistoryView() {
     const currentUser = useAuthStore((state) => state.user);
     const [cloningPanId, setCloningPanId] = useState<number | null>(null);
     const [cloneConfirmVisible, setCloneConfirmVisible] = useState(false);
+    // The reason a copy failed, which can name several ingredients; too much for a toast.
+    const [refusal, setRefusal] = useState<string | null>(null);
     const [selectedPan, setSelectedPan] = useState<PanDto | null>(null);
     const cloneRoll = useRollSession(sessionKey);
     const ratingChange = useChange();
@@ -71,7 +73,7 @@ export function HistoryView() {
         void cloneRoll
             .roll(
                 () => createPan({ name: pan.name, ingredients: pan.ingredients.map((ing) => ing.id) }, { session_key: sessionKey }),
-                { animated: false, failure: "history.panCloneFailed" },
+                { animated: false, failure: "history.panCloneFailed", showFailure: setRefusal },
             )
             .then((cloned) => {
                 if (cloned) message.success(t("history.panCloned"));
@@ -199,6 +201,19 @@ export function HistoryView() {
                     t("history.cloneConfirmMessage")
                 }
             />
+
+            <Modal
+                open={refusal !== null}
+                title={t("history.panCloneFailed")}
+                onCancel={() => setRefusal(null)}
+                footer={
+                    <Button type="primary" onClick={() => setRefusal(null)}>
+                        {t("common.close")}
+                    </Button>
+                }
+            >
+                {refusal}
+            </Modal>
 
             <RollSessionModals roll={cloneRoll} />
             {showControls && (

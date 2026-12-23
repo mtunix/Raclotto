@@ -8,10 +8,13 @@ import type { IngredientType } from './ingredientType';
 
 /**
  * An ingredient as an export file lists it. Import ignores `id` and `session_id`; reimport
- * updates the ingredient with that `id` and rejects a `session_id` of another session.
+ * updates the ingredient with that `id` and rejects a `session_id` of another session. Both ignore
+ * `allergens_checked`, and reimport keeps an allergen the item leaves out or denies.
  */
 export interface ImportedIngredient {
+  allergens_checked?: boolean;
   available?: boolean;
+  egg?: boolean;
   fish?: boolean;
   fructose?: boolean;
   gluten?: boolean;
@@ -24,7 +27,9 @@ export interface ImportedIngredient {
      * @maxLength 100
      */
   name: string;
+  nuts?: boolean;
   session_id?: number | null;
+  shellfish?: boolean;
   /**
      * @minimum 0
      * @maximum 3

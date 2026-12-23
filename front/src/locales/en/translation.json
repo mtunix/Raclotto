@@ -22,7 +22,9 @@
     "edit": "Edit",
     "loading": "Loading...",
     "back": "Back",
-    "notAvailable": "N/A"
+    "notAvailable": "N/A",
+    "refusedNotTolerated": "You don't tolerate: {{names}}.",
+    "refusedUnchecked": "Nobody has checked for allergens yet: {{names}}. You can do that under \"Ingredients\"."
   },
   "ingredient": {
     "ingredientName": "Ingredient Name",
@@ -65,7 +67,26 @@
     "additionalProperties": "Additional Properties",
     "markUnavailable": "Mark unavailable",
     "makeAvailable": "Make available again",
-    "deletePreparationType": "Delete preparation type"
+    "deletePreparationType": "Delete preparation type",
+    "unchecked": "Not checked for allergens",
+    "allergensChecked": "I read the list of ingredients or know this ingredient, and ticked everything it contains or may contain",
+    "review_one": "Check {{count}} ingredient for allergens",
+    "review_other": "Check {{count}} ingredients for allergens",
+    "reviewTitle": "Check for allergens",
+    "reviewIntro": "Read the list of ingredients. Without a package, go by what you know. Tap everything it contains or may contain. If you can't tell, skip the ingredient.",
+    "reviewLeft_one": "{{count}} ingredient left",
+    "reviewLeft_other": "{{count}} ingredients left",
+    "reviewSkip": "Skip",
+    "checkedNext": "Checked, next",
+    "reviewNext": "Next",
+    "reviewSettled": "Someone else has just checked this ingredient.",
+    "reviewDone": "That was the last one. What you skipped stays unchecked.",
+    "unlistedAllergens": "Histamine and fructose are usually not on the label: tap them if you know or aren't sure.",
+    "reviewGone": "This ingredient has just become unavailable.",
+    "changedMeanwhile": "Someone else has just changed this ingredient. Look at it again before you check it. What you tapped is still there.",
+    "changedAndAdded": "Someone else has just changed this ingredient. The allergens you tapped are already entered. Look at it again before you check it.",
+    "changedAndRenamed": "Someone else has just renamed this ingredient, it is now “{{name}}”. What you tapped is not entered yet. See whether it is true here too.",
+    "changedNotSaved": "Someone else has just changed this ingredient. What you tapped could not be saved. It is still there, try again."
   },
   "tags": {
     "meat": "Meat",
@@ -75,7 +96,10 @@
     "histamine": "Histamine",
     "gluten": "Gluten",
     "lactose": "Lactose",
-    "fructose": "Fructose"
+    "fructose": "Fructose",
+    "nuts": "Nuts, incl. peanuts",
+    "egg": "Egg",
+    "shellfish": "Shellfish and molluscs"
   },
   "session": {
     "session": "Session",
@@ -146,7 +170,10 @@
     "sauces": "Sauces",
     "yourPan": "Your pan",
     "rateThisPan": "How does it taste?",
-    "inThisPan": "In the pan"
+    "inThisPan": "In the pan",
+    "unchecked_one": "{{count}} ingredient stays out of your pans because nobody checked it for allergens.",
+    "unchecked_other": "{{count}} ingredients stay out of your pans because nobody checked them for allergens.",
+    "checkThem": "Go to Ingredients to check"
   },
   "settings": {
     "iAm": "I am",
@@ -231,7 +258,13 @@
     "frameDescription": "How the others see your pans.",
     "dietDescription": "You only draw ingredients that fit.",
     "ingredientsTitle": "Ingredients",
-    "evening": "The evening"
+    "evening": "The evening",
+    "importUnchecked": "Imported ingredients count as not checked, whatever the file says.",
+    "notInFile": "not in the file",
+    "allergenNotInFile": "With a question mark: the file says nothing about it.",
+    "reimportUnchecked": "The file checks no ingredient. Allergens already entered stay, and a checked ingredient stays checked as long as neither its name nor its allergens change and it doesn't become available again.",
+    "allergenUnreadable": "Can't read what the file says about: {{allergens}}. Please tap what it contains.",
+    "unreadableInFile": "unreadable in the file"
   },
   "events": {
     "dismiss": "Dismiss",
@@ -260,7 +293,7 @@
     "panCloned": "The pan is yours too now",
     "panCloneFailed": "Couldn't take over the pan",
     "cloneConfirmTitle": "Draw this pan too?",
-    "cloneConfirmMessage": "You get it as it is, even with ingredients your diet doesn't allow.",
+    "cloneConfirmMessage": "You get it as it is, even with ingredients your diet doesn't allow. Only if it has an allergen you don't tolerate, or something that still has to be checked for you, you don't get it.",
     "loadMore": "Load More",
     "noPans": "No pans yet",
     "rollFirst": "Roll the first pan",
@@ -554,7 +587,7 @@
     "gotIt": "Got it, gimme the pan!",
     "intro": "Raclotto is raclette out of control: you don't pick what goes into your pan, chance does. You eat what you get. No excuses, no refunds.",
     "joinTitle": "Grab a seat",
-    "joinBody": "Scan the link under “Invite to the table”, pick a name, done: you're in. Under Settings, tell it what you eat (meat, fish, vegetarian, vegan) and what you can't stomach. Chance is crazy, not cruel: it plays along. Only a pan you steal from the History with “$t(history.iWantThisToo)” comes exactly as it is.",
+    "joinBody": "Scan the link under “Invite to the table”, pick a name, done: you're in. Under Settings, tell it what you eat (meat, fish, vegetarian, vegan) and what you can't stomach. Only what fits gets drawn. If there's something you don't tolerate, whatever nobody has checked for allergens stays out too; but Raclotto knows no more than what the table entered. A pan you steal from the History with “$t(history.iWantThisToo)” comes exactly as it is, or, because of an allergen, not at all.",
     "rollTitle": "Spin the wheel",
     "rollBody": "Under Draw, roll a pan full of surprises. Say how many fillings and sauces you want, or pull the bandit's lever and let it decide everything. Feeling brave? Roll the preparation and the cheese too.",
     "rateTitle": "Eat. Judge.",
@@ -737,7 +770,11 @@
       "image_generation_failed": "The picture could not be generated. Please try again.",
       "internal_error": "Something went wrong on the server.",
       "party_conflict": "These sessions can't be linked: they already belong to different parties.",
-      "frame_locked": "That frame isn't unlocked for you yet."
+      "frame_locked": "That frame isn't unlocked for you yet.",
+      "allergens_unchecked": "Everything that might suit you still has to be checked for allergens. You can do that under \"Ingredients\".",
+      "not_tolerated": "This pan has something you don't tolerate, or that nobody checked for allergens.",
+      "ingredient_changed": "Someone else has just changed this ingredient. Look at it again before you check it.",
+      "duplicate_ingredient": "An ingredient is in the file twice. Delete one of the two entries."
     }
   },
   "join": {
@@ -853,6 +890,11 @@
   },
   "diet": {
     "eats": "I eat",
-    "tolerates": "I tolerate"
+    "tolerates": "I tolerate",
+    "allergenNote": "Raclotto only knows what the table entered, and only these seven. Rolled cheese, preparation types and traces on the grill don't count. With an allergy, read the label yourself.",
+    "newAllergens": "New: nuts, egg, shellfish and molluscs",
+    "newAllergensExplanation": "Raclotto now knows these allergens too. Until you change it, it counts you as tolerating them. If you avoid one, enter it in the settings.",
+    "newAllergensSettings": "Go to settings",
+    "newAllergensHere": "Raclotto now knows these allergens too. Until you change it, it counts you as tolerating them. If you avoid one, enter it here and save."
   }
 }

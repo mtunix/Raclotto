@@ -1,5 +1,5 @@
 import { ingredientsForUser, rollOutcome } from "../../../lib/api/__fixtures__/backendResponses";
-import { aimReels, columnSpan, type Reel, reelsAt, shuffledReels, spinDuration } from "./reelSpin";
+import { aimReels, columnSpan, landedReels, type Reel, reelsAt, shuffledReels, spinDuration } from "./reelSpin";
 
 const [potato, pork, aioli, leek] = ingredientsForUser;
 const first = () => 0;
@@ -40,8 +40,8 @@ describe("a spin", () => {
     });
 
     it("locks each reel on its target with an emoji of the ingredient's kind", () => {
-        const sauceSpin = aimReels(reels, [leek, aioli], first)[1];
-        const fillSpin = aimReels(reels, [leek, aioli], first)[0];
+        const sauceSpin = aimReels(reels, [leek, aioli])[1];
+        const fillSpin = aimReels(reels, [leek, aioli])[0];
         expect(sauceSpin.targetEmoji).not.toBe(fillSpin.targetEmoji);
 
         const halfway = reelsAt(spins, spins[0].stopsAt, first);
@@ -51,6 +51,8 @@ describe("a spin", () => {
         const stopped = reelsAt(spins, spinDuration(spins), first);
         expect(stopped.map((reel) => reel.items[reel.index])).toEqual([leek, aioli]);
         expect(stopped.every((reel) => reel.status === "locked")).toBe(true);
+        const shown = (reel: Reel) => [reel.status, reel.items[reel.index], reel.emoji];
+        expect(landedReels([leek, aioli]).map(shown)).toEqual(stopped.map(shown));
     });
 
     it("refuses a pan with fewer ingredients than reels", () => {

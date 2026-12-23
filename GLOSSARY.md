@@ -76,16 +76,18 @@ Code: `User.password` null, `MeDto.is_guest`, `Accounts.claim`. UI: "Keep accoun
 **Ingredient**:
 One thing that can go into a pan. It belongs to exactly one session's catalog.
 Code: `Ingredient`, `IngredientDto`; `IngredientForUserDto` adds whether the user's diet allows it
-(`applicable`). UI: "Not applicable for your diet".
+(`applicable`) and whether only a check is missing (`awaits_check`). UI: "Not applicable for your diet",
+"Not checked for allergens".
 
 **Catalog**:
 All ingredients of one session. It can be exported, imported (every item added as new) and
-reimported (listed ones updated, new ones created, unlisted ones made unavailable).
+reimported (listed ones updated, new ones created, unlisted ones made unavailable). Neither checks
+an ingredient or takes an allergen away from one.
 Code: `IngredientCatalog`, `IngredientExportDto`. Changes report `IngredientAdded` or `CatalogChanged`.
 
 **Available**:
 Whether rolls may draw an ingredient. Deleting an ingredient makes it unavailable; it stays in the
-catalog and in its pans. Refilling makes it available again.
+catalog and in its pans. Refilling makes it available again, unchecked.
 Code: `available`, `deleteIngredient`, `refillIngredient`. UI: "Unavailable", "Mark unavailable",
 "Make available again".
 
@@ -112,9 +114,20 @@ the four are mutually exclusive; see Diet for how they read on a user.
 Code: the `meat`, `vegetarian`, `vegan`, `fish` flags; `category_problem`.
 
 **Allergen**:
-A substance an ingredient contains: histamine, fructose, lactose or gluten. Any number may apply.
+A substance an ingredient contains: histamine, fructose, lactose, gluten, nuts (peanuts too), egg or
+shellfish (crustaceans and molluscs). Any number may apply. One that isn't set says nothing until
+the ingredient is checked.
 Code: the substance flags (`SUBSTANCES` in `diet.py`). UI: "Allergens", "Contains".
 _Avoid_: intolerance (that is the user's side, see Diet)
+
+**Checked**:
+Someone read the list of ingredients, or knows the ingredient where there is no package, and marked every
+allergen it contains or may contain; anyone signed in may. A check names the version of the label it is
+based on (`label_version`) and fails if that has changed. Another name, another allergen or a refill takes
+it back. It says somebody looked, not that the ingredient suits anyone.
+Code: `allergens_checked`, `settle_check`, `settle_import`, `useAllergenReview`. UI: "Not checked
+for allergens", "Check for allergens".
+_Avoid_: safe, free of, verified
 
 **Tag**:
 The UI's name for the category and allergen labels shown on an ingredient (`tags.*` in the
@@ -135,8 +148,9 @@ A flag on an ingredient that raises the XP of any pan it is in.
 What a user eats, and the one rule for which ingredients that allows. Unlike an ingredient's
 category, a user's diet is a hierarchy: meat ⇒ vegetarian ⇒ vegan; fish is independent. An
 empty diet counts as vegetarian. On a user the allergen flags mean "tolerates".
-An ingredient fits when none of its category or allergen flags is one the diet lacks.
-Code: `Diet` (`allows`, `ingredient_filter`), the same flags on `User`. UI: "All OK to Snack".
+An ingredient fits when none of its category or allergen flags is one the diet lacks and, for
+whoever avoids an allergen, when it is checked.
+Code: `Diet` (`allows`, `ingredient_filter`, `tolerates`, `awaits_check`), the same flags on `User`. UI: "All OK to Snack".
 
 ## Pans and rolls
 
@@ -171,7 +185,8 @@ Code: `total_columns`, `split_columns`, `rollBanditPan`. UI: "Bandit", "Pull the
 
 **Hand-picked pan**:
 A pan made from chosen ingredients of the session, each of them drawable (available and named);
-the diet doesn't apply, and one that isn't drawable refuses the whole pan. The app uses it to
+the category of a diet doesn't apply, its allergens do, and one that isn't drawable or not
+tolerated (or unchecked, for whoever avoids an allergen) refuses the whole pan. The app uses it to
 clone a pan from the history. Rolling is the game and hand-picking a convenience, so it earns no
 XP; achievements still count it like a rolled pan.
 Code: `ingredient_ids`, `Pan.hand_picked`, `createPan`. UI: "I want this too", "Clone Pan".
@@ -266,8 +281,10 @@ _Avoid_: notification
 
 **Pan swap**:
 An event: two different users rolled pans within 10 minutes of each other and swap them. Only
-within one session, never between places.
-Code: `pan_swap`, `PanSwapEvaluator`.
+within one session, never between places, and only if each diet allows everything in the other's pan.
+For whoever avoids an allergen, no label in that pan may have changed since it was rolled. A pan is
+swapped only once.
+Code: `pan_swap`, `PanSwapEvaluator`, `Diet.allows_from`.
 
 **Shared event**:
 An event type a party shares across its places: one roll announces it in every active place that

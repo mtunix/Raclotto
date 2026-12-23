@@ -2,8 +2,8 @@
 
     invite = Accounts().invite(creator, valid_days=7)
     invite = Accounts().usable_invite(token)
-    user = Accounts().register(token, name, email, password, picture)
-    user, session = Accounts().join_as_guest(join_code, name, picture)
+    user = Accounts().register(token, name, email, password, picture, {"nuts": False})
+    user, session = Accounts().join_as_guest(join_code, name, picture, {"nuts": False})
     Accounts().claim(guest, password, email)
     user = Accounts().sign_in(name_or_email, password)
     Accounts().revoke(creator, invite_id)
@@ -15,13 +15,15 @@
 An invite is usable by whoever has its link until it is used or expires. Only its creator can
 revoke it, until it is used. A session's join code makes anyone a guest member of that session
 while it is active (``refuse_if_closed``): an account without a password, so it can't sign in
-again until its owner claims it by setting one. A new user starts at the lowest level, and their
+again until its owner claims it by setting one. A new user starts at the lowest level, with the
+diet they chose from the first moment on, so no roll serves them what they avoid, and their
 first picture is the one generation starts from. A profile change keeps the diet normalized,
 puts a new picture into the history and wears only the card frame options ``CardFrames``
 unlocks. The endpoint commits the request's transaction (ADR 0008).
 Changing the password bumps the user's token version, which signs out every other device.
 """
 
+from collections.abc import Mapping
 from enum import Enum
 from typing import Any
 
@@ -94,10 +96,19 @@ class Accounts:
             raise AccountError(AccountError.Kind.SPENT_INVITE)
         return invite
 
-    def register(self, token: str, name: str, email: str | None, password: str, picture: str | None) -> User:
-        """A new user with ``picture``, if any; the invite is used up."""
+    def register(
+        self,
+        token: str,
+        name: str,
+        email: str | None,
+        password: str,
+        picture: str | None,
+        diet: Mapping[str, bool] | None = None,
+    ) -> User:
+        """A new user with ``picture``, if any, and the diet flags given; the invite is used up."""
         invite = self.usable_invite(token)
         user = self.create_user(name, email, password)
+        self.update_profile(user, dict(diet or {}))
         if picture:
             self._pictures.add(user, picture)
         invite.mark_as_used()
@@ -110,11 +121,14 @@ class Accounts:
             raise AccountError(AccountError.Kind.UNKNOWN_JOIN_CODE)
         return session
 
-    def join_as_guest(self, join_code: str, name: str, picture: str | None) -> tuple[User, RaclottoSession]:
+    def join_as_guest(
+        self, join_code: str, name: str, picture: str | None, diet: Mapping[str, bool] | None = None
+    ) -> tuple[User, RaclottoSession]:
         """A new guest, already a member of the active session ``join_code`` opens."""
         session = self.joinable_session(join_code)
         refuse_if_closed(session)
         user = self.create_user(name, None, None)
+        self.update_profile(user, dict(diet or {}))
         if picture:
             self._pictures.add(user, picture)
         self._sessions.join(user, session)

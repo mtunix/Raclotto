@@ -10,4 +10,6 @@ export interface AvailableCountsDto {
   sauce_count: number;
   total_fill_count: number;
   total_sauce_count: number;
+  unchecked_fill_count: number;
+  unchecked_sauce_count: number;
 }

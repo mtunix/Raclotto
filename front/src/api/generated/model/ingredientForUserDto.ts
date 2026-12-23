@@ -10,17 +10,23 @@ import type { IngredientType } from './ingredientType';
  * An ingredient and whether the signed-in user's diet allows it.
  */
 export interface IngredientForUserDto {
+  allergens_checked: boolean;
   applicable: boolean;
   available: boolean;
+  awaits_check: boolean;
+  egg: boolean;
   fish: boolean;
   fructose: boolean;
   gluten: boolean;
   histamine: boolean;
   id: number;
+  label_version: string;
   lactose: boolean;
   meat: boolean;
   name: string | null;
+  nuts: boolean;
   session_id: number;
+  shellfish: boolean;
   spicy: number;
   sweet: boolean;
   type: IngredientType;

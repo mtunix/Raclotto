@@ -106,3 +106,10 @@ it("has no English fallbacks behind t(), which never show: t() returns the key w
   );
   expect(fallbacks).toEqual([]);
 });
+
+it("promises nobody that something is safe or free of an allergen: the app only knows what was entered", () => {
+  const promise = /\b(unbedenklich|allergenfrei|allergen-free)\b|\bfrei von\b|\bfree (of|from)\b|\bsafe(ly)?\b|(nuss|gluten|laktose|lactose|nut)-?(frei|free)\b/i;
+  const texts = (tree: object): string[] =>
+    Object.values(tree).flatMap((value: unknown) => (typeof value === "object" && value !== null ? texts(value) : [String(value)]));
+  expect([...texts(de), ...texts(en)].filter((text) => promise.test(text))).toEqual([]);
+});

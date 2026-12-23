@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { IngredientType, type IngredientForUserDto, type SessionDto } from '../../../api/generated/model';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { ApiErrorCode, IngredientType, type IngredientForUserDto, type SessionDto } from '../../../api/generated/model';
 import { ingredient, ingredientsForUser, prepType, prepTypes, session } from '../../../lib/api/__fixtures__/backendResponses';
-import { FakeTransport } from '../../../lib/api/fakeTransport';
+import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
+import { report } from '../../../lib/api/changes';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderInSession, setViewportWidth } from '../../../testUtils';
 import { KitchenManagement } from './KitchenManagement';
@@ -71,6 +72,26 @@ describe('ingredients and sauces', () => {
         expect(screen.queryByText(potato.name as string)).not.toBeInTheDocument();
     });
 
+    it('folds what the user waits for apart from what the diet rules out, and opens the review', async () => {
+        stock = stock.map((i) => (i.name === 'Pork' ? { ...i, applicable: false, awaits_check: true } : { ...i, allergens_checked: true }));
+        await renderKitchen();
+
+        expect(screen.queryByText('ingredient.nonApplicable')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('ingredient.unchecked'));
+        expect(await screen.findByText('Pork')).toBeInTheDocument();
+        fireEvent.click(buttonWith('ingredient.review'));
+
+        expect(await within(await screen.findByRole('dialog')).findByRole('heading', { name: 'Pork' })).toBeInTheDocument();
+    });
+
+    it('offers no review once everything is checked', async () => {
+        stock = stock.map((i) => ({ ...i, allergens_checked: true }));
+        await renderKitchen();
+
+        expect(screen.queryByText('ingredient.review')).not.toBeInTheDocument();
+        expect(screen.queryByText('ingredient.unchecked')).not.toBeInTheDocument();
+    });
+
     it('takes an ingredient out of the stock on the second click only', async () => {
         const current = await renderKitchen();
         fake.on('DELETE', `/ingredients/${potato.id}`, () => {
@@ -99,17 +120,123 @@ describe('ingredients and sauces', () => {
         fireEvent.click(buttonWith('common.save', dialog));
 
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        expect(fake.last('PATCH', `/ingredients/${leek.id}`)?.body).toMatchObject({
-            name: 'Ramps',
-            type: IngredientType.FILL,
-            spicy: leek.spicy,
-            vegan: true,
-            vegetarian: false,
-        });
+        expect(fake.last('PATCH', `/ingredients/${leek.id}`)?.body).toEqual({ name: 'Ramps' });
         await waitFor(() => expect(fetches('/ingredients')).toBe(2));
 
         fireEvent.click(within(itemOf(potato.name as string)).getByTitle('common.edit'));
         expect(within(await screen.findByRole('dialog')).getByPlaceholderText('common.enterName')).toHaveValue(potato.name);
+    });
+
+    it('says in the list which ingredient nobody has checked', async () => {
+        stock = stock.map((i) => ({ ...i, allergens_checked: i.name !== leek.name }));
+        await renderKitchen();
+
+        expect(within(itemOf(leek.name as string)).queryAllByText('ingredient.unchecked')).not.toHaveLength(0);
+        expect(within(itemOf(potato.name as string)).queryAllByText('ingredient.unchecked')).toHaveLength(0);
+    });
+
+    /** Someone else's edit reaches the server, but not this list yet; the server refuses a check that missed it. */
+    function editElsewhere(id: number, theirs: Partial<IngredientForUserDto>) {
+        const stored = { ...(stock.find((i) => i.id === id) as IngredientForUserDto), ...theirs, label_version: 'theirs' };
+        fake.on('GET', `/ingredients/${id}`, () => stock.find((i) => i.id === id));
+        fake.on('PATCH', `/ingredients/${id}`, (request: RecordedRequest) => {
+            const { label_version: read, ...changes } = request.body as { label_version?: string; allergens_checked?: boolean };
+            if (stock.every((i) => i.label_version !== 'theirs' && i.label_version !== 'ours')) stock = stock.map((i) => (i.id === id ? stored : i));
+            const now = stock.find((i) => i.id === id) as IngredientForUserDto;
+            if (changes.allergens_checked && read !== now.label_version) {
+                throw Object.assign(new Error('Request failed with status code 409'), {
+                    response: { status: 409, data: { errors: [{ code: ApiErrorCode.ingredient_changed }] } },
+                });
+            }
+            stock = stock.map((i) => (i.id === id ? { ...now, allergens_checked: false, ...changes, label_version: 'ours' } : i));
+            return now;
+        });
+    }
+
+    it("never checks over someone else's rename and warning from an older form", async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        await renderKitchen();
+        editElsewhere(leek.id, { name: 'Peanut sauce', nuts: true });
+        fireEvent.click(within(itemOf(leek.name as string)).getByTitle('common.edit'));
+        const dialog = await screen.findByRole('dialog');
+        const checked = () => within(dialog).getByRole('checkbox', { name: 'ingredient.allergensChecked' });
+        fireEvent.click(within(dialog).getByText('tags.egg'));
+        fireEvent.click(checked());
+        fireEvent.click(buttonWith('common.save', dialog));
+
+        expect(await within(dialog).findByText('ingredient.changedAndRenamed')).toBeInTheDocument();
+        expect(stock.find((i) => i.id === leek.id)).toMatchObject({ nuts: true, egg: false });
+        expect(within(dialog).getByPlaceholderText('common.enterName')).toHaveValue('Peanut sauce');
+        for (const tag of ['tags.nuts', 'tags.egg']) {
+            expect(within(dialog).getByRole('button', { name: tag })).toHaveAttribute('aria-pressed', 'true');
+        }
+        expect(checked()).not.toBeChecked();
+        fireEvent.click(checked());
+        fireEvent.click(buttonWith('common.save', dialog));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(stock.find((i) => i.id === leek.id)).toMatchObject({ name: 'Peanut sauce', nuts: true, egg: true, allergens_checked: true });
+    });
+
+    it('enters a warning from a refused form at once, and says so only while the form is open', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        stock = stock.map((i) => ({ ...i, allergens_checked: false }));
+        await renderKitchen();
+        editElsewhere(leek.id, { allergens_checked: true });
+        const open = async () => {
+            fireEvent.click(within(itemOf(leek.name as string)).getByTitle('common.edit'));
+            return screen.findByRole('dialog');
+        };
+        const dialog = await open();
+        fireEvent.click(within(dialog).getByText('tags.egg'));
+        fireEvent.click(within(dialog).getByRole('checkbox', { name: 'ingredient.allergensChecked' }));
+        fireEvent.click(buttonWith('common.save', dialog));
+
+        expect(await within(dialog).findByText('ingredient.changedAndAdded')).toBeInTheDocument();
+        expect(stock.find((i) => i.id === leek.id)).toMatchObject({ egg: true, allergens_checked: false });
+        fireEvent.click(buttonWith('common.cancel', dialog));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(within(await open()).queryByText('ingredient.changedAndAdded')).not.toBeInTheDocument();
+    });
+
+    it('never checks over a warning the review has not shown yet', async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        stock = stock.map((i) => ({ ...i, allergens_checked: i.id !== leek.id }));
+        await renderKitchen();
+        editElsewhere(leek.id, { nuts: true, allergens_checked: true });
+        fireEvent.click(buttonWith('ingredient.review'));
+        const dialog = await screen.findByRole('dialog');
+        const check = async () => {
+            const button = () => within(dialog).getByRole('button', { name: 'ingredient.checkedNext' });
+            await waitFor(() => expect(button()).toBeEnabled());
+            fireEvent.click(button());
+        };
+        fireEvent.click(within(dialog).getByRole('button', { name: 'tags.egg' }));
+        await check();
+
+        // The warning counts although this user never taps again.
+        expect(await within(dialog).findByText('ingredient.changedAndAdded')).toBeInTheDocument();
+        expect(stock.find((i) => i.id === leek.id)).toMatchObject({ nuts: true, egg: true, allergens_checked: false });
+        await waitFor(() => expect(within(dialog).getByRole('button', { name: 'tags.nuts' })).toHaveAttribute('aria-pressed', 'true'));
+        expect(within(dialog).getByRole('button', { name: 'tags.egg' })).toHaveAttribute('aria-pressed', 'true');
+        await check();
+
+        expect(await within(dialog).findByText('ingredient.reviewDone')).toBeInTheDocument();
+        expect(stock.find((i) => i.id === leek.id)).toMatchObject({ nuts: true, egg: true, allergens_checked: true });
+    });
+
+    it('returns the keyboard to the review button, or to the page once that is gone', async () => {
+        await renderKitchen();
+        fireEvent.click(buttonWith('ingredient.review'));
+        fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Close' }));
+        await waitFor(() => expect(buttonWith('ingredient.review')).toHaveFocus());
+
+        fireEvent.click(buttonWith('ingredient.review'));
+        const dialog = await screen.findByRole('dialog');
+        stock = stock.map((i) => ({ ...i, allergens_checked: true }));
+        await act(() => report({ type: 'catalogChanged', sessionKey: `kitchen-${sessions}` }));
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+        await waitFor(() => expect(document.querySelector('.kitchen')).toHaveFocus());
     });
 
     it('adds a sauce from the sauces tab', async () => {

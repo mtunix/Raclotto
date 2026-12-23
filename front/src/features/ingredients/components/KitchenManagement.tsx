@@ -1,6 +1,6 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import {Segmented, Card, Grid, message, Button, Input, Flex, Typography} from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { FileSearchOutlined, PlusOutlined } from "@ant-design/icons";
 import {useTranslation} from "react-i18next";
 import { useChange } from "../../../lib/api/useChange";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
@@ -17,6 +17,8 @@ import { isDefaultPreparationType, preparationTypes } from "../preparationTypes"
 import {IngredientListView} from "./IngredientListView";
 import {AddIngredientModal} from "./AddIngredientModal";
 import {EditIngredientModal} from "./EditIngredientModal";
+import {AllergenReviewModal} from "./AllergenReviewModal";
+import {toReview} from "../allergenReview";
 import {ConfirmDeleteButton} from "../../../shared/ConfirmDeleteButton";
 import {ItemList, ItemRow} from "../../../shared/ItemList/ItemList";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
@@ -43,6 +45,10 @@ export function KitchenManagement() {
     const [addIngredientModalType, setAddIngredientModalType] = useState<IngredientType>(IngredientType.FILL);
     const [isAddingPrepType, setIsAddingPrepType] = useState(false);
     const [newPrepTypeName, setNewPrepTypeName] = useState("");
+    const [reviewing, setReviewing] = useState(false);
+    const reviewButtonRef = useRef<HTMLButtonElement>(null);
+    const reviewedRef = useRef(false);
+    const kitchenRef = useRef<HTMLDivElement>(null);
     const { run } = useChange();
     
     const swr = {onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true};
@@ -57,6 +63,16 @@ export function KitchenManagement() {
         }
     }, [ingredientsError, t]);
 
+    useEffect(() => {
+        // With nothing left to check, the button is gone.
+        if (!reviewing && reviewedRef.current) (reviewButtonRef.current ?? kitchenRef.current)?.focus();
+        reviewedRef.current = reviewing;
+    }, [reviewing]);
+
+    const unchecked = toReview(ingredients).length;
+    // The form follows the list, which someone else's edit changes under it.
+    const edited = ingredients.find((ingredient) => ingredient.id === editingIngredient?.id) ?? editingIngredient;
+
     const onDelete = (ingredient: IngredientForUserDto) => {
         void run(() => ingredientCatalog.remove(sessionKey, ingredient.id), { failed: t("ingredient.updateFailed") });
     };
@@ -70,8 +86,8 @@ export function KitchenManagement() {
         setIsEditModalVisible(true);
     };
 
-    const handleEditSave = async (ingredientId: number, data: UpdateIngredientBody) => {
-        await ingredientCatalog.update(sessionKey, ingredientId, data);
+    const handleEditSave = async (ingredient: IngredientForUserDto, data: UpdateIngredientBody) => {
+        await ingredientCatalog.update(sessionKey, ingredient, data);
     };
 
     const handleEditCancel = () => {
@@ -223,7 +239,12 @@ export function KitchenManagement() {
     ];
 
     return (
-        <div className="kitchen">
+        <div ref={kitchenRef} tabIndex={-1} className="kitchen">
+            {unchecked > 0 && (
+                <Button ref={reviewButtonRef} size="large" block icon={<FileSearchOutlined />} onClick={() => setReviewing(true)} className="mb-16">
+                    {t("ingredient.review", { count: unchecked })}
+                </Button>
+            )}
             {/* Wide enough, the three lists stand side by side; narrower, a switch shows one at a time. */}
             {wide ? (
                 <div className="kitchen-columns">
@@ -254,6 +275,10 @@ export function KitchenManagement() {
                 </Card>
             )}
 
+            {reviewing && (
+                <AllergenReviewModal ingredients={ingredients} sessionKey={sessionKey} onClose={() => setReviewing(false)} />
+            )}
+
             <AddIngredientModal
                 visible={isAddIngredientModalVisible}
                 onCancel={() => setIsAddIngredientModalVisible(false)}
@@ -262,7 +287,7 @@ export function KitchenManagement() {
             />
 
             <EditIngredientModal
-                ingredient={editingIngredient}
+                ingredient={edited}
                 visible={isEditModalVisible}
                 onCancel={handleEditCancel}
                 onSave={handleEditSave}

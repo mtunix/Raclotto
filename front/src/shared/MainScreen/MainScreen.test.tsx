@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { type RouteObject } from 'react-router';
 import { useAppStore } from '../../AppSlice';
 import { useAuthStore } from '../../AuthSlice';
@@ -41,6 +41,7 @@ function inSession(): SessionDto {
         children: [
             { index: true, element: <p>home</p> },
             { path: 'history', element: <p>pans</p> },
+            { path: 'settings', element: <p>form</p> },
         ],
     }];
     return current;
@@ -116,4 +117,63 @@ it('reminds no one with an account', async () => {
 
     expect(screen.queryByText('guest.notice')).not.toBeInTheDocument();
     await settle();
+});
+
+describe('the notice about new allergens', () => {
+    const due = { ...me, allergen_notice_due: true };
+
+    beforeEach(() => fake.on('PATCH', '/auth/me', me));
+
+    it('shows to whoever had an account before them, and to no one else', async () => {
+        useAuthStore.setState({ user: due });
+        const current = inSession();
+        renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+        expect(screen.getByText('diet.newAllergens')).toBeInTheDocument();
+
+        act(() => useAuthStore.setState({ user: me }));
+
+        expect(screen.queryByText('diet.newAllergens')).not.toBeInTheDocument();
+        await settle();
+    });
+
+    it('is settled on the server by closing it', async () => {
+        useAuthStore.setState({ user: due });
+        const current = inSession();
+        renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+
+        fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+
+        expect(screen.queryByText('diet.newAllergens')).not.toBeInTheDocument();
+        await waitFor(() => expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ allergen_notice_due: false }));
+        expect(useAuthStore.getState().user?.allergen_notice_due).toBe(false);
+    });
+
+    it('leads to the settings without being settled, and has no copy above them', async () => {
+        useAuthStore.setState({ user: due });
+        const current = inSession();
+        const { router } = renderRoutes(routes, `/${current.id}/history`, { sharedCache: true });
+
+        fireEvent.click(screen.getByRole('button', { name: 'diet.newAllergensSettings' }));
+
+        await waitFor(() => expect(router.state.location.pathname).toBe(`/${current.id}/settings`));
+        expect(screen.queryByText('diet.newAllergens')).not.toBeInTheDocument();
+        expect(fake.last('PATCH', '/auth/me')).toBeUndefined();
+        await act(() => router.navigate(`/${current.id}/history`));
+        expect(screen.getByText('diet.newAllergens')).toBeInTheDocument();
+    });
+
+    it('stays closed even when the request fails', async () => {
+        fake.on('PATCH', '/auth/me', () => {
+            throw new Error('offline');
+        });
+        useAuthStore.setState({ user: due });
+        const current = inSession();
+        renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+
+        fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+
+        await waitFor(() => expect(fake.last('PATCH', '/auth/me')).toBeDefined());
+        expect(screen.queryByText('diet.newAllergens')).not.toBeInTheDocument();
+        await settle();
+    });
 });

@@ -10,6 +10,7 @@ import { useRollSession } from "../rollSession";
 import styles from "./GenerateView.module.css";
 import { RollSessionModals } from "../RollSessionModals";
 import { ClassicRollView } from "../ClassicRollView";
+import { UncheckedNotice } from "../UncheckedNotice";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { useClassicRollCounts } from "./useClassicRollCounts";
 import { useRollAnimation } from "./useRollAnimation";
@@ -70,42 +71,44 @@ export function GenerateView() {
           <aside className={styles.side}>
             <IngredientOfTheHourCard sessionKey={sessionKey} optIn />
           </aside>
-          <Tabs
-            className={styles.main}
-            defaultActiveKey="classic"
-            items={[
-              {
-                key: "classic",
-                label: <span className={styles.tabLabel}>{t("generate.classicMode")}</span>,
-                children: (
-                  <ClassicRollView
-                    fill={counts.fill}
-                    sauce={counts.sauce}
-                    canGenerate={counts.canRoll}
-                    onGenerateClicked={onGenerateClicked}
-                    rollPreparationType={rollPreparationType}
-                    setRollPreparationType={setRollPreparationType}
-                    rollCheese={rollCheese}
-                    setRollCheese={setRollCheese}
-                  />
-                ),
-              },
-              {
-                key: "bandit",
-                label: <span className={styles.tabLabel}>{t("generate.banditMode")}</span>,
-                children: (
-                  <BanditView
-                    ingredients={ingredients}
-                    sessionKey={sessionKey}
-                    rollPreparationType={rollPreparationType}
-                    onRollPreparationTypeChange={setRollPreparationType}
-                    rollCheese={rollCheese}
-                    onRollCheeseChange={setRollCheese}
-                  />
-                ),
-              },
-            ]}
-          />
+          <div className={styles.main}>
+            <UncheckedNotice />
+            <Tabs
+              defaultActiveKey="classic"
+              items={[
+                {
+                  key: "classic",
+                  label: <span className={styles.tabLabel}>{t("generate.classicMode")}</span>,
+                  children: (
+                    <ClassicRollView
+                      fill={counts.fill}
+                      sauce={counts.sauce}
+                      canGenerate={counts.canRoll}
+                      onGenerateClicked={onGenerateClicked}
+                      rollPreparationType={rollPreparationType}
+                      setRollPreparationType={setRollPreparationType}
+                      rollCheese={rollCheese}
+                      setRollCheese={setRollCheese}
+                    />
+                  ),
+                },
+                {
+                  key: "bandit",
+                  label: <span className={styles.tabLabel}>{t("generate.banditMode")}</span>,
+                  children: (
+                    <BanditView
+                      ingredients={ingredients}
+                      sessionKey={sessionKey}
+                      rollPreparationType={rollPreparationType}
+                      onRollPreparationTypeChange={setRollPreparationType}
+                      rollCheese={rollCheese}
+                      onRollCheeseChange={setRollCheese}
+                    />
+                  ),
+                },
+              ]}
+            />
+          </div>
         </div>
       )}
     </>

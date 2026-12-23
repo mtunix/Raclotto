@@ -22,7 +22,9 @@
     "edit": "Bearbeiten",
     "loading": "Lädt...",
     "back": "Zurück",
-    "notAvailable": "k. A."
+    "notAvailable": "k. A.",
+    "refusedNotTolerated": "Das verträgst du nicht: {{names}}.",
+    "refusedUnchecked": "Das hat noch niemand auf Allergene geprüft: {{names}}. Das geht unter „Zutaten“."
   },
   "ingredient": {
     "ingredientName": "Zutatname",
@@ -65,7 +67,26 @@
     "additionalProperties": "Zusätzliche Eigenschaften",
     "markUnavailable": "Als nicht verfügbar markieren",
     "makeAvailable": "Wieder verfügbar machen",
-    "deletePreparationType": "Zubereitungsart löschen"
+    "deletePreparationType": "Zubereitungsart löschen",
+    "unchecked": "Nicht auf Allergene geprüft",
+    "allergensChecked": "Ich habe die Zutatenliste gelesen oder kenne die Zutat und habe alles angetippt, was drin ist oder drin sein kann",
+    "review_one": "{{count}} Zutat auf Allergene prüfen",
+    "review_other": "{{count}} Zutaten auf Allergene prüfen",
+    "reviewTitle": "Auf Allergene prüfen",
+    "reviewIntro": "Lies die Zutatenliste. Ohne Packung zählt, was du über die Zutat weißt. Tippe alles an, was drin ist oder drin sein kann. Wenn du es nicht sagen kannst, überspring die Zutat.",
+    "reviewLeft_one": "Noch {{count}} Zutat",
+    "reviewLeft_other": "Noch {{count}} Zutaten",
+    "reviewSkip": "Überspringen",
+    "checkedNext": "Geprüft, weiter",
+    "reviewNext": "Weiter",
+    "reviewSettled": "Diese Zutat hat gerade jemand anderes geprüft.",
+    "reviewDone": "Das war die letzte. Was du übersprungen hast, bleibt ungeprüft.",
+    "unlistedAllergens": "Histamin und Fruktose stehen meist nicht auf der Packung: Tippe sie an, wenn du davon weißt oder unsicher bist.",
+    "reviewGone": "Diese Zutat ist gerade nicht mehr verfügbar.",
+    "changedMeanwhile": "Jemand anderes hat die Zutat gerade geändert. Schau sie dir noch mal an, bevor du sie prüfst. Was du angetippt hast, ist noch da.",
+    "changedAndAdded": "Jemand anderes hat die Zutat gerade geändert. Die Allergene, die du angetippt hast, sind schon eingetragen. Schau sie dir noch mal an, bevor du sie prüfst.",
+    "changedAndRenamed": "Jemand anderes hat die Zutat gerade umbenannt, sie heißt jetzt „{{name}}“. Was du angetippt hast, ist noch nicht eingetragen. Schau nach, ob es hier auch stimmt.",
+    "changedNotSaved": "Jemand anderes hat die Zutat gerade geändert. Was du angetippt hast, ließ sich nicht speichern. Es ist noch da, versuch es noch mal."
   },
   "tags": {
     "meat": "Fleisch",
@@ -75,7 +96,10 @@
     "histamine": "Histamin",
     "gluten": "Gluten",
     "lactose": "Laktose",
-    "fructose": "Fruktose"
+    "fructose": "Fruktose",
+    "nuts": "Nüsse, auch Erdnüsse",
+    "egg": "Ei",
+    "shellfish": "Krebs- und Weichtiere"
   },
   "session": {
     "session": "Session",
@@ -146,7 +170,10 @@
     "sauces": "Soßen",
     "yourPan": "Deine Pfanne",
     "rateThisPan": "Wie schmeckt sie?",
-    "inThisPan": "In der Pfanne"
+    "inThisPan": "In der Pfanne",
+    "unchecked_one": "{{count}} Zutat bleibt aus deinen Pfannen, weil niemand sie auf Allergene geprüft hat.",
+    "unchecked_other": "{{count}} Zutaten bleiben aus deinen Pfannen, weil niemand sie auf Allergene geprüft hat.",
+    "checkThem": "Zu den Zutaten, prüfen"
   },
   "settings": {
     "iAm": "Ich bin",
@@ -231,7 +258,13 @@
     "frameDescription": "So sehen die anderen deine Pfannen.",
     "dietDescription": "Du ziehst nur Zutaten, die dazu passen.",
     "ingredientsTitle": "Zutaten",
-    "evening": "Der Abend"
+    "evening": "Der Abend",
+    "importUnchecked": "Importierte Zutaten gelten als nicht geprüft, egal was in der Datei steht.",
+    "notInFile": "nicht in der Datei",
+    "allergenNotInFile": "Mit Fragezeichen: Dazu steht nichts in der Datei.",
+    "reimportUnchecked": "Die Datei prüft keine Zutat. Schon eingetragene Allergene bleiben, und eine geprüfte Zutat bleibt geprüft, solange sich weder Name noch Allergene ändern und sie nicht wieder verfügbar wird.",
+    "allergenUnreadable": "Nicht lesbar, was dazu in der Datei steht: {{allergens}}. Bitte selbst antippen, was drin ist.",
+    "unreadableInFile": "in der Datei nicht lesbar"
   },
   "events": {
     "dismiss": "Ausblenden",
@@ -260,7 +293,7 @@
     "panCloned": "Die Pfanne gehört jetzt auch dir",
     "panCloneFailed": "Die Pfanne ließ sich nicht übernehmen",
     "cloneConfirmTitle": "Diese Pfanne auch ziehen?",
-    "cloneConfirmMessage": "Du bekommst sie so, wie sie ist, auch mit Zutaten, die nicht zu deiner Ernährung passen.",
+    "cloneConfirmMessage": "Du bekommst sie so, wie sie ist, auch mit Zutaten, die nicht zu deiner Ernährung passen. Nur wenn ein Allergen drin ist, das du nicht verträgst, oder etwas, das für dich noch jemand prüfen muss, bekommst du sie nicht.",
     "loadMore": "Mehr laden",
     "noPans": "Noch keine Pfannen",
     "rollFirst": "Erste Pfanne ziehen",
@@ -554,7 +587,7 @@
     "gotIt": "Alles klar, her mit der Pfanne!",
     "intro": "Raclotto ist Raclette mit Kontrollverlust: Nicht du entscheidest, was in deine Pfanne kommt, sondern der Zufall. Du isst, was du kriegst. Keine Ausreden, kein Umtausch.",
     "joinTitle": "Ab an den Tisch",
-    "joinBody": "Scann den Link unter „An den Tisch einladen“, gib dir einen Namen, fertig: Du bist drin. Unter Einstellungen sagst du, was du isst (Fleisch, Fisch, vegetarisch, vegan) und was du nicht verträgst. Der Zufall ist verrückt, aber nicht gemein, er hält sich dran. Nur eine Pfanne, die du im Verlauf mit „$t(history.iWantThisToo)“ klaust, kriegst du genau so, wie sie ist.",
+    "joinBody": "Scann den Link unter „An den Tisch einladen“, gib dir einen Namen, fertig: Du bist drin. Unter Einstellungen sagst du, was du isst (Fleisch, Fisch, vegetarisch, vegan) und was du nicht verträgst. Gezogen wird nur, was dazu passt. Verträgst du etwas nicht, bleibt auch alles draußen, was noch niemand auf Allergene geprüft hat; mehr als das, was am Tisch eingetragen wurde, weiß Raclotto aber nicht. Eine Pfanne, die du im Verlauf mit „$t(history.iWantThisToo)“ klaust, kriegst du genau so, wie sie ist, oder wegen eines Allergens gar nicht.",
     "rollTitle": "Dreh am Rad",
     "rollBody": "Unter Ziehen ziehst du eine Pfanne voller Überraschungen. Sag, wie viele Füllungen und Saucen du willst, oder zieh am Hebel des Bandits und lass ihn alles entscheiden. Ganz mutig? Dann lass auch Zubereitung und Käse auslosen.",
     "rateTitle": "Essen. Urteilen.",
@@ -737,7 +770,11 @@
       "image_generation_failed": "Das Bild konnte nicht erzeugt werden. Versuch es noch einmal.",
       "internal_error": "Auf dem Server ist etwas schiefgelaufen.",
       "party_conflict": "Diese Sessions lassen sich nicht verknüpfen: Sie gehören schon zu verschiedenen Partys.",
-      "frame_locked": "Diesen Rahmen hast du noch nicht freigeschaltet."
+      "frame_locked": "Diesen Rahmen hast du noch nicht freigeschaltet.",
+      "allergens_unchecked": "Alles, was zu dir passen könnte, muss erst noch jemand auf Allergene prüfen. Das geht unter „Zutaten“.",
+      "not_tolerated": "In dieser Pfanne ist etwas, das du nicht verträgst oder das niemand auf Allergene geprüft hat.",
+      "ingredient_changed": "Jemand anderes hat die Zutat gerade geändert. Schau sie dir noch mal an, bevor du sie prüfst.",
+      "duplicate_ingredient": "Eine Zutat steht zweimal in der Datei. Lösch einen der beiden Einträge."
     }
   },
   "join": {
@@ -853,6 +890,11 @@
   },
   "diet": {
     "eats": "Ich esse",
-    "tolerates": "Ich vertrage"
+    "tolerates": "Ich vertrage",
+    "allergenNote": "Raclotto kennt nur, was am Tisch eingetragen wurde, und nur diese sieben. Gewürfelter Käse, Zubereitungsarten und Spuren vom Grill zählen nicht dazu. Bei einer Allergie lies selbst nach.",
+    "newAllergens": "Neu: Nüsse, Ei, Krebs- und Weichtiere",
+    "newAllergensExplanation": "Raclotto kennt jetzt auch diese Allergene. Bis du es änderst, geht es davon aus, dass du sie verträgst. Meidest du eins davon, trag es in den Einstellungen ein.",
+    "newAllergensSettings": "Zu den Einstellungen",
+    "newAllergensHere": "Raclotto kennt jetzt auch diese Allergene. Bis du es änderst, geht es davon aus, dass du sie verträgst. Meidest du eins davon, trag es hier ein und speichere."
   }
 }

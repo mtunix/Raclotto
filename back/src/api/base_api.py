@@ -34,7 +34,7 @@ from ..dto.base import ApiErrorCode as ApiErrorCode  # routes raise ApiError wit
 from ..interactor.sessions import ClosedSessionError
 from .naming import un_camel_case
 
-ERROR_FIELDS = ("id_", "status", "code", "title", "detail", "source")
+ERROR_FIELDS = ("id_", "status", "code", "title", "detail", "source", "refused")
 
 
 class ApiError(Exception):
@@ -46,6 +46,7 @@ class ApiError(Exception):
         title: str | None = None,
         detail: str | None = None,
         source: dict[str, str] | None = None,
+        refused: dict[str, list[str]] | None = None,
     ):
         super().__init__()
         self.code = code
@@ -54,6 +55,7 @@ class ApiError(Exception):
         self.title = title
         self.detail = detail
         self.source = source
+        self.refused = refused
 
     def to_dict(self) -> dict[str, Any]:
         return {key: getattr(self, key) for key in ERROR_FIELDS}
@@ -84,6 +86,7 @@ class ErrorSpec(NamedTuple):
     """How an endpoint reports one of its module's errors; a ``detail`` here replaces the module's message.
 
     ``pointer`` names the request field at fault, filled in from the error's attributes ("/body/items/{index}/id").
+    An error with ``refused`` ingredients (``RollError``) answers with their names.
     """
 
     code: ApiErrorCode
@@ -95,7 +98,15 @@ class ErrorSpec(NamedTuple):
     def of(self, raised: Exception) -> ApiError:
         source = {"pointer": self.pointer.format_map(vars(raised))} if self.pointer is not None else None
         detail = self.detail or str(raised) or None
-        return ApiError(self.code, status=self.status, title=self.title, detail=detail, source=source)
+        refused = getattr(raised, "refused", None)
+        return ApiError(
+            self.code,
+            status=self.status,
+            title=self.title,
+            detail=detail,
+            source=source,
+            refused=vars(refused) if refused is not None else None,
+        )
 
 
 # A module error class, or one kind of a module error with kinds (a nested `Kind` enum), and how it answers.

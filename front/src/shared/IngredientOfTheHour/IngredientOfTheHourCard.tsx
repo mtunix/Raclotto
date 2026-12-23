@@ -64,7 +64,9 @@ export function IngredientOfTheHourCard({ sessionKey, optIn = false }: { session
                         <Flex align="center" gap={8} wrap="wrap">
                             <span className="ingredient-of-the-hour-name">{displayName(ingredient.name, t)}</span>
                             <Tag color="gold">+{formatNumber(bonus_xp, language)} XP</Tag>
-                            {!ingredient.applicable && <Tag>{t("ingredient.nonApplicable")}</Tag>}
+                            {!ingredient.applicable && (
+                                <Tag>{ingredient.awaits_check ? t("ingredient.unchecked") : t("ingredient.nonApplicable")}</Tag>
+                            )}
                         </Flex>
                     ) : (
                         <Typography.Text>{t("ingredientOfTheHour.none")}</Typography.Text>

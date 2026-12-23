@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useAuthStore } from '../../../AuthSlice';
-import { inviteLookup, registeredMe, registration } from '../../../lib/api/__fixtures__/backendResponses';
+import { inviteLookup, registration } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { currentPath, renderRoutes } from '../../../testUtils';
@@ -15,7 +15,7 @@ let fake: FakeTransport;
 let previous: Transport;
 
 beforeEach(() => {
-    fake = new FakeTransport().on('POST', '/auth/register', registration).on('PATCH', '/auth/me', registeredMe);
+    fake = new FakeTransport().on('POST', '/auth/register', registration);
     previous = setTransport(fake);
     useAuthStore.setState({ token: null, user: null, userId: null, isAuthenticated: false });
 });
@@ -44,7 +44,7 @@ async function submit({ token = 'invite-token', email = 'carl@example.com', pass
     fireEvent.click(await screen.findByRole('button', { name: 'auth.register' }));
 }
 
-it('registers with an invite token, saves the diet picked and signs the new user in', async () => {
+it('registers with an invite token, sends the diet picked and signs the new user in', async () => {
     renderRoutes(routes, '/register');
 
     expect(field('auth.name')).toHaveAttribute('maxlength', '100');
@@ -57,8 +57,6 @@ it('registers with an invite token, saves the diet picked and signs the new user
         email: 'carl@example.com',
         name: registration.user.name,
         password: 'carl-secret',
-    });
-    expect(fake.last('PATCH', '/auth/me')?.body).toEqual({
         meat: false,
         vegetarian: true,
         vegan: true,
@@ -67,19 +65,22 @@ it('registers with an invite token, saves the diet picked and signs the new user
         histamine: true,
         fructose: true,
         lactose: true,
+        nuts: true,
+        egg: true,
+        shellfish: true,
     });
-    expect(useAuthStore.getState()).toMatchObject({ token: registration.token, user: registeredMe, isAuthenticated: true });
+    expect(useAuthStore.getState()).toMatchObject({ token: registration.token, user: registration.user, isAuthenticated: true });
 });
 
-it('saves the diet by its hierarchy', async () => {
+it('sends the diet by its hierarchy', async () => {
     renderRoutes(routes, '/register');
 
     fireEvent.click(screen.getByText('tags.meat'));
     fireEvent.click(screen.getByText('tags.vegan'));
     await submit();
 
-    await waitFor(() => expect(fake.last('PATCH', '/auth/me')).toBeDefined());
-    expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ meat: true, vegetarian: true, vegan: true });
+    await waitFor(() => expect(fake.last('POST', '/auth/register')).toBeDefined());
+    expect(fake.last('POST', '/auth/register')?.body).toMatchObject({ meat: true, vegetarian: true, vegan: true });
 });
 
 it('takes the token from the invite link, says the user is invited and locks it', async () => {
@@ -134,16 +135,4 @@ it('says when registering fails and stays signed out', async () => {
     expect(await screen.findByText('auth.registrationFailed')).toBeInTheDocument();
     expect(screen.queryByTestId('current-path')).not.toBeInTheDocument();
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
-    expect(fake.last('PATCH', '/auth/me')).toBeUndefined();
-});
-
-it('signs the new user in even when the diet cannot be saved', async () => {
-    fake.on('PATCH', '/auth/me', failure(500));
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderRoutes(routes, '/register');
-
-    await submit();
-
-    await waitFor(() => expect(currentPath()).toBe('/'));
-    expect(useAuthStore.getState()).toMatchObject({ token: registration.token, user: registration.user });
 });

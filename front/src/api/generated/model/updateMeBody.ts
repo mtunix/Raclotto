@@ -14,10 +14,12 @@ import type { UpdateMeBodyLanguage } from './updateMeBodyLanguage';
  */
 export interface UpdateMeBody {
   add_ingredient_of_the_hour?: boolean;
+  allergen_notice_due?: false;
   border_effect?: UpdateMeBodyBorderEffect;
   border_style?: UpdateMeBodyBorderStyle;
   border_texture?: UpdateMeBodyBorderTexture;
   color?: string | null;
+  egg?: boolean;
   fish?: boolean;
   fructose?: boolean;
   gluten?: boolean;
@@ -30,7 +32,9 @@ export interface UpdateMeBody {
      * @maxLength 100
      */
   name?: string;
+  nuts?: boolean;
   profile_picture?: string | null;
+  shellfish?: boolean;
   vegan?: boolean;
   vegetarian?: boolean;
 }

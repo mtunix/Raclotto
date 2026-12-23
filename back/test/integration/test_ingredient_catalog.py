@@ -1,12 +1,14 @@
 from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 
+from back.src.driver.clock import use_timezone
 from back.src.driver.database import db
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievements import AchievementChanges, Achievements
-from back.src.interactor.diet import Diet
+from back.src.interactor.diet import SUBSTANCES, CheckRefused, Diet
 from back.src.interactor.facts import CatalogChanged, Fact, IngredientAdded
 from back.src.interactor.ingredient_catalog import (
     AvailableCounts,
@@ -165,15 +167,19 @@ class TestAvailableCounts(IngredientCatalogTest):
 
         self.assertEqual(
             self.catalog.available_counts("s1", Diet.of(self.make_user("vera"))),
-            AvailableCounts(fills=2, sauces=1, total_fills=4, total_sauces=2),
+            AvailableCounts(2, 1, total_fills=4, total_sauces=2, unchecked_fills=0, unchecked_sauces=0),
         )
         self.assertEqual(
             self.catalog.available_counts("s1", Diet.of(self.make_user("vic", vegetarian=False))),
-            AvailableCounts(fills=1, sauces=0, total_fills=4, total_sauces=2),
+            AvailableCounts(1, 0, total_fills=4, total_sauces=2, unchecked_fills=0, unchecked_sauces=0),
+        )
+        self.assertEqual(
+            self.catalog.available_counts("s1", Diet.of(self.make_user("lea", lactose=False))),
+            AvailableCounts(0, 0, total_fills=4, total_sauces=2, unchecked_fills=1, unchecked_sauces=1),
         )
 
     def test_a_session_that_does_not_exist_has_none(self):
-        self.assertEqual(self.catalog.available_counts("nope", Diet()), AvailableCounts(0, 0, 0, 0))
+        self.assertEqual(self.catalog.available_counts("nope", Diet()), AvailableCounts(0, 0, 0, 0, 0, 0))
 
 
 class TestImport(IngredientCatalogTest):
@@ -273,6 +279,148 @@ class TestReimport(IngredientCatalogTest):
         self.assertTrue(self.stored(self.potato.id).available)
 
 
+class TestAllergenCheck(IngredientCatalogTest):
+    """Every way to write an ingredient settles its check; what voids one is ``settle_check``'s own test."""
+
+    def setUp(self):
+        super().setUp()
+        self.pesto = self.make_ingredient(
+            self.session, "Pesto", SAUCE, vegetarian=True, nuts=True, allergens_checked=True
+        )
+
+    def checked(self) -> bool:
+        return self.stored(self.pesto.id).allergens_checked
+
+    def check(self, **changes) -> None:
+        """Checks the pesto as it is stored now."""
+        pesto = self.stored(self.pesto.id)
+        self.catalog.update(self.ana, pesto, {**changes, "allergens_checked": True}, pesto.label_version)
+
+    def reimport(self, **changes) -> Ingredient:
+        item = fields("Pesto", SAUCE, vegetarian=True, **changes)
+        self.catalog.reimport(self.ana, self.session, [CatalogItem(item, id=self.pesto.id)])
+        return self.stored(self.pesto.id)
+
+    def test_a_new_ingredient_is_checked_only_if_whoever_adds_it_says_so(self):
+        self.assertFalse(self.catalog.add(self.ana, self.session, fields("Corn")).allergens_checked)
+        leek = {**fields("Leek"), **dict.fromkeys(SUBSTANCES, False), "allergens_checked": True}
+        self.assertTrue(self.catalog.add(self.ana, self.session, leek).allergens_checked)
+
+    def test_a_new_label_starts_now_in_utc(self):
+        self.addCleanup(use_timezone, self.app.config["TIMEZONE"])
+        use_timezone("Etc/GMT-5")
+
+        since = self.catalog.add(self.ana, self.session, fields("Corn")).label_since
+
+        self.assertLess(abs(since.replace(tzinfo=UTC) - datetime.now(UTC)), timedelta(minutes=5))
+
+    def changed_meanwhile(self) -> dict[str, Callable[[], object]]:
+        ben = self.make_user("ben")
+
+        def rename_there_and_back():
+            self.catalog.update(ben, self.pesto, {"name": "Peanut sauce"})
+            self.catalog.update(ben, self.pesto, {"name": "Pesto"})
+
+        def refill():
+            self.catalog.set_available(ben, self.pesto, False)
+            self.catalog.set_available(ben, self.pesto, True)
+
+        return {
+            "renamed": lambda: self.catalog.update(ben, self.pesto, {"name": "Peanut sauce"}),
+            "another allergen": lambda: self.catalog.update(ben, self.pesto, {"egg": True}),
+            "renamed and back": rename_there_and_back,
+            "a new package": refill,
+            "confirmed by someone else": self.check,
+        }
+
+    def test_a_check_based_on_an_older_version_is_refused_and_changes_nothing(self):
+        for case, change in self.changed_meanwhile().items():
+            self.catalog.update(self.ana, self.pesto, {"allergens_checked": False, "name": "Pesto", "egg": False})
+            read = self.pesto.label_version
+            change()
+            db.session.commit()
+            stored = self.stored(self.pesto.id)
+            before = (stored.name, stored.nuts, stored.egg, stored.spicy, stored.label_version)
+
+            for stale in ({"spicy": 3}, {"name": "Pesto"}, {"nuts": False}):
+                with self.subTest(case, stale=stale), self.assertRaises(CheckRefused):
+                    self.catalog.update(self.ana, self.pesto, {**stale, "allergens_checked": True}, read)
+                stored = self.stored(self.pesto.id)
+                self.assertEqual((stored.name, stored.nuts, stored.egg, stored.spicy, stored.label_version), before)
+
+    def test_a_check_of_a_deleted_ingredient_misses_the_one_that_reuses_its_id(self):
+        old = self.catalog.add(self.ana, self.session, fields("Corn"))
+        read, old_id = old.label_version, old.id
+        db.session.delete(old)
+        db.session.commit()
+        new = self.catalog.add(self.ana, self.session, fields("Corn"))
+        self.assertEqual(new.id, old_id)
+
+        with self.assertRaises(CheckRefused):
+            self.catalog.update(self.ana, new, {"allergens_checked": True}, read)
+
+    def test_a_reimport_names_an_ingredient_once(self):
+        twice = [
+            CatalogItem(fields("Pesto", SAUCE, vegetarian=True, egg=egg), id=self.pesto.id) for egg in (True, False)
+        ]
+        with self.assertRaises(CatalogError) as raised:
+            self.catalog.reimport(self.ana, self.session, twice)
+
+        self.assertEqual((raised.exception.kind, raised.exception.index), (CatalogError.Kind.DUPLICATE_ID, 1))
+        self.assertFalse(self.stored(self.pesto.id).egg)
+
+    def test_an_edit_that_changes_what_was_read_voids_it(self):
+        self.catalog.update(self.ana, self.pesto, {"spicy": 2})
+        self.assertTrue(self.checked())
+        self.catalog.update(self.ana, self.pesto, {"nuts": False})
+        self.assertFalse(self.checked())
+
+    def test_a_refill_voids_it_and_running_out_does_not(self):
+        self.catalog.set_available(self.ana, self.pesto, False)
+        self.assertTrue(self.checked())
+        self.catalog.set_available(self.ana, self.pesto, True)
+        self.assertFalse(self.checked())
+
+    def test_an_import_checks_nothing_whatever_it_claims(self):
+        [created] = self.catalog.import_new(
+            self.ana, self.session, [CatalogItem(fields("Corn", allergens_checked=True), id=self.pesto.id)]
+        )
+        self.assertFalse(created.allergens_checked)
+
+        self.catalog.update(self.ana, self.pesto, {"allergens_checked": False})
+        self.catalog.reimport(
+            self.ana,
+            self.session,
+            [
+                CatalogItem(fields("Pesto", SAUCE, vegetarian=True, allergens_checked=True), id=self.pesto.id),
+                CatalogItem(fields("Chili", SAUCE, allergens_checked=True)),
+            ],
+        )
+        self.assertFalse(any(i.allergens_checked for i in self.in_session(self.session).values()))
+
+    def test_a_reimport_that_changes_nothing_read_keeps_it(self):
+        self.assertTrue(self.reimport(spicy=1).allergens_checked)
+        self.assertTrue(self.reimport(nuts=True, egg=False).allergens_checked)
+
+    def test_a_reimport_takes_no_allergen_away(self):
+        self.assertTrue(self.reimport().nuts)
+        self.assertTrue(self.reimport(nuts=False).nuts)
+
+    def test_a_reimport_voids_it_with_a_new_allergen_a_new_name_or_a_refill(self):
+        stored = self.reimport(egg=True)
+        self.assertEqual((stored.egg, stored.nuts, stored.allergens_checked), (True, True, False))
+
+        self.check()
+        self.catalog.reimport(
+            self.ana, self.session, [CatalogItem(fields("Red pesto", SAUCE, vegetarian=True), id=self.pesto.id)]
+        )
+        self.assertFalse(self.checked())
+
+        self.check(name="Pesto")
+        self.catalog.reimport(self.ana, self.session, [])
+        self.assertFalse(self.reimport(available=True).allergens_checked)
+
+
 class TestClosedSession(IngredientCatalogTest):
     def setUp(self):
         super().setUp()
@@ -286,6 +434,9 @@ class TestClosedSession(IngredientCatalogTest):
         return {
             "add": lambda: self.catalog.add(self.ana, self.session, fields("Corn")),
             "update": lambda: self.catalog.update(self.ana, self.leek, {"spicy": 2}),
+            "check": lambda: self.catalog.update(
+                self.ana, self.leek, {"allergens_checked": True}, self.leek.label_version
+            ),
             "make unavailable": lambda: self.catalog.set_available(self.ana, self.leek, False),
             "refill": lambda: self.catalog.set_available(self.ana, self.pesto, True),
             "import": lambda: self.catalog.import_new(self.ana, self.session, [CatalogItem(fields("Corn"))]),
@@ -304,4 +455,4 @@ class TestClosedSession(IngredientCatalogTest):
         Sessions().reactivate(self.session)
         for change in self.changes().values():
             change()
-        self.assertEqual(len(self.achievements.facts), 6)
+        self.assertEqual(len(self.achievements.facts), 7)

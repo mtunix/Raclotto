@@ -1,6 +1,7 @@
 # Diet is the one translation between ingredient categories and a user's diet
 
-- Status: accepted
+- Status: accepted; what the last consequence says about hand-picked pans is narrowed by
+  [0014](0014-keep-unchecked-ingredients-from-whoever-avoids-an-allergen.md)
 - Date: 2026-11-18 (`7cc6b2b` Add diet eligibility module)
 
 ## Context
@@ -29,3 +30,4 @@ Rolls, the per-user `applicable` flag on ingredients and the available counts al
 - An ingredient's category flags and a user's diet flags share column names but never compare
   directly; code that does so bypasses `Diet` and is wrong.
 - A hand-picked pan does not go through `Diet`: it takes any ingredient of the session.
+  Since 0014 that holds for the category only; its allergens go through `Diet.tolerates`.

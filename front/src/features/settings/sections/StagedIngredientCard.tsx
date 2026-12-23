@@ -1,8 +1,10 @@
 import { Card, Checkbox, Col, Form, Input, Row, Select, Slider, Space, Switch } from "antd";
 import { useTranslation } from "react-i18next";
-import { IngredientType } from "../../../api/generated/model";
+import { type IngredientDto, IngredientType } from "../../../api/generated/model";
 import type { StagedIngredient } from "../ingredientImport";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
+import { ALLERGENS, CATEGORIES, type Category, isAllergen } from "../../../model/diet";
+import { TagChipGroup } from "../../../shared/TagChipGroup";
 import "../SettingsView.css";
 
 export type StagedFieldChange = <K extends keyof StagedIngredient>(
@@ -11,21 +13,27 @@ export type StagedFieldChange = <K extends keyof StagedIngredient>(
     value: StagedIngredient[K],
 ) => void;
 
-// An ingredient has exactly one category; switching one on switches the others off.
-const CATEGORIES = ["meat", "vegetarian", "vegan", "fish"] as const;
-const INTOLERANCES = ["gluten", "histamine", "fructose", "lactose"] as const;
+const allergenOptions = ALLERGENS.map((name) => ({ name, key: `tags.${name}` }));
 
 interface StagedIngredientCardProps {
     ingredient: StagedIngredient;
+    /** The ingredient a reimport updates; what allergens it has stay. */
+    stored?: IngredientDto;
     index: number;
     onChange: StagedFieldChange;
     errors: Record<string, string> | undefined;
 }
 
-export function StagedIngredientCard({ ingredient, index, onChange, errors }: StagedIngredientCardProps) {
+export function StagedIngredientCard({ ingredient, stored, index, onChange, errors }: StagedIngredientCardProps) {
     const { t } = useTranslation();
 
-    function setCategory(category: (typeof CATEGORIES)[number], checked: boolean) {
+    const kept = ALLERGENS.filter((allergen) => stored?.[allergen]);
+    const allergens = Object.fromEntries(ALLERGENS.map((allergen) => [allergen, kept.includes(allergen) || ingredient[allergen]]));
+    const unknown = ALLERGENS.filter((allergen) => allergens[allergen] === undefined);
+    const unreadable = unknown.filter((allergen) => ingredient.unreadable.includes(allergen));
+
+    // An ingredient has exactly one category; switching one on switches the others off.
+    function setCategory(category: Category, checked: boolean) {
         if (checked) {
             CATEGORIES.filter((other) => other !== category).forEach((other) => onChange(index, other, false));
         }
@@ -93,16 +101,41 @@ export function StagedIngredientCard({ ingredient, index, onChange, errors }: St
                                         unCheckedChildren={t(`tags.${category}`)}
                                     />
                                 ))}
-                                {INTOLERANCES.map((flag) => (
-                                    <Switch
-                                        key={flag}
-                                        checked={ingredient[flag]}
-                                        onChange={(checked) => onChange(index, flag, checked)}
-                                        checkedChildren={t(`tags.${flag}`)}
-                                        unCheckedChildren={t(`tags.${flag}`)}
-                                    />
-                                ))}
                             </Space>
+                        </Form.Item>
+                    </Col>
+                    <Col xs={24}>
+                        <Form.Item
+                            layout="vertical"
+                            label={t("ingredient.allergens")}
+                            extra={
+                                <>
+                                    {unknown.length > unreadable.length && <div>{t("settings.allergenNotInFile")}</div>}
+                                    {unreadable.length > 0 && (
+                                        <div>
+                                            {t("settings.allergenUnreadable", {
+                                                allergens: unreadable.map((allergen) => t(`tags.${allergen}`)).join(", "),
+                                            })}
+                                        </div>
+                                    )}
+                                </>
+                            }
+                        >
+                            <div role="group" aria-label={t("ingredient.allergens")}>
+                                <TagChipGroup
+                                    options={allergenOptions}
+                                    values={allergens}
+                                    locked={kept}
+                                    unknown={(allergen) =>
+                                        isAllergen(allergen) && unreadable.includes(allergen)
+                                            ? t("settings.unreadableInFile")
+                                            : t("settings.notInFile")
+                                    }
+                                    onChange={(allergen, on) => {
+                                        if (isAllergen(allergen)) onChange(index, allergen, on);
+                                    }}
+                                />
+                            </div>
                         </Form.Item>
                     </Col>
                     <Col xs={24}>

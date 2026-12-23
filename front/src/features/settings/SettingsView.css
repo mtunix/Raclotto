@@ -209,6 +209,12 @@
     max-width: 1200px;
 }
 
+/* Beside its button while both fit, on its own line on a phone. */
+.settings-party-select {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
 .settings-import-card {
     border-radius: var(--ant-border-radius);
     box-shadow: var(--rc-shadow-1);
@@ -217,10 +223,14 @@
 }
 
 
+/* Wraps on a phone: one line would run past the modal. */
 .settings-import-mode {
     width: 100%;
-    height: var(--ant-control-height);
-    line-height: var(--ant-control-height);
+    height: auto;
+    min-height: var(--ant-control-height);
+    padding-block: 6px;
+    line-height: 1.4;
+    white-space: normal;
     text-align: center;
     font-size: var(--rc-font-size-md);
     font-weight: 500;

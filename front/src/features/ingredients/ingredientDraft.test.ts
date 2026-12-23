@@ -1,7 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { type IngredientForUserDto, IngredientType } from "../../api/generated/model";
 import { ingredientsForUser } from "../../lib/api/__fixtures__/backendResponses";
-import { bodyOf, draftOf, useIngredientDraft } from "./ingredientDraft";
+import { bodyOf, changesOf, draftOf, rebase, useIngredientDraft } from "./ingredientDraft";
 
 const [, pork, aioli] = ingredientsForUser;
 
@@ -14,7 +14,8 @@ describe("draftOf", () => {
       wildcard: false,
       sweet: false,
       category: "vegetarian",
-      allergens: { histamine: false, gluten: false, fructose: false, lactose: false },
+      allergens: { histamine: false, gluten: false, fructose: false, lactose: false, nuts: false, egg: false, shellfish: false },
+      allergensChecked: false,
     });
   });
 
@@ -50,7 +51,65 @@ describe("bodyOf", () => {
       gluten: false,
       fructose: false,
       lactose: false,
+      nuts: false,
+      egg: false,
+      shellfish: false,
+      allergens_checked: false,
     });
+  });
+});
+
+describe("changesOf", () => {
+  const cheese = { ...aioli, nuts: true, allergens_checked: true };
+  const draft = draftOf(cheese, IngredientType.FILL);
+
+  it("sends only what the user changed, the category as a whole", () => {
+    expect(changesOf(draft, cheese)).toEqual({});
+    expect(changesOf({ ...draft, spicy: 2, category: "fish" }, cheese)).toEqual({
+      spicy: 2,
+      meat: false,
+      vegetarian: false,
+      vegan: false,
+      fish: true,
+    });
+    const egg = { ...draft, name: "Mayo", allergens: { ...draft.allergens, egg: true }, allergensChecked: false };
+    expect(changesOf(egg, cheese)).toEqual({ name: "Mayo", egg: true, allergens_checked: false });
+  });
+
+  it("sends a check with the version the form was filled from", () => {
+    const changes = changesOf({ ...draft, name: "Mayo", allergens: { ...draft.allergens, lactose: false } }, cheese);
+
+    expect(changes).toEqual({ name: "Mayo", lactose: false, allergens_checked: true, label_version: cheese.label_version });
+  });
+});
+
+describe("rebase", () => {
+  const draft = draftOf(pork, IngredientType.FILL);
+  const mine = { ...draft, spicy: 3, allergens: { ...draft.allergens, egg: true }, allergensChecked: true };
+
+  it("keeps the user's changes and their check while the label is the same", () => {
+    expect(rebase(mine, pork, { ...pork, sweet: true, spicy: 1 })).toEqual({ ...mine, sweet: true });
+  });
+
+  it("puts the user's allergens on top of someone else's and asks for a new check", () => {
+    const rebased = rebase(mine, pork, { ...pork, name: "Peanut sauce", nuts: true, label_version: "theirs" });
+
+    expect(rebased).toMatchObject({ name: "Peanut sauce", spicy: 3, allergensChecked: false });
+    expect(rebased.allergens).toMatchObject({ egg: true, nuts: true, gluten: false });
+  });
+
+  it("doesn't take an allergen off that was removed from an older version", () => {
+    const nutty = { ...pork, nuts: true };
+    const removed = { ...draft, allergens: { ...draft.allergens, nuts: false } };
+
+    expect(rebase(removed, nutty, { ...nutty, egg: true, label_version: "theirs" }).allergens).toMatchObject({ nuts: true, egg: true });
+  });
+
+  it("takes over someone else's check only as they left it", () => {
+    const checked = { ...pork, nuts: true, allergens_checked: true, label_version: "theirs" };
+
+    expect(rebase(draft, pork, checked).allergensChecked).toBe(true);
+    expect(rebase(mine, pork, checked).allergensChecked).toBe(false);
   });
 });
 
@@ -79,6 +138,20 @@ describe("useIngredientDraft", () => {
     rerender({ open: true, ingredient: aioli, type: IngredientType.FILL });
 
     expect(result.current.draft).toEqual(draftOf(aioli, IngredientType.FILL));
+  });
+
+  it("takes the check back when the name or an allergen changes, not for anything else", () => {
+    const checked = { ...pork, allergens_checked: true };
+    const { result } = render({ open: true, ingredient: checked, type: IngredientType.FILL });
+
+    act(() => result.current.change({ spicy: 1 }));
+    expect(result.current.draft.allergensChecked).toBe(true);
+    act(() => result.current.change({ name: "Bacon" }));
+    expect(result.current.draft.allergensChecked).toBe(false);
+
+    act(() => result.current.change({ allergensChecked: true }));
+    act(() => result.current.change({ allergens: { ...result.current.draft.allergens, egg: true } }));
+    expect(result.current.draft.allergensChecked).toBe(false);
   });
 
   it("reports a missing name once it was changed or a save was tried", () => {

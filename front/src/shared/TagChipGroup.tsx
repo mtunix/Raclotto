@@ -1,5 +1,5 @@
 import {useTranslation} from "react-i18next";
-import {CheckOutlined} from "@ant-design/icons";
+import {CheckOutlined, QuestionOutlined} from "@ant-design/icons";
 import "./tagColors.css";
 import "./TagChipGroup.css";
 
@@ -12,21 +12,25 @@ interface TagChipProps {
     option: TagOption;
     on: boolean;
     disabled: boolean;
+    /** Neither on nor off yet, and what to call that. */
+    unknown?: string;
     onClick: () => void;
 }
 
 /** A toggle in the colour of the tag it stands for. */
-function TagChip({option, on, disabled, onClick}: TagChipProps) {
+function TagChip({option, on, disabled, unknown, onClick}: TagChipProps) {
     const { t } = useTranslation();
     return (
         <button
             type="button"
-            className={`tag-chip tag-color-${option.name}${on ? " tag-chip-on" : ""}`}
+            className={`tag-chip tag-color-${option.name}${on ? " tag-chip-on" : ""}${unknown ? " tag-chip-unknown" : ""}`}
             onClick={onClick}
             disabled={disabled}
             aria-pressed={on}
+            aria-label={unknown ? `${t(option.key)}, ${unknown}` : undefined}
         >
             {on && <CheckOutlined className="tag-chip-check" aria-hidden />}
+            {unknown && <QuestionOutlined className="tag-chip-check" aria-hidden />}
             {t(option.key)}
         </button>
     );
@@ -34,18 +38,22 @@ function TagChip({option, on, disabled, onClick}: TagChipProps) {
 
 interface TagChipGroupProps {
     options: TagOption[];
-    values: Record<string, boolean>;
+    values: Record<string, boolean | undefined>;
     onChange: (optionName: string, checked: boolean) => void;
     disabled?: boolean;
+    /** What a tag without a value is called; left out where every tag has one. */
+    unknown?: (optionName: string) => string;
+    /** Tags that can't be changed here. */
+    locked?: readonly string[];
 }
 
-/** Tags that are each on or off. */
-export function TagChipGroup({ options, values, onChange, disabled = false }: TagChipGroupProps) {
+/** Tags that are each on or off, or unknown until clicked. */
+export function TagChipGroup({ options, values, onChange, disabled = false, unknown, locked = [] }: TagChipGroupProps) {
     return (
         <div className="tag-chip-group">
             {options.map((option) => {
                 const on = values[option.name] || false;
-                return <TagChip key={option.name} option={option} on={on} disabled={disabled} onClick={() => onChange(option.name, !on)} />;
+                return <TagChip key={option.name} option={option} on={on} disabled={disabled || locked.includes(option.name)} unknown={values[option.name] === undefined ? unknown?.(option.name) : undefined} onClick={() => onChange(option.name, !on)} />;
             })}
         </div>
     );

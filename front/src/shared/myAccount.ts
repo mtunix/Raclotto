@@ -2,42 +2,37 @@ import { useAuthStore } from "../AuthSlice";
 import { changePassword, claimAccount, updateMe } from "../api/generated/endpoints/auth/auth";
 import type { ChangePasswordBody, ClaimAccountBody, MeDto, UpdateMeBody } from "../api/generated/model";
 import { report } from "../lib/api/changes";
-import { type DietPreferences, normalizeDiet } from "../model/diet";
-
-type DietKey = keyof DietPreferences;
-
-/** The profile changes besides the diet, which goes whole as `diet`. */
-export type AccountChanges = Omit<UpdateMeBody, DietKey> & { diet?: DietPreferences };
+import { ALLERGENS, CATEGORIES } from "../model/diet";
 
 /** What others see of a user: their cards, profile and pans show it, so changing it refetches those. */
 const SHOWN = ["name", "color", "profile_picture", "border_style", "border_texture", "border_effect"] as const;
+
+const DIET = [...CATEGORIES, ...ALLERGENS];
 
 /*
  * Every change the signed-in user makes to their own account. Each resolves once the auth store holds the
  * user as the backend saved them and what shows them elsewhere is refetched.
  */
 export const myAccount = {
-  /** Saves `changes`; the diet goes with its hierarchy applied, as the backend keeps it. */
-  update({ diet, ...profile }: AccountChanges): Promise<MeDto> {
-    return updateMe({ ...profile, ...(diet ? normalizeDiet(diet) : {}) }).then((me) => {
+  update(changes: UpdateMeBody): Promise<MeDto> {
+    return updateMe(changes).then((me) => {
       useAuthStore.getState().setUser(me);
-      if (SHOWN.some((field) => field in profile)) void report({ type: "profileChanged", userId: me.id });
+      if (SHOWN.some((field) => field in changes)) void report({ type: "profileChanged", userId: me.id });
+      if (DIET.some((flag) => flag in changes)) void report({ type: "dietChanged" });
       return me;
     });
   },
 
   /**
-   * Signs in an account just created (registered, or joined as a guest) and saves the diet it chose, which
-   * creating an account doesn't take. A diet that fails to save is only logged.
+   * They know about the allergens the app has learned. Settled here at once, whether or not the request succeeds:
+   * after a failure the notice comes back at a later start.
    */
-  signInNew({ token, user }: { token: string; user: MeDto }, diet: DietPreferences): Promise<void> {
-    useAuthStore.getState().login(token, user);
-    return myAccount.update({ diet }).then(
-      () => undefined,
-      (error: unknown) => {
-        console.error("Failed to save dietary preferences:", error);
-      },
-    );
+  settleAllergenNotice(): void {
+    const { user, setUser } = useAuthStore.getState();
+    if (!user?.allergen_notice_due) return;
+    setUser({ ...user, allergen_notice_due: false });
+    // The answer stays out of the store: it could undo a change made since. The transport logs a failure.
+    updateMe({ allergen_notice_due: false }).catch(() => undefined);
   },
 
   /** A guest keeps their account by setting a password; generating pictures is theirs from then on. */

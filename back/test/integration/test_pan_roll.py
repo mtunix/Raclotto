@@ -1,16 +1,20 @@
 import random
 import unittest
+from datetime import datetime
 
 from back.src.driver.database import db
 from back.src.dto.pan import PanDto, RollOutcomeDto
 from back.src.dto.user import UserSummaryDto
+from back.src.entity.event import Event
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.user import user_sessions
 from back.src.interactor.achievements import Achievements
+from back.src.interactor.ingredient_of_the_hour import EVENT_TYPE
 from back.src.interactor.pan_names import SUFFIXES
 from back.src.interactor.pan_roll import (
     PanRoll,
+    RefusedIngredients,
     RollError,
     RollOptions,
     split_columns,
@@ -165,6 +169,81 @@ class TestPanRoll(AppTest):
 
         self.assertEqual([i.name for i in outcome.pan.ingredients], ["Salmon", "Aioli"])
         self.assertEqual(outcome.pan.name, "Mine")
+
+    def test_no_roll_hands_whoever_avoids_an_allergen_what_nobody_checked(self):
+        nora = self.make_user("nora", meat=True, nuts=False, add_ingredient_of_the_hour=True)
+        for ingredient in (self.pork, self.aioli):
+            ingredient.allergens_checked = True
+        self.make_ingredient(self.session, "Walnut", FILL, nuts=True, allergens_checked=True)
+        self.make_ingredient(self.session, "Pesto", SAUCE, vegetarian=True)
+        # The potato, which nobody checked, is also what she asked to always get.
+        event = Event(session_id=self.session.id, event_type=EVENT_TYPE, message="", created_at=datetime.now())
+        event.data = {"ingredient_id": self.potato.id, "ingredient_name": "Potato"}
+        db.session.add(event)
+        db.session.commit()
+        requests = [RollOptions(num_fill=3, num_sauce=2), RollOptions(num_fill=1, num_sauce=0)]
+        requests += [RollOptions(total_columns=columns) for columns in (1, 2, 6)]
+
+        for seed in range(8):
+            roll = PanRoll(rng=random.Random(seed), name_pan=lambda taken, language: "p")
+            for options in requests:
+                got = {i.name for i in roll.roll(nora, "s1", options).pan.ingredients}
+                self.assertLessEqual(got, {"Pork", "Aioli"}, options)
+
+        self.potato.allergens_checked = True
+        got = {i.name for i in self.roll.roll(nora, "s1", RollOptions(num_fill=1, num_sauce=0)).pan.ingredients}
+        self.assertEqual(got, {"Potato"})
+
+    def test_a_roll_follows_the_diet_as_it_is_when_rolling(self):
+        self.pork.allergens_checked = True
+        everything = RollOptions(num_fill=9, num_sauce=9)
+        self.assertEqual(len(self.roll.roll(self.user, "s1", everything).pan.ingredients), 3)
+
+        self.user.gluten = False
+
+        self.assertEqual(self.roll.roll(self.user, "s1", everything).pan.ingredients, [self.pork])
+
+    def refusal(self, user, options: RollOptions) -> RollError:
+        with self.recorded_writes() as writes, self.assertRaises(RollError) as raised:
+            self.roll.roll(user, "s1", options)
+        self.assertEqual(writes, [])
+        return raised.exception
+
+    def test_with_nothing_checked_the_roll_says_so(self):
+        nora = self.make_user("nora", meat=True, nuts=False)
+        self.make_ingredient(self.session, "Walnut", nuts=True)
+        kind = RollError.Kind
+
+        # Pork and potato; checking the salmon or the walnut wouldn't help her.
+        error = self.refusal(nora, RollOptions(num_fill=2, num_sauce=0))
+        self.assertEqual((error.kind, error.detail[:2]), (kind.NOTHING_CHECKED, "2 "))
+        error = self.refusal(nora, RollOptions(total_columns=3))
+        self.assertEqual((error.kind, error.detail[:2]), (kind.NOTHING_CHECKED, "3 "))
+        self.assertEqual(self.refusal(nora, RollOptions(num_fill=0, num_sauce=0)).kind, kind.NO_INGREDIENTS)
+
+        self.aioli.nuts = True
+        db.session.commit()
+        self.assertEqual(self.refusal(nora, RollOptions(num_fill=0, num_sauce=2)).kind, kind.NO_INGREDIENTS)
+
+    def test_a_hand_picked_pan_with_something_not_tolerated_or_not_checked_is_refused(self):
+        nora = self.make_user("nora", nuts=False)
+        walnut = self.make_ingredient(self.session, "Walnut", nuts=True, allergens_checked=True)
+        self.salmon.allergens_checked = True
+
+        for refused in (walnut, self.potato):
+            error = self.refusal(nora, RollOptions(ingredient_ids=[self.salmon.id, refused.id]))
+            self.assertEqual(error.kind, RollError.Kind.NOT_TOLERATED)
+            self.assertIn(refused.name, error.detail)
+
+        # An allergen it is known to have counts before the check it lacks.
+        walnut.allergens_checked = False
+        db.session.commit()
+        error = self.refusal(nora, RollOptions(ingredient_ids=[walnut.id, self.potato.id, self.salmon.id]))
+        self.assertEqual(error.refused, RefusedIngredients(not_tolerated=["Walnut"], unchecked=["Potato"]))
+
+        # The category still doesn't matter: she eats no fish.
+        outcome = self.roll.roll(nora, "s1", RollOptions(ingredient_ids=[self.salmon.id]))
+        self.assertEqual(outcome.pan.ingredients, [self.salmon])
 
     def test_hand_picked_pan_earns_no_xp_but_counts_for_achievements(self):
         ben = self.make_user("ben", experience_points=95, meat=True)
@@ -419,6 +498,29 @@ class TestRollRoutes(AppTest):
         self.assertEqual(foreign.json["errors"][0]["code"], "api_error_code.incorrect_parameters")
         self.assertEqual(no_key.status_code, 400)
         self.assertEqual(no_key.json["errors"][0]["source"], {"pointer": "/query/session_key"})
+
+    def test_whoever_avoids_an_allergen_gets_409_until_something_is_checked(self):
+        nora = self.make_user("nora", meat=True, nuts=False)
+
+        responses = [
+            self.roll("/pans/generate", {}, user=nora),
+            self.roll("/pans/generate/bandit", {"total_columns": 2}, user=nora),
+            self.roll("/pans", {"ingredients": [self.potato.id]}, user=nora),
+        ]
+
+        self.assertEqual(
+            [(r.status_code, r.json["errors"][0]["code"]) for r in responses],
+            [
+                (409, "api_error_code.allergens_unchecked"),
+                (409, "api_error_code.allergens_unchecked"),
+                (409, "api_error_code.not_tolerated"),
+            ],
+        )
+        self.assertEqual(
+            [r.json["errors"][0]["refused"] for r in responses],
+            [None, None, {"not_tolerated": [], "unchecked": ["Potato"]}],
+        )
+        self.assertEqual(db.session.query(Pan).count(), 0)
 
     def test_a_closed_session_answers_409(self):
         self.session.active = False

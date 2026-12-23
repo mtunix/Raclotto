@@ -5,32 +5,27 @@ import { aimReels, type Reel, reelsAt, shuffledReels, spinDuration } from "./ree
 // Rendering every animation frame is too slow with many reels.
 const RENDER_INTERVAL_MS = 100;
 
-/** `count` reels over `items`, reshuffled when either count changes, and their spin onto a pan. */
-export function useBanditReels(items: IngredientDto[], count: number) {
+/** The reels of the bandit and their spin onto a pan; what changes in the session meanwhile never reaches them. */
+export function useBanditReels() {
     const [reels, setReels] = useState<Reel[]>([]);
     const frameRef = useRef<number | undefined>(undefined);
-
-    // items is a new array every render; reshuffle only when the reel or item count changes.
-    const shape = items.length === 0 ? null : `${count}:${items.length}`;
-    const [shuffledFor, setShuffledFor] = useState<string | null>(null);
-    if (shape !== null && shape !== shuffledFor) {
-        setShuffledFor(shape);
-        setReels(shuffledReels(items, count));
-    }
 
     useEffect(() => () => {
         if (frameRef.current !== undefined) cancelAnimationFrame(frameRef.current);
     }, []);
 
-    function unlock() {
+    /** Puts up `count` reels shuffled over `items`, at rest; `spin` starts from them. */
+    function deal(items: IngredientDto[], count: number): Reel[] {
         if (frameRef.current !== undefined) cancelAnimationFrame(frameRef.current);
         frameRef.current = undefined;
-        setReels((current) => current.map((reel) => ({ ...reel, status: "idle" })));
+        const dealt = shuffledReels(items, count);
+        setReels(dealt);
+        return dealt;
     }
 
-    /** Spins the reels onto `panIngredients`, then calls `onStopped`; throws if the pan can't fill them. */
-    function spin(panIngredients: IngredientDto[], onStopped: () => void) {
-        const spins = aimReels(reels, panIngredients);
+    /** Spins the reels `from` where they stand onto `panIngredients`, then calls `onStopped`; throws if the pan can't fill them. */
+    function spin(from: Reel[], panIngredients: IngredientDto[], onStopped: () => void) {
+        const spins = aimReels(from, panIngredients);
         const duration = spinDuration(spins);
         const start = Date.now();
         let rendered = start;
@@ -53,5 +48,5 @@ export function useBanditReels(items: IngredientDto[], count: number) {
         tick();
     }
 
-    return { reels, unlock, spin };
+    return { reels, deal, spin };
 }

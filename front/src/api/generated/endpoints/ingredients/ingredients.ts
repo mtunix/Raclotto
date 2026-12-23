@@ -205,7 +205,7 @@ export const useExportIngredients = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Add every listed ingredient to a session as a new one.
+ * @summary Add every listed ingredient to a session as a new one, not checked for allergens.
  */
 export const importIngredients = (
     importIngredientsBody: ImportIngredientsBody,
@@ -232,7 +232,7 @@ export const getImportIngredientsMutationKey = (params: ImportIngredientsParams,
 export type ImportIngredientsMutationResult = NonNullable<Awaited<ReturnType<typeof importIngredients>>>
 
 /**
- * @summary Add every listed ingredient to a session as a new one.
+ * @summary Add every listed ingredient to a session as a new one, not checked for allergens.
  */
 export const useImportIngredients = <TError = ErrorType<ErrorResponseDto>>(
   params: ImportIngredientsParams, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof importIngredients>>, TError, Key, ImportIngredientsBody, Awaited<ReturnType<typeof importIngredients>>> & { swrKey?: string }, }
@@ -251,7 +251,7 @@ export const useImportIngredients = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Mark an ingredient available again.
+ * @summary Mark an ingredient available again; it has to be checked for allergens anew.
  */
 export const refillIngredient = (
     refillIngredientBody: RefillIngredientBody,
@@ -276,7 +276,7 @@ export const getRefillIngredientMutationKey = () => [`/ingredients/refill`] as c
 export type RefillIngredientMutationResult = NonNullable<Awaited<ReturnType<typeof refillIngredient>>>
 
 /**
- * @summary Mark an ingredient available again.
+ * @summary Mark an ingredient available again; it has to be checked for allergens anew.
  */
 export const useRefillIngredient = <TError = ErrorType<ErrorResponseDto>>(
    options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof refillIngredient>>, TError, Key, RefillIngredientBody, Awaited<ReturnType<typeof refillIngredient>>> & { swrKey?: string }, }
@@ -425,7 +425,7 @@ export const useGetIngredient = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Change an ingredient's name, type, category or properties.
+ * @summary Change an ingredient's name, type, category or properties, or mark it checked for allergens.
  */
 export const updateIngredient = (
     ingredientId: number,
@@ -451,7 +451,7 @@ export const getUpdateIngredientMutationKey = (ingredientId: number,) => [`/ingr
 export type UpdateIngredientMutationResult = NonNullable<Awaited<ReturnType<typeof updateIngredient>>>
 
 /**
- * @summary Change an ingredient's name, type, category or properties.
+ * @summary Change an ingredient's name, type, category or properties, or mark it checked for allergens.
  */
 export const useUpdateIngredient = <TError = ErrorType<ErrorResponseDto>>(
   ingredientId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof updateIngredient>>, TError, Key, UpdateIngredientBody, Awaited<ReturnType<typeof updateIngredient>>> & { swrKey?: string }, }

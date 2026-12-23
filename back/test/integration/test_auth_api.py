@@ -169,6 +169,48 @@ class TestUpdateMe(AuthTest):
             (stored.name, stored.color, stored.language, stored.border_effect), ("ana b", "#123456", "en", "none")
         )
 
+    def test_whoever_avoids_an_allergen_never_rolls_it(self):
+        session = self.make_session("s1", creator=self.ana)
+        for allergen in ("nuts", "egg", "shellfish"):
+            with self.subTest(allergen):
+                self.assertFalse(self.update({allergen: False}).json[allergen])
+                self.assertFalse(self.call("GET", "/auth/me", self.ana).json[allergen])
+                for ingredient in session.ingredients:
+                    ingredient.available = False
+                setattr(self.make_ingredient(session, "Sauce", allergens_checked=True), allergen, True)
+                self.make_ingredient(session, "Leek", allergens_checked=True)
+
+                rolled = self.call(
+                    "POST", "/pans/generate", self.ana, body={"num_fill": 2}, query={"session_key": session.key}
+                )
+
+                self.assertEqual([i["name"] for i in rolled.json["pan"]["ingredients"]], ["Leek"])
+                self.update({allergen: True})
+
+    def test_the_notice_about_new_allergens_stays_until_they_settle_it(self):
+        self.ana.allergen_notice_due = True
+        db.session.commit()
+        # Also what a page from before the update sends.
+        self.assertTrue(self.update({"meat": True}).json["allergen_notice_due"])
+        self.assertEqual(self.pointers(self.update({"allergen_notice_due": True})), ["/body/allergen_notice_due"])
+
+        self.assertFalse(self.update({"allergen_notice_due": False}).json["allergen_notice_due"])
+
+        self.assertFalse(self.call("GET", "/auth/me", self.ana).json["allergen_notice_due"])
+
+    def test_a_new_account_gets_no_notice_about_new_allergens(self):
+        invite = self.make_invite(self.ana)
+        registered = self.call(
+            "POST",
+            "/auth/register",
+            body={"token": invite.token, "email": "eve@example.com", "name": "eve", "password": "eve-secret"},
+        )
+        session = self.make_session(creator=self.ana)
+        joined = self.call("POST", "/auth/join", body={"join_code": session.join_code, "name": "gus"})
+
+        self.assertFalse(registered.json["user"]["allergen_notice_due"])
+        self.assertFalse(joined.json["user"]["allergen_notice_due"])
+
     def test_omitted_fields_stay(self):
         self.update({"language": "en"})
 
@@ -327,6 +369,12 @@ class TestRegister(AuthTest):
         db.session.expire_all()
         self.assertTrue(db.session.get_one(InviteToken, invite.id).is_used)
 
+    def test_register_takes_the_diet(self):
+        user = self.register(self.make_invite(self.ana), shellfish=False, fish=True).json["user"]
+
+        self.assertEqual((user["shellfish"], user["fish"], user["nuts"]), (False, True, True))
+        self.assertFalse(self.stored(user["id"]).shellfish)
+
     def test_unusable_invites_are_rejected(self):
         used = self.make_invite(self.ana, used=True)
 
@@ -430,6 +478,17 @@ class TestGuestJoin(AuthTest):
         db.session.expire_all()
         members = db.session.query(user_sessions.c.user_id).filter_by(session_id=self.session.id).all()
         self.assertIn((result.user.id,), members)
+
+    def test_the_diet_is_theirs_from_the_first_request_on(self):
+        joined = self.join(nuts=False, meat=True, vegetarian=False).json["user"]
+        self.assertEqual(
+            (joined["nuts"], joined["egg"], joined["meat"], joined["vegetarian"]), (False, True, True, True)
+        )
+        stored = self.stored(joined["id"])
+        self.assertEqual((stored.nuts, stored.vegetarian), (False, True))
+
+        self.assertTrue(self.join(name="cleo").json["user"]["nuts"])
+        self.assertEqual(self.pointers(self.join(name="dan", nuts=None)), ["/body/nuts"])
 
     def test_a_taken_name_unknown_code_or_closed_session_is_refused(self):
         taken, unknown = self.join(name="ana"), self.join(join_code="nope")

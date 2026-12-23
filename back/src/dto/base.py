@@ -52,6 +52,10 @@ class ApiErrorCode(StrEnum):
     forbidden = "api_error_code.forbidden"
     conflict = "api_error_code.conflict"
     session_closed = "api_error_code.session_closed"
+    ingredient_changed = "api_error_code.ingredient_changed"
+    duplicate_ingredient = "api_error_code.duplicate_ingredient"
+    allergens_unchecked = "api_error_code.allergens_unchecked"
+    not_tolerated = "api_error_code.not_tolerated"
     party_conflict = "api_error_code.party_conflict"
     frame_locked = "api_error_code.frame_locked"
     too_many_requests = "api_error_code.too_many_requests"
@@ -65,6 +69,13 @@ class ApiErrorSourceDto(ResponseDto):
     pointer: str
 
 
+class RefusedIngredientsDto(ResponseDto):
+    """Names of the ingredients an error is about, by why they were refused."""
+
+    not_tolerated: list[str]
+    unchecked: list[str]
+
+
 class ApiErrorDto(ResponseDto):
     id_: str
     status: int
@@ -73,6 +84,8 @@ class ApiErrorDto(ResponseDto):
     title: str | None
     detail: str | None
     source: ApiErrorSourceDto | None
+    # Only with `not_tolerated`.
+    refused: RefusedIngredientsDto | None
 
 
 class ErrorResponseDto(ResponseDto):

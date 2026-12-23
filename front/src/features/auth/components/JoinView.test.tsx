@@ -4,6 +4,7 @@ import { joinLookup, joinResult, me } from '../../../lib/api/__fixtures__/backen
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { currentPath, renderRoutes } from '../../../testUtils';
+import { DEFAULT_DIET_PREFERENCES } from '../../../model/diet';
 import { JoinView } from './JoinView';
 
 const routes = [{ path: '/join/:code', element: <JoinView /> }];
@@ -18,8 +19,7 @@ let previous: Transport;
 beforeEach(() => {
     fake = new FakeTransport()
         .on('GET', `/auth/join/${encodeURIComponent(CODE)}`, joinLookup)
-        .on('POST', '/auth/join', joinResult)
-        .on('PATCH', '/auth/me', joinResult.user);
+        .on('POST', '/auth/join', joinResult);
     previous = setTransport(fake);
     useAuthStore.setState({ token: null, user: null, userId: null, isAuthenticated: false });
 });
@@ -37,11 +37,17 @@ it('joins as a guest with a name and the diet picked, then opens the session', a
     expect(name).toHaveAttribute('maxlength', '100');
     fireEvent.change(name, { target: { value: ' Eve ' } });
     fireEvent.click(screen.getByText('tags.fish'));
+    fireEvent.click(screen.getByText('tags.nuts'));
     fireEvent.click(screen.getByRole('button', { name: 'join.join' }));
 
     await waitFor(() => expect(currentPath()).toBe(`/${joinResult.session.id}/generate`));
-    expect(fake.last('POST', '/auth/join')?.body).toEqual({ join_code: CODE, name: 'Eve' });
-    expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ fish: true });
+    expect(fake.last('POST', '/auth/join')?.body).toEqual({
+        join_code: CODE,
+        name: 'Eve',
+        ...DEFAULT_DIET_PREFERENCES,
+        fish: true,
+        nuts: false,
+    });
     expect(useAuthStore.getState()).toMatchObject({ token: joinResult.token, isAuthenticated: true });
 });
 

@@ -1,6 +1,7 @@
 import { Card, Input, Select } from "antd";
 import { useTranslation } from "react-i18next";
 import { DietPicker } from "../../../shared/DietPicker/DietPicker";
+import { AllergenNotice } from "../../../shared/MainScreen/AllergenNotice";
 import { CardFrameSection } from "./CardFrameSection";
 import { ChangePasswordSection } from "./ChangePasswordSection";
 import { KeepAccountSection } from "./KeepAccountSection";
@@ -55,6 +56,7 @@ export function UserSettingsSection() {
                         />
                     </SettingsField>
 
+                    <AllergenNotice />
                     <SettingsField label={t("settings.allOkToSnack")} help={t("settings.dietDescription")}>
                         <DietPicker values={diet} onChange={setChecked} disabled={saving} />
                     </SettingsField>

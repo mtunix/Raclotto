@@ -285,6 +285,7 @@ class UsersAndAuthSpecTest(unittest.TestCase):
                 "is_admin",
                 "is_guest",
                 "add_ingredient_of_the_hour",
+                "allergen_notice_due",
                 "meat",
                 "vegetarian",
                 "vegan",
@@ -293,6 +294,9 @@ class UsersAndAuthSpecTest(unittest.TestCase):
                 "fructose",
                 "lactose",
                 "gluten",
+                "nuts",
+                "egg",
+                "shellfish",
             },
         )
         self.assertEqual(profile - me, {"achievements"})
@@ -357,11 +361,13 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
             },
         )
 
-    def test_the_ingredient_list_adds_only_applicable(self):
+    def test_the_ingredient_list_adds_only_what_the_diet_says_and_what_a_check_names(self):
         listed = self.schemas["IngredientForUserDto"]
         plain = self.schemas["IngredientDto"]
 
-        self.assertEqual(set(listed["properties"]) - set(plain["properties"]), {"applicable"})
+        self.assertEqual(
+            set(listed["properties"]) - set(plain["properties"]), {"applicable", "awaits_check", "label_version"}
+        )
         self.assertEqual(set(listed["required"]), set(listed["properties"]))
 
     def test_create_takes_the_session_in_the_query(self):

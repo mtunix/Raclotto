@@ -175,10 +175,6 @@ class _Recorder(AppTest):
                 body={"token": invite["token"], "email": "carl@example.com", "name": "Carl", "password": "carl-secret"},
             )
         )
-        carl = db.session.get(User, registration["user"]["id"])
-        # The diet the registration page saves right after, with fish ticked.
-        diet = dict.fromkeys(["vegetarian", "vegan", "fish", "gluten", "histamine", "fructose", "lactose"], True)
-        registered_me = self.ok(self.call("PATCH", "/auth/me", carl, body={"meat": False, **diet}))
         join_lookup = self.ok(self.call("GET", f"/auth/join/{session.join_code}"))
         joined = self.ok(self.call("POST", "/auth/join", body={"join_code": session.join_code, "name": "Eve"}))
         eve = db.session.get(User, joined["user"]["id"])
@@ -206,7 +202,6 @@ class _Recorder(AppTest):
         assert stats["best_rated_ingredient"] and stats["most_ingredients_pan"], stats
         assert {p["session_id"] for p in prep_types} == {None}, prep_types
         assert prep_type["session_id"] == session.id, prep_type
-        assert registered_me["fish"] and not registration["user"]["fish"], registered_me
         assert joined["user"]["is_guest"] and not claimed_me["is_guest"], claimed_me
         assert ingredient_of_the_hour["ingredient"] and dashboard["events"], ingredient_of_the_hour
         assert {i["applicable"] for i in ingredients} == {True, False}, ingredients
@@ -227,7 +222,6 @@ class _Recorder(AppTest):
             "invite": ("InviteDto", invite),
             "inviteLookup": ("InviteLookupDto", invite_lookup),
             "registration": ("AuthResultDto", registration),
-            "registeredMe": ("MeDto", registered_me),
             "session": ("SessionDto", session_dto),
             "partySession": ("SessionDto", party_session),
             "sessions": ("SessionDto[]", sessions),

@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import Field, model_validator
 
@@ -26,6 +26,10 @@ class SharedEventType(StrEnum):
 
     ingredient_of_the_hour = EventType.ingredient_of_the_hour.value
     twin_pan = EventType.twin_pan.value
+
+
+# Minutes a config sets between two events; stored ones may be older than the limit.
+Frequency = Annotated[int, Field(ge=0)]
 
 
 class EventDto(ResponseDto):
@@ -58,7 +62,7 @@ class SaveEventConfigBody(RequestDto):
     event_type: EventType
     enabled: bool
     # Null or missing keeps the stored frequency.
-    frequency_minutes: int | None = None
+    frequency_minutes: Frequency | None = None
     # Missing: the global config.
     session_key: str | None = Field(default=None, min_length=1)
 
@@ -70,7 +74,7 @@ class SavePartyEventConfigBody(RequestDto):
     event_type: SharedEventType
     enabled: bool
     # Null or missing keeps the stored frequency.
-    frequency_minutes: int | None = None
+    frequency_minutes: Frequency | None = None
 
 
 class PartyQuery(RequestDto):
@@ -80,7 +84,7 @@ class PartyQuery(RequestDto):
 class UpdateEventConfigBody(RequestDto):
     # Omitted fields are left unchanged; null is a value only for the frequency.
     enabled: bool = omittable()
-    frequency_minutes: int | None = None
+    frequency_minutes: Frequency | None = None
 
     @model_validator(mode="after")
     def _changes_something(self) -> UpdateEventConfigBody:

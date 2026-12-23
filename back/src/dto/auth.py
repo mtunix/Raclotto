@@ -2,7 +2,7 @@ from pydantic import Field
 
 from back.src.dto.base import Name, RequestDto, ResponseDto
 from back.src.dto.session import SessionDto
-from back.src.dto.user import MeDto, UploadedPicture
+from back.src.dto.user import DietBody, MeDto, UploadedPicture
 
 MIN_PASSWORD_LENGTH = 8
 
@@ -12,8 +12,9 @@ class LoginBody(RequestDto):
     password: str = Field(min_length=1)
 
 
-class RegisterBody(RequestDto):
-    """Sign up with an unused invite; the email is optional and only another way to sign in."""
+class RegisterBody(DietBody):
+    """Sign up with an unused invite; the email is optional and only another way to sign in.
+    Without a diet they tolerate every allergen."""
 
     token: str = Field(min_length=1)
     email: str | None = None
@@ -36,8 +37,8 @@ class TokenDto(ResponseDto):
     token: str
 
 
-class JoinBody(RequestDto):
-    """Join a session as a guest: a name is all it takes."""
+class JoinBody(DietBody):
+    """Join a session as a guest: a name is all it takes. Without a diet they tolerate every allergen."""
 
     join_code: str = Field(min_length=1)
     name: Name

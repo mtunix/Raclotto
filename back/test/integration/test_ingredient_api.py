@@ -7,6 +7,7 @@ from back.src.dto.ingredient import IngredientDto, IngredientForUserDto
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.interactor.achievement_evaluator import AchievementEvaluator
 from back.src.interactor.achievement_registry import EVALUATORS
+from back.src.interactor.diet import SUBSTANCES
 from back.src.interactor.facts import CatalogChanged, IngredientAdded
 from back.test.support import AppTest
 
@@ -62,9 +63,9 @@ class IngredientApiTest(AppTest):
 class TestListIngredients(IngredientApiTest):
     def setUp(self):
         super().setUp()
-        self.potato = self.make_ingredient(self.session, "Potato", vegan=True)
+        self.potato = self.make_ingredient(self.session, "Potato", vegan=True, allergens_checked=True)
         self.cheese = self.make_ingredient(self.session, "Cheese", vegetarian=True, lactose=True)
-        self.bacon = self.make_ingredient(self.session, "Bacon", meat=True)
+        self.bacon = self.make_ingredient(self.session, "Bacon", meat=True, allergens_checked=True)
         self.salmon = self.make_ingredient(self.session, "Salmon", fish=True)
         self.other = self.make_ingredient(self.make_session("s2"), "Leek", vegan=True)
 
@@ -81,7 +82,7 @@ class TestListIngredients(IngredientApiTest):
             "pescetarian": ({"fish": True}, {"Potato", "Cheese", "Salmon"}),
             "vegan": ({"vegetarian": False}, {"Potato"}),
             "vegan who eats fish": ({"vegetarian": False, "fish": True}, {"Potato", "Salmon"}),
-            "lactose intolerant": ({"meat": True, "fish": True, "lactose": False}, {"Potato", "Bacon", "Salmon"}),
+            "lactose intolerant": ({"meat": True, "fish": True, "lactose": False}, {"Potato", "Bacon"}),
         }
         for name, (diet, allowed) in diets.items():
             with self.subTest(diet=name):
@@ -91,11 +92,21 @@ class TestListIngredients(IngredientApiTest):
                     self.applicable(user), {n: n in allowed for n in ("Potato", "Cheese", "Bacon", "Salmon")}
                 )
 
+    def test_each_ingredient_says_whether_only_a_check_is_missing(self):
+        avoider = self.make_user("lea", meat=True, fish=True, lactose=False)
+
+        for user, awaiting in ((avoider, {"Salmon"}), (self.ana, set())):
+            response = self.call("GET", "/ingredients", user, query={"session_key": "s1"})
+            self.assertEqual({i["name"] for i in response.json if i["awaits_check"]}, awaiting)
+
     def test_list_shape_and_filter(self):
         response = self.call("GET", "/ingredients", self.ana, query={"session_key": "s1"})
 
         self.assertEqual(set(response.json[0]), set(IngredientForUserDto.model_fields))
-        self.assertEqual(set(IngredientForUserDto.model_fields) - set(IngredientDto.model_fields), {"applicable"})
+        self.assertEqual(
+            set(IngredientForUserDto.model_fields) - set(IngredientDto.model_fields),
+            {"applicable", "awaits_check", "label_version"},
+        )
         everywhere = self.call("GET", "/ingredients", self.ana)
         self.assertEqual({i["name"] for i in everywhere.json}, {"Potato", "Cheese", "Bacon", "Salmon", "Leek"})
         self.assertEqual(self.call("GET", "/ingredients", self.ana, query={"session_key": "nope"}).json, [])
@@ -116,8 +127,20 @@ class TestListIngredients(IngredientApiTest):
 
         self.assertEqual(response.status_code, 200, response.json)
         self.assertEqual(
-            response.json, {"fill_count": 2, "sauce_count": 1, "total_fill_count": 4, "total_sauce_count": 2}
+            response.json,
+            {
+                "fill_count": 2,
+                "sauce_count": 1,
+                "total_fill_count": 4,
+                "total_sauce_count": 2,
+                "unchecked_fill_count": 0,
+                "unchecked_sauce_count": 0,
+            },
         )
+        avoider = self.make_user("nora", nuts=False)
+        counts = self.call("GET", "/ingredients/available-counts", avoider, query={"session_key": "s1"}).json
+        self.assertEqual((counts["fill_count"], counts["unchecked_fill_count"]), (1, 1))
+        self.assertEqual((counts["sauce_count"], counts["unchecked_sauce_count"]), (0, 1))
         self.assertEqual(
             self.pointers(self.call("GET", "/ingredients/available-counts", vegetarian)), ["/query/session_key"]
         )
@@ -193,6 +216,43 @@ class TestChangeIngredient(IngredientApiTest):
         stored = self.stored(self.leek.id)
         self.assertEqual((stored.name, stored.spicy, stored.vegan, stored.type), ("Spring onion", 2, True, FILL))
 
+    def test_anyone_signed_in_checks_an_ingredient_and_a_change_of_what_was_read_voids_it(self):
+        guest = self.make_user("gus", nuts=False)
+        guest.password = None
+        db.session.commit()
+
+        body = {"nuts": True, "allergens_checked": True, "label_version": self.leek.label_version}
+        response = self.call("PATCH", f"/ingredients/{self.leek.id}", guest, body=body)
+
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual((response.json["nuts"], response.json["allergens_checked"]), (True, True))
+        self.assertTrue(self.update({"spicy": 2}).json["allergens_checked"])
+        self.assertFalse(self.update({"name": "Pesto"}).json["allergens_checked"])
+
+    def test_a_check_names_the_version_it_is_based_on_and_fails_once_that_has_changed(self):
+        check = {"nuts": True, "allergens_checked": True}
+        read = self.leek.label_version
+        self.assertEqual(self.pointers(self.update(check)), ["/body/label_version"])
+        self.assertEqual(self.pointers(self.update({"label_version": read})), ["/body"])
+
+        self.assertEqual(self.update({"egg": True}).status_code, 200)
+        refused = self.update({**check, "label_version": read})
+
+        self.assertEqual(refused.status_code, 409)
+        self.assertEqual(refused.json["errors"][0]["code"], "api_error_code.ingredient_changed")
+        stored = self.stored(self.leek.id)
+        self.assertEqual((stored.egg, stored.nuts, stored.allergens_checked), (True, False, False))
+
+    def test_a_new_ingredient_is_checked_only_with_every_allergen_given(self):
+        def create(**fields):
+            body = {"name": "Corn", "type": 1, "vegan": True, "allergens_checked": True, **fields}
+            return self.call("POST", "/ingredients", self.ana, query={"session_key": "s1"}, body=body)
+
+        self.assertEqual(create(nuts=False).status_code, 400)
+        self.assertFalse(create(allergens_checked=False).json["allergens_checked"])
+        created = create(**dict.fromkeys(SUBSTANCES, False))
+        self.assertEqual((created.status_code, created.json["allergens_checked"]), (200, True), created.json)
+
     def test_the_category_changes_as_a_whole(self):
         response = self.update({"meat": True, "vegetarian": False, "vegan": False, "fish": False})
 
@@ -238,12 +298,13 @@ class TestChangeIngredient(IngredientApiTest):
 
     def test_refill_makes_it_available_again(self):
         self.leek.available = False
+        self.leek.allergens_checked = True
         db.session.commit()
 
         response = self.call("POST", "/ingredients/refill", self.ana, body={"id": self.leek.id})
 
         self.assertEqual(response.status_code, 200, response.json)
-        self.assertTrue(response.json["available"])
+        self.assertEqual((response.json["available"], response.json["allergens_checked"]), (True, False))
         self.assertTrue(self.stored(self.leek.id).available)
         self.assertEqual(self.pointers(self.call("POST", "/ingredients/refill", self.ana, body={})), ["/body/id"])
         self.assertEqual(self.call("POST", "/ingredients/refill", self.ana, body={"id": 999}).status_code, 404)
@@ -292,14 +353,16 @@ class TestExportAndImport(IngredientApiTest):
             for i in self.in_session(session)
         ]
 
-    def test_export_is_the_file_format_users_already_have(self):
+    def test_export_adds_only_the_check_and_the_new_allergens_to_the_format_users_already_have(self):
         session = self.old_catalog()
 
         response = self.call("GET", "/ingredients/export", self.ana, query={"session_key": "old-export"})
 
         self.assertEqual(response.status_code, 200, response.json)
         self.assertEqual(session.id, OLD_EXPORT["session_id"])
-        self.assertEqual(response.json, OLD_EXPORT)
+        new = dict.fromkeys(("nuts", "egg", "shellfish", "allergens_checked"), False)
+        expected = [{**ingredient, **new} for ingredient in OLD_EXPORT["ingredients"]]
+        self.assertEqual(response.json, {**OLD_EXPORT, "ingredients": expected})
 
     def test_export_needs_a_known_session(self):
         self.assertEqual(self.pointers(self.call("GET", "/ingredients/export", self.ana)), ["/query/session_key"])
@@ -321,7 +384,10 @@ class TestExportAndImport(IngredientApiTest):
         self.assertEqual(response.status_code, 201, response.json)
         self.assertEqual(response.json["created"], 4)
         self.assertEqual({i["session_id"] for i in response.json["ingredients"]}, {target.id})
-        expected = [{k: v for k, v in i.items() if k not in ("id", "session_id")} for i in OLD_EXPORT["ingredients"]]
+        new = dict.fromkeys(("nuts", "egg", "shellfish", "allergens_checked"), False)
+        expected = [
+            {**{k: v for k, v in i.items() if k not in ("id", "session_id")}, **new} for i in OLD_EXPORT["ingredients"]
+        ]
         self.assertEqual(self.ingredients_of(target), expected)
 
     def test_import_fills_in_defaults(self):
@@ -338,6 +404,38 @@ class TestExportAndImport(IngredientApiTest):
         self.assertEqual(response.status_code, 201, response.json)
         [corn] = self.in_session(target)
         self.assertEqual((corn.available, corn.spicy, corn.gluten, corn.sweet), (True, 0, False, False))
+
+    def test_a_file_that_claims_its_ingredients_are_checked_checks_none(self):
+        self.make_session("target")
+        items = [self.fields("Corn", allergens_checked=True), self.fields("Leek", id=7, allergens_checked=True)]
+
+        response = self.call(
+            "POST", "/ingredients/import", self.ana, query={"session_key": "target"}, body={"ingredients": items}
+        )
+
+        self.assertEqual([i["allergens_checked"] for i in response.json["ingredients"]], [False, False])
+
+    def test_reimporting_a_file_from_before_an_allergen_keeps_its_warning(self):
+        session = self.old_catalog()
+        pesto = next(i for i in self.in_session(session) if i.name == "Pesto")
+        potato = next(i for i in self.in_session(session) if i.name == "Potato")
+        pesto.nuts = potato.lactose = potato.allergens_checked = True
+        db.session.commit()
+
+        response = self.call(
+            "POST",
+            "/ingredients/reimport",
+            self.ana,
+            query={"session_key": "old-export"},
+            body={"ingredients": OLD_EXPORT["ingredients"]},
+        )
+
+        self.assertEqual(response.status_code, 200, response.json)
+        after = {i["name"]: i for i in response.json["ingredients"]}
+        # The file doesn't mention nuts, and says the potato has no lactose.
+        self.assertTrue(after["Pesto"]["nuts"])
+        self.assertTrue(after["Potato"]["lactose"])
+        self.assertTrue(after["Potato"]["allergens_checked"])
 
     def test_import_rejects_a_broken_item_and_imports_nothing(self):
         flags, message = CATEGORY_RULE["meat and vegan"]
@@ -390,6 +488,20 @@ class TestExportAndImport(IngredientApiTest):
         self.assertEqual(set(stored), {"Sweet potato", "Salmon", "Bacon", "Pesto", "Leftover", "Corn"})
         self.assertEqual({i["name"] for i in response.json["ingredients"]}, set(stored))
         self.assertEqual((stored["Salmon"].fish, stored["Salmon"].spicy, stored["Bacon"].wildcard), (True, 1, True))
+
+    def test_reimport_rejects_an_id_listed_twice(self):
+        item = {"id": self.make_ingredient(self.session, "Potato").id, "name": "Potato", "type": 1, "vegan": True}
+
+        response = self.call(
+            "POST",
+            "/ingredients/reimport",
+            self.ana,
+            query={"session_key": "s1"},
+            body={"ingredients": [{**item, "nuts": True}, item]},
+        )
+
+        self.assertEqual(self.pointers(response), ["/body/ingredients/1/id"])
+        self.assertEqual(response.json["errors"][0]["code"], "api_error_code.duplicate_ingredient")
 
     def test_reimport_rejects_other_sessions_and_unknown_ids(self):
         potato = self.make_ingredient(self.session, "Potato", vegan=True)

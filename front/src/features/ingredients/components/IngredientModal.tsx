@@ -1,11 +1,13 @@
 import { type ReactNode } from 'react';
-import { Modal, Form, Input, Radio, Button, message, Checkbox, Slider, Card } from 'antd';
+import { Alert, Modal, Form, Input, Radio, Button, message, Checkbox, Slider, Card, Typography } from 'antd';
 import { useTranslation } from "react-i18next";
 import { IngredientType } from "../../../api/generated/model";
 import type { IngredientForUserDto, UpdateIngredientBody } from "../../../api/generated/model";
 import { useChange } from "../../../lib/api/useChange";
-import { ingredientCatalog } from "../ingredientCatalog";
-import { ALLERGENS, CATEGORIES, isAllergen, isCategory, useIngredientDraft } from "../ingredientDraft";
+import { changedText } from "../changedText";
+import { ingredientCatalog, StaleCheck } from "../ingredientCatalog";
+import { ALLERGENS, CATEGORIES, isAllergen, isCategory } from "../../../model/diet";
+import { useIngredientDraft } from "../ingredientDraft";
 import { ExclusiveTagChipGroup, TagChipGroup } from "../../../shared/TagChipGroup";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./IngredientModal.css";
@@ -21,7 +23,7 @@ interface IngredientModalProps {
     
     // Edit mode props
     ingredient?: IngredientForUserDto | null;
-    onSave?: (ingredientId: number, data: UpdateIngredientBody) => Promise<void>;
+    onSave?: (ingredient: IngredientForUserDto, data: UpdateIngredientBody) => Promise<void>;
     
     // Add mode props
     onSuccess?: () => void;
@@ -68,13 +70,13 @@ export function IngredientModal(props: IngredientModalProps) {
     const { pending: loading, run } = useChange();
     const editing = props.mode === 'edit' ? props.ingredient ?? null : null;
     const newType = props.initialType ?? (props.context === 'sauces' ? IngredientType.SAUCE : IngredientType.FILL);
-    const { draft, body, nameMissing, categoryMissing, change, check } = useIngredientDraft(props.visible, editing, newType);
+    const { draft, body, changes, nameMissing, categoryMissing, changedMeanwhile, marked, refuse, change, check } = useIngredientDraft(props.visible, editing, newType);
 
     /** The request the save button makes; null when there is nothing to save to. */
     const save = (): Promise<void> | null => {
         if (props.mode === 'edit') {
-            if (!props.ingredient || !props.onSave) return Promise.resolve();
-            return props.onSave(props.ingredient.id, body).then(() => {
+            if (!props.ingredient || !props.onSave || !changes || Object.keys(changes).length === 0) return Promise.resolve();
+            return props.onSave(props.ingredient, changes).then(() => {
                 message.success(t("ingredient.updated"));
             });
         }
@@ -88,7 +90,11 @@ export function IngredientModal(props: IngredientModalProps) {
         if (!check()) return;
         const saving = save();
         if (!saving) return;
-        void run(() => saving.then(() => props.onCancel()), {
+        const saved = saving.then(props.onCancel, (error: unknown) => {
+            if (error instanceof StaleCheck) refuse(error.marked);
+            throw error;
+        });
+        void run(() => saved, {
             failed: props.mode === 'edit' ? t("ingredient.updateFailed") : t("ingredient.addFailed"),
         });
     };
@@ -121,6 +127,9 @@ export function IngredientModal(props: IngredientModalProps) {
         >
             <Form layout="vertical">
                 <div className="ingredient-modal-body">
+                <div role="status">
+                    {(changedMeanwhile || marked) && <Alert type="warning" showIcon role="presentation" title={changedText(marked, t)} />}
+                </div>
                 <Section title={t("ingredient.ingredientName")}>
                     <Checked error={nameMissing ? t("ingredient.nameRequired") : undefined}>
                         <Input
@@ -167,6 +176,14 @@ export function IngredientModal(props: IngredientModalProps) {
                             if (isAllergen(allergen)) change({ allergens: { ...draft.allergens, [allergen]: on } });
                         }}
                     />
+                    <Typography.Text type="secondary">{t("ingredient.unlistedAllergens")}</Typography.Text>
+                    <Checkbox
+                        checked={draft.allergensChecked}
+                        onChange={(e) => change({ allergensChecked: e.target.checked })}
+                        className="ingredient-modal-check"
+                    >
+                        {t("ingredient.allergensChecked")}
+                    </Checkbox>
                 </Section>
 
                 <Section title={t("ingredient.additionalProperties")} last>

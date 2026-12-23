@@ -74,14 +74,17 @@ The deep modules in `interactor/` and what they own:
 
 - **`diet.py` — `Diet`**: the one rule for which ingredients a user's diet allows
   (`allows` in Python, `ingredient_filter` in SQL) and how a diet is normalized
-  (meat ⇒ vegetarian ⇒ vegan; fish independent). Never re-implement this check.
+  (meat ⇒ vegetarian ⇒ vegan; fish independent). Whoever avoids one of the seven allergens
+  (`SUBSTANCES`) gets only ingredients someone checked (`allergens_checked`, ADR 0014); `tolerates` is that
+  half alone, `awaits_check` what only lacks the check, `settle_check` / `settle_import` what a change does
+  to the check, and that a check is refused unless it names the `label_version` it is based on and that is still stored. People with allergies rely on it: never re-implement this check, and never write "safe" or "free of" in the UI.
 - **`pan_roll.py` — `PanRoll.roll(user, session_key, RollOptions) -> RollOutcome`**: the whole
   roll — eligible ingredients, fill/sauce split, naming, prep type/cheese, session membership,
   XP/level, events, achievements — in the request's transaction; a closed session refuses it. Draws weigh down what the roller
   just had, generated names (`pan_names.py`: wonderwords in English, its own list in German) are in
   the roller's language and keep their adjective unique in the session, and opted-in users get the
   ingredient of the hour. Classic, bandit and
-  hand-picked pans all go through it; it flushes, and a failure in the route after it still
+  hand-picked pans all go through it (a hand-picked one ignores the diet's category, never its allergens); it flushes, and a failure in the route after it still
   rolls the whole roll back.
 - **`achievements.py` — `Achievements.record(fact) -> AchievementChanges`**: routes report
   what happened (the facts in `facts.py`: `PanRolled`, `PanRated`, `PanDeleted`,
@@ -104,7 +107,8 @@ The deep modules in `interactor/` and what they own:
   seed (`is_admin`), signing in (an unknown account is refused as slowly
   as a wrong password), granting or revoking admin, and changing a password,
   which bumps the user's `token_version` and so revokes every token issued before; a new user
-  starts at the lowest level.
+  starts at the lowest level, with the diet given in the same
+  request. A migration that adds an allergen sets `allergen_notice_due` for every user (ADR 0014).
 - **`permissions.py` — `Permissions(user)`**: who may change what. A session is its creator's to
   rename, close, reactivate, delete, configure events for and take out of its party (linking two
   takes managing both, a party's shared events managing all of its sessions); a pan its author's; the global event
@@ -120,7 +124,8 @@ The deep modules in `interactor/` and what they own:
   `Permissions`'s question, not this module's. `refuse_if_closed` is the one rule that a closed
   session takes no changes to what happens in it; every module that makes one asks it first.
 - **`drawable.py` — `Drawable(session)`**: the one rule for which of a session's ingredients a roll
-  may draw (available, named, and for a user what `Diet` allows), and their counts. Rolls, the
+  may draw (available, named, and for a user what `Diet` allows), and their counts, with those only a missing
+  allergen check keeps out. Rolls, the
   ingredient of the hour and the achievements that ask for every fill or sauce read it; never
   filter ingredients for drawing anywhere else.
 - **`ingredient_of_the_hour.py` — `IngredientOfTheHour`**: the session's current pick, read from
@@ -150,7 +155,8 @@ The deep modules in `interactor/` and what they own:
   revocable achievements judge again); the XP it earned stays with its author.
 - **`preparation_types.py` — `PreparationTypes`**: add a session's own preparation type or a
   default one, and delete a session's own; the defaults stay.
-- **`ingredient_catalog.py`, `profile_pictures.py`, `user_stats.py`**: ingredient changes and
+- **`ingredient_catalog.py`, `profile_pictures.py`, `user_stats.py`**: ingredient changes (each through
+  `settle_check`, a file's through `settle_import`) and
   imports (with their achievement facts), pictures added or generated (behind the `ImageGenerator`
   seam; only for a level the user reached) and the candidate generation starts from, profile statistics. Routes map their errors
   in `raises=`.
@@ -164,7 +170,7 @@ The deep modules in `interactor/` and what they own:
 | `lib/api/changes.ts` | Cache invalidation: callers `report` what happened (`panRolled`, `panRated`, …), never which keys to refetch; it refetches what the change alters and tells listeners (`onChange`, e.g. `usePanPages`). |
 | `lib/api/useChange.ts` | A change the user makes from a view: `run` it with its texts and it says how it went (the backend's error code before the caller's fallback, per-status texts where they say more), logs what the transport didn't, and keeps `pending`. Views never write their own `.catch` toast. |
 | `lib/api/swrHooks.ts` | SWR retry policy: quick retries, and after the tenth failure a polled request goes on at its interval while any other gives up. |
-| `model/diet.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `model/cardFrames.ts`, `shared/PanCard/panFrame.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/rating/ratePan.ts`, `features/recap/recapImageLayout.ts`, `features/ingredients/ingredientCatalog.ts`, `features/ingredients/preparationTypes.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/dashboard/dashboardScope.ts`, `features/dashboard/panCelebration.ts`, `features/settings/ingredientImport.ts`, `features/settings/eventConfigEditor.ts`, `features/settings/parties.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myAccount.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
+| `model/diet.ts` (the one list of allergens and categories), `features/ingredients/ingredientDraft.ts`, `features/ingredients/allergenReview.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `model/cardFrames.ts`, `shared/PanCard/panFrame.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/rating/ratePan.ts`, `features/recap/recapImageLayout.ts`, `features/ingredients/ingredientCatalog.ts`, `features/ingredients/preparationTypes.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/dashboard/dashboardScope.ts`, `features/dashboard/panCelebration.ts`, `features/settings/ingredientImport.ts`, `features/settings/eventConfigEditor.ts`, `features/settings/parties.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myAccount.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
 | `palette.ts` | The Melt palette, light and dark, for antd's theme (`AppTheme.tsx`) and the recap's image. |
 | `features/recap/recapImage.ts`, `shared/sharedFile.ts` | The recap as a PNG: `recapImageLayout.ts` decides what it says and where, without a canvas, `recapImage.ts` loads the fonts and paints it (always light); `lib/whenIdle.ts` puts drawing it ahead off until the browser is idle; `sharedFile.ts` saves or shares a file. |
 | `features/`, `shared/` | Feature views and shared components. `shared/` never imports `features/`. |

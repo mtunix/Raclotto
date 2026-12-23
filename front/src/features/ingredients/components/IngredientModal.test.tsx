@@ -23,30 +23,17 @@ const nothingTicked = {
     histamine: false,
     fructose: false,
     lactose: false,
+    nuts: false,
+    egg: false,
+    shellfish: false,
+    allergens_checked: false,
 };
-
-/** What saving an untouched ingredient sends back. */
-const bodyOf = (dto: IngredientForUserDto) => ({
-    name: dto.name,
-    type: dto.type,
-    spicy: dto.spicy,
-    wildcard: dto.wildcard,
-    sweet: dto.sweet,
-    meat: dto.meat,
-    vegetarian: dto.vegetarian,
-    vegan: dto.vegan,
-    fish: dto.fish,
-    gluten: dto.gluten,
-    histamine: dto.histamine,
-    fructose: dto.fructose,
-    lactose: dto.lactose,
-});
 
 let fake: FakeTransport;
 let previous: Transport;
 const onCancel = vi.fn(() => useModalProps.setState({ visible: false }));
 const onSuccess = vi.fn();
-const onSave = vi.fn((_id: number, _body: unknown) => Promise.resolve());
+const onSave = vi.fn((_ingredient: IngredientForUserDto, _body: unknown) => Promise.resolve());
 // The props the modal is shown with; tests change them as its parent would.
 const useModalProps = create<ModalProps>(() => ({ visible: false, onCancel, mode: 'add' }));
 
@@ -288,9 +275,24 @@ describe('editing', () => {
         press('common.save');
 
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(pork.id, { ...bodyOf(pork), name: 'Bacon', histamine: true });
+        expect(onSave).toHaveBeenCalledWith(pork, { name: 'Bacon', histamine: true });
         expect(await screen.findByText('ingredient.updated')).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('marks the ingredient as checked, and unticks that when an allergen changes', async () => {
+        renderEdit(aioli);
+        const checked = () => within(dialog()).getByRole('checkbox', { name: 'ingredient.allergensChecked' });
+        expect(checked()).not.toBeChecked();
+
+        fireEvent.click(checked());
+        fireEvent.click(chip('nuts'));
+        expect(checked()).not.toBeChecked();
+        fireEvent.click(checked());
+        press('common.save');
+
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(onSave).toHaveBeenCalledWith(aioli, { nuts: true, allergens_checked: true, label_version: aioli.label_version });
     });
 
     it('starts over from the ingredient when reopened', async () => {
@@ -303,8 +305,9 @@ describe('editing', () => {
         expect(radio('ingredient.fill')).toBeChecked();
         expect(slider()).toHaveAttribute('aria-valuenow', String(pork.spicy));
         press('common.save');
-        await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(pork.id, bodyOf(pork));
+        // Nothing is left of the first changes, so there is nothing to send.
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(onSave).not.toHaveBeenCalled();
     });
 
     it('starts from the other ingredient when switched to it while open', async () => {
@@ -317,9 +320,10 @@ describe('editing', () => {
         expect(nameField()).toHaveValue(aioli.name);
         expect(radio('ingredient.sauce')).toBeChecked();
         expect(slider()).toHaveAttribute('aria-valuenow', String(aioli.spicy));
+        typeName('Mayo');
         press('common.save');
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(aioli.id, bodyOf(aioli));
+        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo' });
     });
 
     it('starts from the other ingredient when closed and opened on it', async () => {
@@ -329,9 +333,10 @@ describe('editing', () => {
         show({ visible: true, ingredient: aioli });
 
         expect(nameField()).toHaveValue(aioli.name);
+        typeName('Mayo');
         press('common.save');
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(aioli.id, bodyOf(aioli));
+        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo' });
     });
 
     it('opens empty for adding after an edit', async () => {
@@ -355,6 +360,7 @@ describe('editing', () => {
         onSave.mockRejectedValue(new Error('Request failed with status code 404'));
         renderEdit(pork);
 
+        typeName('Bacon');
         press('common.save');
 
         expect(await screen.findByText('ingredient.updateFailed')).toBeInTheDocument();

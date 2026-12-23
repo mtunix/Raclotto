@@ -5,7 +5,7 @@ import type { MeDto } from "../../../api/generated/model";
 import type { FrameChoice } from "../../../model/cardFrames";
 import { useAuthStore } from "../../../AuthSlice";
 import { useChange } from "../../../lib/api/useChange";
-import type { DietPreferences } from "../../../model/diet";
+import { type DietPreferences, dietOf } from "../../../model/diet";
 import { myAccount } from "../../../shared/myAccount";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 
@@ -19,10 +19,9 @@ interface Saved {
 
 function savedOf(me: MeDto): Saved {
     const { name, color, language, border_style, border_texture, border_effect } = me;
-    const { meat, vegetarian, vegan, fish, gluten, histamine, fructose, lactose } = me;
     return {
         profile: { name, color, language, border_style, border_texture, border_effect },
-        diet: { meat, vegetarian, vegan, fish, gluten, histamine, fructose, lactose },
+        diet: dietOf(me),
     };
 }
 
@@ -39,6 +38,11 @@ function changed<T extends object>(edited: T, saved: T): Partial<T> {
     return result;
 }
 
+/** Whether only the notice about new allergens was settled, which must not take back what is being edited. */
+function sameButNotice(a: MeDto, b: MeDto): boolean {
+    return same({ ...a, allergen_notice_due: false }, { ...b, allergen_notice_due: false });
+}
+
 /** The signed-in user's settings as a form: edited locally, saved in one PATCH once something changed. */
 export function useUserSettingsForm() {
     const { t } = useTranslation();
@@ -51,7 +55,9 @@ export function useUserSettingsForm() {
 
     // Loaded again whenever the user changes, which saving does too.
     const [loadedFrom, setLoadedFrom] = useState<MeDto | null>(null);
-    if (me && me !== loadedFrom) {
+    if (me && loadedFrom && sameButNotice(me, loadedFrom)) {
+        if (me !== loadedFrom) setLoadedFrom(me);
+    } else if (me) {
         setLoadedFrom(me);
         const loaded = savedOf(me);
         setProfile(loaded.profile);
@@ -77,8 +83,16 @@ export function useUserSettingsForm() {
 
     function save() {
         if (!dirty || saving || !profile || !saved) return;
-        // Unchanged fields stay out: a name or color stored before the backend's limits would refuse the save.
-        void run(() => myAccount.update({ ...changed(profile, saved.profile), diet }), {
+        // The notice stands right above the diet, so whoever changes the diet has seen it.
+        const settlesNotice = me?.allergen_notice_due === true && !same(diet, saved.diet);
+        // Unchanged fields stay out: a name or color stored before the backend's limits would refuse the save, and
+        // an allergen avoided since on another device would be tolerated again.
+        const changes = {
+            ...changed(profile, saved.profile),
+            ...changed(diet, saved.diet),
+            ...(settlesNotice && { allergen_notice_due: false as const }),
+        };
+        void run(() => myAccount.update(changes), {
             failed: t("settings.saveFailed"),
             succeeded: t("common.saved"),
         });

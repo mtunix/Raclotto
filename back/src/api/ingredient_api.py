@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from typing import Any
 
 from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, ErrorSpec, found
 from back.src.auth.middleware import get_current_user, require_auth
@@ -6,6 +7,7 @@ from back.src.dto.ingredient import (
     AvailableCountsDto,
     CreateIngredientBody,
     DeleteIngredientQuery,
+    ImportedIngredient,
     ImportIngredientsBody,
     IngredientDto,
     IngredientExportDto,
@@ -18,13 +20,20 @@ from back.src.dto.ingredient import (
 from back.src.dto.session import SessionFilterQuery, SessionKeyQuery
 from back.src.entity.ingredient import Ingredient
 from back.src.entity.raclotto_session import RaclottoSession
-from back.src.interactor.diet import Diet
+from back.src.interactor.diet import SUBSTANCES, CheckRefused, Diet
 from back.src.interactor.ingredient_catalog import CatalogError, CatalogItem, IngredientCatalog
 from back.src.repository.ingredient_repository import IngredientRepository
 from back.src.repository.session_repository import SessionRepository
 
-# Where an exported ingredient came from; an import does not set these on the ingredient.
-_NOT_IMPORTED = {"id", "session_id"}
+# Where an exported ingredient came from, and a check only a person can make; an import sets neither.
+_NOT_IMPORTED = {"id", "session_id", "allergens_checked"}
+
+_LABEL_NOT_STATED = ErrorSpec(ApiErrorCode.incorrect_parameters, 400, "Check without what it is based on")
+_CREATE_ERRORS = {CheckRefused.Kind.LABEL_NOT_STATED: _LABEL_NOT_STATED}
+_UPDATE_ERRORS = {
+    CheckRefused.Kind.LABEL_NOT_STATED: _LABEL_NOT_STATED._replace(pointer="/body/label_version"),
+    CheckRefused.Kind.INGREDIENT_CHANGED: ErrorSpec(ApiErrorCode.ingredient_changed, 409, "Ingredient changed"),
+}
 
 _REIMPORT_ERRORS = {
     CatalogError.Kind.OTHER_SESSION: ErrorSpec(
@@ -33,6 +42,9 @@ _REIMPORT_ERRORS = {
     CatalogError.Kind.UNKNOWN_INGREDIENT: ErrorSpec(
         ApiErrorCode.resource_not_found, 404, "Ingredient not found", pointer="/body/ingredients/{index}/id"
     ),
+    CatalogError.Kind.DUPLICATE_ID: ErrorSpec(
+        ApiErrorCode.duplicate_ingredient, 400, "Ingredient listed twice", pointer="/body/ingredients/{index}/id"
+    ),
 }
 
 
@@ -40,11 +52,17 @@ def _dtos(ingredients: Iterable[Ingredient]) -> list[IngredientDto]:
     return [IngredientDto.model_validate(ingredient) for ingredient in ingredients]
 
 
+def _unmentioned(item: CreateIngredientBody | ImportedIngredient) -> set[str]:
+    """The allergens the item doesn't mention: unknown, not absent."""
+    return set(SUBSTANCES) - item.model_fields_set
+
+
+def _fields(item: ImportedIngredient) -> dict[str, Any]:
+    return item.model_dump(exclude=_NOT_IMPORTED | _unmentioned(item))
+
+
 def _items(body: ImportIngredientsBody) -> list[CatalogItem]:
-    return [
-        CatalogItem(fields=item.model_dump(exclude=_NOT_IMPORTED), id=item.id, session_id=item.session_id)
-        for item in body.ingredients
-    ]
+    return [CatalogItem(fields=_fields(item), id=item.id, session_id=item.session_id) for item in body.ingredients]
 
 
 class IngredientApi(BaseApi):
@@ -82,12 +100,13 @@ class IngredientApi(BaseApi):
         response=IngredientDto,
         operation_id="createIngredient",
         errors=(404, 409),
+        raises=_CREATE_ERRORS,
     )
     @require_auth
     def create_ingredient(self, query: SessionKeyQuery, body: CreateIngredientBody) -> IngredientDto:
         """Add an ingredient to a session."""
         session = self._session(query.session_key)
-        ingredient = IngredientCatalog().add(get_current_user(), session, body.model_dump())
+        ingredient = IngredientCatalog().add(get_current_user(), session, body.model_dump(exclude=_unmentioned(body)))
         return IngredientDto.model_validate(ingredient)
 
     @BaseApi.endpoint(
@@ -105,12 +124,15 @@ class IngredientApi(BaseApi):
         response=IngredientDto,
         operation_id="updateIngredient",
         errors=(404, 409),
+        raises=_UPDATE_ERRORS,
     )
     @require_auth
     def update_ingredient(self, ingredient_id: int, body: UpdateIngredientBody) -> IngredientDto:
-        """Change an ingredient's name, type, category or properties."""
+        """Change an ingredient's name, type, category or properties, or mark it checked for allergens."""
         ingredient = self._ingredient(ingredient_id)
-        IngredientCatalog().update(get_current_user(), ingredient, body.model_dump(include=body.model_fields_set))
+        changes = body.model_dump(include=body.model_fields_set)
+        read_version = changes.pop("label_version", None)
+        IngredientCatalog().update(get_current_user(), ingredient, changes, read_version)
         return IngredientDto.model_validate(ingredient)
 
     @BaseApi.endpoint(
@@ -145,7 +167,7 @@ class IngredientApi(BaseApi):
     )
     @require_auth
     def refill_ingredient(self, body: RefillIngredientBody) -> IngredientDto:
-        """Mark an ingredient available again."""
+        """Mark an ingredient available again; it has to be checked for allergens anew."""
         ingredient = self._ingredient(body.id)
         IngredientCatalog().set_available(get_current_user(), ingredient, True)
         return IngredientDto.model_validate(ingredient)
@@ -166,6 +188,8 @@ class IngredientApi(BaseApi):
             sauce_count=counts.sauces,
             total_fill_count=counts.total_fills,
             total_sauce_count=counts.total_sauces,
+            unchecked_fill_count=counts.unchecked_fills,
+            unchecked_sauce_count=counts.unchecked_sauces,
         )
 
     @BaseApi.endpoint(
@@ -198,7 +222,7 @@ class IngredientApi(BaseApi):
     )
     @require_auth
     def import_ingredients(self, query: SessionKeyQuery, body: ImportIngredientsBody) -> IngredientImportDto:
-        """Add every listed ingredient to a session as a new one."""
+        """Add every listed ingredient to a session as a new one, not checked for allergens."""
         session = self._session(query.session_key)
         created = IngredientCatalog().import_new(get_current_user(), session, _items(body))
         return IngredientImportDto(created=len(created), ingredients=_dtos(created))

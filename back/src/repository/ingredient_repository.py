@@ -23,24 +23,6 @@ class IngredientRepository(BaseRepository[Ingredient]):
         except NoResultFound:
             return []
 
-    def mark_unavailable(self, id: int) -> Ingredient | None:
-        ingredient = self.by_id(id)
-        if not ingredient:
-            return None
-
-        ingredient.available = False
-        db.session.flush()
-        return ingredient
-
-    def mark_available(self, id: int) -> Ingredient | None:
-        ingredient = self.by_id(id)
-        if not ingredient:
-            return None
-
-        ingredient.available = True
-        db.session.flush()
-        return ingredient
-
     def by_session_ids(self, session_ids: list[int], ingredient_type: IngredientType | None = None) -> list[Ingredient]:
         if not session_ids:
             return []

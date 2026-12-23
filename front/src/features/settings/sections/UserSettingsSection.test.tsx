@@ -99,7 +99,7 @@ it('limits the name to what the backend takes', async () => {
     expect(nameInput()).toHaveAttribute('maxlength', '100');
 });
 
-it('saves what changed in the profile with the diet as the backend keeps it, and signs the user in as the result', async () => {
+it('saves only what changed in the profile and the diet, and signs the user in as the result', async () => {
     const saved: MeDto = { ...me, name: 'Grace', meat: false };
     fake.on('PATCH', '/auth/me', saved);
     await renderSection();
@@ -112,16 +112,20 @@ it('saves what changed in the profile with the diet as the backend keeps it, and
     expect(fake.last('PATCH', '/auth/me')?.body).toEqual({
         name: 'Grace',
         meat: false,
-        vegetarian: true,
-        vegan: true,
-        fish: me.fish,
-        gluten: me.gluten,
-        histamine: me.histamine,
-        fructose: me.fructose,
-        lactose: me.lactose,
     });
     expect(useAuthStore.getState().user).toEqual(saved);
     await waitFor(() => expect(saveButton()).toBeDisabled());
+});
+
+it('leaves an allergen as another device may have set it since', async () => {
+    fake.on('PATCH', '/auth/me', { ...me, gluten: false });
+    await renderSection();
+
+    fireEvent.click(screen.getByText('tags.gluten'));
+    fireEvent.click(saveButton());
+
+    expect(await screen.findByText('common.saved')).toBeInTheDocument();
+    expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ gluten: false });
 });
 
 it('leaves a color stored before the backend checked colors out of the save', async () => {

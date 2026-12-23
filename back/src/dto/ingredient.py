@@ -23,6 +23,11 @@ class IngredientDto(ResponseDto):
     histamine: bool
     fructose: bool
     lactose: bool
+    nuts: bool
+    egg: bool
+    shellfish: bool
+    # Whether someone read the label for every allergen; until then an allergen that is false is unknown.
+    allergens_checked: bool
     spicy: int
     wildcard: bool
     sweet: bool
@@ -33,10 +38,19 @@ class IngredientForUserDto(IngredientDto):
     """An ingredient and whether the signed-in user's diet allows it."""
 
     applicable: bool
+    # Only the missing allergen check keeps it from the diet.
+    awaits_check: bool
+    # Opaque; a check sends it back. Changes with the name, an allergen, a refill or a check.
+    label_version: str
 
     @classmethod
     def of(cls, ingredient: Ingredient, diet: Diet) -> IngredientForUserDto:
-        return cls(**IngredientDto.model_validate(ingredient).model_dump(), applicable=diet.allows(ingredient))
+        return cls(
+            **IngredientDto.model_validate(ingredient).model_dump(),
+            applicable=diet.allows(ingredient),
+            awaits_check=diet.awaits_check(ingredient),
+            label_version=ingredient.label_version,
+        )
 
 
 class AvailableCountsDto(ResponseDto):
@@ -46,6 +60,9 @@ class AvailableCountsDto(ResponseDto):
     # Available ingredients, whatever the diet.
     total_fill_count: int
     total_sauce_count: int
+    # Available ingredients only the missing allergen check keeps from the signed-in user's diet.
+    unchecked_fill_count: int
+    unchecked_sauce_count: int
 
 
 class IngredientExportDto(ResponseDto):
@@ -90,6 +107,10 @@ class _EditableIngredient(RequestDto):
     histamine: bool = False
     fructose: bool = False
     lactose: bool = False
+    nuts: bool = False
+    egg: bool = False
+    shellfish: bool = False
+    allergens_checked: bool = False
     spicy: int = Field(default=0, ge=0, le=3)
     wildcard: bool = False
     sweet: bool = False
@@ -101,12 +122,13 @@ class _EditableIngredient(RequestDto):
 
 
 class CreateIngredientBody(_EditableIngredient):
-    pass
+    """With `allergens_checked` it has to give every allergen, false ones too."""
 
 
 class ImportedIngredient(_EditableIngredient):
     """An ingredient as an export file lists it. Import ignores `id` and `session_id`; reimport
-    updates the ingredient with that `id` and rejects a `session_id` of another session."""
+    updates the ingredient with that `id` and rejects a `session_id` of another session. Both ignore
+    `allergens_checked`, and reimport keeps an allergen the item leaves out or denies."""
 
     available: bool = True
     id: int | None = None
@@ -131,13 +153,20 @@ class UpdateIngredientBody(RequestDto):
     histamine: bool = omittable()
     fructose: bool = omittable()
     lactose: bool = omittable()
+    nuts: bool = omittable()
+    egg: bool = omittable()
+    shellfish: bool = omittable()
+    # Omitted, a new name or allergen voids the check. True needs `label_version`.
+    allergens_checked: bool = omittable()
+    # The version whoever checks it read; a 409 `ingredient_changed` if another one is stored by now.
+    label_version: str = omittable()
     spicy: int = omittable(ge=0, le=3)
     wildcard: bool = omittable()
     sweet: bool = omittable()
 
     @model_validator(mode="after")
     def _changes_something(self) -> UpdateIngredientBody:
-        if not self.model_fields_set:
+        if not self.model_fields_set - {"label_version"}:
             raise ValueError("Give at least one field to change")
         categories = self.model_fields_set & set(CATEGORIES)
         if categories and categories != set(CATEGORIES):

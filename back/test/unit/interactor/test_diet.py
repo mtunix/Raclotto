@@ -1,19 +1,22 @@
 import unittest
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 
 from parameterized import parameterized
 
-from back.src.interactor.diet import Diet
+from back.src.dto.ingredient import CreateIngredientBody, ImportedIngredient, IngredientDto, UpdateIngredientBody
+from back.src.dto.user import MeDto, UpdateMeBody, UserProfileDto
+from back.src.entity.ingredient import Ingredient
+from back.src.entity.user import User
+from back.src.interactor.diet import CATEGORIES, SUBSTANCES, CheckRefused, Diet, settle_check, settle_import
 
 
-def ingredient(category: str, **contains) -> SimpleNamespace:
-    flags = dict.fromkeys(
-        ("meat", "vegetarian", "vegan", "fish", "histamine", "fructose", "lactose", "gluten"),
-        False,
+def ingredient(category: str, **flags) -> SimpleNamespace:
+    """One nobody has checked for allergens, unless ``allergens_checked`` says so."""
+    none = dict.fromkeys((*CATEGORIES, *SUBSTANCES, "allergens_checked"), False)
+    return SimpleNamespace(
+        **{"name": "Leek", "available": True, "label_version": "v1", **none, category: True, **flags}
     )
-    flags[category] = True
-    flags.update(contains)
-    return SimpleNamespace(**flags)
 
 
 OMNIVORE = Diet(meat=True)
@@ -51,9 +54,12 @@ class TestNormalization(unittest.TestCase):
             fructose=True,
             lactose=False,
             gluten=True,
+            nuts=True,
+            egg=False,
+            shellfish=True,
         )
         diet = Diet.of(row)
-        self.assertEqual((diet.vegetarian, diet.vegan, diet.lactose), (True, True, False))
+        self.assertEqual((diet.vegetarian, diet.vegan, diet.lactose, diet.egg), (True, True, False, False))
 
     def test_apply_to_writes_normalized_flags(self):
         row = SimpleNamespace()
@@ -78,6 +84,142 @@ class TestAllows(unittest.TestCase):
     )
     def test_allows(self, _name, diet, item, expected):
         self.assertEqual(diet.allows(item), expected)
+
+    @parameterized.expand(SUBSTANCES)
+    def test_whoever_avoids_an_allergen_gets_only_checked_ingredients_without_it(self, allergen):
+        avoider = Diet(**{allergen: False})
+
+        self.assertFalse(avoider.allows(ingredient("vegan")))
+        self.assertTrue(avoider.allows(ingredient("vegan", allergens_checked=True)))
+        self.assertFalse(avoider.allows(ingredient("vegan", allergens_checked=True, **{allergen: True})))
+        others = dict.fromkeys(set(SUBSTANCES) - {allergen}, True)
+        self.assertTrue(avoider.allows(ingredient("vegan", allergens_checked=True, **others)))
+        self.assertTrue(VEGETARIAN.allows(ingredient("vegan", **{allergen: True})))
+
+    def test_tolerating_leaves_the_category_aside(self):
+        avoider = Diet(nuts=False)
+
+        self.assertTrue(avoider.tolerates(ingredient("meat", allergens_checked=True)))
+        self.assertFalse(avoider.tolerates(ingredient("meat")))
+        self.assertFalse(avoider.tolerates(ingredient("meat", allergens_checked=True, nuts=True)))
+        self.assertTrue(VEGETARIAN.tolerates(ingredient("meat", nuts=True)))
+
+    @parameterized.expand(
+        [
+            ("nothing else in the way", Diet(nuts=False), ingredient("vegan"), True),
+            ("contains what they tolerate", Diet(nuts=False), ingredient("vegan", egg=True), True),
+            ("contains what they avoid", Diet(nuts=False), ingredient("vegan", nuts=True), False),
+            ("wrong category", Diet(nuts=False), ingredient("meat"), False),
+            ("checked already", Diet(nuts=False), ingredient("vegan", allergens_checked=True), False),
+            ("avoids nothing", Diet(), ingredient("vegan"), False),
+        ]
+    )
+    def test_an_ingredient_awaits_a_check_only_where_one_would_help(self, _name, diet, item, expected):
+        self.assertEqual(diet.awaits_check(item), expected)
+
+
+class TestEveryAllergenIsEverywhere(unittest.TestCase):
+    def test_on_the_diet_the_tables_and_every_dto_but_the_public_profile(self):
+        for allergen in SUBSTANCES:
+            with self.subTest(allergen):
+                self.assertTrue(hasattr(Diet, allergen))
+                for table in (Ingredient, User):
+                    self.assertIn(allergen, table.__table__.columns)
+                for dto in (
+                    IngredientDto,
+                    CreateIngredientBody,
+                    UpdateIngredientBody,
+                    ImportedIngredient,
+                    MeDto,
+                    UpdateMeBody,
+                ):
+                    self.assertIn(allergen, dto.model_fields)
+                self.assertNotIn(allergen, UserProfileDto.model_fields)
+
+
+class TestSettleCheck(unittest.TestCase):
+    def voided(self, changes: dict, **flags) -> bool:
+        """Whether ``changes`` void the check of a checked ingredient, which also starts another label."""
+        item = ingredient("vegan", **{"allergens_checked": True, **flags})
+        settled = settle_check(changes, item)
+        voids = settled.pop("allergens_checked", True) is False
+        self.assertEqual(settled.pop("label_since", None) is not None, voids)
+        self.assertEqual(settled, changes)
+        return voids
+
+    def test_another_name_allergen_or_a_refill_voids_it(self):
+        self.assertTrue(self.voided({"name": "Pesto"}))
+        for allergen in SUBSTANCES:
+            with self.subTest(allergen):
+                self.assertTrue(self.voided({allergen: True}))
+                self.assertTrue(self.voided({allergen: False}, **{allergen: True}))
+        self.assertTrue(self.voided({"available": True}, available=False))
+
+    def test_anything_else_keeps_it(self):
+        self.assertFalse(self.voided({"spicy": 2, "sweet": True, "type": 2}))
+        self.assertFalse(self.voided({"name": "Leek", "nuts": False, "available": True}))
+        self.assertFalse(self.voided({"available": False}))
+
+    def test_a_check_stands_if_it_is_based_on_the_stored_version(self):
+        check = {"spicy": 1, "allergens_checked": True}
+        self.assertEqual(settle_check(check, ingredient("vegan"), "v1"), check)
+        relabelled = settle_check({"nuts": True, "allergens_checked": True}, ingredient("vegan"), "v1")
+        self.assertTrue(relabelled["allergens_checked"])
+        # A pan rolled before holds what nobody knew contains nuts.
+        self.assertIn("label_since", relabelled)
+
+    def test_taking_a_check_back_needs_no_version_but_starts_another(self):
+        self.assertIn(
+            "label_since", settle_check({"allergens_checked": False}, ingredient("vegan", allergens_checked=True))
+        )
+        self.assertNotIn("label_since", settle_check({"allergens_checked": False}, ingredient("vegan")))
+
+    def refusal(self, *args) -> CheckRefused.Kind:
+        with self.assertRaises(CheckRefused) as raised:
+            settle_check(*args)
+        return raised.exception.kind
+
+    def test_a_check_of_another_version_or_without_one_is_refused(self):
+        for changes in ({}, {"name": "Leek"}, {"nuts": True}):
+            check = {**changes, "allergens_checked": True}
+            with self.subTest(changes):
+                self.assertEqual(self.refusal(check, ingredient("vegan"), "v0"), CheckRefused.Kind.INGREDIENT_CHANGED)
+                self.assertEqual(self.refusal(check, ingredient("vegan")), CheckRefused.Kind.LABEL_NOT_STATED)
+
+    def test_a_new_ingredient_is_checked_only_with_every_allergen_stated(self):
+        self.assertEqual(settle_check({"name": "Pesto"}), {"name": "Pesto", "allergens_checked": False})
+        check = {"name": "Pesto", **dict.fromkeys(SUBSTANCES, False), "allergens_checked": True}
+        self.assertTrue(settle_check(check)["allergens_checked"])
+        for allergen in SUBSTANCES:
+            incomplete = {key: value for key, value in check.items() if key != allergen}
+            self.assertEqual(self.refusal(incomplete), CheckRefused.Kind.LABEL_NOT_STATED)
+
+
+class TestAllowsFrom(unittest.TestCase):
+    def test_a_check_covers_only_what_was_taken_since_the_label_changed(self):
+        changed = datetime(2026, 12, 1, 20)
+        before, after = changed - timedelta(seconds=1), changed + timedelta(seconds=1)
+        leek = ingredient("vegan", allergens_checked=True, label_since=changed)
+        no_nuts = Diet(meat=True, nuts=False)
+
+        self.assertFalse(no_nuts.allows_from(leek, before))
+        self.assertTrue(no_nuts.allows_from(leek, after))
+        # The category is taste: today's is fine, but it still counts.
+        self.assertTrue(OMNIVORE.allows_from(leek, before))
+        self.assertFalse(VEGAN.allows_from(ingredient("meat", label_since=changed), after))
+
+
+class TestSettleImport(unittest.TestCase):
+    def test_a_file_never_checks(self):
+        self.assertEqual(settle_import({"allergens_checked": True}), {"allergens_checked": False})
+        self.assertEqual(settle_import({"allergens_checked": True}, ingredient("vegan")), {})
+
+    def test_a_file_adds_a_warning_but_takes_none_away(self):
+        pesto = ingredient("vegan", nuts=True, allergens_checked=True)
+
+        self.assertEqual(settle_import({"nuts": False, "spicy": 1}, pesto), {"spicy": 1})
+        settled = settle_import({"egg": True}, pesto)
+        self.assertEqual((settled["egg"], settled["allergens_checked"]), (True, False))
 
 
 if __name__ == "__main__":

@@ -81,10 +81,10 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
             )}
 
             {canManage && (
-                <Flex gap={8} className="mt-16">
+                <Flex gap={8} wrap="wrap" className="mt-16">
                     <Select<number>
                         size="large"
-                        className="full-width"
+                        className="settings-party-select"
                         placeholder={t("party.choose")}
                         aria-label={t("party.choose")}
                         value={chosen ?? undefined}

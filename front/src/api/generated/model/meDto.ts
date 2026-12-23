@@ -15,10 +15,12 @@ import type { MeDtoLanguage } from './meDtoLanguage';
  */
 export interface MeDto {
   add_ingredient_of_the_hour: boolean;
+  allergen_notice_due: boolean;
   border_effect: MeDtoBorderEffect;
   border_style: MeDtoBorderStyle;
   border_texture: MeDtoBorderTexture;
   color: string;
+  egg: boolean;
   email: string | null;
   experience_points: number;
   fish: boolean;
@@ -34,7 +36,9 @@ export interface MeDto {
   meat: boolean;
   name: string;
   next_level: LevelDto | null;
+  nuts: boolean;
   profile_picture: string | null;
+  shellfish: boolean;
   vegan: boolean;
   vegetarian: boolean;
 }

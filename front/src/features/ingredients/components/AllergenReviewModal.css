@@ -1,0 +1,53 @@
+.allergen-review {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.allergen-review-intro {
+    margin: 0 0 16px;
+    color: var(--ant-color-text-secondary);
+}
+
+.allergen-review-intro p {
+    margin: 0 0 8px;
+}
+
+.allergen-review-name {
+    margin: 0;
+    font-size: var(--rc-font-size-xl);
+    overflow-wrap: anywhere;
+}
+
+/* Focused only to be read out, never by the keyboard. */
+.allergen-review-name:focus,
+.allergen-review-status:focus {
+    outline: none;
+}
+
+.allergen-review-chips {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.allergen-review-label {
+    font-weight: 600;
+}
+
+.allergen-review-notice {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--ant-color-info-border);
+    border-radius: var(--ant-border-radius);
+    background-color: var(--ant-color-info-bg);
+}
+
+.allergen-review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}

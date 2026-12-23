@@ -6,7 +6,12 @@
  */
 import type { IngredientType } from './ingredientType';
 
+/**
+ * With `allergens_checked` it has to give every allergen, false ones too.
+ */
 export interface CreateIngredientBody {
+  allergens_checked?: boolean;
+  egg?: boolean;
   fish?: boolean;
   fructose?: boolean;
   gluten?: boolean;
@@ -18,6 +23,8 @@ export interface CreateIngredientBody {
      * @maxLength 100
      */
   name: string;
+  nuts?: boolean;
+  shellfish?: boolean;
   /**
      * @minimum 0
      * @maximum 3

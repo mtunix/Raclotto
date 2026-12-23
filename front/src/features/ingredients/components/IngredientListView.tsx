@@ -30,39 +30,41 @@ export function IngredientListView(props: IngredientListViewProps) {
             ingredient.available && ingredient.applicable
         );
         const availableNonApplicable = filteredIngredients.filter(ingredient => 
-            ingredient.available && !ingredient.applicable
+            ingredient.available && !ingredient.applicable && !ingredient.awaits_check
         );
+        const awaitingCheck = filteredIngredients.filter(ingredient => ingredient.available && ingredient.awaits_check);
         const unavailableIngredients = filteredIngredients.filter(ingredient => !ingredient.available);
 
         const collapseItems = [];
 
-        // Add non-applicable ingredients in a collapsible section
+        const availableGroup = (key: string, label: string, items: IngredientForUserDto[]) => ({
+            key: `ingredients-${type}-${key}`,
+            label: (
+                <Space>
+                    <span className="ingredient-group-label">{label}</span>
+                    <Badge count={items.length} showZero classNames={{ indicator: "ingredient-group-count" }} />
+                </Space>
+            ),
+            children: (
+                <ItemList
+                    items={items}
+                    rowKey={(ingredient) => ingredient.id}
+                    renderItem={(ingredient: IngredientForUserDto) => (
+                        <IngredientListGroupItem
+                            ingredient={ingredient}
+                            onDelete={() => onDelete(ingredient)}
+                            onEdit={() => onEdit(ingredient)}
+                            available={ingredient.available}
+                        />
+                    )}
+                />
+            )
+        });
+        if (awaitingCheck.length > 0) {
+            collapseItems.push(availableGroup("awaiting-check", t("ingredient.unchecked"), awaitingCheck));
+        }
         if (availableNonApplicable.length > 0) {
-            collapseItems.push({
-                key: `ingredients-${type}-non-applicable`,
-                label: (
-                    <Space>
-                        <span className="ingredient-group-label">
-                            {t("ingredient.nonApplicable")}
-                        </span>
-                        <Badge count={availableNonApplicable.length} showZero classNames={{ indicator: "ingredient-group-count" }} />
-                    </Space>
-                ),
-                children: (
-                    <ItemList
-                        items={availableNonApplicable}
-                        rowKey={(ingredient) => ingredient.id}
-                        renderItem={(ingredient: IngredientForUserDto) => (
-                            <IngredientListGroupItem
-                                ingredient={ingredient}
-                                onDelete={() => onDelete(ingredient)}
-                                onEdit={() => onEdit(ingredient)}
-                                available={ingredient.available}
-                            />
-                        )}
-                    />
-                )
-            });
+            collapseItems.push(availableGroup("non-applicable", t("ingredient.nonApplicable"), availableNonApplicable));
         }
 
         // Add unavailable ingredients

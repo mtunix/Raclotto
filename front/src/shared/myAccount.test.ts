@@ -3,7 +3,6 @@ import { loginResult, me } from "../lib/api/__fixtures__/backendResponses";
 import { type Change, onChange } from "../lib/api/changes";
 import { FakeTransport } from "../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../lib/api/transport";
-import { DEFAULT_DIET_PREFERENCES, normalizeDiet } from "../model/diet";
 import { myAccount } from "./myAccount";
 
 let fake: FakeTransport;
@@ -25,16 +24,14 @@ afterEach(() => {
   setTransport(previous);
 });
 
-const veganOnly = { ...DEFAULT_DIET_PREFERENCES, meat: false, vegetarian: false, vegan: false };
-
 describe("changing the profile", () => {
-  it("sends the diet as the backend keeps it and holds the user it saved", async () => {
-    const saved = { ...me, ...normalizeDiet(veganOnly) };
+  it("sends only what changed and holds the user it saved", async () => {
+    const saved = { ...me, meat: false };
     fake.on("PATCH", "/auth/me", saved);
 
-    expect(await myAccount.update({ diet: veganOnly })).toEqual(saved);
+    expect(await myAccount.update({ meat: false })).toEqual(saved);
 
-    expect(fake.last("PATCH", "/auth/me")?.body).toEqual(normalizeDiet(veganOnly));
+    expect(fake.last("PATCH", "/auth/me")?.body).toEqual({ meat: false });
     expect(useAuthStore.getState().user).toEqual(saved);
   });
 
@@ -49,10 +46,18 @@ describe("changing the profile", () => {
   it("refetches nothing for what only the user sees", async () => {
     fake.on("PATCH", "/auth/me", { ...me, add_ingredient_of_the_hour: true });
 
-    await myAccount.update({ add_ingredient_of_the_hour: true, diet: DEFAULT_DIET_PREFERENCES });
+    await myAccount.update({ add_ingredient_of_the_hour: true });
 
-    expect(fake.last("PATCH", "/auth/me")?.body).toEqual({ add_ingredient_of_the_hour: true, ...DEFAULT_DIET_PREFERENCES });
+    expect(fake.last("PATCH", "/auth/me")?.body).toEqual({ add_ingredient_of_the_hour: true });
     expect(reported).toEqual([]);
+  });
+
+  it("refetches what the diet rules out when they change it", async () => {
+    fake.on("PATCH", "/auth/me", { ...me, nuts: false });
+
+    await myAccount.update({ nuts: false });
+
+    expect(reported).toEqual([{ type: "dietChanged" }]);
   });
 
   it("keeps the user as they were when the backend refuses", async () => {
@@ -64,33 +69,6 @@ describe("changing the profile", () => {
 
     expect(useAuthStore.getState().user).toEqual(me);
     expect(reported).toEqual([]);
-  });
-});
-
-describe("signing in a new account", () => {
-  beforeEach(() => {
-    useAuthStore.getState().logout();
-  });
-
-  it("saves the chosen diet as the backend keeps it and takes the user the save returned", async () => {
-    const saved = { ...loginResult.user, ...normalizeDiet(veganOnly) };
-    fake.on("PATCH", "/auth/me", saved);
-
-    await myAccount.signInNew(loginResult, veganOnly);
-
-    expect(fake.last("PATCH", "/auth/me")?.body).toEqual(normalizeDiet(veganOnly));
-    expect(useAuthStore.getState()).toMatchObject({ token: loginResult.token, user: saved, isAuthenticated: true });
-  });
-
-  it("stays signed in when the diet can't be saved", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    fake.on("PATCH", "/auth/me", () => {
-      throw new Error("offline");
-    });
-
-    await myAccount.signInNew(loginResult, veganOnly);
-
-    expect(useAuthStore.getState()).toMatchObject({ token: loginResult.token, user: loginResult.user });
   });
 });
 

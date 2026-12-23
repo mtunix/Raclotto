@@ -6,6 +6,7 @@ import {
     grantedAdmin,
     ingredientExport,
     ingredientImport,
+    ingredientsForUser,
     invite,
     me,
     session,
@@ -76,15 +77,43 @@ describe('user settings', () => {
         fireEvent.click(button('common.save'));
 
         await waitFor(() => expect(useAuthStore.getState().user).toEqual(saved));
-        expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({
-            name: 'Grace',
-            meat: false,
-            vegetarian: true,
-            vegan: true,
-            fish: me.fish,
-            gluten: me.gluten,
-        });
+        expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ name: 'Grace', meat: false });
         await waitFor(() => expect(button('common.save')).toBeDisabled());
+    });
+
+    it('settles the notice about new allergens with a changed diet, not with a new name', async () => {
+        const due = { ...me, allergen_notice_due: true };
+        fake.on('GET', '/auth/me', due).on('PATCH', '/auth/me', { ...due, name: 'Grace' });
+        useAuthStore.setState({ user: due });
+        await renderSettings();
+        const notice = screen.getByText('diet.newAllergensHere');
+        const diet = screen.getByText('settings.allOkToSnack');
+        expect(notice.compareDocumentPosition(diet)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+        fireEvent.change(screen.getByPlaceholderText('common.enterName'), { target: { value: 'Grace' } });
+        fireEvent.click(button('common.save'));
+        await waitFor(() => expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ name: 'Grace' }));
+        await waitFor(() => expect(button('common.save')).toBeDisabled());
+        fireEvent.click(screen.getByText('tags.nuts'));
+        fireEvent.click(button('common.save'));
+
+        await waitFor(() => expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ nuts: false, allergen_notice_due: false }));
+    });
+
+    it('closes the notice about new allergens without taking back what is being edited', async () => {
+        const due = { ...me, allergen_notice_due: true };
+        fake.on('GET', '/auth/me', due).on('PATCH', '/auth/me', me);
+        useAuthStore.setState({ user: due });
+        await renderSettings();
+        fireEvent.click(screen.getByText('tags.nuts'));
+
+        expect(screen.queryByRole('button', { name: 'diet.newAllergensSettings' })).not.toBeInTheDocument();
+        fireEvent.click(button('common.close'));
+
+        await waitFor(() => expect(screen.queryByText('diet.newAllergens')).not.toBeInTheDocument());
+        await waitFor(() => expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ allergen_notice_due: false }));
+        fireEvent.click(button('common.save'));
+        await waitFor(() => expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ nuts: false }));
     });
 
     it('keeps the diet hierarchy: vegetarian food stays allowed while meat is', async () => {
@@ -98,7 +127,7 @@ describe('user settings', () => {
         fireEvent.click(button('common.save'));
 
         await waitFor(() => expect(fake.last('PATCH', '/auth/me')).toBeDefined());
-        expect(fake.last('PATCH', '/auth/me')?.body).toMatchObject({ meat: false, vegetarian: false, vegan: true });
+        expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ meat: false, vegetarian: false });
     });
 });
 
@@ -189,6 +218,54 @@ describe('session settings', () => {
         expect(request?.query).toEqual({ session_key: session.key });
         expect((request?.body as { ingredients: { name: string }[] }).ingredients.map((i) => i.name))
             .toEqual(ingredientExport.ingredients.map((i) => i.name));
+    });
+
+    it('shows which allergens the file leaves open, and a click enters one', async () => {
+        fake.on('POST', '/ingredients/import', ingredientImport);
+        await renderSettings();
+        await openTab('settings.sessionSettings');
+        fireEvent.click(button('settings.import', screen.getByRole('tabpanel')));
+        const dialog = await screen.findByRole('dialog');
+        fireEvent.change(within(dialog).getByPlaceholderText('settings.pasteJsonHere'), {
+            target: { value: '{"ingredients": [{"name": "Pesto", "type": 2, "vegan": true, "egg": false, "gluten": true}]}' },
+        });
+
+        const chips = within(within(dialog).getByRole('group', { name: 'ingredient.allergens' }));
+        expect(chips.getByRole('button', { name: 'tags.egg' })).toHaveAttribute('aria-pressed', 'false');
+        expect(chips.getByRole('button', { name: 'tags.gluten' })).toHaveAttribute('aria-pressed', 'true');
+        expect(within(dialog).getByText('settings.importUnchecked')).toBeInTheDocument();
+        fireEvent.click(chips.getByRole('button', { name: 'tags.nuts, settings.notInFile' }));
+        expect(chips.getByRole('button', { name: 'tags.nuts' })).toHaveAttribute('aria-pressed', 'true');
+
+        fireEvent.click(button('settings.import', dialog));
+        await waitFor(() => expect(fake.last('POST', '/ingredients/import')).toBeDefined());
+        const [sent] = (fake.last('POST', '/ingredients/import')?.body as { ingredients: object[] }).ingredients;
+        expect(sent).toMatchObject({ nuts: true, gluten: true, egg: false });
+        expect(sent).not.toHaveProperty('shellfish');
+    });
+
+    it('shows what a reimport keeps: allergens already entered, which no click takes away', async () => {
+        const [stored] = ingredientsForUser;
+        fake.on('GET', '/ingredients', [{ ...stored, nuts: true }]);
+        await renderSettings();
+        await openTab('settings.sessionSettings');
+        fireEvent.click(button('settings.import', screen.getByRole('tabpanel')));
+        const dialog = await screen.findByRole('dialog');
+        const row = { id: stored.id, name: 'Pesto', type: 2, vegan: true, nuts: false, egg: 'traces' };
+        fireEvent.change(within(dialog).getByPlaceholderText('settings.pasteJsonHere'), {
+            target: { value: JSON.stringify({ ingredients: [row] }) },
+        });
+        const chips = within(within(dialog).getByRole('group', { name: 'ingredient.allergens' }));
+        expect(chips.getByRole('button', { name: 'tags.nuts' })).toHaveAttribute('aria-pressed', 'false');
+        expect(chips.getByRole('button', { name: 'tags.egg, settings.unreadableInFile' })).toBeInTheDocument();
+        expect(within(dialog).getByText('settings.allergenUnreadable')).toBeInTheDocument();
+
+        fireEvent.click(within(dialog).getByText('settings.importModeUpdate'));
+
+        expect(within(dialog).getByText('settings.reimportUnchecked')).toBeInTheDocument();
+        expect(within(dialog).queryByText('settings.importUnchecked')).not.toBeInTheDocument();
+        await waitFor(() => expect(chips.getByRole('button', { name: 'tags.nuts' })).toHaveAttribute('aria-pressed', 'true'));
+        expect(chips.getByRole('button', { name: 'tags.nuts' })).toBeDisabled();
     });
 
     it('imports nothing while a pasted name is longer than the backend takes', async () => {

@@ -12,13 +12,13 @@ export interface BanditOptions {
 /** The bandit's roll: the pan for `columns` reels, the reels spinning onto it, and rating the result. */
 export function useBanditSpin(sessionKey: string, items: IngredientDto[], options: BanditOptions) {
     const panRoll = useRollSession(sessionKey);
-    const { reels, unlock, spin: spinReels } = useBanditReels(items, options.columns);
+    const { reels, deal, spin: spinReels } = useBanditReels();
     const { state } = panRoll;
     const spinning = state.phase === "rolling" || state.phase === "revealing";
 
     async function spin() {
         if (spinning || items.length === 0) return;
-        unlock();
+        const dealt = deal(items, options.columns);
 
         // The modal opens with the roll; the reels spin once the pan is known.
         const pan = await panRoll.roll(
@@ -35,7 +35,7 @@ export function useBanditSpin(sessionKey: string, items: IngredientDto[], option
         if (!pan) return;
 
         try {
-            spinReels(pan.ingredients, panRoll.animationDone);
+            spinReels(dealt, pan.ingredients, panRoll.animationDone);
         } catch (error) {
             // The pan is rolled; show it without the spin.
             console.error("Failed to spin the bandit's columns:", error);

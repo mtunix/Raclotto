@@ -34,6 +34,8 @@ _ROLL_ERRORS = {
     RollError.Kind.INGREDIENT_NOT_DRAWABLE: ErrorSpec(
         ApiErrorCode.incorrect_parameters, 400, "Ingredient not drawable"
     ),
+    RollError.Kind.NOTHING_CHECKED: ErrorSpec(ApiErrorCode.allergens_unchecked, 409, "Nothing checked for allergens"),
+    RollError.Kind.NOT_TOLERATED: ErrorSpec(ApiErrorCode.not_tolerated, 409, "Ingredient not tolerated"),
     RollError.Kind.INVALID_OPTIONS: ErrorSpec(ApiErrorCode.missing_required_body_field, 400, "Invalid roll options"),
 }
 

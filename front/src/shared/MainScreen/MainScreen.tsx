@@ -11,6 +11,7 @@ import {useTranslation} from "react-i18next";
 import type {TFunction} from "i18next";
 import {PageHeader} from "../PageHeader/PageHeader";
 import { useCurrentSession } from "../currentSession";
+import { AllergenNotice } from "./AllergenNotice";
 import "./MainScreen.css";
 
 
@@ -34,6 +35,7 @@ export function MainScreen() {
     };
 
     const removeWidthCap = useAppStore((state) => state.removeWidthCap);
+    const inSettings = location.pathname.endsWith("/settings");
     const title = pageTitle(location.pathname, t);
     const pageClass = removeWidthCap ? "main-screen main-screen-wide" : "main-screen";
 
@@ -42,8 +44,9 @@ export function MainScreen() {
             <RulesIntroModal/>
             <Toolbar/>
             <main className="main-screen-page">
-                {/* It leads to the settings, where the account is kept. */}
-                {isGuest && !guestNoticeClosed && !location.pathname.endsWith("/settings") && (
+                {/* Both notices lead to the settings, which have their own. */}
+                {!inSettings && <AllergenNotice settingsPath={`/${session.id}/settings`} />}
+                {isGuest && !guestNoticeClosed && !inSettings && (
                     <Alert
                         type="info"
                         showIcon

@@ -5,6 +5,7 @@ import { useAppStore } from "../../AppSlice";
 import { useAuthStore } from "../../AuthSlice";
 import type { RollOutcomeDto } from "../../api/generated/model";
 import { imageGeneration, imageGenerationUnavailable, me, rating, rollOutcome } from "../../lib/api/__fixtures__/backendResponses";
+import { type Change, onChange } from "../../lib/api/changes";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { useRollSession } from "./rollSession";
@@ -123,6 +124,17 @@ describe("a roll or a rating that fails", () => {
         expect(pan).toBeUndefined();
         expect(hook.result.current.state.phase).toBe("idle");
         expect(await screen.findByText("apiError.api_error_code.session_closed")).toBeInTheDocument();
+    });
+
+    it("has the ingredients fetched again, which may no longer be what the view shows", async () => {
+        const reported: Change[] = [];
+        const stopHearing = onChange((change) => reported.push(change));
+        const { result } = renderHook(() => useRollSession("s1"), { wrapper: freshCache });
+
+        await act(() => result.current.roll(sessionClosed, { animated: false, failure: "generate.rollFailed" }));
+        stopHearing();
+
+        expect(reported).toEqual([{ type: "catalogChanged", sessionKey: "s1" }]);
     });
 
     it("says what the view names when the server gave no reason", async () => {
