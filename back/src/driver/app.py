@@ -1,5 +1,6 @@
 import logging
 from io import TextIOWrapper
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from flask import Config, Flask, Response, jsonify, send_from_directory
@@ -11,19 +12,47 @@ from back.src.api.registry import APIS
 from back.src.driver.clock import use_timezone
 from back.src.driver.migrations import migrate
 from back.src.driver.seeding import seed_admin, seed_defaults
+from back.src.driver.slow_requests import log_slow_requests
 from back.src.dto.profile_picture import PICTURES_PATH
 from back.src.interactor.profile_pictures import ProfilePictures
 
+logger = logging.getLogger(__name__)
 
-class _LazyFileHandler(logging.FileHandler):
-    """Creates the file, and its folder, only when the first record is written."""
+
+class _LazyFileHandler(RotatingFileHandler):
+    """Creates the file, and its folder, only when the first record is written. A full one becomes `<name>.1`.
+
+    Where the files can't be renamed, it keeps writing to the full one.
+    """
 
     def __init__(self, filename: Path) -> None:
-        super().__init__(filename, delay=True)
+        super().__init__(filename, maxBytes=5 * 1024 * 1024, backupCount=3, delay=True)
+        self._warned = False
 
     def _open(self) -> TextIOWrapper:
         Path(self.baseFilename).parent.mkdir(parents=True, exist_ok=True)
         return super()._open()
+
+    def doRollover(self) -> None:
+        try:
+            self._roll_over()
+        except OSError as error:
+            if not self._warned:
+                self._warned = True
+                logger.warning("Can't start a new log file, so %s keeps growing: %s", self.baseFilename, error)
+
+    def _roll_over(self) -> None:
+        """Like the standard library's, but one that fails halfway deletes nothing, however often it is tried again."""
+        if self.stream:
+            stream, self.stream = self.stream, None
+            stream.close()
+        # One more than is kept: the oldest is deleted last, once every rename has worked.
+        files = [Path(self.baseFilename), *(Path(f"{self.baseFilename}.{n}") for n in range(1, self.backupCount + 2))]
+        # Files after a gap stay: an earlier try has moved them already.
+        gap = next((n for n, file in enumerate(files) if n and not file.exists()), len(files) - 1)
+        for n in range(gap, 0, -1):
+            self.rotate(str(files[n - 1]), str(files[n]))
+        files[-1].unlink(missing_ok=True)
 
 
 # For what never changes at its address: a year, without asking again.
@@ -39,6 +68,10 @@ class App(Flask):
         apis: list[type[BaseApi]] | None = None,
         frontend_folder: Path | None = None,
     ) -> None:
+        # Before anything logs: Flask gives its logger a handler of its own while the root logger has none, and
+        # every message would show twice once something (waitress, `logging.error`) gives the root one.
+        logging.basicConfig(format="[%(asctime)s] %(levelname)s in %(name)s: %(message)s")
+
         # No Flask static route: it would answer every path before `serve` can fall back to index.html.
         super().__init__(name, static_folder=None)
         self.frontend_folder = Path(self.root_path) / "static" if frontend_folder is None else frontend_folder
@@ -55,6 +88,7 @@ class App(Flask):
             # The context stays pushed; a transaction left open in it would keep the database locked.
             self.db.session.remove()
             app_context.push()
+            log_slow_requests(self, self.db.engine)
 
         self.init_mikado_api()
         self.add_url_rule(rule=f"{PICTURES_PATH}/<key>", view_func=self.serve_picture, methods=["GET"])

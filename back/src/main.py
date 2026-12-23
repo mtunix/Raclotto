@@ -21,7 +21,7 @@ def create_app(environ: Mapping[str, str]) -> App:
 
 
 def serve(app: App, serve_with: Callable[..., None] = waitress.serve) -> None:
-    # waitress logs "Serving on ..." at INFO; the root logger it sets up shows WARNING and up.
+    # waitress logs "Serving on ..." at INFO; the root logger, whose level it would inherit, shows WARNING and up.
     logging.getLogger("waitress").setLevel(logging.INFO)
     options: dict[str, object] = {
         "host": app.config["HOST"],

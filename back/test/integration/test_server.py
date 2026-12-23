@@ -5,8 +5,10 @@ import secrets
 import tempfile
 import unittest
 from collections.abc import Callable
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from datetime import UTC, datetime, timedelta
+from functools import partial
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -231,6 +233,77 @@ class TestLogFile(ServerTest):
 
         self.assertTrue(log_file.exists())
 
+    def small_log(self) -> tuple[App, RotatingFileHandler]:
+        """The app with a log file that is full after a few records."""
+        app = self.build()
+        [handler] = [h for h in app.logger.handlers if isinstance(h, RotatingFileHandler)]
+        self.assertGreater(handler.maxBytes, 0)
+        handler.maxBytes = 200
+        return app, handler
+
+    def write_older_files(self) -> None:
+        for number in (1, 2, 3):
+            self.log_file.with_name(f"raclotto-api.log.{number}").write_text(f"Old {number}\n")
+
+    def written(self) -> dict[str, str]:
+        return {
+            file.name: file.read_text() for file in self.log_file.parent.glob("raclotto-api.log*") if file.is_file()
+        }
+
+    def test_a_full_log_file_makes_way_for_a_new_one(self):
+        app, _ = self.small_log()
+
+        for number in range(20):
+            app.logger.info("Message %d", number)
+
+        self.assertEqual(sorted(self.written()), ["raclotto-api.log", *(f"raclotto-api.log.{n}" for n in (1, 2, 3))])
+        self.assertIn("Message 19", self.log_file.read_text())
+
+    def test_a_log_file_that_cannot_be_renamed_keeps_growing(self):
+        self.write_older_files()
+        self.log_file.write_text("Full before the update\n" * 20)
+        # Stops the renames for root too, unlike a folder without write permission.
+        (self.log_file.with_name("raclotto-api.log.4") / "in the way").mkdir(parents=True)
+        app, _ = self.small_log()
+
+        with redirect_stderr(io.StringIO()) as stderr, self.assertLogs("back.src.driver.app") as warnings:
+            for number in range(20):
+                app.logger.info("Message %d.", number)
+
+        written = self.written()
+        log = written.pop("raclotto-api.log")
+        self.assertIn("Full before the update", log)
+        self.assertEqual([number for number in range(20) if f"Message {number}." not in log], [])
+        self.assertEqual(written, {f"raclotto-api.log.{n}": f"Old {n}\n" for n in (1, 2, 3)})
+        self.assertEqual(len(warnings.output), 1)
+        self.assertNotIn("Traceback", stderr.getvalue())
+
+    def test_a_rollover_that_fails_halfway_loses_nothing(self):
+        self.write_older_files()
+        app, handler = self.small_log()
+
+        def rename_all_but_the_current(source: str, target: str) -> None:
+            if source == str(self.log_file):
+                raise PermissionError(source)
+            Path(source).replace(target)
+
+        handler.rotator = rename_all_but_the_current
+        with self.assertLogs("back.src.driver.app"):
+            for number in range(20):
+                app.logger.info("Message %d.", number)
+
+        everything = "".join(self.written().values())
+        expected = [*(f"Old {n}\n" for n in (1, 2, 3)), *(f"Message {n}.\n" for n in range(20))]
+        self.assertEqual([record for record in expected if record not in everything], [])
+
+        handler.rotator = None
+        app.logger.info("Message 20.")
+
+        written = self.written()
+        self.assertEqual(sorted(written), ["raclotto-api.log", *(f"raclotto-api.log.{n}" for n in (1, 2, 3))])
+        self.assertIn("Message 19.", written["raclotto-api.log.1"])
+        self.assertIn("Message 20.", written["raclotto-api.log"])
+
     def test_test_and_in_memory_configs_write_no_log_file(self):
         class Bare(RaclottoConfig):
             SQLALCHEMY_DATABASE_URI = f"sqlite:///{self.database}"
@@ -240,6 +313,60 @@ class TestLogFile(ServerTest):
                 app = self.build(lambda _: App(f"raclotto-test-{config.__name__}", db, config))  # noqa: B023  # called at once
 
                 self.assertEqual(self.log_files(app), [])
+
+
+class TestStderr(ServerTest):
+    def setUp(self):
+        super().setUp()
+        # A new process: nothing has set up logging yet.
+        root = logging.getLogger()
+        self.addCleanup(setattr, root, "handlers", root.handlers)
+        waitress_logger = logging.getLogger("waitress")
+        self.addCleanup(waitress_logger.setLevel, waitress_logger.level)
+
+    def start(self, create: Callable[[dict[str, str]], App], **environ: str) -> str:
+        """What one start of the production server writes to stderr, with messages from each kind of logger."""
+        logging.getLogger().handlers = []
+
+        class Server:
+            def __init__(self, app: App, **_: object) -> None:
+                self.app = app
+
+            def print_listen(self, _: str) -> None:
+                logging.getLogger("waitress").info("from waitress")
+
+            def run(self) -> None:
+                self.app.logger.info("from the app")
+                logging.getLogger("back.src.interactor.events").warning("from a module")
+                try:
+                    raise RuntimeError("from a traceback")
+                except RuntimeError:
+                    logging.error("from the root", exc_info=True)
+
+        with redirect_stderr(io.StringIO()) as stderr:
+            app = self.build(create, **environ)
+            serve = partial(waitress.serve, _server=Server)  # type: ignore[arg-type]  # as much of a server as it calls
+            main.serve(app, serve_with=serve)
+        self.dispose(app)
+        return stderr.getvalue()
+
+    def test_every_start_shows_each_message_once(self):
+        class NoLogFile(RaclottoConfig):
+            SQLALCHEMY_DATABASE_URI = f"sqlite:///{self.database}"
+
+        def without_a_log_file(_: dict[str, str]) -> App:
+            return App("raclotto-server", db, NoLogFile)
+
+        for name, create, environ in (
+            ("first start", main.create_app, {"RACLOTTO_ADMIN_PASSWORD": "first-boot"}),
+            ("second start", main.create_app, {"RACLOTTO_ADMIN_PASSWORD": "first-boot"}),
+            ("without a log file", without_a_log_file, {}),
+        ):
+            with self.subTest(name):
+                stderr = self.start(create, **environ)
+
+                sources = ("waitress", "the app", "a module", "a traceback", "the root")
+                self.assertEqual({s: stderr.count(f"from {s}\n") for s in sources}, dict.fromkeys(sources, 1), stderr)
 
 
 class TestAdminBootstrap(ServerTest):

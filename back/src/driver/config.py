@@ -28,6 +28,8 @@ class RaclottoConfig(Config):
     LOG_FILE: str | None = None
     # Flask refuses a larger request body, chunked ones included, with a 413.
     MAX_CONTENT_LENGTH = 5 * 1024 * 1024
+    # A request that takes longer is logged with its route.
+    SLOW_REQUEST_MS = 200
 
 
 class ConfigInMemory(RaclottoConfig):

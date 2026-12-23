@@ -26,6 +26,7 @@ patterns from its neighbours.
 | App wiring | `driver/app.py`, `driver/seeding.py`, `driver/seed_data.py`, `api/registry.py`, `api/base_api.py` | Flask app, seeding at every start and its data, route registry (`APIS`), error handlers. |
 | Spec | `api/openapi.py` | Builds `back/openapi.json` from the endpoint declarations. |
 | Migrations | `driver/migrations.py`, `back/migrations/` | Alembic; the app migrates its database at startup (below). |
+| Slow requests | `driver/slow_requests.py` | One app log line per request over `SLOW_REQUEST_MS` (`driver/config.py`): route pattern, status, time, wait for the write lock, queries; never the address, which can hold a secret. |
 | Frontend serving | `driver/app.py` (`App.serve`) | Files of the frontend build in `static/`, those under `assets/` cached for a year (their names carry a hash); any other non-API path gets `index.html` for the browser router. |
 | Pictures | `driver/app.py` (`App.serve_picture`) | `/api/pictures/<key>`: a profile picture's bytes, without a token (ADR 0010); DTOs carry this address (`picture_url`), never the picture. |
 | Auth | `auth/` | JWT (carries the user's `token_version`), the `@require_auth` guard, the in-memory login throttle (5 failures per address and account per 15 min; wrong invite tokens per address) and generation limit (5 pictures per user per hour, both endpoints). |
@@ -252,7 +253,7 @@ otherwise; run them from the repo root.
 | `RACLOTTO_ADMIN_PASSWORD` | — | Creates user `admin` only when none exists; never changes an existing one. |
 | `RACLOTTO_HOST`, `RACLOTTO_PORT` | `127.0.0.1`, `8081` | Production listen address. The dev server always binds 127.0.0.1. |
 | `RACLOTTO_TIMEZONE` | `Europe/Berlin` | The server's clock (`driver/clock.py`): stored times are naive in it, response DTOs send them with its offset (`Timestamp`). |
-| `RACLOTTO_LOG_FILE` | `raclotto-api.log` | App log; a relative path is under the instance folder (`instance/raclotto-api.log`). Test and in-memory configs write no log file. |
+| `RACLOTTO_LOG_FILE` | `raclotto-api.log` | App log; a relative path is under the instance folder (`instance/raclotto-api.log`). Starts a new file at 5 MB and keeps three old ones. Test and in-memory configs write no log file. |
 | `RACLOTTO_TRUSTED_PROXY` | — | The reverse proxy whose `X-Forwarded-For/-Proto/-Host` waitress believes (`127.0.0.1`, or `*` in compose). |
 | `GOOGLE_GENAI_API_KEY` | — | Image generation; unavailable without it. |
 

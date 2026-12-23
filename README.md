@@ -82,6 +82,7 @@ package settings, or run `docker login ghcr.io` on the server with a token that 
 - **Which version runs:** `curl https://<domain>/api/health`.
 - **Build on the server instead:** `docker compose up -d --build` (reports version `dev`).
 - **Logs:** `docker compose logs -f app`; the app log is also in the volume (`raclotto-api.log`).
+  It names [what is slow](#finding-what-is-slow).
 
 All data (the database, generated images included, and the app log) lives in the `data` volume at
 `/app/instance`. The database is `raclotto.db` together with its `raclotto.db-wal` file, which can
@@ -133,10 +134,32 @@ raclotto.example.com {
 }
 ```
 
-- **Logs:** `journalctl -u raclotto -f`, and `instance/raclotto-api.log`.
+- **Logs:** `journalctl -u raclotto -f`, and `instance/raclotto-api.log`, which names
+  [what is slow](#finding-what-is-slow).
 - **Back up:** `sudo -u raclotto venv/bin/python -m back.src.backup - > ~/raclotto-$(date +%F).db`.
 - **Restore:** `sudo systemctl stop raclotto && sudo rm -f instance/raclotto.db-wal instance/raclotto.db-shm && sudo install -o raclotto -g raclotto -m 600 raclotto-<date>.db instance/raclotto.db && sudo systemctl start raclotto`.
   Copy the database only with the backup command: recent changes can be in `instance/raclotto.db-wal`.
+
+## Finding what is slow
+
+A request that takes longer than 200 ms leaves a line in the app log: its method and route, status,
+total time, the part of it spent waiting for the database's write lock, and its number of queries.
+
+```
+Slow request: GET /api/stats 200 ms=412 waited_ms=230 queries=57
+```
+
+This lists the slowest routes first, by the average time they took themselves, without the waiting:
+
+```bash
+cat instance/raclotto-api.log* | awk -F'Slow request: ' 'NF>1{split($2,f,/[ =]/); k=f[1]" "f[2]; own=f[5]-f[7]; n[k]++; s[k]+=own; if(own>m[k])m[k]=own} END{for(k in n) printf "%6d ms avg %6d ms max %5d x  %s\n", s[k]/n[k], m[k], n[k], k}' | sort -rn
+```
+
+With Docker, start it with `docker compose exec -T app sh -c 'cat instance/raclotto-api.log*' | awk …`
+instead. Two kinds of route are slow on purpose: generating pictures (`/generate-banana`,
+`/generate-profile-picture`) waits for the image model, and signing in, registering, claiming a guest
+account and changing a password hash the password. At 5 MB the app starts a new log file and keeps
+the three before it (`raclotto-api.log.1` to `.3`).
 
 ## Undoing a migration
 
