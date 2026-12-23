@@ -76,6 +76,16 @@ class AchievementStatus:
     progress: float | None
 
 
+@dataclass(frozen=True)
+class _Table:
+    """What a session's members are judged by alike, loaded once per fact."""
+
+    session: RaclottoSession
+    pans: list[Pan]
+    drawable_fills: frozenset[int]
+    drawable_sauces: frozenset[int]
+
+
 class Achievements:
     def __init__(self, evaluators: Mapping[str, AchievementEvaluator] | None = None):
         """``evaluators`` maps achievement key to evaluator; defaults to the app registry."""
@@ -96,6 +106,7 @@ class Achievements:
 
         changes = AchievementChanges()
         histories: dict[int, History] = {}
+        tables: dict[int, _Table] = {}
 
         for achievement in self._achievements.all():
             evaluator = self._evaluator(achievement)
@@ -108,7 +119,10 @@ class Achievements:
                     continue
 
                 if subject.id not in histories:
-                    histories[subject.id] = self._history(subject, self._judged_in(subject, fact))
+                    session = self._judged_in(subject, fact)
+                    if session.id not in tables:
+                        tables[session.id] = self._table(session)
+                    histories[subject.id] = self._history(subject, tables[session.id])
                 progress = min(1.0, evaluator.judge(fact, histories[subject.id]))
 
                 if progress >= 1.0 and not held:
@@ -126,7 +140,7 @@ class Achievements:
         """Every achievement with the user's unlocked flag and progress. Read-only."""
         held = {a.id for a in user.achievements}
         session = self._latest_session(user)
-        history = self._history(user, session) if session else None
+        history = self._history(user, self._table(session)) if session else None
 
         statuses = []
         for achievement in self._achievements.all():
@@ -171,17 +185,25 @@ class Achievements:
             return self._latest_session(user) or fact.session
         return fact.session
 
-    def _history(self, user: User, session: RaclottoSession) -> History:
+    def _table(self, session: RaclottoSession) -> _Table:
         pool = Drawable(session)
+        return _Table(
+            session=session,
+            pans=self._pans.of_session(session.id),
+            drawable_fills=frozenset(i.id for i in pool.of_type(IngredientType.FILL)),
+            drawable_sauces=frozenset(i.id for i in pool.of_type(IngredientType.SAUCE)),
+        )
+
+    def _history(self, user: User, table: _Table) -> History:
         return History(
             subject=user,
-            session=session,
-            session_pans=self._pans.of_session(session.id),
+            session=table.session,
+            session_pans=table.pans,
             own_pans=sorted(self._pans.by_user(user.id), key=_oldest_first),
             ratings_given=self._ratings.count_by_user(user.id),
             sessions_created=len(self._sessions.by_creator(user.id)),
-            drawable_fills=frozenset(i.id for i in pool.of_type(IngredientType.FILL)),
-            drawable_sauces=frozenset(i.id for i in pool.of_type(IngredientType.SAUCE)),
+            drawable_fills=table.drawable_fills,
+            drawable_sauces=table.drawable_sauces,
         )
 
     def _latest_session(self, user: User) -> RaclottoSession | None:

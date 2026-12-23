@@ -57,6 +57,17 @@ class TestAchievements(AppTest):
         self.assertEqual(titles(changes.unlocked_for(self.ben.id)), {"Last Pan standing"})
         self.assertNotIn("Last Pan standing", held(self.ana))
 
+    def test_a_roll_loads_the_session_once_however_many_joined(self):
+        for user in (self.ana, self.ben, *(self.make_user(f"guest {n}", meat=True) for n in range(6))):
+            self.roll_pan(user)
+        db.session.commit()
+
+        with self.recorded_statements() as statements:
+            self.achievements.record(PanRolled(self.session.pans[-1], self.ana, self.session))
+
+        self.assertEqual(sum("WHERE pan.session_id = ?" in s for s in statements), 1)
+        self.assertEqual(sum("WHERE ingredient.session_id = ?" in s for s in statements), 2)
+
     def test_king_of_the_grill_moves_to_whoever_leads(self):
         self.roll_pan(self.ana)
         self.assertIn("King of the Grill", held(self.ana))

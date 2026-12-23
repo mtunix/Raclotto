@@ -2,7 +2,7 @@
 
 import unittest
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from datetime import datetime, timedelta
 
 from sqlalchemy import event
@@ -114,13 +114,17 @@ class AppTest(unittest.TestCase):
         db.session.commit()
         return invite
 
-    @contextmanager
-    def recorded_writes(self) -> Iterator[list[str]]:
+    def recorded_writes(self) -> AbstractContextManager[list[str]]:
         """The INSERT, UPDATE and DELETE statements sent to the database inside the block."""
+        return self.recorded_statements(("INSERT", "UPDATE", "DELETE"))
+
+    @contextmanager
+    def recorded_statements(self, starting_with: tuple[str, ...] = ("",)) -> Iterator[list[str]]:
+        """The statements sent to the database inside the block, all of them by default."""
         statements: list[str] = []
 
         def record(conn, cursor, statement, *args):
-            if statement.lstrip().upper().startswith(("INSERT", "UPDATE", "DELETE")):
+            if statement.lstrip().upper().startswith(starting_with):
                 statements.append(statement)
 
         event.listen(db.engine, "before_cursor_execute", record)
