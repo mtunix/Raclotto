@@ -20,6 +20,9 @@ class UserRepository(BaseRepository[User]):
     def by_name(self, name: str) -> User | None:
         return db.session.query(User).filter_by(name=name).first()
 
+    def any_admin(self) -> bool:
+        return db.session.query(User).filter_by(is_admin=True).first() is not None
+
     def all_by_name(self) -> list[User]:
         return db.session.query(User).order_by(func.lower(User.name)).all()
 

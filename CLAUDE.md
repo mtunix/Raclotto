@@ -250,7 +250,7 @@ otherwise; run them from the repo root.
 |---|---|---|
 | `RACLOTTO_JWT_SECRET` | — | Required in production: ≥ 32 bytes, not a value that was in source. Dev ignores it. |
 | `RACLOTTO_DATABASE_URL` | `sqlite:///raclotto.db` | `alembic` reads it too, but not from `.env`; give SQLite an absolute path so both open the same file. |
-| `RACLOTTO_ADMIN_PASSWORD` | — | Creates user `admin` only when none exists; never changes an existing one. |
+| `RACLOTTO_ADMIN_PASSWORD` | — | Creates user `admin` only when no admin exists, whatever their name; never changes an existing user. |
 | `RACLOTTO_HOST`, `RACLOTTO_PORT` | `127.0.0.1`, `8081` | Production listen address. The dev server always binds 127.0.0.1. |
 | `RACLOTTO_TIMEZONE` | `Europe/Berlin` | The server's clock (`driver/clock.py`): stored times are naive in it, response DTOs send them with its offset (`Timestamp`). |
 | `RACLOTTO_LOG_FILE` | `raclotto-api.log` | App log; a relative path is under the instance folder (`instance/raclotto-api.log`). Starts a new file at 5 MB and keeps three old ones. Test and in-memory configs write no log file. |

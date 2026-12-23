@@ -10,7 +10,7 @@ from back.src.driver.seed_data import ACHIEVEMENTS, LEVELS
 from back.src.entity.achievement import Achievement
 from back.src.entity.level import Level
 from back.src.entity.preparation_type import PreparationType
-from back.src.interactor.accounts import Accounts
+from back.src.interactor.accounts import AccountError, Accounts
 from back.src.repository.achievement_repository import AchievementRepository
 from back.src.repository.level_repository import LevelRepository
 from back.src.repository.preparation_type_repository import PreparationTypeRepository
@@ -28,16 +28,21 @@ def seed_defaults() -> None:
 
 
 def seed_admin(password: str | None) -> None:
-    """Create the user `admin` if there is none; an existing one is left alone.
+    """Create the user `admin` if there is no admin yet, whatever their name; an existing one is left alone.
 
     Runs after `seed_defaults`: the admin starts at the lowest level.
     """
-    if UserRepository().by_name("admin"):
+    if UserRepository().any_admin():
         return
     if not password:
         logging.warning("No admin user exists and RACLOTTO_ADMIN_PASSWORD is not set; none was created")
         return
-    Accounts().create_user("admin", "admin@raclotto.local", password, is_admin=True)
+    try:
+        Accounts().create_user("admin", "admin@raclotto.local", password, is_admin=True)
+    except AccountError:
+        # Not worth keeping the app from starting, nor a reason to promote whoever has the name.
+        logging.warning("No admin user exists, but the name or email of the user to create is taken; none was created")
+        return
     db.session.commit()
     logging.info("Admin user created successfully")
 

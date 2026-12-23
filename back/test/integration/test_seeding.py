@@ -61,6 +61,33 @@ class TestSeedAdmin(AppTest):
 
         self.assertEqual(writes, [])
 
+    def test_a_renamed_admin_is_still_the_admin(self):
+        seed_admin("first-boot")
+        admin = UserRepository().by_name("admin")
+        assert admin is not None
+        admin.name = "Raclette Boss"
+        db.session.commit()
+
+        with self.recorded_writes() as writes:
+            seed_admin("first-boot")
+
+        self.assertEqual(writes, [])
+
+    def test_a_name_or_email_taken_by_someone_else_creates_none_and_warns(self):
+        for name, email in (("admin", "ana@example.com"), ("Ana", "admin@raclotto.local")):
+            with self.subTest(name=name, email=email):
+                user = Accounts().create_user(name, email, "password")
+                db.session.commit()
+
+                with self.assertLogs(level="WARNING") as logs, self.recorded_writes() as writes:
+                    seed_admin("first-boot")
+
+                self.assertEqual(writes, [])
+                self.assertFalse(user.is_admin)
+                self.assertTrue(any("taken" in line for line in logs.output), logs.output)
+                db.session.delete(user)
+                db.session.commit()
+
     def test_without_a_password_creates_none_and_warns(self):
         with self.assertLogs(level="WARNING") as logs:
             seed_admin(None)
