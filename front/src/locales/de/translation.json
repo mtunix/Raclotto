@@ -539,7 +539,13 @@
     "ratingCount_one": "{{count}} Bewertung",
     "ratingCount_other": "{{count}} Bewertungen",
     "nothingRolled": "In dieser Session hat niemand eine Pfanne gezogen.",
-    "nothingRated": "Keine Pfanne wurde bewertet, also gibt es keine beste oder schlechteste."
+    "nothingRated": "Keine Pfanne wurde bewertet, also gibt es keine beste oder schlechteste.",
+    "saveImage": "Als Bild speichern",
+    "shareImage": "Teilen",
+    "imageFailed": "Das Bild konnte nicht erstellt werden.",
+    "shareFailed": "Das Bild konnte nicht geteilt werden. Du kannst es stattdessen speichern.",
+    "imageReady": "Das Bild ist fertig. Tippe noch einmal auf „Teilen“.",
+    "by": "von {{name}}"
   },
   "rules": {
     "title": "Regeln",

@@ -15,6 +15,7 @@ import { KeyFigures } from "../../shared/KeyFigures/KeyFigures";
 import { PageHeader } from "../../shared/PageHeader/PageHeader";
 import { IngredientDisplay } from "../../shared/IngredientDisplay/IngredientDisplay";
 import { LoadingPage } from "../../shared/Loading/Loading";
+import { RecapImageButtons } from "./RecapImageButtons";
 import "./RecapView.css";
 import { EmptyState } from "../../shared/EmptyState/EmptyState";
 import { PanIcon } from "../../shared/icons/DomainIcons";
@@ -156,6 +157,8 @@ export function RecapView() {
                     { key: "participants", title: t("recap.participants"), value: recap.participants.length },
                 ]}
             />
+
+            <RecapImageButtons recap={recap} />
 
             {recap.pan_count === 0 ? (
                 <Card><EmptyState icon={<PanIcon />} title={t("recap.nothingRolled")} /></Card>

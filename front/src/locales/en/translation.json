@@ -539,7 +539,13 @@
     "ratingCount_one": "{{count}} rating",
     "ratingCount_other": "{{count}} ratings",
     "nothingRolled": "Nobody rolled a pan in this session.",
-    "nothingRated": "No pan was rated, so there is no best or worst pan."
+    "nothingRated": "No pan was rated, so there is no best or worst pan.",
+    "saveImage": "Save as image",
+    "shareImage": "Share",
+    "imageFailed": "The image couldn't be made.",
+    "shareFailed": "The image couldn't be shared. You can save it instead.",
+    "imageReady": "The image is ready. Tap “Share” once more.",
+    "by": "by {{name}}"
   },
   "rules": {
     "title": "Rules",

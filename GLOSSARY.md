@@ -304,7 +304,8 @@ Code: `EventConfig` (`session_id` and `party_id` null for global), `EventConfigD
 **Recap**:
 What a session came to: pan and rating counts, the best and worst rated pan, the boldest pan
 (most XP), the favorite ingredient, and each participant's pans, XP and stars. Shown when a session
-is closed, and to anyone opening a closed session they cannot reactivate.
+is closed, and to anyone opening a closed session they cannot reactivate. Its best, boldest and
+worst pans can be saved or shared as an image.
 Code: `SessionRecaps().of`, `Recap`, `SessionRecapDto`.
 
 ## Profile pictures

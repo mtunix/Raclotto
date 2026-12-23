@@ -48,7 +48,7 @@
   --rc-page-width-report: 1100px;
   --rc-page-width-reading: 800px;
 
-  /* Melt (AppTheme.tsx): rewards are cheese yellow, the ingredient of the hour a flame; text on the primary colour. */
+  /* Melt (palette.ts): rewards are cheese yellow, the ingredient of the hour a flame; text on the primary colour. */
   --rc-color-gold: #fbbf24;
   --rc-color-gold-light: #fde68a;
   --rc-color-flame: #ea580c;

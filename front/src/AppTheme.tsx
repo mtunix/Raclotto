@@ -1,6 +1,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { StyleProvider } from "@ant-design/cssinjs";
 import { App, ConfigProvider, theme, type ConfigProviderProps, type ThemeConfig } from "antd";
+import { melt, type Palette } from "./palette";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const TOUCH_QUERY = "(pointer: coarse)";
@@ -22,38 +23,6 @@ function useMediaQuery(query: string): boolean {
 export function usePrefersDark(): boolean {
   return useMediaQuery(DARK_QUERY);
 }
-
-/** The Melt palette: rind orange to press, cheese yellow to reward, herb green for done; tokens.css repeats what CSS outside antd needs. */
-const melt = {
-  light: {
-    primary: "#B45309",
-    onPrimary: "#FFFFFF",
-    success: "#4D7C0F",
-    text: "#2A1F14",
-    textSecondary: "#6B5D4F",
-    layout: "#FFFBF0",
-    container: "#FFFFFF",
-    elevated: "#FFFFFF",
-    border: "#E2D5BF",
-    borderSecondary: "#EDE3D1",
-    starEmpty: "#968670",
-  },
-  dark: {
-    primary: "#F59E0B",
-    onPrimary: "#1C1305",
-    success: "#8DB33A",
-    text: "#F5EEE3",
-    textSecondary: "#B3A594",
-    layout: "#17130E",
-    container: "#221C15",
-    elevated: "#2C251C",
-    border: "#4A3E32",
-    borderSecondary: "#3A3027",
-    starEmpty: "#8C7B68",
-  },
-};
-
-type Palette = (typeof melt)["light"];
 
 /**
  * Sizes for either pointer: compact under a mouse, finger-sized on a touch screen, where every control is a
