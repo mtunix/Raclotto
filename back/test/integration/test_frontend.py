@@ -25,6 +25,8 @@ class FrontendTest(unittest.TestCase):
         (build / "robots.txt").write_text("User-agent: *")
         (build / "static" / "js").mkdir(parents=True)
         (build / "static" / "js" / "main.1a2b.js").write_text("console.log(1)")
+        (build / "assets").mkdir()
+        (build / "assets" / "index-1a2b3c4d.js").write_text("console.log(2)")
         cls.app = App("raclotto-frontend-test", db, ConfigTest, frontend_folder=build)
         # App() leaves its startup context pushed; the requests below bring their own.
         app_ctx.pop()
@@ -45,6 +47,17 @@ class FrontendTest(unittest.TestCase):
             with self.subTest(path=path):
                 response = self.get(path)
                 self.assertEqual((response.status_code, response.text), (200, body))
+
+    def test_browsers_keep_hashed_assets_and_ask_again_for_everything_else(self):
+        kept = "public, max-age=31536000, immutable"
+        for path, expected in (("/assets/index-1a2b3c4d.js", kept), ("/robots.txt", "no-cache"), ("/", "no-cache")):
+            with self.subTest(path=path):
+                response = self.get(path)
+                self.assertEqual((response.status_code, response.headers["Cache-Control"]), (200, expected))
+
+        missing = self.get("/assets/index-older.js")
+        self.assertEqual(missing.status_code, 404)
+        self.assertNotEqual(missing.headers.get("Cache-Control"), kept)
 
     def test_app_routes_get_the_index_so_reloads_and_invite_links_work(self):
         for path in ("/", "/login", "/register?token=abc", "/0b6f1c9e-3c1d-4f7a-9a51-2f1f0e1d7c11/history"):

@@ -26,7 +26,7 @@ patterns from its neighbours.
 | App wiring | `driver/app.py`, `driver/seed_data.py`, `api/registry.py`, `api/base_api.py` | Flask app, seeding and its data, route registry (`APIS`), error handlers. |
 | Spec | `api/openapi.py` | Builds `back/openapi.json` from the endpoint declarations. |
 | Migrations | `driver/migrations.py`, `back/migrations/` | Alembic; the app migrates its database at startup (below). |
-| Frontend serving | `driver/app.py` (`App.serve`) | Files of the frontend build in `static/`; any other non-API path gets `index.html` for the browser router. |
+| Frontend serving | `driver/app.py` (`App.serve`) | Files of the frontend build in `static/`, those under `assets/` cached for a year (their names carry a hash); any other non-API path gets `index.html` for the browser router. |
 | Pictures | `driver/app.py` (`App.serve_picture`) | `/api/pictures/<key>`: a profile picture's bytes, without a token (ADR 0010); DTOs carry this address (`picture_url`), never the picture. |
 | Auth | `auth/` | JWT (carries the user's `token_version`), the `@require_auth` guard, the in-memory login throttle (5 failures per address and account per 15 min; wrong invite tokens per address) and generation limit (5 pictures per user per hour, both endpoints). |
 

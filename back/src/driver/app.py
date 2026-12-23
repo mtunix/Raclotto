@@ -24,6 +24,10 @@ class _LazyFileHandler(logging.FileHandler):
         return super()._open()
 
 
+# For what never changes at its address: a year, without asking again.
+KEEP = "max-age=31536000, immutable"
+
+
 class App(Flask):
     def __init__(
         self,
@@ -72,7 +76,11 @@ class App(Flask):
         if path == "api" or path.startswith("api/"):
             raise NotFound()
         if path and (self.frontend_folder / path).is_file():
-            return send_from_directory(self.frontend_folder, path)
+            response = send_from_directory(self.frontend_folder, path)
+            if path.startswith("assets/"):
+                # Vite names these by their content, so a changed file has another path.
+                response.headers["Cache-Control"] = f"public, {KEEP}"
+            return response
         if "." in path.rsplit("/", 1)[-1]:
             # A missing asset, e.g. a chunk of an older build: the index in its place would hide that.
             raise NotFound()
@@ -89,7 +97,7 @@ class App(Flask):
             raise NotFound()
         response = Response(picture.content, mimetype=picture.mime_type)
         # A changed picture gets a new address.
-        response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+        response.headers["Cache-Control"] = f"private, {KEEP}"
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
