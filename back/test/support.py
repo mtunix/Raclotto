@@ -14,6 +14,7 @@ from back.src.auth.throttle import GenerationLimit, LoginThrottle
 from back.src.driver.app import App
 from back.src.driver.config import ConfigInMemory
 from back.src.driver.database import db
+from back.src.driver.seeding import seed_defaults
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.invite_token import InviteToken
 from back.src.entity.pan import Pan
@@ -49,9 +50,7 @@ class AppTest(unittest.TestCase):
         db.session.remove()
         db.drop_all()
         db.create_all()
-        self.app.init_levels()
-        self.app.init_achievements()
-        self.app.init_preparation_types()
+        seed_defaults()
         self.app.extensions["login_throttle"] = LoginThrottle()
         self.app.extensions["generation_limit"] = GenerationLimit()
         self.client = self.app.test_client()

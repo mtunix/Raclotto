@@ -19,7 +19,7 @@ down_revision: str | None = "8f3c2a1d5b7e"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# Frozen copy of the name App.init_admin_user gives the seeded admin.
+# Frozen copy of the seeded admin's name (`seed_admin`, `driver/seeding.py`).
 ADMIN_NAME = "admin"
 
 

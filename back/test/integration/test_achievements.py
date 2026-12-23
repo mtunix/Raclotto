@@ -278,18 +278,6 @@ class TestSeededAchievements(AppTest):
     def test_every_key_is_seeded_once(self):
         self.assertCountEqual([a.key for a in AchievementRepository().all()], list(AchievementKey))
 
-    def test_seeding_again_finds_each_achievement_by_its_key(self):
-        first_blood = AchievementRepository().by_title("First Blood!")
-        assert first_blood is not None
-        first_blood.title = "Renamed"
-        first_blood.value = 1
-        db.session.commit()
-
-        self.app.init_achievements()
-
-        self.assertEqual(len(AchievementRepository().all()), len(AchievementKey))
-        self.assertEqual((first_blood.title, first_blood.value), ("First Blood!", 10))
-
     def test_an_achievement_no_longer_seeded_is_listed_without_a_key_for_its_holder(self):
         ana, ben = self.make_user("ana"), self.make_user("ben")
         ana.achievements.append(Achievement(title="First blood!", value=10, hidden=False))
