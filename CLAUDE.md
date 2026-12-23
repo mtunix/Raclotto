@@ -33,7 +33,9 @@ patterns from its neighbours.
 Schema changes ship with an Alembic revision (`venv/bin/alembic revision -m "..."`; render it with
 `--autogenerate` against a database at head via `RACLOTTO_DATABASE_URL`). At startup `migrate()`
 creates and stamps a new database, upgrades an existing one, and refuses to start if a model
-column is still missing. Revisions don't import app code: freeze any data they need. A table or
+column is still missing. Before it upgrades a file it copies it to `backups/` beside it
+(`MigrationCopy` in `backup.py`, ADR 0011) and refuses to start if it can't; the newest three copies stay.
+`alembic` on the command line makes no copy. Revisions don't import app code: freeze any data they need. A table or
 column the models drop stays in the database, listed in `RETIRED_*` (`driver/migrations.py`) so
 autogenerate leaves it alone; a revision gives a NOT NULL one a server default.
 

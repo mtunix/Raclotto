@@ -1,6 +1,9 @@
+import shutil
 import sqlite3
 import tempfile
 import unittest
+from collections.abc import Callable
+from contextlib import closing
 from pathlib import Path
 
 from alembic import command
@@ -10,15 +13,17 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from flask import Flask
 from flask.globals import app_ctx
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.exc import IntegrityError
 
 import back.src.entity  # noqa: F401  registers every model on the metadata
+from back.src.backup import BackupError
 from back.src.driver.app import App
 from back.src.driver.config import ConfigInMemory
 from back.src.driver.database import db
 from back.src.driver.migrations import (
     SCRIPT_LOCATION,
+    DatabaseTooNewError,
     ForeignKeyViolationError,
     SchemaDriftError,
     include_object,
@@ -311,7 +316,7 @@ class RetiredColumnsTest(unittest.TestCase):
         return app
 
     @staticmethod
-    def dispose(app: App) -> None:
+    def dispose(app: Flask) -> None:
         with app.app_context():
             db.session.remove()
             db.engine.dispose()
@@ -583,6 +588,227 @@ class ForeignKeysTest(unittest.TestCase):
             self.start()
 
         self.assertIn("session", str(raised.exception))
+
+
+class CopyBeforeMigratingTest(unittest.TestCase):
+    """An existing database file is copied to `backups/` beside it before a revision changes it."""
+
+    OLD = "3d9e6b2f4a10"
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "raclotto.db"
+        self.backups = Path(directory.name) / "backups"
+
+    def start(self, url: str | None = None) -> None:
+        """Starts the app on the database and stops it again."""
+        config = type("Config", (ConfigInMemory,), {"SQLALCHEMY_DATABASE_URI": url or f"sqlite:///{self.path}"})
+        app = App("copy-test", db, config)
+        app_ctx.pop()
+        RetiredColumnsTest.dispose(app)
+
+    def given_old_database(self) -> None:
+        old_database(
+            self.path,
+            "INSERT INTO session (id, key, name, timestamp, active) VALUES (1, 's1', 'Heiligabend', '2025-12-24', 1)",
+        )
+
+    def given_database_that_fails_to_migrate(self) -> None:
+        """Past the revision that deletes orphans, with an orphan: the check after the revisions refuses it."""
+        self.given_old_database()
+        upgrade(self.path, "085bd0fc56df")
+        self.execute("INSERT INTO user_sessions (user_id, session_id, joined_at) VALUES (9, 1, '2025-12-24')")
+
+    def execute(self, statement: str) -> None:
+        with sqlite3.connect(self.path) as connection:
+            connection.execute(statement)
+        connection.close()
+
+    def query(self, sql: str, path: Path | None = None) -> list:
+        with sqlite3.connect(path or self.path) as connection:
+            rows = connection.execute(sql).fetchall()
+        connection.close()
+        return rows
+
+    def copies(self) -> list[Path]:
+        return sorted(self.backups.iterdir()) if self.backups.exists() else []
+
+    def test_restoring_the_copy_brings_back_the_database_from_before_the_update(self):
+        self.given_old_database()
+        with self.assertLogs("back.src.driver.migrations", "WARNING") as logged:
+            self.start()
+        [copy] = self.copies()
+        self.execute("UPDATE session SET name = 'after the update'")
+
+        self.assertRegex(copy.name, rf"^raclotto\.\d{{8}}T\d{{6}}Z\.{self.OLD}\.db$")
+        self.assertIn(str(copy), logged.output[0])
+        self.assertEqual(self.query("PRAGMA integrity_check", copy), [("ok",)])
+        # What the README tells operators to do.
+        for suffix in ("-wal", "-shm"):
+            self.path.with_name(self.path.name + suffix).unlink(missing_ok=True)
+        shutil.copyfile(copy, self.path)
+        self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(self.OLD,)])
+        self.assertEqual(self.query("SELECT name FROM session"), [("Heiligabend",)])
+
+        self.start()
+
+        self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
+        self.assertEqual(self.query("SELECT name FROM session"), [("Heiligabend",)])
+
+    def test_a_database_without_migration_history_is_copied_too(self):
+        self.given_old_database()
+        self.execute("DROP TABLE alembic_version")
+        self.execute("ALTER TABLE level DROP COLUMN label_en")
+
+        self.start()
+
+        [copy] = self.copies()
+        self.assertRegex(copy.name, r"\.unversioned\.db$")
+        self.assertEqual(self.query("SELECT name FROM session", copy), [("Heiligabend",)])
+
+    def test_the_copy_has_the_commits_still_in_the_wal(self):
+        self.given_old_database()
+        # An open connection, as a killed server leaves the file: closing it would fold the WAL in.
+        killed = sqlite3.connect(self.path, isolation_level=None)
+        self.addCleanup(killed.close)
+        killed.execute("PRAGMA journal_mode = WAL")
+        killed.execute("PRAGMA wal_autocheckpoint = 0")
+        killed.execute("UPDATE session SET name = 'in the WAL'")
+
+        self.start()
+
+        [copy] = self.copies()
+        self.assertEqual(self.query("SELECT name FROM session", copy), [("in the WAL",)])
+
+    def test_the_copy_and_its_folder_are_private(self):
+        self.given_old_database()
+
+        self.start()
+
+        [copy] = self.copies()
+        self.assertEqual((self.backups.stat().st_mode & 0o777, copy.stat().st_mode & 0o777), (0o700, 0o600))
+
+    def test_a_migration_that_keeps_failing_leaves_the_earlier_copies_and_adds_none(self):
+        self.given_database_that_fails_to_migrate()
+        self.backups.mkdir()
+        earlier = [self.backups / f"raclotto.2020010{day}T000000Z.0123456789ab.db" for day in (1, 2, 3)]
+        for file in earlier:
+            file.touch()
+
+        for _ in range(4):
+            with self.assertRaises(ForeignKeyViolationError):
+                self.start()
+
+        self.assertEqual(self.copies(), earlier)
+        self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [("085bd0fc56df",)])
+
+        self.execute("DELETE FROM user_sessions WHERE user_id = 9")
+        self.start()
+
+        self.assertEqual(self.copies()[:2], earlier[1:])
+        self.assertEqual(len(self.copies()), 3)
+
+    def migrate_with(self, listeners: dict[str, Callable[..., None]]) -> None:
+        """Migrates, telling each listener about its event on the engine."""
+        app = Flask("listening-test")
+        app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{self.path}"
+        db.init_app(app)
+        self.addCleanup(RetiredColumnsTest.dispose, app)
+        with app.app_context():
+            for name, listener in listeners.items():
+                event.listen(db.engine, name, listener)
+            migrate(db)
+
+    def is_locked(self) -> bool:
+        with closing(sqlite3.connect(self.path, timeout=0, isolation_level=None)) as other:
+            try:
+                other.execute("BEGIN IMMEDIATE")
+            except sqlite3.OperationalError:
+                return True
+            other.execute("ROLLBACK")
+            return False
+
+    def test_no_other_process_can_write_between_the_copy_and_the_migration(self):
+        self.given_old_database()
+        locked_with_a_copy = []
+
+        # Fires before each statement, a BEGIN included.
+        def look(*_: object) -> None:
+            if self.copies():
+                locked_with_a_copy.append(self.is_locked())
+
+        self.migrate_with({"before_cursor_execute": look})
+
+        self.assertTrue(locked_with_a_copy)
+        self.assertTrue(all(locked_with_a_copy), locked_with_a_copy)
+
+    def test_the_copy_has_its_final_name_before_the_commit(self):
+        self.given_old_database()
+        before_commit: list[str] = []
+
+        self.migrate_with({"commit": lambda _: before_commit.extend(copy.name for copy in self.copies())})
+
+        self.assertEqual(before_commit, [copy.name for copy in self.copies()])
+        self.assertRegex(before_commit[0], r"\.db$")
+
+    def test_the_copy_of_a_failed_migration_goes_while_the_lock_is_held(self):
+        self.given_database_that_fails_to_migrate()
+        before_rollback = []
+
+        with self.assertRaises(ForeignKeyViolationError):
+            self.migrate_with({"rollback": lambda _: before_rollback.append((self.is_locked(), self.copies()))})
+
+        self.assertEqual(before_rollback, [(True, [])])
+
+    def test_the_copy_stays_when_the_migrated_database_lacks_a_column(self):
+        self.given_old_database()
+        self.execute("ALTER TABLE user DROP COLUMN border_style")
+
+        with self.assertRaises(SchemaDriftError):
+            self.start()
+
+        self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
+        [copy] = self.copies()
+        self.assertEqual(self.query("SELECT version_num FROM alembic_version", copy), [(self.OLD,)])
+
+    def test_a_migration_that_cannot_commit_leaves_no_copy(self):
+        self.given_old_database()
+
+        def refuse(_: object) -> None:
+            raise OSError("disk full")
+
+        with self.assertRaisesRegex(OSError, "disk full"):
+            self.migrate_with({"commit": refuse})
+
+        self.assertEqual(self.copies(), [])
+        self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(self.OLD,)])
+
+    def test_a_database_that_cannot_be_copied_is_not_migrated(self):
+        self.given_old_database()
+        self.backups.write_text("in the way")
+
+        with self.assertRaises(BackupError) as raised:
+            self.start()
+
+        self.assertIn(str(self.backups), str(raised.exception))
+        self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(self.OLD,)])
+
+    def test_a_new_an_up_to_date_and_an_in_memory_database_are_not_copied(self):
+        self.start()
+        self.start()
+        self.start("sqlite://")
+
+        self.assertFalse(self.backups.exists())
+
+    def test_a_database_from_a_newer_release_is_refused_with_the_way_out(self):
+        self.start()
+        self.execute("UPDATE alembic_version SET version_num = 'ffffffffffff'")
+
+        with self.assertRaisesRegex(DatabaseTooNewError, "ffffffffffff.*newer release"):
+            self.start()
+
+        self.assertFalse(self.backups.exists())
 
 
 if __name__ == "__main__":

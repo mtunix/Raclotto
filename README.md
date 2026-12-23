@@ -74,10 +74,11 @@ and `:latest`. The server only needs `compose.yaml`, `deploy/Caddyfile` and `.en
 checkout. GitHub creates the package as private on the first release: make it public in the
 package settings, or run `docker login ghcr.io` on the server with a token that has `read:packages`.
 
-- **Update:** `docker compose pull && docker compose up -d`. The app migrates its database when it starts.
+- **Update:** `docker compose pull && docker compose up -d`. The app migrates its database when it
+  starts, and [copies it first](#undoing-a-migration).
 - **Pin or roll back:** set `RACLOTTO_IMAGE=ghcr.io/mtunix/raclotto:2026.01` in `.env`, then
-  `docker compose up -d`. A database migrated by a newer release may not work with an older one;
-  restore the backup taken before the update.
+  `docker compose up -d`. An older release refuses a database that a newer one migrated:
+  [undo the migration](#undoing-a-migration) first.
 - **Which version runs:** `curl https://<domain>/api/health`.
 - **Build on the server instead:** `docker compose up -d --build` (reports version `dev`).
 - **Logs:** `docker compose logs -f app`; the app log is also in the volume (`raclotto-api.log`).
@@ -121,8 +122,9 @@ deploy/update.sh
 
 `deploy/update.sh` is also the update: it checks out the latest release (or the one given,
 `deploy/update.sh 2026.01`), installs the requirements, builds the frontend into `static/`
-(`npm run build:static`) and restarts the service, which migrates the database. The app listens
-on `127.0.0.1:8081`. With Caddy as the proxy, the site block is:
+(`npm run build:static`) and restarts the service, which migrates the database and
+[copies it first](#undoing-a-migration). The app listens on `127.0.0.1:8081`. With Caddy as the
+proxy, the site block is:
 
 ```
 raclotto.example.com {
@@ -135,6 +137,52 @@ raclotto.example.com {
 - **Back up:** `sudo -u raclotto venv/bin/python -m back.src.backup - > ~/raclotto-$(date +%F).db`.
 - **Restore:** `sudo systemctl stop raclotto && sudo rm -f instance/raclotto.db-wal instance/raclotto.db-shm && sudo install -o raclotto -g raclotto -m 600 raclotto-<date>.db instance/raclotto.db && sudo systemctl start raclotto`.
   Copy the database only with the backup command: recent changes can be in `instance/raclotto.db-wal`.
+
+## Undoing a migration
+
+When an update changes the database's schema, the app first copies the database to
+`instance/backups/raclotto.<UTC time>.<old revision>.db`; if it can't, it doesn't start. The newest
+three copies stay: move one out of the folder to keep it longer. They hold everything the database
+does, password hashes and emails included, and they are on the same disk, so they don't replace
+backups kept off the server.
+
+**First check whether the update migrated the database at all.** Look before changing anything, since
+Docker drops a container's log with the container:
+
+```bash
+docker compose logs app | grep 'the copy from before is'        # with Docker
+journalctl -u raclotto | grep 'the copy from before is'         # without Docker
+```
+
+- **No line from this update:** the migration failed or never ran, and the database is as it was. Go
+  back to the older release and restore nothing: the files in `backups/` are from earlier updates.
+- **`Migrated the database; the copy from before is …/backups/<file>`:** the older release refuses the
+  database now. Restore exactly this `<file>`, as below.
+- **The log is gone:** start the older release. If it refuses with `Can't locate revision` or "a newer
+  release migrated it", the database was migrated, and the newest file in `backups/` is the copy.
+
+Restoring loses everything done since the update. The commands stop the app, save the current
+database as `instance/undone-<time>.db`, and put the copy in its place only if that worked. Then
+start only the older release: a newer one would migrate the copy again.
+
+With Docker:
+
+```bash
+docker compose stop app
+docker compose run --rm app sh -c 'python -m back.src.backup instance/undone-$(date +%s).db && cd instance && ls backups/<file> && rm -f raclotto.db-wal raclotto.db-shm && cp backups/<file> raclotto.db'
+# in .env: RACLOTTO_IMAGE=ghcr.io/mtunix/raclotto:<older version>
+docker compose up -d
+```
+
+Without Docker, in the checkout; `deploy/update.sh` starts the service again:
+
+```bash
+sudo systemctl stop raclotto
+sudo -u raclotto sh -c 'venv/bin/python -m back.src.backup instance/undone-$(date +%s).db && cd instance && ls backups/<file> && rm -f raclotto.db-wal raclotto.db-shm && cp backups/<file> raclotto.db'
+deploy/update.sh <older version>
+```
+
+Delete the `undone-` file once nobody needs it.
 
 ## Releasing
 

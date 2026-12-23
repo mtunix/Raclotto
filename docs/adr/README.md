@@ -17,3 +17,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0008](0008-one-transaction-per-request-committed-at-the-endpoint.md) | One transaction per request, committed at the endpoint | accepted | 2026-11-20 |
 | [0009](0009-sqlite-enforces-foreign-keys.md) | SQLite enforces foreign keys | accepted | 2026-11-20 |
 | [0010](0010-serve-pictures-from-public-unguessable-addresses.md) | Serve pictures from public, unguessable addresses | accepted | 2026-12-23 |
+| [0011](0011-copy-the-database-before-migrating-it.md) | Copy the database before migrating it | accepted | 2026-12-23 |
