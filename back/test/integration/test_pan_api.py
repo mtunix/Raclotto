@@ -92,7 +92,9 @@ class TestPanApi(AppTest):
         self.assertEqual(([p.id for p in page.items], page.total), ([bens.id, mine.id], 2))
 
     def test_listed_pans_carry_their_author(self):
-        db.session.add(ProfilePictureHistory(user_id=self.ana.id, profile_picture="/pics/ana.png"))
+        db.session.add(
+            ProfilePictureHistory(user_id=self.ana.id, profile_picture="data:image/png;base64,abcd", key="anas")
+        )
         db.session.commit()
         self.make_pan(self.ana, self.s1, [self.potato])
 
@@ -105,7 +107,7 @@ class TestPanApi(AppTest):
                 "id": self.ana.id,
                 "name": "ana",
                 "color": "#00ff00",
-                "profile_picture": "/pics/ana.png",
+                "profile_picture": "/api/pictures/anas",
                 "border_style": "dashed",
                 "border_texture": None,
                 "border_effect": "glow",

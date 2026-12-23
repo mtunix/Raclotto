@@ -1,6 +1,5 @@
 import { Avatar, Button, Empty, Modal } from "antd";
 import { useTranslation } from "react-i18next";
-import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import { PictureHistory } from "./PictureHistory";
 import { usePictureHistory } from "./usePictureHistory";
 import "./ProfilePictureManager.css";
@@ -33,7 +32,7 @@ export function ViewPictureModal({ open, currentPicture, userId, onClose }: View
         {currentPicture && (
           <div className="picture-column mb-16">
             <div className="picture-caption">{t("profile.currentPicture")}</div>
-            <Avatar size={400} src={getProfilePictureUrl(currentPicture)} className="picture-avatar" />
+            <Avatar size={400} src={currentPicture} className="picture-avatar" />
           </div>
         )}
         <PictureHistory

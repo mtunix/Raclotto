@@ -75,7 +75,7 @@ def _generation(user: User) -> Iterator[None]:
 def _generated(entry: ProfilePictureHistory) -> GeneratedPictureDto:
     return GeneratedPictureDto(
         id=entry.id,
-        image_base64=base64_of(entry.profile_picture or ""),
+        image_base64=base64_of(entry),
         mime_type=MIME_TYPE,
         level_id=entry.level_id,
         created_at=entry.created_at,
@@ -109,7 +109,7 @@ class ImageApi(BaseApi):
         """List any user's profile pictures, newest first."""
         found(UserRepository().by_id(user_id), "User")
         history = ProfilePictureHistoryRepository().by_user_id(user_id)
-        return [ProfilePictureDto.model_validate(entry) for entry in history]
+        return [ProfilePictureDto.of(entry) for entry in history]
 
     @BaseApi.endpoint(
         "/generate-banana",

@@ -3,7 +3,7 @@ import { Button, Space, message } from "antd";
 import { CameraOutlined, UploadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { Camera } from "./useCamera";
-import { PICTURE_TYPES, pictureFileProblem, pictureProblem, readAsDataUrl } from "./pictureFile";
+import { PICTURE_TYPES, pictureProblem, readPicture } from "./pictureFile";
 import "./ProfilePictureManager.css";
 
 
@@ -26,20 +26,21 @@ export function PictureSource({ camera, onPicked, disabled }: PictureSourceProps
     onPicked(picture);
   }
 
-  function refuse(problem: string | null): boolean {
+  function offer(picture: string) {
+    const problem = pictureProblem(picture);
     if (problem) message.error(t(problem));
-    return problem !== null;
+    else pick(picture);
   }
 
   function onFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    if (!file || refuse(pictureFileProblem(file))) return;
-    readAsDataUrl(file).then(pick, (error: unknown) => console.error("Failed to read the picture:", error));
+    if (!file) return;
+    readPicture(file).then(offer, (error: unknown) => console.error("Failed to read the picture:", error));
   }
 
   function takePicture() {
     const picture = capture();
-    if (picture && !refuse(pictureProblem(picture))) pick(picture);
+    if (picture) offer(picture);
   }
 
   return (

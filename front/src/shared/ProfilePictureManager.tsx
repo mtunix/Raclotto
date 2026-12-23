@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Avatar } from "antd";
 import { useTranslation } from "react-i18next";
-import { getProfilePictureUrl } from "../lib/utils/profilePictureUrl";
 import { DirectPictureEditor } from "./ProfilePictureManager/DirectPictureEditor";
 import { EditPictureModal } from "./ProfilePictureManager/EditPictureModal";
 import { initialOf } from "./ProfilePictureManager/pictureFile";
@@ -66,7 +65,7 @@ export function ProfilePictureManager({
         >
           <Avatar
             size={size}
-            src={getProfilePictureUrl(picture)}
+            src={picture}
             style={picture ? undefined : { backgroundColor: userColor ?? undefined }}
             className={disabled ? "picture-avatar picture-avatar-inline picture-avatar-disabled" : "picture-avatar picture-avatar-inline"}
           >

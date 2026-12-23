@@ -254,11 +254,12 @@ class UpdateProfileTest(AccountsTest):
 
     def test_a_picture_is_set_and_removed_through_the_history(self):
         self.accounts.update_profile(self.ana, {"profile_picture": "/pics/new.png"})
-        self.assertEqual(self.ana.get_profile_picture(), "/pics/new.png")
+        [shown] = self.history(self.ana)
+        self.assertEqual((shown.profile_picture, self.ana.picture_key), ("/pics/new.png", shown.key))
 
         self.accounts.update_profile(self.ana, {"profile_picture": None})
 
-        self.assertIsNone(self.ana.get_profile_picture())
+        self.assertIsNone(self.ana.picture_key)
         history = self.history(self.ana)
         self.assertEqual(sorted(h.profile_picture or "" for h in history), ["", "/pics/new.png"])
         self.assertEqual({h.level_id for h in history}, {self.levels[0].id})

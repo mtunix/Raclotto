@@ -15,9 +15,12 @@ class ProfilePictureHistoryRepository(BaseRepository[ProfilePictureHistory]):
         return (
             db.session.query(ProfilePictureHistory)
             .filter_by(user_id=user_id)
-            .order_by(ProfilePictureHistory.created_at.desc())
+            .order_by(ProfilePictureHistory.created_at.desc(), ProfilePictureHistory.id.desc())
             .all()
         )
+
+    def by_key(self, key: str) -> ProfilePictureHistory | None:
+        return db.session.query(ProfilePictureHistory).filter_by(key=key).first()
 
     def has_marked_candidate(self, user_id: int) -> bool:
         return db.session.query(ProfilePictureHistory).filter_by(user_id=user_id, is_candidate=True).first() is not None
@@ -34,10 +37,10 @@ class ProfilePictureHistoryRepository(BaseRepository[ProfilePictureHistory]):
         )
         db.session.add(history_entry)
         db.session.flush()
-        # A user loaded before sees the new picture only once its history is read again.
+        # A user loaded before sees the new picture only once it is read again.
         user = db.session.get(User, user_id)
         if user is not None:
-            db.session.expire(user, ["profile_picture_history"])
+            db.session.expire(user, ["profile_picture_history", "picture_key"])
         return history_entry
 
     def get_candidate_by_user_id(self, user_id: int) -> ProfilePictureHistory | None:

@@ -1,5 +1,4 @@
 import { Avatar } from "antd";
-import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import "./UserAvatar.css";
 
 /** What a user is shown by: their picture, or their initial on their own colour, the same everywhere. */
@@ -10,7 +9,7 @@ interface Person {
 }
 
 export function UserAvatar({ user, size = 36, className }: { user: Person | null | undefined; size?: number; className?: string }) {
-  const picture = getProfilePictureUrl(user?.profile_picture);
+  const picture = user?.profile_picture;
   return (
     <Avatar
       size={size}

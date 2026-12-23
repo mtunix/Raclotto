@@ -23,6 +23,11 @@ class AuthTest(AppTest):
         db.session.commit()
         self.levels = LevelRepository().all_ordered()
 
+    def address_of_newest_picture(self) -> str:
+        newest = db.session.query(ProfilePictureHistory).order_by(ProfilePictureHistory.id.desc()).first()
+        assert newest is not None and newest.profile_picture == PICTURE
+        return f"/api/pictures/{newest.key}"
+
     def pointers(self, response, status: int = 400) -> list:
         self.assertEqual(response.status_code, status, response.json)
         return [error["source"]["pointer"] for error in response.json["errors"]]
@@ -91,7 +96,7 @@ class TestLogin(AuthTest):
 
 class TestMe(AuthTest):
     def test_me_is_the_signed_in_user(self):
-        db.session.add(ProfilePictureHistory(user_id=self.ana.id, profile_picture="/pics/ana.png"))
+        db.session.add(ProfilePictureHistory(user_id=self.ana.id, profile_picture=PICTURE, key="anas-picture"))
         db.session.commit()
 
         response = self.call("GET", "/auth/me", self.ana)
@@ -100,7 +105,8 @@ class TestMe(AuthTest):
         me = MeDto.model_validate(response.json)
         self.assertEqual(set(response.json), set(MeDto.model_fields))
         self.assertEqual(
-            (me.id, me.email, me.profile_picture, me.language), (self.ana.id, "ana@example.com", "/pics/ana.png", "de")
+            (me.id, me.email, me.profile_picture, me.language),
+            (self.ana.id, "ana@example.com", "/api/pictures/anas-picture", "de"),
         )
         self.assertEqual((me.meat, me.vegetarian, me.vegan, me.fish), (False, True, True, False))
         self.assertEqual(me.experience_points, 120)
@@ -313,7 +319,7 @@ class TestRegister(AuthTest):
         self.assertEqual(set(response.json["user"]), set(MeDto.model_fields))
         self.assertEqual(
             (result.user.name, result.user.email, result.user.profile_picture),
-            ("ben", "ben@example.com", PICTURE),
+            ("ben", "ben@example.com", self.address_of_newest_picture()),
         )
         assert result.user.level is not None and result.user.next_level is not None
         self.assertEqual((result.user.level.id, result.user.next_level.id), (self.levels[0].id, self.levels[1].id))
@@ -419,7 +425,7 @@ class TestGuestJoin(AuthTest):
         self.assertEqual(response.status_code, 200, response.json)
         result = JoinResultDto.model_validate(response.json)
         self.assertEqual((result.session.id, result.user.name, result.user.is_guest), (self.session.id, "ben", True))
-        self.assertEqual(result.user.profile_picture, PICTURE)
+        self.assertEqual(result.user.profile_picture, self.address_of_newest_picture())
         self.assertEqual(self.me_with(result.token).json["is_guest"], True)
         db.session.expire_all()
         members = db.session.query(user_sessions.c.user_id).filter_by(session_id=self.session.id).all()

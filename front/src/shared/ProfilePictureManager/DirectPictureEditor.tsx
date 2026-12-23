@@ -1,6 +1,5 @@
 import { Avatar, Button } from "antd";
 import { useTranslation } from "react-i18next";
-import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import { PictureSource } from "./PictureSource";
 import { useCamera } from "./useCamera";
 import "./ProfilePictureManager.css";
@@ -23,7 +22,7 @@ export function DirectPictureEditor({ picture, onChange, disabled, belowAvatar }
     <div className={belowAvatar ? "stack-16 mt-16" : "stack-16"}>
       {picture ? (
         <div className="picture-column">
-          <Avatar size={120} src={getProfilePictureUrl(picture)} />
+          <Avatar size={120} src={picture} />
           <Button onClick={() => onChange(null)} disabled={disabled} block>
             {t("auth.removePhoto")}
           </Button>

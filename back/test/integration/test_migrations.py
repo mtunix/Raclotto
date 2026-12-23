@@ -492,6 +492,33 @@ class JoinCodesTest(unittest.TestCase):
         self.assertTrue(all(len(code) == len(exposed[1]) for code in codes.values()), codes)
 
 
+class PictureKeysTest(unittest.TestCase):
+    def test_every_stored_picture_gets_an_address_of_its_own(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        path = Path(directory.name) / "raclotto.db"
+        old_database(
+            path,
+            """
+            INSERT INTO user (id, name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose,
+                gluten, language, is_admin, token_version, experience_points)
+                VALUES (1, 'ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0);
+            INSERT INTO profile_picture_history (id, user_id, profile_picture, created_at, is_candidate) VALUES
+                (1, 1, 'data:image/png;base64,aGk=', '2025-12-24', 1),
+                (2, 1, 'data:image/png;base64,aGk=', '2025-12-24', 0),
+                (3, 1, '/static/ana.png', '2025-12-24', 0), (4, 1, NULL, '2025-12-24', 0);
+            """,
+        )
+
+        upgrade(path, "head")
+
+        with sqlite3.connect(path) as connection:
+            keys = dict(connection.execute("SELECT id, key FROM profile_picture_history").fetchall())
+        connection.close()
+        self.assertEqual((keys[3], keys[4]), (None, None))
+        self.assertTrue(keys[1] and keys[2] and keys[1] != keys[2], keys)
+
+
 class ForeignKeysTest(unittest.TestCase):
     """The app migrates with foreign keys off, refuses a result that violates one, then enforces them."""
 

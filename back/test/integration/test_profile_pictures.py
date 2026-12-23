@@ -6,7 +6,7 @@ from back.src.driver.database import db
 from back.src.entity.level import Level
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User
-from back.src.interactor.profile_pictures import GeminiImageGenerator, PictureError, ProfilePictures
+from back.src.interactor.profile_pictures import GeminiImageGenerator, PictureError, PictureFile, ProfilePictures
 from back.src.repository.level_repository import LevelRepository
 from back.src.repository.profile_picture_history_repository import ProfilePictureHistoryRepository
 from back.test.support import AppTest
@@ -203,6 +203,31 @@ class ProfilePicturesTest(AppTest):
                 generate()
             self.assertEqual(raised.exception.kind, PictureError.Kind.UNAVAILABLE)
         self.assertEqual(self.history(self.ana), [])
+
+    def test_a_reference_is_sent_as_the_type_it_has(self):
+        add_picture(self.ana, "data:image/webp;base64,photo", 5)
+
+        self.pictures.generate_for_level(self.ana)
+
+        self.assertEqual(self.fake.calls[0][1], {"inline_data": {"mime_type": "image/webp", "data": "photo"}})
+
+    def test_a_picture_is_found_by_its_key_alone(self):
+        picture = add_picture(self.ana, "data:image/webp;base64,aGk=", 5)
+        old_path = add_picture(self.ana, "/static/ana.png", 9)
+        script = add_picture(self.ana, "data:image/svg+xml;base64,aGk=", 9)
+        assert picture.key and old_path.key and script.key
+
+        self.assertEqual(self.pictures.file(picture.key), PictureFile(b"hi", "image/webp"))
+        for key in (str(picture.id), old_path.key, script.key):
+            with self.subTest(key=key):
+                self.assertIsNone(self.pictures.file(key))
+
+    def test_only_a_picture_has_a_key_and_no_two_share_one(self):
+        keys = [add_picture(user, "data:image/png;base64,aGk=", 5).key for user in (self.ana, self.ana, self.ben)]
+
+        self.assertEqual(len(set(keys)), 3)
+        self.assertTrue(all(key is not None and len(key) >= 20 for key in keys), keys)
+        self.assertIsNone(add_picture(self.ana, None, 1).key)
 
     def test_choosing_the_candidate(self):
         first = add_picture(self.ana, "/static/a.png", 10, candidate=True)

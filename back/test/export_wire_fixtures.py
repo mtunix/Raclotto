@@ -53,7 +53,7 @@ class _Recorder(AppTest):
         ana.password = hash_password("secret")
         ben = self.make_user("Ben", meat=True)
         session = self.make_session("s1", creator=ana)
-        db.session.add(ProfilePictureHistory(user_id=ana.id, profile_picture="/static/pictures/ada.png"))
+        db.session.add(ProfilePictureHistory(user_id=ana.id, profile_picture="data:image/png;base64,iVBORw0KGgo="))
         db.session.commit()
         self.make_ingredient(session, "Potato", IngredientType.FILL, vegan=True)
         self.make_ingredient(session, "Pork", IngredientType.FILL, meat=True, spicy=2)

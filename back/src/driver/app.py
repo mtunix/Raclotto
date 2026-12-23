@@ -10,6 +10,7 @@ from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, init_api_rule
 from back.src.api.registry import APIS
 from back.src.driver.clock import use_timezone
 from back.src.driver.migrations import migrate
+from back.src.dto.profile_picture import PICTURES_PATH
 
 
 class _LazyFileHandler(logging.FileHandler):
@@ -57,6 +58,7 @@ class App(Flask):
             app_context.push()
 
         self.init_mikado_api()
+        self.add_url_rule(rule=f"{PICTURES_PATH}/<key>", view_func=self.serve_picture, methods=["GET"])
         self.add_url_rule(rule="/", defaults={"path": ""}, view_func=self.serve, methods=["GET"])
         self.add_url_rule(rule="/<path:path>", view_func=self.serve, methods=["GET"])
 
@@ -75,6 +77,21 @@ class App(Flask):
             # A missing asset, e.g. a chunk of an older build: the index in its place would hide that.
             raise NotFound()
         return send_from_directory(self.frontend_folder, "index.html")
+
+    def serve_picture(self, key: str) -> Response:
+        """A profile picture. Outside the typed endpoints: an <img> sends no token and takes no JSON."""
+        from back.src.interactor.profile_pictures import ProfilePictures
+
+        picture = ProfilePictures().file(key)
+        # Gives up the database's lock (ADR 0007) before the picture is sent.
+        self.db.session.rollback()
+        if picture is None:
+            raise NotFound()
+        response = Response(picture.content, mimetype=picture.mime_type)
+        # A changed picture gets a new address.
+        response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
 
     def log_on_error(self, response: Response) -> Response:
         if 400 <= response.status_code < 500:

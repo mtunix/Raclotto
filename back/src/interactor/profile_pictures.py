@@ -2,6 +2,7 @@
 
     picture = ProfilePictures().add(user, uploaded_or_none)
     picture = ProfilePictures().generate_for_level(user, level_id)   # a level the user has reached
+    file = ProfilePictures().file(key)                               # what a picture's address serves
 
 Behind it: the image model (Gemini, unless ``set_image_generator`` replaced it),
 the level prompt, the candidate picture sent along as a reference and the new
@@ -12,6 +13,8 @@ model is called, so the database isn't locked while it draws (ADR 0007); the req
 import base64
 import logging
 import os
+import re
+from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Protocol
 
@@ -27,6 +30,20 @@ logger = logging.getLogger(__name__)
 
 # Generated pictures are stored and returned as PNG.
 MIME_TYPE = "image/png"
+
+# What may be served as a picture: never an SVG, which can carry scripts.
+_DATA_URL = re.compile(r"data:(image/(?:png|jpeg|webp|gif));base64,(.+)", re.DOTALL)
+
+
+def _stored(entry: ProfilePictureHistory) -> re.Match[str] | None:
+    """Its type and its base64 data; None for a removed picture or a path the oldest rows hold."""
+    return _DATA_URL.fullmatch(entry.profile_picture or "")
+
+
+@dataclass(frozen=True)
+class PictureFile:
+    content: bytes
+    mime_type: str
 
 
 class ImageGenerator(Protocol):
@@ -97,8 +114,9 @@ def set_image_generator(generator: ImageGenerator | None) -> ImageGenerator | No
     return previous
 
 
-def base64_of(picture_url: str) -> str:
-    return picture_url.split(",", 1)[1] if picture_url.startswith("data:image/") else picture_url
+def base64_of(entry: ProfilePictureHistory) -> str:
+    stored = _stored(entry)
+    return stored[2] if stored else ""
 
 
 class PictureError(Exception):
@@ -130,6 +148,14 @@ class ProfilePictures:
     def available(self) -> bool:
         return self._image_generator().available
 
+    def file(self, key: str) -> PictureFile | None:
+        """The picture with this key, whoever asks; None if there is none."""
+        entry = self._history.by_key(key)
+        stored = _stored(entry) if entry is not None else None
+        if stored is None:
+            return None
+        return PictureFile(content=base64.b64decode(stored[2]), mime_type=stored[1])
+
     def add(self, user: User, picture: str | None) -> ProfilePictureHistory:
         """Show ``picture`` from now on; None shows none."""
         return self._add(user, picture, user.level_id)
@@ -140,8 +166,8 @@ class ProfilePictures:
         level = self._reached(user, level_id if level_id is not None else user.level_id)
         contents: list[Any] = [self._prompt(user, level)]
         reference = self._history.get_candidate_by_user_id(user.id)
-        if reference is not None and reference.profile_picture:
-            contents.append({"inline_data": {"mime_type": MIME_TYPE, "data": base64_of(reference.profile_picture)}})
+        if reference is not None and (stored := _stored(reference)):
+            contents.append({"inline_data": {"mime_type": stored[1], "data": stored[2]}})
         return self._save(user, self._generate(generator, contents), level.id)
 
     def generate_from_prompt(self, user: User, prompt: str) -> ProfilePictureHistory:

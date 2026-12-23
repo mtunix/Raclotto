@@ -4,7 +4,6 @@ import { Avatar, Button, Collapse, Spin } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ProfilePictureDto } from "../../api/generated/model";
 import { formatDate, useLanguage } from "../../lib/language";
-import { getProfilePictureUrl } from "../../lib/utils/profilePictureUrl";
 import "./ProfilePictureManager.css";
 
 
@@ -73,7 +72,7 @@ function HistoryEntry({ entry, onChoose, choosing }: HistoryEntryProps) {
     <div className={highlighted ? "picture-history-entry picture-history-candidate" : "picture-history-entry"}>
       <Avatar
         size={200}
-        src={getProfilePictureUrl(entry.profile_picture)}
+        src={entry.profile_picture}
         className="picture-history-avatar"
       />
       <div className="picture-history-meta">

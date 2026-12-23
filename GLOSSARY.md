@@ -303,7 +303,8 @@ Code: `SessionRecaps().of`, `Recap`, `SessionRecapDto`.
 
 **Profile picture**:
 The picture a user shows: the newest entry of their picture history.
-Code: `User.get_profile_picture`, `ProfilePictureDto`.
+Responses carry its address (`/api/pictures/<key>`), never the picture itself.
+Code: `User.picture_key`, `picture_url`, `ProfilePictureDto`.
 
 **Picture history**:
 Every picture a user has had, uploaded or generated, each with the level it belongs to.

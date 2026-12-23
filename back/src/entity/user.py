@@ -1,15 +1,15 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, DateTime, ForeignKey, Table, false
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import Column, DateTime, ForeignKey, Table, false, select
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from back.src.driver.database import Base
+from back.src.entity.profile_picture_history import ProfilePictureHistory
 
 if TYPE_CHECKING:
     from back.src.entity.achievement import Achievement
     from back.src.entity.level import Level
-    from back.src.entity.profile_picture_history import ProfilePictureHistory
     from back.src.entity.raclotto_session import RaclottoSession
 
 
@@ -85,14 +85,15 @@ class User(Base):
         "ProfilePictureHistory",
         back_populates="user",
         cascade="all, delete-orphan",
-        lazy="selectin",
         foreign_keys="ProfilePictureHistory.user_id",
     )
 
-    def get_profile_picture(self) -> str | None:
-        """Get the latest profile picture URL from history, or None if no history exists."""
-        if self.profile_picture_history:
-            # Sort by created_at descending and get the first (most recent)
-            latest = sorted(self.profile_picture_history, key=lambda x: x.created_at, reverse=True)
-            return latest[0].profile_picture if latest else None
-        return None
+    # The key of the picture they show, their newest; null while they show none.
+    picture_key: Mapped[str | None] = column_property(
+        select(ProfilePictureHistory.key)
+        .where(ProfilePictureHistory.user_id == id)
+        .order_by(ProfilePictureHistory.created_at.desc(), ProfilePictureHistory.id.desc())
+        .limit(1)
+        .correlate_except(ProfilePictureHistory)
+        .scalar_subquery()
+    )

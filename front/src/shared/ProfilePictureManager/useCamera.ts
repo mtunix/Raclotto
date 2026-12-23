@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { message } from "antd";
 import { useTranslation } from "react-i18next";
 import { cameraErrorKey } from "./cameraError";
+import { pictureSize } from "./pictureFile";
 
 export interface Camera {
   /** The video the stream plays in while the camera is active. */
@@ -69,11 +70,12 @@ export function useCamera(): Camera {
     const video = videoRef.current;
     if (!active || !video || video.videoWidth === 0 || video.videoHeight === 0) return null;
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    const { width, height } = pictureSize(video.videoWidth, video.videoHeight);
+    canvas.width = width;
+    canvas.height = height;
     const context = canvas.getContext("2d");
     if (!context) return null;
-    context.drawImage(video, 0, 0);
+    context.drawImage(video, 0, 0, width, height);
     const picture = canvas.toDataURL("image/jpeg", 0.8);
     stop();
     return picture;

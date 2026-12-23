@@ -1,3 +1,4 @@
+import base64
 from datetime import timedelta
 
 from pydantic import TypeAdapter
@@ -64,7 +65,7 @@ class ImageApiTest(AppTest):
             response.json[0],
             {
                 "id": new.id,
-                "profile_picture": "data:image/png;base64,abc",
+                "profile_picture": f"/api/pictures/{new.key}",
                 "level_id": self.levels[1].id,
                 "level": {
                     "id": self.levels[1].id,
@@ -79,6 +80,28 @@ class ImageApiTest(AppTest):
         )
         self.assertEqual((response.json[1]["profile_picture"], response.json[1]["level"]), (None, None))
 
+    def test_a_picture_loads_without_signing_in_and_stays_in_the_browser(self):
+        picture = add_picture(self.ana, "data:image/webp;base64,aGk=", 1)
+
+        response = self.client.get(f"/api/pictures/{picture.key}")
+
+        self.assertEqual((response.status_code, response.mimetype, response.data), (200, "image/webp", b"hi"))
+        self.assertEqual(response.headers["Cache-Control"], "private, max-age=31536000, immutable")
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(self.client.get(f"/api/pictures/{picture.id}").status_code, 404)
+
+    def test_no_answer_carries_a_picture(self):
+        session = self.make_session("s1", creator=self.ana)
+        for user in (self.ana, self.ben):
+            add_picture(user, f"data:image/png;base64,{'A' * 1_000_000}", 1)
+            self.make_pan(user, session, [self.make_ingredient(session, user.name)])
+
+        for path in ("/stats", "/pans", "/auth/me", f"/images/profile-picture-history/{self.ana.id}"):
+            with self.subTest(path=path):
+                response = self.call("GET", path, self.ana, query={"session_key": "s1"})
+                self.assertEqual(response.status_code, 200)
+                self.assertLess(len(response.data), 100_000)
+
     def test_history_of_an_unknown_user_is_404(self):
         self.assertEqual(self.call("GET", "/images/profile-picture-history/999", self.ana).status_code, 404)
         self.assertEqual(self.call("GET", f"/images/profile-picture-history/{self.ana.id}").status_code, 401)
@@ -90,7 +113,8 @@ class ImageApiTest(AppTest):
 
         self.assertEqual(response.status_code, 200, response.json)
         newest = self.history(self.ana)[0]
-        self.assertEqual(newest.profile_picture, f"data:image/png;base64,{IMAGE}")
+        assert newest.profile_picture is not None
+        self.assertEqual(self.client.get(newest.profile_picture).data, base64.b64decode(IMAGE))
         self.assertEqual(
             GeneratedPictureDto.model_validate(response.json),
             GeneratedPictureDto(

@@ -106,6 +106,14 @@ class RequestLimitsTest(AppTest):
                 self.assertEqual(response.status_code, 200, response.json)
                 self.assertEqual(response.json["color"], accepted or "#b45309")
 
+    def served(self, address: str | None) -> str | None:
+        """What the picture's address serves, as the data URL it was sent as."""
+        if address is None:
+            return None
+        response = self.client.get(address)
+        self.assertEqual(response.status_code, 200)
+        return f"data:{response.mimetype};base64,{base64.b64encode(response.data).decode()}"
+
     def test_an_uploaded_picture_is_a_png_jpeg_or_webp_data_url_up_to_2_mb(self):
         for picture in (
             "https://example.com/ana.png",
@@ -120,7 +128,7 @@ class RequestLimitsTest(AppTest):
             with self.subTest(picture=accepted and accepted[:40]):
                 response = self.update_me(profile_picture=accepted)
                 self.assertEqual(response.status_code, 200, response.json)
-                self.assertEqual(response.json["profile_picture"], accepted)
+                self.assertEqual(self.served(response.json["profile_picture"]), accepted)
 
     def test_registration_and_guest_join_take_the_same_pictures(self):
         for case, send in (("register", self.register), ("join", self.join)):
@@ -128,7 +136,7 @@ class RequestLimitsTest(AppTest):
                 self.assert_invalid(send(profile_picture="https://example.com/x.png"), "/body/profile_picture")
                 response = send(profile_picture=PNG)
                 self.assertEqual(response.status_code, 200, response.json)
-                self.assertEqual(response.json["user"]["profile_picture"], PNG)
+                self.assertEqual(self.served(response.json["user"]["profile_picture"]), PNG)
 
     def test_a_generated_picture_is_saved_whatever_its_size(self):
         large = base64.b64encode(b"\0" * 3 * 1024 * 1024).decode()
@@ -139,4 +147,4 @@ class RequestLimitsTest(AppTest):
 
         self.assertEqual(response.status_code, 200, response.json)
         me = self.call("GET", "/auth/me", self.ana).json
-        self.assertEqual(me["profile_picture"], f"data:image/png;base64,{large}")
+        self.assertEqual(self.served(me["profile_picture"]), f"data:image/png;base64,{large}")

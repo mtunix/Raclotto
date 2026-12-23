@@ -8,6 +8,7 @@ from pydantic import AfterValidator, StringConstraints, model_validator
 from back.src.dto.achievement import AchievementDto
 from back.src.dto.base import Name, RequestDto, ResponseDto, omittable
 from back.src.dto.level import LevelDto
+from back.src.dto.profile_picture import picture_url
 from back.src.entity.achievement import AchievementKey
 from back.src.entity.level import Level
 from back.src.entity.user import User
@@ -67,6 +68,7 @@ class _UserCard(ResponseDto):
     id: int
     name: str
     color: str
+    # Its address (`picture_url`), never the picture itself.
     profile_picture: str | None
     border_style: BorderStyle
     # Null: the accent strip in the user's color; a seasonal texture is null out of its season.
@@ -81,7 +83,7 @@ def _card(user: User) -> dict[str, Any]:
         "id": user.id,
         "name": user.name,
         "color": user.color or DEFAULT_COLOR,
-        "profile_picture": user.get_profile_picture(),
+        "profile_picture": picture_url(user.picture_key),
         "border_style": user.border_style if user.border_style in BORDER_STYLES else DEFAULT_BORDER_STYLE,
         "border_texture": shown_texture(user.border_texture, date.today()),
         "border_effect": user.border_effect if user.border_effect in BORDER_EFFECTS else DEFAULT_BORDER_EFFECT,
