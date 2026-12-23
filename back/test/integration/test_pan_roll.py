@@ -2,7 +2,7 @@ import random
 import unittest
 
 from back.src.driver.database import db
-from back.src.dto.pan import RollOutcomeDto
+from back.src.dto.pan import PanDto, RollOutcomeDto
 from back.src.dto.user import UserSummaryDto
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.pan import Pan
@@ -99,6 +99,20 @@ class TestPanRoll(AppTest):
         self.assertEqual(reward.previous_level.required_experience, 0)
         self.assertEqual(reward.level.required_experience, 100)
         self.assertEqual(reward.next_level.required_experience, 250)
+
+    def test_a_pan_keeps_the_level_its_roll_reached(self):
+        user = self.make_user("ben", experience_points=95, meat=True)
+        reaching = self.roll.roll(user, "s1", RollOptions(num_fill=2, num_sauce=1))
+        staying = self.roll.roll(user, "s1", RollOptions(num_fill=1, num_sauce=0))
+        db.session.commit()
+        db.session.expire_all()
+
+        assert reaching.reward.level is not None
+        self.assertEqual(reaching.pan.reached_level, reaching.reward.level)
+        self.assertIsNone(staying.pan.reached_level)
+        reached = PanDto.of(reaching.pan, user).reached_level
+        assert reached is not None
+        self.assertEqual(reached.required_experience, 100)
 
     def test_a_user_without_a_stored_level_starts_from_the_level_their_xp_reaches(self):
         crossing = self.make_user("ben", experience_points=95, meat=True)

@@ -190,6 +190,7 @@ class _Recorder(AppTest):
         assert any(a["progress"] is not None for a in achievements), achievements
         assert leaderboard[0]["name"] == "Ada" and leaderboard[0]["total_points"] > 0, leaderboard
         assert events and events[0]["id"] == roll["events"][0]["id"], events
+        assert dashboard["pans"][0]["reached_level"] == roll["reward"]["level"], dashboard
         assert dashboard["pans"][0]["author"] and dashboard["ingredients_top_rated"], dashboard
         assert [p["session"]["active"] for p in party_dashboard["places"]] == [True, False], party_dashboard
         assert {p["session_id"] for p in party_dashboard["pans"]} == {session.id, garden["id"]}, party_dashboard

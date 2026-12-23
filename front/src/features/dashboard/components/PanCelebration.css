@@ -1,0 +1,240 @@
+.pan-celebration {
+    position: fixed;
+    inset: 0;
+
+    /* Above the app bar (100), below antd's dialogs (1000). */
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    pointer-events: none;
+}
+
+/* On the TV nobody is reading what is below. */
+.dashboard-fullscreen .pan-celebration {
+    background: var(--rc-color-scrim);
+}
+
+.pan-celebration-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 1100px);
+    max-height: 100%;
+    overflow: hidden;
+    border: 3px solid var(--rc-color-gold);
+    border-radius: var(--ant-border-radius-lg);
+    background: var(--ant-color-bg-elevated);
+    box-shadow: var(--rc-shadow-3);
+    animation: pan-celebration-arrive var(--rc-duration-slow) var(--rc-ease-spring);
+}
+
+@keyframes pan-celebration-arrive {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: none; }
+}
+
+.pan-celebration-close {
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    z-index: 1;
+    pointer-events: auto;
+}
+
+/* The ingredients give way when the screen is too low for everything; the rest keeps its height. */
+.pan-celebration-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-height: 0;
+    padding: 32px 24px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    animation: pan-celebration-next var(--rc-duration-slow) var(--rc-ease);
+}
+
+.pan-celebration-content > * {
+    flex-shrink: 0;
+    max-width: 100%;
+}
+
+@keyframes pan-celebration-next {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pan-celebration-card,
+    .pan-celebration-content {
+        animation: none;
+    }
+}
+
+.pan-celebration-head,
+.pan-celebration-titles {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.pan-celebration-avatar {
+    --size: clamp(72px, min(9vw, 15vh), 200px);
+
+    width: var(--size);
+    height: var(--size);
+    line-height: var(--size);
+}
+
+/* antd sets the initial's size on the avatar itself, the same for every avatar. */
+.pan-celebration-avatar > * {
+    font-size: var(--rc-font-size-celebration-name);
+}
+
+/* Names go up to 100 characters: what doesn't fit ends in an ellipsis. */
+.pan-celebration-who,
+.pan-celebration-name,
+.pan-celebration-level,
+.pan-celebration-event {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+
+.pan-celebration-who {
+    font-size: var(--rc-font-size-celebration-text);
+}
+
+.pan-celebration-name {
+    font-family: var(--rc-font-display);
+    font-size: var(--rc-font-size-celebration-name);
+    line-height: 1.15;
+}
+
+.pan-celebration-level,
+.pan-celebration-event {
+    border: solid transparent;
+    border-width: 4px 20px;
+    border-radius: var(--ant-border-radius-lg);
+    font-size: var(--rc-font-size-celebration-text);
+}
+
+.pan-celebration-level {
+    background: var(--ant-color-warning-bg);
+}
+
+.pan-celebration-event {
+    background: var(--ant-color-primary-bg);
+}
+
+.pan-celebration-content > .pan-celebration-ingredients {
+    display: flex;
+    flex-flow: row wrap;
+    flex-shrink: 1;
+    justify-content: center;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.pan-celebration-ingredients .ingredient-display-badge {
+    max-width: calc(100% - 4px);
+    margin: 2px;
+    border-radius: var(--ant-border-radius-lg);
+    text-align: center;
+    white-space: normal;
+}
+
+.pan-celebration-ingredients .ingredient-display-badge,
+.pan-celebration-ingredients .ingredient-badge-icon {
+    font-size: var(--rc-font-size-celebration-text);
+    line-height: 1.5;
+}
+
+.pan-celebration-ingredients.pan-celebration-many .ingredient-display-badge,
+.pan-celebration-ingredients.pan-celebration-many .ingredient-badge-icon {
+    font-size: var(--rc-font-size-lg);
+}
+
+.pan-celebration-details > * {
+    max-width: 100%;
+    margin-inline-end: 0;
+    padding: 4px 14px;
+    overflow: hidden;
+    font-size: var(--rc-font-size-lg);
+    text-overflow: ellipsis;
+}
+
+.pan-celebration-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* A phone, upright or on its side, and a desktop zoomed in: everything closer together. */
+@media (width <= 575px), (height <= 600px) {
+    .pan-celebration-content {
+        gap: 8px;
+        padding: 16px 12px;
+    }
+
+    .pan-celebration-ingredients .ingredient-display-badge {
+        padding: 2px 10px;
+    }
+
+    .pan-celebration-ingredients.pan-celebration-many .ingredient-display-badge,
+    .pan-celebration-ingredients.pan-celebration-many .ingredient-badge-icon,
+    .pan-celebration-details > * {
+        font-size: var(--rc-font-size-sm);
+    }
+}
+
+@media (height <= 600px) {
+    .pan-celebration {
+        padding: 8px;
+    }
+
+    .pan-celebration-content {
+        gap: 6px;
+        padding: 10px 12px;
+    }
+
+    .pan-celebration-head {
+        flex-direction: row;
+        max-width: calc(100% - 96px);
+    }
+
+    .pan-celebration-titles {
+        align-items: flex-start;
+        gap: 0;
+        text-align: start;
+    }
+
+    .pan-celebration-avatar {
+        --size: 48px;
+    }
+
+    .pan-celebration-who,
+    .pan-celebration-name,
+    .pan-celebration-level,
+    .pan-celebration-event {
+        -webkit-line-clamp: 2;
+    }
+
+    .pan-celebration-level,
+    .pan-celebration-event {
+        border-width: 1px 14px;
+    }
+
+    .pan-celebration-details > * {
+        max-width: 45%;
+        padding: 1px 10px;
+    }
+}

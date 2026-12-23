@@ -256,6 +256,41 @@ class MigrateTest(unittest.TestCase):
         self.assertEqual(rows, [("pan_swap", 1, None, 0)])
         self.assertIn(("party", "party_id", "id"), [(key[2], key[3], key[4]) for key in keys])
 
+    def test_a_pan_gains_the_level_it_reached_unknown_for_the_old_ones(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(
+            path,
+            """
+            INSERT INTO user (id, name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose,
+                gluten, language, is_admin, token_version, experience_points)
+                VALUES (1, 'ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 500);
+            INSERT INTO session (id, key, name, timestamp, active) VALUES (1, 's1', 's1', '2025-12-24', 1);
+            INSERT INTO pan (id, user_id, timestamp, snacked, rolled_preparation_type, rolled_cheese, name,
+                session_id) VALUES (1, 1, '2025-12-24', 1, 0, 0, 'old', 1);
+            INSERT INTO rating (id, user_id, pan_id, session_id, rating) VALUES (1, 1, 1, 1, 4);
+            """,
+        )
+        upgrade(path, "cbe26c071f53")
+
+        upgrade(path, "7d2b9e4f6a18")
+
+        with sqlite3.connect(path) as connection:
+            pans = connection.execute("SELECT id, name, snacked, reached_level_id FROM pan").fetchall()
+            ratings = connection.execute("SELECT pan_id, rating FROM rating").fetchall()
+            keys = connection.execute("SELECT * FROM pragma_foreign_key_list('pan')").fetchall()
+        connection.close()
+        self.assertEqual(pans, [(1, "old", 1, None)])
+        self.assertEqual(ratings, [(1, 4.0)])
+        self.assertEqual(
+            sorted((key[3], key[2], key[4]) for key in keys),
+            [
+                ("preparation_type_id", "preparation_type", "id"),
+                ("reached_level_id", "level", "id"),
+                ("session_id", "session", "id"),
+                ("user_id", "user", "id"),
+            ],
+        )
+
     def test_the_revision_adds_parties_whose_sessions_reference_both(self):
         path = Path(self.dir.name) / "raclotto.db"
         old_database(path, "")

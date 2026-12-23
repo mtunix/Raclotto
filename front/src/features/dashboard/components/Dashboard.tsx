@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button, Flex, Segmented } from "antd";
+import { Button, Flex, Grid, Segmented } from "antd";
 import { CompressOutlined, ExpandOutlined, FullscreenExitOutlined, FullscreenOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../AuthSlice";
@@ -8,6 +8,7 @@ import { useGetStats } from "../../../api/generated/endpoints/stats/stats";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { effectiveScope, scopesOf, statsParams, type DashboardScope } from "../dashboardScope";
+import { usePanCelebration } from "../panCelebration";
 import { useFullscreen } from "../useFullscreen";
 import { useWakeLock } from "../useWakeLock";
 import { CountersCard } from "./CountersCard";
@@ -16,6 +17,7 @@ import { HeadToHeadCard } from "./HeadToHeadCard";
 import { IngredientsCard } from "./IngredientsCard";
 import { JoinCard } from "./JoinCard";
 import { LeaderboardCard } from "./LeaderboardCard";
+import { PanCelebration } from "./PanCelebration";
 import { StandingsCard } from "./StandingsCard";
 import "./Dashboard.css";
 import { useCurrentSession } from "../../../shared/currentSession";
@@ -44,13 +46,23 @@ export function Dashboard() {
     useWakeLock(fullscreen);
 
     const scope = effectiveScope(chosen, session);
-    const { data: stats } = useGetStats(statsParams(scope, session), { swr: POLL });
     const tonight = scope !== "allTime";
+    const params = statsParams(scope, session);
+    // Not on a phone, unless it fills the screen: there the card would cover the page someone is reading.
+    const wide = Grid.useBreakpoint().lg ?? false;
+    const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), tonight && (fullscreen || wide));
+    const { data: stats } = useGetStats(params, { swr: { ...POLL, onSuccess: answered } });
     const places = scope === "party" ? stats?.places.map((place) => place.session) : undefined;
     const joinCode = tonight ? session.join_code : undefined;
 
     return (
         <div ref={containerRef} className={`dashboard ${fullscreen ? "dashboard-fullscreen" : ""}`}>
+            {/* First, so that in fullscreen its close button is the first stop of the Tab key. */}
+            <PanCelebration
+                celebration={celebration}
+                place={places?.find((place) => place.id === celebration?.pan.session_id)}
+                onDismiss={dismiss}
+            />
             <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="dashboard-toolbar">
                 <Segmented<DashboardScope>
                     value={scope}
@@ -94,7 +106,7 @@ export function Dashboard() {
                     </div>
                 )}
                 <div className="dashboard-area-feed">
-                    <FeedCard pans={stats?.pans ?? []} events={stats?.events ?? []} places={places} live={tonight} />
+                    <FeedCard pans={stats?.pans} events={stats?.events ?? []} places={places} live={tonight} />
                 </div>
                 <div className="dashboard-area-standings">
                     {tonight ? (

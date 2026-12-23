@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { IngredientDto } from './ingredientDto';
+import type { LevelDto } from './levelDto';
 import type { PanDtoHighlightsItem } from './panDtoHighlightsItem';
 import type { PrepTypeDto } from './prepTypeDto';
 import type { RatingDto } from './ratingDto';
@@ -22,6 +23,7 @@ export interface PanDto {
   preparation_type_id: number | null;
   rating: number;
   ratings: RatingDto[];
+  reached_level: LevelDto | null;
   rolled_cheese: boolean;
   rolled_preparation_type: boolean;
   session_id: number;

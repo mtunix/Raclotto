@@ -21,6 +21,10 @@
   --rc-font-size-glyph-lg: 80px;
   --rc-font-size-glyph-xl: 120px;
 
+  /* A pan celebrated on the dashboard: read across the room on a TV, still fitting a phone. */
+  --rc-font-size-celebration-name: clamp(28px, min(4vw, 7vh), 72px);
+  --rc-font-size-celebration-text: clamp(17px, min(1.7vw, 3vh), 32px);
+
   --rc-radius-pill: 999px;
 
   --rc-shadow-1: 0 1px 2px rgb(42 31 20 / 5%), 0 2px 10px rgb(42 31 20 / 6%);
@@ -115,6 +119,14 @@
     --rc-page-gutter: 16px;
     --rc-page-top: 16px;
     --rc-page-bottom: 32px;
+  }
+}
+
+/* A phone on its side, or a desktop zoomed in. */
+@media (height <= 600px) {
+  :root {
+    --rc-font-size-celebration-name: 22px;
+    --rc-font-size-celebration-text: 15px;
   }
 }
 

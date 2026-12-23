@@ -174,6 +174,9 @@ class PanRoll:
         db.session.flush()
 
         reward = self._levels.award(user, pan)
+        if reward.leveled_up:
+            pan.reached_level = reward.level
+            db.session.flush()
 
         rolled = PanRolled(pan=pan, user=user, session=session)
         events = self._events.record(rolled)

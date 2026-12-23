@@ -30,7 +30,7 @@ export const rollOutcome: RollOutcomeDto = {
   ],
   "events": [
     {
-      "created_at": "2026-12-23T10:50:27.212551+01:00",
+      "created_at": "2026-12-23T16:14:15.773044+01:00",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -53,9 +53,9 @@ export const rollOutcome: RollOutcomeDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+      "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
     },
-    "cheese_level": 2,
+    "cheese_level": 7,
     "highlights": [
       "ingredient_of_the_hour",
       "pan_swap"
@@ -118,7 +118,7 @@ export const rollOutcome: RollOutcomeDto = {
         "wildcard": false
       }
     ],
-    "name": "Zauberhafte Raclotto-Pfanne",
+    "name": "Gutm\u00fctige Raclotto-Pfanne",
     "preparation_type": {
       "id": 1,
       "name": "Raclotto Pfanne",
@@ -127,11 +127,18 @@ export const rollOutcome: RollOutcomeDto = {
     "preparation_type_id": 1,
     "rating": 0.0,
     "ratings": [],
+    "reached_level": {
+      "id": 2,
+      "label_de": "K\u00e4se Knauserer",
+      "label_en": "Cheese Miser",
+      "name": "level.kaeseKnauserer",
+      "required_experience": 100
+    },
     "rolled_cheese": true,
     "rolled_preparation_type": true,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-23T10:50:27.191452+01:00",
+    "timestamp": "2026-12-23T16:14:15.766405+01:00",
     "user_id": 1
   },
   "reward": {
@@ -181,7 +188,7 @@ export const handPickedOutcome: RollOutcomeDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+      "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
     },
     "cheese_level": 0,
     "highlights": [],
@@ -243,16 +250,17 @@ export const handPickedOutcome: RollOutcomeDto = {
         "wildcard": false
       }
     ],
-    "name": "Zauberhafte Raclotto-Pfanne",
+    "name": "Gutm\u00fctige Raclotto-Pfanne",
     "preparation_type": null,
     "preparation_type_id": null,
     "rating": 0.0,
     "ratings": [],
+    "reached_level": null,
     "rolled_cheese": false,
     "rolled_preparation_type": false,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-23T10:50:28.344568+01:00",
+    "timestamp": "2026-12-23T16:14:16.705757+01:00",
     "user_id": 1
   },
   "reward": {
@@ -303,9 +311,9 @@ export const panPage: PanPageDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+        "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
       },
-      "cheese_level": 2,
+      "cheese_level": 7,
       "highlights": [
         "ingredient_of_the_hour",
         "pan_swap"
@@ -368,7 +376,7 @@ export const panPage: PanPageDto = {
           "wildcard": false
         }
       ],
-      "name": "Zauberhafte Raclotto-Pfanne",
+      "name": "Gutm\u00fctige Raclotto-Pfanne",
       "preparation_type": {
         "id": 1,
         "name": "Raclotto Pfanne",
@@ -385,11 +393,18 @@ export const panPage: PanPageDto = {
           "user_id": 2
         }
       ],
+      "reached_level": {
+        "id": 2,
+        "label_de": "K\u00e4se Knauserer",
+        "label_en": "Cheese Miser",
+        "name": "level.kaeseKnauserer",
+        "required_experience": 100
+      },
       "rolled_cheese": true,
       "rolled_preparation_type": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-23T10:50:27.191452+01:00",
+      "timestamp": "2026-12-23T16:14:15.766405+01:00",
       "user_id": 1
     }
   ],
@@ -413,7 +428,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+      "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
     },
     {
       "border_effect": "none",
@@ -428,7 +443,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
 };
 
 export const loginResult: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5ODYyNDIyNywiaWF0IjoxNzk4MDE5NDI3fQ.4repSVhyEIjFcLO8xXkkScrPmT9m_wZTjs5XnzVfki0",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5ODY0MzY1NiwiaWF0IjoxNzk4MDM4ODU2fQ.duu45cdm1KN6esNeMSShJrfWjd-2l2LU9rr8gimjnug",
   "user": {
     "add_ingredient_of_the_hour": false,
     "border_effect": "glow",
@@ -462,7 +477,7 @@ export const loginResult: AuthResultDto = {
       "name": "level.kartoffelPionier",
       "required_experience": 250
     },
-    "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg",
+    "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw",
     "vegan": true,
     "vegetarian": true
   }
@@ -501,7 +516,7 @@ export const me: MeDto = {
     "name": "level.kartoffelPionier",
     "required_experience": 250
   },
-  "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg",
+  "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw",
   "vegan": true,
   "vegetarian": true
 };
@@ -811,7 +826,7 @@ export const userProfile: UserProfileDto = {
     "name": "level.kartoffelPionier",
     "required_experience": 250
   },
-  "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+  "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
 };
 
 export const userStats: UserStatsDto = {
@@ -864,9 +879,9 @@ export const userStats: UserStatsDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+      "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
     },
-    "cheese_level": 2,
+    "cheese_level": 7,
     "highlights": [
       "ingredient_of_the_hour",
       "pan_swap"
@@ -929,7 +944,7 @@ export const userStats: UserStatsDto = {
         "wildcard": false
       }
     ],
-    "name": "Zauberhafte Raclotto-Pfanne",
+    "name": "Gutm\u00fctige Raclotto-Pfanne",
     "preparation_type": {
       "id": 1,
       "name": "Raclotto Pfanne",
@@ -946,11 +961,18 @@ export const userStats: UserStatsDto = {
         "user_id": 2
       }
     ],
+    "reached_level": {
+      "id": 2,
+      "label_de": "K\u00e4se Knauserer",
+      "label_en": "Cheese Miser",
+      "name": "level.kaeseKnauserer",
+      "required_experience": 100
+    },
     "rolled_cheese": true,
     "rolled_preparation_type": true,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-23T10:50:27.191452+01:00",
+    "timestamp": "2026-12-23T16:14:15.766405+01:00",
     "user_id": 1
   },
   "most_pans_session": {
@@ -965,20 +987,20 @@ export const userStats: UserStatsDto = {
 };
 
 export const invite: InviteDto = {
-  "created_at": "2026-12-23T10:50:27.924009+01:00",
-  "expires_at": "2026-12-30T10:50:27.922547+01:00",
+  "created_at": "2026-12-23T16:14:16.204872+01:00",
+  "expires_at": "2026-12-30T16:14:16.203656+01:00",
   "id": 1,
   "is_used": false,
-  "token": "dx452E5CugxEbSoRTqW_teOC4pGrRXWBWOpeD8AEKko",
+  "token": "c3GFT8XZFk_bfHgEnSgB_8SsZWHfpPbVKWa0MCiw20Y",
   "used_at": null
 };
 
 export const inviteLookup: InviteLookupDto = {
-  "expires_at": "2026-12-30T10:50:27.922547+01:00"
+  "expires_at": "2026-12-30T16:14:16.203656+01:00"
 };
 
 export const registration: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5ODYyNDIyOSwiaWF0IjoxNzk4MDE5NDI5fQ.Pdg77mN0hTeHK8wwz84NaoGSWUQWJLWV-qjpKU_9fqk",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5ODY0MzY1NywiaWF0IjoxNzk4MDM4ODU3fQ.vDDb_zY0-7LnJi02zHQmW8tSHfZKMwXI56oRwKgNtmE",
   "user": {
     "add_ingredient_of_the_hour": false,
     "border_effect": "none",
@@ -1060,18 +1082,18 @@ export const session: SessionDto = {
   "active": true,
   "created_by_user_id": 1,
   "id": 1,
-  "join_code": "tCtrteK6CaWB",
+  "join_code": "mLLGiVbMfdHe",
   "key": "s1",
   "name": "s1",
   "party": null,
-  "timestamp": "2026-12-23T10:50:26.693646+01:00"
+  "timestamp": "2026-12-23T16:14:15.628389+01:00"
 };
 
 export const partySession: SessionDto = {
   "active": true,
   "created_by_user_id": 1,
   "id": 1,
-  "join_code": "tCtrteK6CaWB",
+  "join_code": "mLLGiVbMfdHe",
   "key": "s1",
   "name": "s1",
   "party": {
@@ -1088,12 +1110,12 @@ export const partySession: SessionDto = {
         "active": false,
         "created_by_user_id": 1,
         "id": 2,
-        "key": "efa6709e-0192-4e2c-92bb-5d692cea8573",
+        "key": "2e944ca2-5a2d-4c97-bdff-89cbf4be3893",
         "name": "Garden"
       }
     ]
   },
-  "timestamp": "2026-12-23T10:50:26.693646+01:00"
+  "timestamp": "2026-12-23T16:14:15.628389+01:00"
 };
 
 export const sessions: SessionDto[] = [
@@ -1101,11 +1123,11 @@ export const sessions: SessionDto[] = [
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "tCtrteK6CaWB",
+    "join_code": "mLLGiVbMfdHe",
     "key": "s1",
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-23T10:50:26.693646+01:00"
+    "timestamp": "2026-12-23T16:14:15.628389+01:00"
   }
 ];
 
@@ -1676,7 +1698,7 @@ export const leaderboard: LeaderboardEntryDto[] = [
 
 export const events: EventDto[] = [
   {
-    "created_at": "2026-12-23T10:50:27.212551+01:00",
+    "created_at": "2026-12-23T16:14:15.773044+01:00",
     "data": {
       "pan1_id": 2,
       "pan1_user_id": 1,
@@ -1691,10 +1713,10 @@ export const events: EventDto[] = [
     "session_id": 1
   },
   {
-    "created_at": "2026-12-23T10:50:26.872717+01:00",
+    "created_at": "2026-12-23T16:14:15.676388+01:00",
     "data": {
-      "ingredient_id": 1,
-      "ingredient_name": "Potato"
+      "ingredient_id": 2,
+      "ingredient_name": "Pork"
     },
     "event_type": "ingredient_of_the_hour",
     "id": 1,
@@ -1730,7 +1752,7 @@ export const stats: StatsDto = {
   },
   "events": [
     {
-      "created_at": "2026-12-23T10:50:27.212551+01:00",
+      "created_at": "2026-12-23T16:14:15.773044+01:00",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -1745,10 +1767,10 @@ export const stats: StatsDto = {
       "session_id": 1
     },
     {
-      "created_at": "2026-12-23T10:50:26.872717+01:00",
+      "created_at": "2026-12-23T16:14:15.676388+01:00",
       "data": {
-        "ingredient_id": 1,
-        "ingredient_name": "Potato"
+        "ingredient_id": 2,
+        "ingredient_name": "Pork"
       },
       "event_type": "ingredient_of_the_hour",
       "id": 1,
@@ -1833,9 +1855,9 @@ export const stats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+        "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
       },
-      "cheese_level": 2,
+      "cheese_level": 7,
       "highlights": [
         "ingredient_of_the_hour",
         "pan_swap"
@@ -1898,7 +1920,7 @@ export const stats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Zauberhafte Raclotto-Pfanne",
+      "name": "Gutm\u00fctige Raclotto-Pfanne",
       "preparation_type": {
         "id": 1,
         "name": "Raclotto Pfanne",
@@ -1915,11 +1937,18 @@ export const stats: StatsDto = {
           "user_id": 2
         }
       ],
+      "reached_level": {
+        "id": 2,
+        "label_de": "K\u00e4se Knauserer",
+        "label_en": "Cheese Miser",
+        "name": "level.kaeseKnauserer",
+        "required_experience": 100
+      },
       "rolled_cheese": true,
       "rolled_preparation_type": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-23T10:50:27.191452+01:00",
+      "timestamp": "2026-12-23T16:14:15.766405+01:00",
       "user_id": 1
     },
     {
@@ -1976,16 +2005,17 @@ export const stats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Blitzschnelle Raclotto-Pfanne",
+      "name": "Knusprige Raclotto-Pfanne",
       "preparation_type": null,
       "preparation_type_id": null,
       "rating": 0.0,
       "ratings": [],
+      "reached_level": null,
       "rolled_cheese": false,
       "rolled_preparation_type": false,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-23T10:50:26.848544+01:00",
+      "timestamp": "2026-12-23T16:14:15.670133+01:00",
       "user_id": 2
     }
   ],
@@ -1998,15 +2028,15 @@ export const stats: StatsDto = {
         "fructose": false,
         "gluten": false,
         "histamine": false,
-        "id": 1,
+        "id": 2,
         "lactose": false,
-        "meat": false,
-        "name": "Potato",
+        "meat": true,
+        "name": "Pork",
         "session_id": 1,
-        "spicy": 0,
+        "spicy": 2,
         "sweet": false,
         "type": 1,
-        "vegan": true,
+        "vegan": false,
         "vegetarian": false,
         "wildcard": false
       },
@@ -2034,7 +2064,7 @@ export const stats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+        "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
       },
       "xp": 48
     },
@@ -2064,7 +2094,7 @@ export const partyStats: StatsDto = {
   },
   "events": [
     {
-      "created_at": "2026-12-23T10:50:28.558109+01:00",
+      "created_at": "2026-12-23T16:14:16.872587+01:00",
       "data": {
         "ingredient_id": 7,
         "ingredient_name": "potato "
@@ -2074,7 +2104,7 @@ export const partyStats: StatsDto = {
       "session_id": 2
     },
     {
-      "created_at": "2026-12-23T10:50:27.212551+01:00",
+      "created_at": "2026-12-23T16:14:15.773044+01:00",
       "data": {
         "pan1_id": 2,
         "pan1_user_id": 1,
@@ -2089,10 +2119,10 @@ export const partyStats: StatsDto = {
       "session_id": 1
     },
     {
-      "created_at": "2026-12-23T10:50:26.872717+01:00",
+      "created_at": "2026-12-23T16:14:15.676388+01:00",
       "data": {
-        "ingredient_id": 1,
-        "ingredient_name": "Potato"
+        "ingredient_id": 2,
+        "ingredient_name": "Pork"
       },
       "event_type": "ingredient_of_the_hour",
       "id": 1,
@@ -2203,16 +2233,17 @@ export const partyStats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Weihnachtliche Raclotto-Pfanne",
+      "name": "\u00dcppige Raclotto-Pfanne",
       "preparation_type": null,
       "preparation_type_id": null,
       "rating": 0.0,
       "ratings": [],
+      "reached_level": null,
       "rolled_cheese": false,
       "rolled_preparation_type": false,
       "session_id": 2,
       "session_name": "Garden",
-      "timestamp": "2026-12-23T10:50:28.551565+01:00",
+      "timestamp": "2026-12-23T16:14:16.866643+01:00",
       "user_id": 2
     },
     {
@@ -2223,7 +2254,7 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/INi_0U7gJbKDeDofQX11rw"
+        "profile_picture": "/api/pictures/CBROdzitDBKfEUAEHXJqjA"
       },
       "cheese_level": 0,
       "highlights": [],
@@ -2285,16 +2316,17 @@ export const partyStats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Zauberhafte Raclotto-Pfanne",
+      "name": "Gutm\u00fctige Raclotto-Pfanne",
       "preparation_type": null,
       "preparation_type_id": null,
       "rating": 0.0,
       "ratings": [],
+      "reached_level": null,
       "rolled_cheese": false,
       "rolled_preparation_type": false,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-23T10:50:28.344568+01:00",
+      "timestamp": "2026-12-23T16:14:16.705757+01:00",
       "user_id": 1
     },
     {
@@ -2305,9 +2337,9 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/INi_0U7gJbKDeDofQX11rw"
+        "profile_picture": "/api/pictures/CBROdzitDBKfEUAEHXJqjA"
       },
-      "cheese_level": 2,
+      "cheese_level": 7,
       "highlights": [
         "ingredient_of_the_hour",
         "pan_swap"
@@ -2370,7 +2402,7 @@ export const partyStats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Zauberhafte Raclotto-Pfanne",
+      "name": "Gutm\u00fctige Raclotto-Pfanne",
       "preparation_type": {
         "id": 1,
         "name": "Raclotto Pfanne",
@@ -2387,11 +2419,18 @@ export const partyStats: StatsDto = {
           "user_id": 2
         }
       ],
+      "reached_level": {
+        "id": 2,
+        "label_de": "K\u00e4se Knauserer",
+        "label_en": "Cheese Miser",
+        "name": "level.kaeseKnauserer",
+        "required_experience": 100
+      },
       "rolled_cheese": true,
       "rolled_preparation_type": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-23T10:50:27.191452+01:00",
+      "timestamp": "2026-12-23T16:14:15.766405+01:00",
       "user_id": 1
     },
     {
@@ -2448,16 +2487,17 @@ export const partyStats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Blitzschnelle Raclotto-Pfanne",
+      "name": "Knusprige Raclotto-Pfanne",
       "preparation_type": null,
       "preparation_type_id": null,
       "rating": 0.0,
       "ratings": [],
+      "reached_level": null,
       "rolled_cheese": false,
       "rolled_preparation_type": false,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-23T10:50:26.848544+01:00",
+      "timestamp": "2026-12-23T16:14:15.670133+01:00",
       "user_id": 2
     }
   ],
@@ -2470,15 +2510,15 @@ export const partyStats: StatsDto = {
         "fructose": false,
         "gluten": false,
         "histamine": false,
-        "id": 1,
+        "id": 2,
         "lactose": false,
-        "meat": false,
-        "name": "Potato",
+        "meat": true,
+        "name": "Pork",
         "session_id": 1,
-        "spicy": 0,
+        "spicy": 2,
         "sweet": false,
         "type": 1,
-        "vegan": true,
+        "vegan": false,
         "vegetarian": false,
         "wildcard": false
       },
@@ -2519,7 +2559,7 @@ export const partyStats: StatsDto = {
         "active": false,
         "created_by_user_id": 1,
         "id": 2,
-        "key": "efa6709e-0192-4e2c-92bb-5d692cea8573",
+        "key": "2e944ca2-5a2d-4c97-bdff-89cbf4be3893",
         "name": "Garden"
       },
       "xp": 15
@@ -2537,7 +2577,7 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/INi_0U7gJbKDeDofQX11rw"
+        "profile_picture": "/api/pictures/CBROdzitDBKfEUAEHXJqjA"
       },
       "xp": 48
     },
@@ -2561,7 +2601,7 @@ export const partyStats: StatsDto = {
 
 export const ingredientOfTheHour: IngredientOfTheHourDto = {
   "bonus_xp": 15,
-  "chosen_at": "2026-12-23T10:50:26.872717+01:00",
+  "chosen_at": "2026-12-23T16:14:15.676388+01:00",
   "ingredient": {
     "applicable": true,
     "available": true,
@@ -2569,15 +2609,15 @@ export const ingredientOfTheHour: IngredientOfTheHourDto = {
     "fructose": false,
     "gluten": false,
     "histamine": false,
-    "id": 1,
+    "id": 2,
     "lactose": false,
-    "meat": false,
-    "name": "Potato",
+    "meat": true,
+    "name": "Pork",
     "session_id": 1,
-    "spicy": 0,
+    "spicy": 2,
     "sweet": false,
     "type": 1,
-    "vegan": true,
+    "vegan": false,
     "vegetarian": false,
     "wildcard": false
   }
@@ -2594,7 +2634,7 @@ export const joinResult: JoinResultDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "tCtrteK6CaWB",
+    "join_code": "mLLGiVbMfdHe",
     "key": "s1",
     "name": "s1",
     "party": {
@@ -2611,14 +2651,14 @@ export const joinResult: JoinResultDto = {
           "active": false,
           "created_by_user_id": 1,
           "id": 2,
-          "key": "efa6709e-0192-4e2c-92bb-5d692cea8573",
+          "key": "2e944ca2-5a2d-4c97-bdff-89cbf4be3893",
           "name": "Garden"
         }
       ]
     },
-    "timestamp": "2026-12-23T10:50:26.693646+01:00"
+    "timestamp": "2026-12-23T16:14:15.628389+01:00"
   },
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5ODYyNDIyOSwiaWF0IjoxNzk4MDE5NDI5fQ.WiumhGeQ8hI08q3-1VlQpKvPbI8xshQMbp7c4zLHrc8",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5ODY0MzY1NywiaWF0IjoxNzk4MDM4ODU3fQ.-iJqEpMmn3u305a2tVsqopasMPLyFeVyOSYKKr6znbs",
   "user": {
     "add_ingredient_of_the_hour": false,
     "border_effect": "none",
@@ -2705,9 +2745,9 @@ export const sessionRecap: SessionRecapDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+      "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
     },
-    "cheese_level": 2,
+    "cheese_level": 7,
     "highlights": [
       "ingredient_of_the_hour",
       "pan_swap"
@@ -2770,7 +2810,7 @@ export const sessionRecap: SessionRecapDto = {
         "wildcard": false
       }
     ],
-    "name": "Zauberhafte Raclotto-Pfanne",
+    "name": "Gutm\u00fctige Raclotto-Pfanne",
     "preparation_type": {
       "id": 1,
       "name": "Raclotto Pfanne",
@@ -2787,11 +2827,18 @@ export const sessionRecap: SessionRecapDto = {
         "user_id": 2
       }
     ],
+    "reached_level": {
+      "id": 2,
+      "label_de": "K\u00e4se Knauserer",
+      "label_en": "Cheese Miser",
+      "name": "level.kaeseKnauserer",
+      "required_experience": 100
+    },
     "rolled_cheese": true,
     "rolled_preparation_type": true,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-23T10:50:27.191452+01:00",
+    "timestamp": "2026-12-23T16:14:15.766405+01:00",
     "user_id": 1
   },
   "boldest_pan": {
@@ -2849,16 +2896,17 @@ export const sessionRecap: SessionRecapDto = {
           "wildcard": false
         }
       ],
-      "name": "Blitzschnelle Raclotto-Pfanne",
+      "name": "Knusprige Raclotto-Pfanne",
       "preparation_type": null,
       "preparation_type_id": null,
       "rating": 0.0,
       "ratings": [],
+      "reached_level": null,
       "rolled_cheese": false,
       "rolled_preparation_type": false,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-23T10:50:26.848544+01:00",
+      "timestamp": "2026-12-23T16:14:15.670133+01:00",
       "user_id": 2
     },
     "xp": 20
@@ -2884,7 +2932,7 @@ export const sessionRecap: SessionRecapDto = {
     },
     "pan_count": 2
   },
-  "last_pan_at": "2026-12-23T10:50:27.191452+01:00",
+  "last_pan_at": "2026-12-23T16:14:15.766405+01:00",
   "pan_count": 2,
   "participants": [
     {
@@ -2898,7 +2946,7 @@ export const sessionRecap: SessionRecapDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+        "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
       },
       "xp": 48
     },
@@ -2923,11 +2971,11 @@ export const sessionRecap: SessionRecapDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "tCtrteK6CaWB",
+    "join_code": "mLLGiVbMfdHe",
     "key": "s1",
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-23T10:50:26.693646+01:00"
+    "timestamp": "2026-12-23T16:14:15.628389+01:00"
   },
   "worst_pan": null
 };
@@ -2941,7 +2989,7 @@ export const imageGenerationUnavailable: ImageGenerationDto = {
 };
 
 export const generatedPicture: GeneratedPictureDto = {
-  "created_at": "2026-12-23T10:50:28.489508+01:00",
+  "created_at": "2026-12-23T16:14:16.803491+01:00",
   "id": 2,
   "image_base64": "iVBORw0KGgo=",
   "level_id": 2,
@@ -2950,7 +2998,7 @@ export const generatedPicture: GeneratedPictureDto = {
 
 export const pictureHistory: ProfilePictureDto[] = [
   {
-    "created_at": "2026-12-23T10:50:28.489508+01:00",
+    "created_at": "2026-12-23T16:14:16.803491+01:00",
     "id": 2,
     "is_candidate": true,
     "level": {
@@ -2961,15 +3009,15 @@ export const pictureHistory: ProfilePictureDto[] = [
       "required_experience": 100
     },
     "level_id": 2,
-    "profile_picture": "/api/pictures/INi_0U7gJbKDeDofQX11rw"
+    "profile_picture": "/api/pictures/CBROdzitDBKfEUAEHXJqjA"
   },
   {
-    "created_at": "2026-12-23T10:50:26.703210+01:00",
+    "created_at": "2026-12-23T16:14:15.632193+01:00",
     "id": 1,
     "is_candidate": false,
     "level": null,
     "level_id": null,
-    "profile_picture": "/api/pictures/DnlTd-v-1gMtD8gqH7JdKg"
+    "profile_picture": "/api/pictures/Aqh15Dd101EBMYId6XtTSw"
   }
 ];
 
@@ -2982,7 +3030,7 @@ export const users: UserAccountDto[] = [
     "id": 1,
     "is_admin": false,
     "name": "Ada",
-    "profile_picture": "/api/pictures/INi_0U7gJbKDeDofQX11rw"
+    "profile_picture": "/api/pictures/CBROdzitDBKfEUAEHXJqjA"
   },
   {
     "border_effect": "none",

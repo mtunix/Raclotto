@@ -1973,6 +1973,16 @@
             "title": "Ratings",
             "type": "array"
           },
+          "reached_level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LevelDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rolled_cheese": {
             "title": "Rolled Cheese",
             "type": "boolean"
@@ -2016,7 +2026,8 @@
           "ratings",
           "ingredients",
           "author",
-          "highlights"
+          "highlights",
+          "reached_level"
         ],
         "title": "PanDto",
         "type": "object"

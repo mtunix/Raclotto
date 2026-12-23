@@ -43,6 +43,8 @@ class PanDto(ResponseDto):
     author: UserSummaryDto | None
     # What makes it stand out, in a fixed order (`PanHighlights`).
     highlights: list[PanHighlight]
+    # The level this roll took its author to; null if none, or if rolled before that was recorded.
+    reached_level: LevelDto | None
 
     @classmethod
     def of(cls, pan: Pan, author: User | None) -> PanDto:
@@ -74,6 +76,7 @@ class PanDto(ResponseDto):
             ingredients=[IngredientDto.model_validate(ingredient) for ingredient in pan.ingredients],
             author=UserSummaryDto.of(author) if author is not None else None,
             highlights=highlights,
+            reached_level=_level(pan.reached_level),
         )
 
 

@@ -300,6 +300,7 @@
     "removeWidthCap": "Remove Width Cap",
     "capWidth": "Cap Width",
     "rolled": "{{name}} rolled",
+    "levelUp": "{{name}} levels up: {{level}}",
     "notRatedYet": "Not rated yet",
     "feedEmpty": "No pans yet. Roll the first one!",
     "noRatedIngredients": "No ingredient rated yet",

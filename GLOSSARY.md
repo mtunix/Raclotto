@@ -206,7 +206,8 @@ _Avoid_: points (those are achievement points)
 **Level**:
 A named rank reached at a required amount of XP; there are 20. New users start at the lowest.
 Higher levels unlock options of the card frame, and each level-up offers a new generated profile picture, where the server can generate one.
-Code: `Level`, `LevelDto` (`name` is a translation key, `label_en` / `label_de`), `Levels`.
+A pan keeps the level its roll took its author to; for pans rolled before that was recorded it is unknown.
+Code: `Level`, `LevelDto` (`name` is a translation key, `label_en` / `label_de`), `Levels`; `Pan.reached_level`.
 _Avoid_: rank
 
 **Card frame**:
@@ -220,6 +221,12 @@ _Avoid_: border, decoration
 What makes a pan stand out on its card: top rated (4.5 stars or more from at least two ratings), the
 ingredient of the hour, or a pan swap or twin pan it took part in.
 Code: `PanHighlights`, `PanDto.highlights`.
+
+**Celebration**:
+A pan just rolled, shown large on the dashboard of its session or party for a few seconds, with its
+level-up and the events its roll caused. Several wait for each other in the order they were rolled.
+Only on a wide screen or in fullscreen, and only for pans rolled while the dashboard is open.
+Code: `celebrations`, `usePanCelebration`, `PanCelebration`.
 
 **Reward**:
 What a roll earned its roller: XP before and after, the previous, current and next level, and

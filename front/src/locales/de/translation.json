@@ -300,6 +300,7 @@
     "removeWidthCap": "Volle Breite",
     "capWidth": "Breite begrenzen",
     "rolled": "{{name}} hat gezogen:",
+    "levelUp": "{{name}} steigt auf: {{level}}",
     "notRatedYet": "Noch nicht bewertet",
     "feedEmpty": "Noch keine Pfannen. Zieh die erste!",
     "noRatedIngredients": "Noch keine Zutat bewertet",

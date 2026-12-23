@@ -109,17 +109,17 @@ function EventFeedItem({ event, place, now }: { event: EventDto; place?: Session
 
 /**
  * The newest pans and events, newest first; `places` (a party's sessions) tags each with where it
- * happened, and is left out where there is only one place.
+ * happened, and is left out where there is only one place. Without `pans` they are still loading.
  */
 export function FeedCard({ pans, events, places, live }: {
-    pans: PanDto[];
+    pans?: PanDto[];
     events: EventDto[];
     places?: SessionSummaryDto[];
     live: boolean;
 }) {
     const { t } = useTranslation();
     const now = useNow();
-    const items = feedItems(pans, events);
+    const items = feedItems(pans ?? [], events);
     const placeOf = (sessionId: number) => places?.find((place) => place.id === sessionId);
 
     return (
@@ -127,9 +127,9 @@ export function FeedCard({ pans, events, places, live }: {
             title={live ? t("dashboard.liveFeed") : t("dashboard.pans")}
             extra={<span className="dashboard-live-dot" aria-label={t("dashboard.live")} />}
         >
-            {items.length === 0 ? (
-                <EmptyState compact icon={<PanIcon />} title={t("dashboard.feedEmpty")} />
-            ) : (
+            {items.length === 0 && <EmptyState compact icon={<PanIcon />} title={t("dashboard.feedEmpty")} />}
+            {/* Also while empty, so that the first pan is announced; not before the first answer, or all of it would be. */}
+            {pans && (
                 <ul className="dashboard-feed" aria-live="polite">
                     {items.map((item) =>
                         item.kind === "pan" ? (

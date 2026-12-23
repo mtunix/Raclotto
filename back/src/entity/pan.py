@@ -11,6 +11,7 @@ from back.src.entity.rating import Rating
 
 if TYPE_CHECKING:
     from back.src.entity.ingredient import Ingredient
+    from back.src.entity.level import Level
     from back.src.entity.preparation_type import PreparationType
 
 pan_ingredients = Table(
@@ -35,6 +36,8 @@ class Pan(DomainMixin, Base):
     ingredient_of_the_hour: Mapped[bool] = mapped_column(default=False, server_default=false())
     # Made from chosen ingredients instead of rolled; earns no XP.
     hand_picked: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # The level this roll took its author to; null if none, or if rolled before that was recorded.
+    reached_level_id: Mapped[int | None] = mapped_column(ForeignKey("level.id", name="fk_pan_reached_level_id_level"))
 
     ingredients: Mapped[list[Ingredient]] = relationship(
         "Ingredient", secondary=pan_ingredients, back_populates="pans", lazy="selectin"
@@ -45,6 +48,8 @@ class Pan(DomainMixin, Base):
     preparation_type: Mapped[PreparationType | None] = relationship(
         "PreparationType", back_populates="pans", lazy="selectin"
     )
+
+    reached_level: Mapped[Level | None] = relationship("Level", lazy="selectin")
 
     @hybrid_property
     def rating(self) -> float:

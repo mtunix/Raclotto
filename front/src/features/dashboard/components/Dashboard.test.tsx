@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Dropdown, Drawer, Modal, Select, Tooltip } from "antd";
 import { SWRConfig } from "swr";
 import { useAuthStore } from "../../../AuthSlice";
 import {
@@ -8,8 +9,9 @@ import {
   session,
   stats,
 } from "../../../lib/api/__fixtures__/backendResponses";
-import type { GetStatsParams, SessionDto } from "../../../api/generated/model";
+import type { GetStatsParams, PanDto, SessionDto, StatsDto } from "../../../api/generated/model";
 import { FakeTransport } from "../../../lib/api/fakeTransport";
+import { setViewportWidth } from "../../../testUtils";
 import { setTransport, type Transport } from "../../../lib/api/transport";
 import { CurrentSessionProvider } from "../../../shared/currentSession";
 import { displayName } from "../../../shared/displayName";
@@ -32,6 +34,15 @@ beforeEach(() => {
 
 afterEach(() => {
   setTransport(previous);
+});
+
+/** The browser fills the screen with `element`, or with nothing. */
+function fill(element: Element | null) {
+  Object.defineProperty(document, "fullscreenElement", { configurable: true, value: element });
+  fireEvent(document, new Event("fullscreenchange"));
+}
+afterEach(() => {
+  Reflect.deleteProperty(document, "fullscreenElement");
 });
 
 const swrCache = new Map();
@@ -146,6 +157,20 @@ describe("the session's live view", () => {
   });
 });
 
+describe("the feed's live region", () => {
+  it("is there before a session's first pan, but not before the first answer", async () => {
+    fake.on("GET", "/stats", { ...stats, pans: [], events: [] });
+    renderDashboard();
+    expect(feed()).toBeNull();
+
+    await waitFor(() => expect(feed()).not.toBeNull());
+
+    expect(feed()).toHaveAttribute("aria-live", "polite");
+    expect(feed()).toBeEmptyDOMElement();
+    expect(screen.getByText("dashboard.feedEmpty")).toBeInTheDocument();
+  });
+});
+
 describe("the party view", () => {
   beforeEach(() => {
     current = partySession;
@@ -257,10 +282,6 @@ it("keeps the screen on while it fills it", async () => {
   const lock = { release: vi.fn(() => Promise.resolve()) };
   const request = vi.fn(() => Promise.resolve(lock));
   Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
-  const fill = (element: Element | null) => {
-    Object.defineProperty(document, "fullscreenElement", { configurable: true, value: element });
-    fireEvent(document, new Event("fullscreenchange"));
-  };
   renderDashboard();
   await screen.findByText("dashboard.tonight");
   expect(request).not.toHaveBeenCalled();
@@ -270,6 +291,215 @@ it("keeps the screen on while it fills it", async () => {
   fill(null);
 
   await waitFor(() => expect(lock.release).toHaveBeenCalledTimes(1));
-  Reflect.deleteProperty(document, "fullscreenElement");
   Reflect.deleteProperty(navigator, "wakeLock");
+});
+
+describe("celebrating a roll", () => {
+  const [newest] = stats.pans;
+  const rolled = (second: number, overrides: Partial<PanDto> = {}): PanDto => ({
+    ...newest,
+    id: 500 + second,
+    name: `Fresh ${second}`,
+    timestamp: new Date(new Date(newest.timestamp).getTime() + second * 1000).toISOString(),
+    reached_level: null,
+    ...overrides,
+  });
+  const now = (...pans: PanDto[]): StatsDto => ({ ...stats, pans: [...pans.reverse(), ...stats.pans], events: [] });
+  const celebrated = () => document.querySelector<HTMLElement>(".dashboard .pan-celebration-card");
+  const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  async function open() {
+    fake.on("GET", "/stats", now());
+    renderDashboard();
+    await pass(0.1);
+    expect(feed()).toBeInTheDocument();
+    expect(celebrated()).toBeNull();
+  }
+
+  it("shows it within one refresh, inside the dashboard, for five seconds", async () => {
+    await open();
+
+    fake.on("GET", "/stats", now(rolled(1)));
+    await pass(5);
+
+    expect(celebrated()).toHaveTextContent("Fresh 1");
+    await pass(4.8);
+    expect(celebrated()).not.toBeNull();
+    await pass(0.3);
+    expect(celebrated()).toBeNull();
+  });
+
+  it("keeps a card with a level-up for its eight seconds, whatever the polls in between bring", async () => {
+    await open();
+    const levelUp = rolled(1, { reached_level: newest.reached_level });
+    fake.on("GET", "/stats", now(levelUp));
+    await pass(5);
+    fake.on("GET", "/stats", now({ ...levelUp, rating: 4 }));
+
+    await pass(7.8);
+    expect(celebrated()).toHaveTextContent("Fresh 1");
+    await pass(0.4);
+    expect(celebrated()).toBeNull();
+  });
+
+  it("shows the pan's ingredients, preparation and cheese, and the event its roll caused", async () => {
+    await open();
+    const pan = rolled(1, { rolled_cheese: true, cheese_level: 7 });
+    const [event] = stats.events;
+    fake.on("GET", "/stats", { ...now(pan), events: [{ ...event, event_type: "pan_swap", created_at: pan.timestamp }] });
+    await pass(5);
+
+    const card = within(celebrated() as HTMLElement);
+    expect(pan.ingredients.length).toBeGreaterThan(1);
+    for (const ingredient of pan.ingredients) expect(card.getByText(shown(ingredient.name))).toBeInTheDocument();
+    expect(card.getByText(pan.preparation_type?.name ?? "missing")).toBeInTheDocument();
+    expect(card.getByText("generate.cheeseLevel: 7")).toBeInTheDocument();
+    expect(card.getByText("events.types.pan_swap.message")).toBeInTheDocument();
+  });
+
+  it("names the pan's place in the party view", async () => {
+    current = partySession;
+    await open();
+    fake.on("GET", "/stats", partyStats);
+    fireEvent.click(screen.getByText("dashboard.party"));
+    await pass(0.1);
+
+    const pan = rolled(3600, { session_id: garden.id });
+    fake.on("GET", "/stats", { ...partyStats, pans: [pan, ...partyStats.pans] });
+    await pass(5);
+
+    expect(celebrated()?.querySelector(".dashboard-place")).toHaveTextContent(garden.name);
+  });
+
+  it("leaves the focus on the close button from one pan to the next", async () => {
+    await open();
+    fake.on("GET", "/stats", now(rolled(1), rolled(2)));
+    await pass(5);
+    const close = screen.getByRole("button", { name: "common.close" });
+    close.focus();
+
+    await pass(5.1);
+
+    expect(celebrated()).toHaveTextContent("Fresh 2");
+    expect(close).toHaveFocus();
+  });
+
+  it.each([
+    ["dialog", <Modal key="o" open title="Overlay" />],
+    ["drawer", <Drawer key="o" open title="Overlay" />],
+    ["dropdown", <Dropdown key="o" open menu={{ items: [{ key: "a", label: "A" }] }}><span>menu</span></Dropdown>],
+    ["select", <Select key="o" open options={[{ value: "a", label: "A" }]} />],
+    ["tooltip", <Tooltip key="o" open title="Overlay"><span>hint</span></Tooltip>],
+  ])("leaves Escape to an open %s", async (_, overlay) => {
+    await open();
+    fake.on("GET", "/stats", now(rolled(1)));
+    await pass(5);
+    const above = render(overlay);
+    await pass(0.5);
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(celebrated()).not.toBeNull();
+
+    above.unmount();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(celebrated()).toBeNull();
+  });
+
+  it("takes Escape again once a dialog closed, and from one that fullscreen covers", async () => {
+    await open();
+    const dialog = render(<Modal open transitionName="" maskTransitionName="" title="Overlay" />);
+    fake.on("GET", "/stats", now(rolled(1)));
+    await pass(5);
+    fill(document.querySelector(".dashboard"));
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(celebrated()).toBeNull();
+
+    fill(null);
+    dialog.rerender(<Modal open={false} transitionName="" maskTransitionName="" title="Overlay" />);
+    fake.on("GET", "/stats", now(rolled(1), rolled(8)));
+    await pass(5);
+    expect(document.querySelector("[role=dialog]")).not.toBeNull();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(celebrated()).toBeNull();
+  });
+
+  it("still celebrates after more than a minute of unchanged answers", async () => {
+    await open();
+    await pass(90);
+
+    fake.on("GET", "/stats", now(rolled(1)));
+    await pass(5);
+
+    expect(celebrated()).toHaveTextContent("Fresh 1");
+  });
+
+  it("says the level, which the feed doesn't, politely and without taking the focus", async () => {
+    await open();
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+
+    fake.on("GET", "/stats", now(rolled(1, { reached_level: newest.reached_level })));
+    await pass(5);
+
+    expect(status).toHaveTextContent("dashboard.levelUp");
+    expect(within(celebrated() as HTMLElement).getByText("dashboard.levelUp")).toBeInTheDocument();
+    expect(document.body).toHaveFocus();
+  });
+
+  it.each([
+    ["Escape", () => fireEvent.keyDown(document.body, { key: "Escape" })],
+    ["its button", () => fireEvent.click(screen.getByRole("button", { name: "common.close" }))],
+  ])("goes with everything queued on %s", async (_, dismiss) => {
+    await open();
+    fake.on("GET", "/stats", now(rolled(1), rolled(2)));
+    await pass(5);
+    expect(celebrated()).toHaveTextContent("Fresh 1");
+
+    dismiss();
+
+    expect(celebrated()).toBeNull();
+    await pass(10);
+    expect(celebrated()).toBeNull();
+  });
+
+  it("leaves a phone's page alone", async () => {
+    setViewportWidth(390);
+    await open();
+
+    fake.on("GET", "/stats", now(rolled(1)));
+    await pass(5);
+
+    expect(within(feed()).getByText("Fresh 1")).toBeInTheDocument();
+    expect(celebrated()).toBeNull();
+  });
+
+  it("celebrates on a phone that shows the dashboard full screen, until it leaves it", async () => {
+    setViewportWidth(390);
+    await open();
+    fill(document.querySelector(".dashboard"));
+    fake.on("GET", "/stats", now(rolled(1)));
+    await pass(5);
+    expect(celebrated()).toHaveTextContent("Fresh 1");
+
+    fill(null);
+    expect(celebrated()).toBeNull();
+    fill(document.querySelector(".dashboard"));
+    expect(celebrated()).toBeNull();
+  });
+
+  it("leaves all time alone", async () => {
+    await open();
+    fireEvent.click(screen.getByText("dashboard.allTime"));
+    await pass(0.1);
+
+    fake.on("GET", "/stats", now(rolled(1)));
+    await pass(5);
+
+    expect(within(feed()).getByText("Fresh 1")).toBeInTheDocument();
+    expect(celebrated()).toBeNull();
+  });
 });

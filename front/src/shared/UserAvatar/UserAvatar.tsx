@@ -8,7 +8,12 @@ interface Person {
   profile_picture?: string | null;
 }
 
-export function UserAvatar({ user, size = 36, className }: { user: Person | null | undefined; size?: number; className?: string }) {
+export function UserAvatar({ user, size = 36, className }: {
+  user: Person | null | undefined;
+  /** In pixels; `large` leaves it to the CSS of `className`. */
+  size?: number | "large";
+  className?: string;
+}) {
   const picture = user?.profile_picture;
   return (
     <Avatar
