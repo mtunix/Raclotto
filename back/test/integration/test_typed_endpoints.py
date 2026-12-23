@@ -12,7 +12,7 @@ from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, TypedEndpoin
 from back.src.dto.base import ApiErrorDto, ApiErrorSourceDto, ErrorResponseDto
 from back.src.dto.level import LevelDto
 from back.src.repository.level_repository import LevelRepository
-from back.test.integration.probe_api import ProbeApi, ProbeBody, ProbeError, ProbeRefusal
+from back.test.integration.probe_api import ProbeApi, ProbeBody, ProbeDto, ProbeError, ProbeRefusal
 from back.test.support import AppTest
 
 
@@ -245,6 +245,7 @@ class TypedEndpointDeclarationTest(unittest.TestCase):
             (["GET"], {"body": Dto, "response": Dto}),
             (["GET"], {"response": dict}),
             (["GET"], {"response": list[dict]}),
+            (["POST"], {"response": Dto, "revalidated": True}),
         ):
             with self.subTest(methods=methods, **{k: repr(v) for k, v in kwargs.items()}):
                 args: dict[str, Any] = {
@@ -278,3 +279,11 @@ class TypedEndpointDeclarationTest(unittest.TestCase):
                 @BaseApi.endpoint("/undeclared", ["GET"])
                 def undeclared(self):
                     pass
+
+    def test_rejects_a_revalidated_endpoint_open_to_anyone(self):
+        with self.assertRaisesRegex(TypeError, "require_auth"):
+
+            class OpenApi(BaseApi):
+                @BaseApi.endpoint("/open", ["GET"], response=ProbeDto, revalidated=True)
+                def open(self) -> ProbeDto:
+                    raise NotImplementedError

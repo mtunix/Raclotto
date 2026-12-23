@@ -24,6 +24,8 @@ from sqlalchemy import Connection, Engine, event
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase
 
+from .revision import revision
+
 BUSY_TIMEOUT_SECONDS = 30
 # The execution option that marks a connection's transaction as one that only reads.
 _READS_ONLY = "raclotto_reads_only"
@@ -79,6 +81,12 @@ class _SQLAlchemy(SQLAlchemy):
 
 
 db = _SQLAlchemy(model_class=Base)
+
+
+# After the commit: before it, a request could still read the old state and take it for the new revision.
+@event.listens_for(db.session, "after_commit")
+def _on_commit(_: object) -> None:
+    revision.advance()
 
 
 def begin_reading() -> None:

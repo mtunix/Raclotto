@@ -19,3 +19,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0010](0010-serve-pictures-from-public-unguessable-addresses.md) | Serve pictures from public, unguessable addresses | accepted | 2026-12-23 |
 | [0011](0011-copy-the-database-before-migrating-it.md) | Copy the database before migrating it | accepted | 2026-12-23 |
 | [0012](0012-let-reads-run-beside-a-write.md) | Let reads run beside a write | accepted | 2026-12-23 |
+| [0013](0013-answer-unchanged-polls-from-a-revision-in-memory.md) | Answer unchanged polls from a revision in memory | accepted | 2026-12-23 |

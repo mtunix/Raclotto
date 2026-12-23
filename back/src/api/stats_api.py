@@ -7,7 +7,7 @@ from back.src.interactor.stats import Stats
 class StatsApi(BaseApi):
     url_prefix = "/stats"
 
-    @BaseApi.endpoint("", ["GET"], query=StatsQuery, response=StatsDto, operation_id="getStats")
+    @BaseApi.endpoint("", ["GET"], query=StatsQuery, response=StatsDto, operation_id="getStats", revalidated=True)
     @require_auth
     def get_stats(self, query: StatsQuery) -> StatsDto:
         """The dashboard of one session, a party or all time: feed, counters, standings, places and ingredients."""

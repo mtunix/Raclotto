@@ -53,7 +53,13 @@ class EventApi(BaseApi):
                 permissions().change_global()
 
     @BaseApi.endpoint(
-        "", ["GET"], query=SessionKeyQuery, response=list[EventDto], operation_id="listEvents", errors=(404,)
+        "",
+        ["GET"],
+        query=SessionKeyQuery,
+        response=list[EventDto],
+        operation_id="listEvents",
+        errors=(404,),
+        revalidated=True,
     )
     @require_auth
     def get_events(self, query: SessionKeyQuery) -> list[EventDto]:
@@ -68,6 +74,7 @@ class EventApi(BaseApi):
         response=IngredientOfTheHourDto,
         operation_id="getIngredientOfTheHour",
         errors=(404,),
+        revalidated=True,
     )
     @require_auth
     def get_ingredient_of_the_hour(self, query: SessionKeyQuery) -> IngredientOfTheHourDto:

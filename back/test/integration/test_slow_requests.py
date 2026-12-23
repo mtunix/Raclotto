@@ -45,6 +45,19 @@ class TestSlowRequests(ServerTest):
         self.assertEqual(what, "GET /api/auth/me 200")
         self.assertGreater(queries, 0)
 
+    def test_a_poll_that_finds_nothing_new_is_logged_as_a_304_with_its_few_queries(self):
+        app = self.slow_app()
+        headers = self.signed_in(app)
+        client = app.test_client()
+
+        tag = client.get("/api/stats", headers=headers).headers["ETag"]
+        client.get("/api/stats", headers={**headers, "If-None-Match": tag})
+
+        [(_, _, _, full), (what, _, _, queries)] = self.logged()
+        self.assertEqual(what, "GET /api/stats 304")
+        self.assertGreater(queries, 0)
+        self.assertLess(queries, full)
+
     def test_a_request_under_the_threshold_is_not_logged(self):
         app = self.slow_app()
         app.config["SLOW_REQUEST_MS"] = 3_600_000

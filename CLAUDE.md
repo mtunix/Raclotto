@@ -27,6 +27,7 @@ patterns from its neighbours.
 | Spec | `api/openapi.py` | Builds `back/openapi.json` from the endpoint declarations. |
 | Migrations | `driver/migrations.py`, `back/migrations/` | Alembic; the app migrates its database at startup (below). |
 | Slow requests | `driver/slow_requests.py` | One app log line per request over `SLOW_REQUEST_MS` (`driver/config.py`): route pattern, status, time, wait for the write lock, queries; never the address, which can hold a secret. |
+| Revision | `driver/revision.py` | Names the database's state for polls (ADR 0013); every commit of `db.session` makes a new one. A write that bypasses the session (`db.engine`, another process) goes unseen, so don't make one. |
 | Frontend serving | `driver/app.py` (`App.serve`) | Files of the frontend build in `static/`, those under `assets/` cached for a year (their names carry a hash); any other non-API path gets `index.html` for the browser router. |
 | Pictures | `driver/app.py` (`App.serve_picture`) | `/api/pictures/<key>`: a profile picture's bytes, without a token (ADR 0010); DTOs carry this address (`picture_url`), never the picture. |
 | Auth | `auth/` | JWT (carries the user's `token_version`), the `@require_auth` guard, the in-memory login throttle (5 failures per address and account per 15 min; wrong invite tokens per address) and generation limit (5 pictures per user per hour, both endpoints). |
@@ -40,7 +41,7 @@ column is still missing. Before it upgrades a file it copies it to `backups/` be
 column the models drop stays in the database, listed in `RETIRED_*` (`driver/migrations.py`) so
 autogenerate leaves it alone; a revision gives a NOT NULL one a server default.
 
-Every endpoint is typed: `BaseApi.endpoint(route, methods, query=, body=, response=, status=, raises=, errors=, operation_id=)`.
+Every endpoint is typed: `BaseApi.endpoint(route, methods, query=, body=, response=, status=, raises=, errors=, operation_id=, revalidated=)`.
 
 - Declares `response=XDto` / `list[XDto]`, or `status=204`; anything else fails at class definition.
 - The handler gets `query=` / `body=` as validated DTOs (path params as plain kwargs) and returns the
@@ -59,6 +60,10 @@ Every endpoint is typed: `BaseApi.endpoint(route, methods, query=, body=, respon
   raises; handlers and modules flush, never commit, except `commit_before_slow_work()`
   (`driver/database.py`) ahead of slow work. A GET's or HEAD's only reads (`begin_reading()`, ADR 0012)
   and always rolls back: whatever writes goes in another method.
+- `revalidated=True` marks a polled GET behind `@require_auth`: it answers 304, without running the handler,
+  when nothing was committed since the answer the browser kept (ADR 0013). Only for an answer that depends on
+  nothing but the address, the database, the signed-in user and the date: no clock time, configuration or
+  in-memory state.
 - `operation_id` names the generated client function (`rollPan`); unique across the app.
 - Responses are plain JSON (`application/json` only, 406/415 otherwise). Errors are
   `{"errors": [ApiErrorDto, …]}` (`ErrorResponseDto`); raise `ApiError` to produce one. Its `code`

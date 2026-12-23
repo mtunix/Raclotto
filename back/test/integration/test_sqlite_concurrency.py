@@ -119,6 +119,61 @@ class SqliteConcurrencyTest(ServerTest):
 
         self.assertEqual(names, ["guest0", "guest0", "renamed"])
 
+    def poll_leaderboard(self, app: App, user_id: int, tag: str = "") -> tuple[int, str, list[str]]:
+        """The answer's status and tag, and the names it shows."""
+        response = app.test_client().get("/api/stats", headers={**self.headers(user_id), "If-None-Match": tag})
+        entries = response.get_json()["leaderboard"] if response.status_code == 200 else []
+        return response.status_code, response.headers["ETag"], [entry["name"] for entry in entries]
+
+    @staticmethod
+    def rename_user(app: App, user_id: int, name: str) -> None:
+        with app.app_context():
+            user = db.session.get(User, user_id)
+            assert user is not None
+            user.name = name
+            db.session.commit()
+
+    def test_a_commit_during_a_poll_never_leaves_an_old_answer_current(self):
+        app = self.build()
+        [user_id] = self.seed(app, 1)
+        renames = [threading.Thread(target=self.rename_user, args=(app, user_id, "renamed"))]
+
+        def rename_after_the_first_query(conn, cursor, statement, *args):
+            if statement.startswith("SELECT") and renames:
+                rename = renames.pop()
+                rename.start()
+                rename.join()
+
+        event.listen(Engine, "after_cursor_execute", rename_after_the_first_query)
+        try:
+            _, tag, during = self.poll_leaderboard(app, user_id)
+        finally:
+            event.remove(Engine, "after_cursor_execute", rename_after_the_first_query)
+        status, _, after = self.poll_leaderboard(app, user_id, tag)
+
+        self.assertEqual((during, status, after), (["guest0"], 200, ["renamed"]))
+
+    def test_a_poll_just_before_a_commit_is_visible_does_not_stay_current(self):
+        app = self.build()
+        [user_id] = self.seed(app, 1)
+        polled: list[tuple[int, str, list[str]]] = []
+
+        def poll_before_the_commit(connection: object) -> None:
+            poll = threading.Thread(target=lambda: polled.append(self.poll_leaderboard(app, user_id)))
+            poll.start()
+            poll.join()
+
+        # Runs once the session has sent its writes, right before the database commits them.
+        event.listen(Engine, "commit", poll_before_the_commit)
+        try:
+            self.rename_user(app, user_id, "renamed")
+        finally:
+            event.remove(Engine, "commit", poll_before_the_commit)
+        [(_, tag, before)] = polled
+        status, _, after = self.poll_leaderboard(app, user_id, tag)
+
+        self.assertEqual((before, status, after), (["guest0"], 200, ["renamed"]))
+
     def test_startup_takes_the_write_lock_for_every_transaction(self):
         with self.recorded_begins() as begins:
             self.build(RACLOTTO_ADMIN_PASSWORD="first-boot")

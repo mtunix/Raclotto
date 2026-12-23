@@ -5,6 +5,7 @@ import types
 import uuid
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from enum import Enum, EnumType
 from functools import wraps
 from http import HTTPStatus
@@ -28,6 +29,7 @@ from werkzeug.datastructures import MultiDict
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from ..driver.database import begin_reading, db
+from ..driver.revision import revision
 from ..dto.base import ApiErrorCode as ApiErrorCode  # routes raise ApiError with it from here
 from ..interactor.sessions import ClosedSessionError
 from .naming import un_camel_case
@@ -141,6 +143,7 @@ class TypedEndpoint:
     errors: tuple[int, ...] = ()
     raises: ErrorMap = field(default_factory=dict, compare=False)
     adapter: TypeAdapter[Any] | None = field(default=None, compare=False, repr=False)
+    revalidated: bool = False
 
     @classmethod
     def declare(
@@ -153,6 +156,7 @@ class TypedEndpoint:
         operation_id: str | None,
         errors: Sequence[int] = (),
         raises: Mapping[ErrorKey, ErrorSpec] | None = None,
+        revalidated: bool = False,
     ) -> TypedEndpoint:
         if len(methods) != 1:
             raise ValueError(f"an endpoint serves exactly one method, got {methods}")
@@ -160,6 +164,8 @@ class TypedEndpoint:
             raise ValueError("an endpoint declares either response= or status=204")
         if body is not None and methods[0].upper() == "GET":
             raise ValueError("a GET endpoint takes no body")
+        if revalidated and methods[0].upper() != "GET":
+            raise ValueError("only a GET endpoint can be revalidated")
         for dto in (query, body):
             if dto is not None and not _is_model(dto):
                 raise TypeError(f"query= and body= take a DTO class, got {dto!r}")
@@ -177,7 +183,7 @@ class TypedEndpoint:
             _check_mapped(raised, spec)
         statuses = tuple(sorted({*errors, *(spec.status for spec in mapped.values())}))
         adapter = TypeAdapter(response) if response is not None else None
-        return cls(query, body, response, status, operation_id, statuses, mapped, adapter)
+        return cls(query, body, response, status, operation_id, statuses, mapped, adapter, revalidated)
 
     @property
     def response_model(self) -> type[BaseModel] | None:
@@ -343,6 +349,19 @@ def _validation_issues(error: ValidationError, location: str, title: str) -> lis
     ]
 
 
+def _state_tag(authenticate: Callable[[], Any]) -> str:
+    """Names all a `revalidated` answer depends on besides its address: the database, the user and the day."""
+    # Before the user is read: that query fixes the state the answer shows, and a commit may follow it.
+    state = revision.current()
+    return f"{state}-{authenticate().id}-{date.today().isoformat()}"
+
+
+def _tagged(response: Response, tag: str) -> Response:
+    response.set_etag(tag, weak=True)
+    response.headers["Cache-Control"] = "private, no-cache"
+    return response
+
+
 def _routed_endpoint() -> Callable[..., Any]:
     """The registered endpoint function the current request was routed to."""
     assert request.endpoint is not None
@@ -475,6 +494,10 @@ class BaseApi(View):
                 if guard is not None:
                     guard()
                 raise
+            tag = _state_tag(getattr(func, AUTH_GUARD)) if typed.revalidated else None
+            # `as_set` leaves `*` out: it would match an address nothing was ever answered at.
+            if tag is not None and tag in request.if_none_match.as_set(include_weak=True):
+                return _tagged(current_app.response_class(status=HTTPStatus.NOT_MODIFIED), tag)
             try:
                 result = func(api, **kwargs, **dtos)
             except Exception as e:
@@ -485,7 +508,8 @@ class BaseApi(View):
                 if error.status == HTTPStatus.INTERNAL_SERVER_ERROR:
                     logging.error("%s %s: %s", error.title, error.id_, e)
                 raise error from e
-            return typed.render(result, func)
+            response = typed.render(result, func)
+            return _tagged(response, tag) if tag is not None else response
 
         return new_func
 
@@ -529,6 +553,7 @@ class BaseApi(View):
         operation_id: str | None = None,
         errors: Sequence[int] = (),
         raises: Mapping[ErrorKey, ErrorSpec] | None = None,
+        revalidated: bool = False,
     ) -> Callable[[Handler], Handler]:
         """Decorator to mark a method as endpoint; it must declare `response=` or `status=204`.
 
@@ -536,10 +561,16 @@ class BaseApi(View):
         in the OpenAPI spec. `raises=` maps the module errors it lets through to their answers,
         each kind of an error with kinds; `errors=` lists the error statuses it raises as `ApiError`
         itself (404 from `found`, 403 from `guarded`, 409 for a closed session, ...).
+
+        `revalidated=True`, for a GET behind `@require_auth` that is polled, promises that the answer
+        depends only on the address, the database, the signed-in user and the day. A client that holds
+        the current one gets a 304, and the handler doesn't run (ADR 0013).
         """
-        typed = TypedEndpoint.declare(methods, query, body, response, status, operation_id, errors, raises)
+        typed = TypedEndpoint.declare(methods, query, body, response, status, operation_id, errors, raises, revalidated)
 
         def wrapper(func: Handler) -> Handler:
+            if revalidated and not hasattr(func, AUTH_GUARD):
+                raise TypeError(f"{func.__qualname__} is revalidated per user, so it needs @require_auth")
             setattr(func, cls.route_marker, route)
             setattr(func, cls.method_marker, methods)
             setattr(func, TYPED_MARKER, typed)
