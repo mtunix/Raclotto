@@ -5,6 +5,13 @@ import { PANTRY, addIngredients, api, createSession, expect, t, test, type NewIn
 
 const card = (page: Page) => page.locator(".pan-celebration-card");
 
+/** Resizes the page in fullscreen, where Chromium refuses `setViewportSize`: it resizes the window as well. */
+async function resizeFullscreen(page: Page, size: { width: number; height: number }) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setDeviceMetricsOverride", { ...size, deviceScaleFactor: 1, mobile: false });
+  await expect.poll(() => page.evaluate(() => ({ width: window.innerWidth, height: window.innerHeight }))).toEqual(size);
+}
+
 /** The dashboard full screen on a stopped clock, so that a card stays until the test moves on. */
 async function openFullscreen(page: Page, pantry: NewIngredient[]) {
   const session = await createSession(page);
@@ -66,7 +73,7 @@ test("eighteen ingredients fit every screen", async ({ page }) => {
 
   for (const size of SIZES) {
     await test.step(`${size.width}x${size.height}`, async () => {
-      await page.setViewportSize(size);
+      await resizeFullscreen(page, size);
       await expect(card(page)).toBeInViewport({ ratio: 1 });
       await expectWhole(page, `.ingredient-display-badge, ${DETAILS}`);
       await expect(card(page).locator(".pan-celebration-hidden")).toHaveCount(0);
@@ -84,7 +91,7 @@ test("long ingredients wrap, and those a screen has no room for are counted", as
   await expect(card(page).locator(".pan-celebration-hidden")).toHaveText(/^\+\d+$/);
   await expectWhole(page, DETAILS);
 
-  await page.setViewportSize(PHONE);
+  await resizeFullscreen(page, PHONE);
   const first = card(page).locator(".ingredient-display-badge").first();
   await expect(first).toBeInViewport({ ratio: 0.99 });
   // A name that doesn't wrap runs out of its badge, not the badge out of the card.
