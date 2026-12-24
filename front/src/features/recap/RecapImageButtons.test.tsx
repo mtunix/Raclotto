@@ -167,7 +167,7 @@ it("says nothing when the share sheet is closed", async () => {
     await waitFor(() => expect(share).toHaveBeenCalled());
     await waitFor(() => expect(shareButton()).toBeEnabled());
     // A toast shows a moment after it is asked for.
-    await expect(screen.findByText(/recap\.image/)).rejects.toThrow();
+    await expect(screen.findByText(/recap\.image/, undefined, { timeout: 1000 })).rejects.toThrow();
 });
 
 it("asks for another tap when the browser no longer counts the first", async () => {

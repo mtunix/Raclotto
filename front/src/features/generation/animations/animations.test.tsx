@@ -22,7 +22,7 @@ afterEach(() => {
     cores = undefined;
 });
 
-// The width is restored after every test by setupTests.
+// The width is restored after every test by setupDom.
 function onPhone(device: 'phone' | 'low-end phone') {
     window.innerWidth = 500;
     cores ??= vi.spyOn(navigator, 'hardwareConcurrency', 'get');

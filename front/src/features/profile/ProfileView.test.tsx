@@ -50,9 +50,7 @@ it("makes a slowly saved picture the candidate once it is saved", async () => {
     fireEvent.click(within(dialog).getByText("auth.removePhoto"));
     fireEvent.click(within(dialog).getByText("common.save"));
 
-    await waitFor(() => expect(fake.last("POST", `/images/set-candidate-picture/${removed.id}`)).toBeDefined(), {
-        timeout: 3000,
-    });
+    await waitFor(() => expect(fake.last("POST", `/images/set-candidate-picture/${removed.id}`)).toBeDefined());
     expect(fake.last("PATCH", "/auth/me")?.body).toEqual({ profile_picture: null });
     expect(useAuthStore.getState().user?.profile_picture).toBeNull();
 });

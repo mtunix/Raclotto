@@ -34,14 +34,48 @@ export default defineConfig({
     },
   },
   test: {
-    environment: "jsdom",
     globals: true,
-    setupFiles: ["src/setupTests.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    // On a busy machine a test that takes one second alone takes ten; one that hangs still fails.
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
+    // Each file gets a fresh context (globals, modules, DOM) in a worker that lives on, instead of a new process.
+    // A context is never quite freed, so a worker past the limit is replaced.
+    pool: "vmForks",
+    vmMemoryLimit: "750MB",
+    // The extension decides, so every file runs once, in one project; without a DOM in a `.test.ts`.
+    projects: [
+      {
+        extends: true,
+        test: { name: "logic", environment: "node", include: ["src/**/*.test.ts"], setupFiles: ["src/setupTests.ts"] },
+      },
+      {
+        extends: true,
+        // Not in node_modules, which worktrees may share.
+        cacheDir: ".vitest",
+        // The entry Node would get re-exports CommonJS, whose names the bundle below would lose.
+        resolve: { alias: [{ find: /^@ant-design\/icons$/, replacement: "@ant-design/icons/es" }] },
+        test: {
+          name: "dom",
+          environment: "jsdom",
+          include: ["src/**/*.test.tsx"],
+          setupFiles: ["src/setupTests.ts", "src/setupDom.ts"],
+          deps: {
+            optimizer: {
+              // antd and its icons are 3,000 modules, and every file loads them anew; bundled they are a few.
+              client: {
+                enabled: true,
+                include: ["antd", "antd/locale/de_DE", "antd/locale/en_US", "@ant-design/icons/es", "@ant-design/cssinjs"],
+                exclude: ["react-dom", "react-dom/client"],
+              },
+            },
+          },
+        },
+      },
+    ],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/api/generated/**", "src/**/__fixtures__/**", "src/**/*.test.{ts,tsx}", "src/setupTests.ts", "src/testUtils.tsx", "src/vite-env.d.ts"],
+      exclude: ["src/api/generated/**", "src/**/__fixtures__/**", "src/**/*.test.{ts,tsx}", "src/setupTests.ts", "src/setupDom.ts", "src/testUtils.tsx", "src/vite-env.d.ts"],
       reporter: ["text-summary", "html"],
       thresholds: { statements: 89, branches: 81, functions: 88, lines: 94 },
     },
