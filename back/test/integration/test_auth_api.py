@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 import jwt
 
 from back.src.auth.password import hash_password
@@ -8,10 +10,10 @@ from back.src.entity.invite_token import InviteToken
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User, user_sessions
 from back.src.repository.level_repository import LevelRepository
+from back.test.pictures import PICTURE, data_url
 from back.test.support import AppTest
 
 PASSWORD = "secret"
-PICTURE = "data:image/png;base64,iVBORw0KGgo="
 
 
 class AuthTest(AppTest):
@@ -441,6 +443,30 @@ class TestInviteGuessing(AuthTest):
         self.assertEqual((lookup.status_code, register.status_code), (429, 429), (lookup.json, register.json))
         self.assertEqual(register.json["errors"][0]["code"], "api_error_code.too_many_requests")
         self.assertEqual(self.lookup_from("10.0.0.2", invite.token).status_code, 200)
+
+    def test_a_wrong_token_or_code_counts_whatever_picture_comes_with_it(self):
+        """Cleaning one takes a while, so nobody gets it done without an invite or a session's code."""
+        code = self.make_session("s1", creator=self.ana).join_code
+        person = {"name": "ben", "profile_picture": data_url(b"no picture")}
+        for path, wrong, right in (
+            ("/register", {"token": "nope", "password": "pw-12345"}, {"token": self.make_invite(self.ana).token}),
+            ("/join", {"join_code": "nope"}, {"join_code": code}),
+        ):
+            with self.subTest(path):
+
+                def send(body: dict, path: str = path):
+                    return self.client.post(
+                        f"/api/auth{path}", json=person | body, environ_base={"REMOTE_ADDR": f"10.0.0.1{path}"}
+                    )
+
+                with patch("back.src.interactor.accounts.ProfilePictures.clean") as clean:
+                    refused = [send(wrong) for _ in range(5)]
+                clean.assert_not_called()
+                self.assertEqual(
+                    [(r.status_code, r.json["errors"][0]["code"]) for r in refused],
+                    [(400, "api_error_code.invalid_token")] * 5,
+                )
+                self.assertEqual(send(wrong | right).status_code, 429)
 
     def test_a_taken_name_is_not_a_guess(self):
         for _ in range(5):

@@ -447,7 +447,7 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
                 ("/images/generate-banana", "post"): ("generateImage", [200, 400, 401, 403, 429, 500, 503]),
                 ("/images/generate-profile-picture", "post"): (
                     "generateProfilePicture",
-                    [200, 400, 401, 403, 404, 429, 500, 503],
+                    [200, 400, 401, 403, 404, 409, 429, 500, 503],
                 ),
                 ("/images/set-candidate-picture/{picture_id}", "post"): ("setCandidatePicture", [204, 401, 403, 404]),
                 ("/stats", "get"): ("getStats", [200, 400, 401]),

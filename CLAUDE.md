@@ -163,8 +163,11 @@ The deep modules in `interactor/` and what they own:
 - **`pan_photos.py` — `PanPhotos`**: a pan's photo, one at most: add or replace it, remove it (in a closed
   session too, the one exception to `refuse_if_closed`), and the file its address serves. The only writer of
   `pan_photo`, whose bytes only serving one reads; pans carry its address (`Pan.photo_key`).
-- **`clean_picture.py` — `clean_jpeg`**: an uploaded JPEG without the segments made for metadata (place, time,
-  previews, whatever follows it), or `NotAPicture` (ADR 0015). No photo is stored without it.
+- **`clean_picture.py` — `clean_picture`, `clean_jpeg`**: an uploaded JPEG, PNG or WebP without what is made for
+  metadata (place, time, previews, whatever follows it), or `NotAPicture` (ADR 0015, 0017). How a profile
+  picture is turned stays, and its colour profile, made anew by `colour_profile.py`. No pan photo or profile
+  picture is stored without it; `ProfilePictures.clean_stored` cleans older ones at startup and leaves those
+  it can't with `is_clean` false.
 - **`preparation_types.py` — `PreparationTypes`**: add a session's own preparation type or a
   default one, and delete a session's own; the defaults stay.
 - **`ingredient_catalog.py`, `profile_pictures.py`, `user_stats.py`**: ingredient changes (each through

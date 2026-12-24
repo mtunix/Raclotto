@@ -15,7 +15,8 @@ library: Pillow was dropped as a large native dependency.
 - **The server takes the metadata out itself.** `clean_jpeg` (`interactor/clean_picture.py`) reads a JPEG's
   segments and copies only what draws the picture: tables, the frame header, the scans. Application segments,
   comments and everything after the end marker go, so nothing has to be known about a kind of metadata to drop
-  it. A segment it doesn't know, it refuses. Where a decoder would then take RGB for YCbCr or the reverse, it says
+  it. A segment it doesn't know, it refuses, and one that is cut off; a photo that stops early is completed with the
+  end marker (0017). Where a decoder would then take RGB for YCbCr or the reverse, it says
   which in an Adobe segment made from constants. `PanPhotos.put`, the only writer, stores nothing else.
 - **JPEG only,** at most 200,000 bytes and 1280 pixels a side by the frame header, so a small file can't unpack to
   gigabytes on everyone's phone. The browser scales and encodes to fit.
@@ -37,7 +38,8 @@ of the database would miss; WebP, which Safari can't write.
   The browser has applied both; a request made by hand can end up sideways.
 - The recap's image leaves the app, so before each one the recap is asked for anew, and without an answer the image
   has no photos. One that was sent before the photo was removed can't be called back.
-- Guaranteed is that no part of the file made for metadata is stored, so nothing a camera or an app wrote there. Not
+- Guaranteed is that no part of the file made for metadata is stored, so nothing a camera or an app wrote there,
+  except what is appended to a photo without an end marker (0017); the browser always writes one. Not
   guaranteed is that nobody hides a message on purpose: scan data and the values in tables, used or not, are copied
   without being decoded, and what the picture shows stays anyway. Nor that every stored photo opens in a browser:
   only its author sees to that, and gets the "not loaded" box if not.

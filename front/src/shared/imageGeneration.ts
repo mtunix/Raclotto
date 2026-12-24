@@ -12,7 +12,11 @@ export function useImageGeneration(): boolean {
   return data?.available === true;
 }
 
-/** A refused generation (a guest, or a level not reached yet) and the hourly limit say more than their codes. */
+/** What a refused generation (403), the hourly limit and a picture to start from that can't be used say beyond their codes. */
 export function generationRefusals(t: (key: string) => string): Record<number, string> {
-  return { 403: t("image.generationForbidden"), 429: t("image.tooManyGenerations") };
+  return {
+    403: t("image.generationForbidden"),
+    409: t("image.startPictureUnreadable"),
+    429: t("image.tooManyGenerations"),
+  };
 }

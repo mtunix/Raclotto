@@ -90,6 +90,19 @@ it('signs the user in with the new picture', async () => {
     await waitFor(() => expect(useAuthStore.getState().user).toEqual(updatedMe));
 });
 
+it('says that the picture to start from is the one to change', async () => {
+    fake.on('POST', GENERATE, () => {
+        throw Object.assign(new Error('Request failed with status code 409'), {
+            response: { status: 409, data: { errors: [{ code: 'api_error_code.picture_unreadable' }] } },
+        });
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    renderRoute(<Harness />);
+
+    expect(await screen.findByText('image.startPictureUnreadable')).toBeInTheDocument();
+});
+
 it('generates nothing while closed or without a level', async () => {
     renderRoute(
         <>

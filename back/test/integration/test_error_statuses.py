@@ -310,6 +310,10 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
             unavailable = self.call("POST", "/images/generate-profile-picture", self.ana, body={})
             set_image_generator(_NoImage())
             above = LevelRepository().all_ordered()[1].id
+            gus = self.make_user("gus")
+            db.session.add(ProfilePictureHistory(user_id=gus.id, profile_picture="data:image/gif;base64,R0lGODlh"))
+            db.session.commit()
+            uncleaned = self.call("POST", "/images/generate-profile-picture", gus, body={})
             limit = self.app.extensions["generation_limit"] = GenerationLimit(max_generations=1)
             limit.take(str(self.ben.id))
             self.assert_answers(
@@ -321,6 +325,7 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
                 self.call("POST", "/images/generate-profile-picture", self.ben, body={}),
                 unavailable,
                 self.call("POST", "/images/generate-profile-picture", self.ana, body={}),
+                uncleaned,
             )
         finally:
             set_image_generator(previous)

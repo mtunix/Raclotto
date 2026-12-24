@@ -1,3 +1,7 @@
+import secrets
+
+from sqlalchemy import select, update
+
 from back.src.driver.database import db
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User
@@ -22,18 +26,45 @@ class ProfilePictureHistoryRepository(BaseRepository[ProfilePictureHistory]):
     def by_key(self, key: str) -> ProfilePictureHistory | None:
         return db.session.query(ProfilePictureHistory).filter_by(key=key).first()
 
+    def to_clean(self) -> list[tuple[int, int]]:
+        """The ids of the pictures nobody has cleaned and of their users, without the paths the oldest rows hold."""
+        rows = db.session.execute(
+            select(ProfilePictureHistory.id, ProfilePictureHistory.user_id)
+            .where(ProfilePictureHistory.is_clean.is_(False), ProfilePictureHistory.profile_picture.like("data:%"))
+            .order_by(ProfilePictureHistory.id)
+        )
+        return [(picture_id, user_id) for picture_id, user_id in rows]
+
+    def data_url(self, picture_id: int) -> str:
+        """The picture alone: another column that can't be read is no reason not to clean it."""
+        return (
+            db.session.execute(
+                select(ProfilePictureHistory.profile_picture).where(ProfilePictureHistory.id == picture_id)
+            ).scalar_one()
+            or ""
+        )
+
+    def mark_clean(self, picture_id: int, changed: str | None) -> None:
+        """The picture is clean: ``changed``, at an address of its own, or as it was."""
+        values = {"profile_picture": changed, "key": secrets.token_urlsafe(16)} if changed is not None else {}
+        db.session.execute(
+            update(ProfilePictureHistory).where(ProfilePictureHistory.id == picture_id).values(is_clean=True, **values),
+            execution_options={"synchronize_session": False},
+        )
+
     def has_marked_candidate(self, user_id: int) -> bool:
         return db.session.query(ProfilePictureHistory).filter_by(user_id=user_id, is_candidate=True).first() is not None
 
     def add_profile_picture(
         self, user_id: int, profile_picture_url: str | None, level_id: int | None, is_candidate: bool
     ) -> ProfilePictureHistory:
-        """Add a picture to the user's history. The caller commits."""
+        """Add a picture, a clean one, to the user's history. The caller commits."""
         history_entry = ProfilePictureHistory(
             user_id=user_id,
             profile_picture=profile_picture_url,
             level_id=level_id,
             is_candidate=is_candidate,
+            is_clean=profile_picture_url is not None,
         )
         db.session.add(history_entry)
         db.session.flush()

@@ -32,6 +32,7 @@ export const ApiErrorCode = {
   frame_locked: 'api_error_code.frame_locked',
   too_many_requests: 'api_error_code.too_many_requests',
   request_too_large: 'api_error_code.request_too_large',
+  picture_unreadable: 'api_error_code.picture_unreadable',
   image_generation_unavailable: 'api_error_code.image_generation_unavailable',
   image_generation_failed: 'api_error_code.image_generation_failed',
   internal_error: 'api_error_code.internal_error',

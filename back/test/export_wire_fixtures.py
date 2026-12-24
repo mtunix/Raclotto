@@ -16,6 +16,7 @@ from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
+from back.test.pictures import PICTURE
 from back.test.support import AppTest
 
 FIXTURE_PATH = Path(__file__).resolve().parents[2] / "front/src/lib/api/__fixtures__/backendResponses.ts"
@@ -27,7 +28,7 @@ class _FixedImage:
     available = True
 
     def generate(self, contents: list) -> str:
-        return "iVBORw0KGgo="
+        return PICTURE.partition(",")[2]
 
 
 class _Recorder(AppTest):
@@ -53,7 +54,7 @@ class _Recorder(AppTest):
         ana.password = hash_password("secret")
         ben = self.make_user("Ben", meat=True)
         session = self.make_session("s1", creator=ana)
-        db.session.add(ProfilePictureHistory(user_id=ana.id, profile_picture="data:image/png;base64,iVBORw0KGgo="))
+        db.session.add(ProfilePictureHistory(user_id=ana.id, profile_picture=PICTURE, is_clean=True))
         db.session.commit()
         self.make_ingredient(session, "Potato", IngredientType.FILL, vegan=True)
         self.make_ingredient(session, "Pork", IngredientType.FILL, meat=True, spicy=2)

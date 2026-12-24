@@ -28,11 +28,12 @@ from enum import Enum
 from typing import Any
 
 from back.src.auth.password import hash_password, verify_password
-from back.src.driver.database import db
+from back.src.driver.database import commit_before_slow_work, db
 from back.src.entity.invite_token import InviteToken
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.card_frames import CardFrames
+from back.src.interactor.clean_picture import CleanPicture
 from back.src.interactor.diet import Diet
 from back.src.interactor.levels import Levels
 from back.src.interactor.profile_pictures import ProfilePictures
@@ -106,11 +107,14 @@ class Accounts:
         diet: Mapping[str, bool] | None = None,
     ) -> User:
         """A new user with ``picture``, if any, and the diet flags given; the invite is used up."""
+        self.usable_invite(token)
+        clean = self._cleaned(picture)
+        # Again: it may have been used up while the picture was cleaned.
         invite = self.usable_invite(token)
         user = self.create_user(name, email, password)
         self.update_profile(user, dict(diet or {}))
-        if picture:
-            self._pictures.add(user, picture)
+        if clean is not None:
+            self._pictures.add(user, clean)
         invite.mark_as_used()
         return user
 
@@ -125,12 +129,15 @@ class Accounts:
         self, join_code: str, name: str, picture: str | None, diet: Mapping[str, bool] | None = None
     ) -> tuple[User, RaclottoSession]:
         """A new guest, already a member of the active session ``join_code`` opens."""
+        refuse_if_closed(self.joinable_session(join_code))
+        clean = self._cleaned(picture)
+        # Again: it may have been closed while the picture was cleaned.
         session = self.joinable_session(join_code)
         refuse_if_closed(session)
         user = self.create_user(name, None, None)
         self.update_profile(user, dict(diet or {}))
-        if picture:
-            self._pictures.add(user, picture)
+        if clean is not None:
+            self._pictures.add(user, clean)
         self._sessions.join(user, session)
         return user, session
 
@@ -165,14 +172,22 @@ class Accounts:
 
         Raises ``FrameLocked``, changing nothing, for a card frame option the user may not wear.
         """
+        picture = self._cleaned(changes.get("profile_picture"))
         self._frames.refuse_locked(user, changes)
         for field, value in changes.items():
             if field != "profile_picture":
                 setattr(user, field, value)
         Diet.of(user).apply_to(user)
         if "profile_picture" in changes:
-            self._pictures.add(user, changes["profile_picture"])
+            self._pictures.add(user, picture)
         db.session.flush()
+
+    def _cleaned(self, picture: str | None) -> CleanPicture | None:
+        """Comes before any change: it takes a while, so it ends the transaction, whose write lock others need."""
+        if not picture:
+            return None
+        commit_before_slow_work()
+        return self._pictures.clean(picture)
 
     def change_password(self, user: User, current: str, new: str) -> None:
         # A guest has no password to change; claiming the account sets the first one.

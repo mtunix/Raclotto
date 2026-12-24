@@ -86,6 +86,7 @@ class App(Flask):
             migrate(self.db)
             seed_defaults()
             seed_admin(self.config.get("ADMIN_PASSWORD"))
+            ProfilePictures().clean_stored()
             # The context stays pushed; a transaction left open in it would keep the database locked.
             self.db.session.remove()
             app_context.push()

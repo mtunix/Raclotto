@@ -174,12 +174,31 @@ instead. Two kinds of route are slow on purpose: generating pictures (`/generate
 account and changing a password hash the password. At 5 MB the app starts a new log file and keeps
 the three before it (`raclotto-api.log.1` to `.3`).
 
+## Metadata in profile pictures
+
+The server takes the place, the time and the like out of every profile picture. Those uploaded before it
+did so are cleaned at the first start after the update, which takes some seconds longer. **The copy of the
+database from just before, in `instance/backups/`, and your own earlier backups still hold them as they were
+uploaded:** delete those once you are sure you won't go back. The database file and its `-wal` file no longer
+hold them, unless the log says `The WAL file may still hold pictures`; then the next start tries again.
+
+A picture that can't be cleaned, such as a GIF or a damaged file, stays as it is. Each start says how many
+there are, and for each the user's id and why:
+
+```bash
+docker compose logs app | grep "can't be cleaned"        # with Docker
+journalctl -u raclotto | grep "can't be cleaned"         # without Docker
+```
+
+It stays in its user's picture history, and at its address, also after they set another one.
+
 ## Undoing a migration
 
 When an update changes the database's schema, the app first copies the database to
 `instance/backups/raclotto.<UTC time>.<old revision>.db`; if it can't, it doesn't start. The newest
 three copies stay: move one out of the folder to keep it longer. They hold everything the database
-does, password hashes, emails and photos removed since included, and they are on the same disk, so they don't replace
+does, password hashes, emails, photos removed since and pictures from before they were cleaned included.
+They are on the same disk, so they don't replace
 backups kept off the server.
 
 **First check whether the update migrated the database at all.** Look before changing anything, since

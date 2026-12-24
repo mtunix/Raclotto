@@ -4,14 +4,20 @@ from back.src.driver.database import db
 from back.src.dto.base import ErrorResponseDto
 from back.src.entity.ingredient import IngredientType
 from back.src.interactor.profile_pictures import set_image_generator
+from back.test import pictures
 from back.test.integration.test_profile_pictures import FakeImageGenerator
+from back.test.pictures import PICTURE
 from back.test.support import AppTest
-
-PNG = "data:image/png;base64,iVBORw0KGgo="
 
 
 def data_url(size: int, mime_type: str = "image/png") -> str:
     return f"data:{mime_type};base64,{base64.b64encode(b'\0' * size).decode()}"
+
+
+def webp_url(size: int) -> str:
+    """A WebP of ``size`` bytes, all of them its picture's."""
+    body = b"\x30\x01\x00\x9d\x01\x2a\x01\0\x01\0"
+    return pictures.data_url(pictures.webp((b"VP8 ", body.ljust(size - 20, b"\0"))), "image/webp")
 
 
 class RequestLimitsTest(AppTest):
@@ -124,22 +130,31 @@ class RequestLimitsTest(AppTest):
             with self.subTest(picture=picture[:40]):
                 self.assert_invalid(self.update_me(profile_picture=picture), "/body/profile_picture")
 
-        for accepted in (PNG, data_url(2 * 1024 * 1024, "image/webp"), None):
+        for accepted in (PICTURE, webp_url(2 * 1024 * 1024), None):
             with self.subTest(picture=accepted and accepted[:40]):
                 response = self.update_me(profile_picture=accepted)
                 self.assertEqual(response.status_code, 200, response.json)
                 self.assertEqual(self.served(response.json["profile_picture"]), accepted)
 
+    def test_a_picture_that_cannot_be_read_is_400_with_a_code_of_its_own(self):
+        broken = data_url(100)
+        for case, send in (("me", self.update_me), ("register", self.register), ("join", self.join)):
+            with self.subTest(case):
+                response = send(profile_picture=broken)
+                self.assert_invalid(response, "/body/profile_picture")
+                self.assertEqual(response.json["errors"][0]["code"], "api_error_code.picture_unreadable")
+        self.assertIsNone(self.call("GET", "/auth/me", self.ana).json["profile_picture"])
+
     def test_registration_and_guest_join_take_the_same_pictures(self):
         for case, send in (("register", self.register), ("join", self.join)):
             with self.subTest(case):
                 self.assert_invalid(send(profile_picture="https://example.com/x.png"), "/body/profile_picture")
-                response = send(profile_picture=PNG)
+                response = send(profile_picture=PICTURE)
                 self.assertEqual(response.status_code, 200, response.json)
-                self.assertEqual(self.served(response.json["user"]["profile_picture"]), PNG)
+                self.assertEqual(self.served(response.json["user"]["profile_picture"]), PICTURE)
 
     def test_a_generated_picture_is_saved_whatever_its_size(self):
-        large = base64.b64encode(b"\0" * 3 * 1024 * 1024).decode()
+        large = webp_url(3 * 1024 * 1024).partition(",")[2]
         previous = set_image_generator(FakeImageGenerator(image=large))
         self.addCleanup(set_image_generator, previous)
 
@@ -147,4 +162,4 @@ class RequestLimitsTest(AppTest):
 
         self.assertEqual(response.status_code, 200, response.json)
         me = self.call("GET", "/auth/me", self.ana).json
-        self.assertEqual(self.served(me["profile_picture"]), f"data:image/png;base64,{large}")
+        self.assertEqual(self.served(me["profile_picture"]), f"data:image/webp;base64,{large}")

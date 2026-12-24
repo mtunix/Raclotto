@@ -15,7 +15,9 @@ In-memory databases keep the driver's transaction defaults; the tests share one 
 sessions, which explicit BEGINs would refuse.
 """
 
+import logging
 import sqlite3
+from contextlib import closing
 from typing import Any
 
 from flask import Flask
@@ -26,7 +28,11 @@ from sqlalchemy.orm import DeclarativeBase
 
 from .revision import revision
 
+logger = logging.getLogger(__name__)
+
 BUSY_TIMEOUT_SECONDS = 30
+# At the start, when nothing else should have the database open; not worth waiting longer for.
+_CHECKPOINT_SECONDS = 5
 # The execution option that marks a connection's transaction as one that only reads.
 _READS_ONLY = "raclotto_reads_only"
 
@@ -104,3 +110,20 @@ def commit_before_slow_work() -> None:
     The one exception to the endpoint committing at the end; it commits whatever is written after this.
     """
     db.session.commit()
+
+
+def empty_wal() -> bool:
+    """Move what is in the WAL file into the database and empty it, outside a transaction; whether that worked.
+
+    Until then the file holds what was written before, also by a process that was killed.
+    """
+    url = db.engine.url
+    if not is_sqlite_file(url) or url.database is None:
+        return True
+    try:
+        with closing(sqlite3.connect(url.database, timeout=_CHECKPOINT_SECONDS)) as connection:
+            busy, *_ = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+    except sqlite3.Error as error:
+        logger.warning("Can't empty the WAL file: %s", error)
+        return False
+    return not busy

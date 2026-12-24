@@ -1,6 +1,8 @@
 import time
 from datetime import datetime, timedelta
 
+from sqlalchemy import text
+
 from back.src.auth.password import verify_password
 from back.src.driver.database import db
 from back.src.entity.invite_token import InviteToken
@@ -8,8 +10,11 @@ from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User, user_sessions
 from back.src.interactor.accounts import AccountError, Accounts
 from back.src.interactor.card_frames import FrameLocked
+from back.src.interactor.clean_picture import CleanPicture, clean_picture
+from back.src.interactor.profile_pictures import ProfilePictures
 from back.src.interactor.sessions import ClosedSessionError
 from back.src.repository.level_repository import LevelRepository
+from back.test.pictures import PICTURE, data_url, png
 from back.test.support import AppTest
 
 
@@ -97,13 +102,14 @@ class RegisterTest(AccountsTest):
         self.assertEqual((without.email, empty.email, other.email), (None, None, "whoever@example.com"))
 
     def test_the_first_picture_is_the_one_generation_starts_from(self):
-        ben = self.accounts.register(self.make_invite(self.ana).token, "ben", None, "pw-12345", "/pics/ben.png")
+        ben = self.accounts.register(self.make_invite(self.ana).token, "ben", None, "pw-12345", PICTURE)
+        other = data_url(png(colour=1))
 
-        self.accounts.update_profile(ben, {"profile_picture": "/pics/new.png"})
+        self.accounts.update_profile(ben, {"profile_picture": other})
 
         self.assertEqual(
-            sorted((h.profile_picture, h.is_candidate) for h in self.history(ben)),
-            [("/pics/ben.png", True), ("/pics/new.png", False)],
+            {(h.profile_picture, h.is_candidate) for h in self.history(ben)},
+            {(PICTURE, True), (other, False)},
         )
 
     def test_without_a_picture_none_is_recorded(self):
@@ -138,13 +144,13 @@ class GuestJoinTest(AccountsTest):
         self.session = self.make_session("s1", creator=self.ana)
 
     def test_a_guest_is_a_member_without_password_or_email(self):
-        ben, session = self.accounts.join_as_guest(self.session.join_code, "ben", "/pics/ben.png")
+        ben, session = self.accounts.join_as_guest(self.session.join_code, "ben", PICTURE)
 
         self.assertEqual(session, self.session)
         self.assertEqual((ben.password, ben.email, ben.level_id), (None, None, self.levels[0].id))
         members = db.session.query(user_sessions.c.user_id).filter_by(session_id=self.session.id).all()
         self.assertIn((ben.id,), members)
-        self.assertEqual([h.profile_picture for h in self.history(ben)], ["/pics/ben.png"])
+        self.assertEqual([h.profile_picture for h in self.history(ben)], [PICTURE])
 
     def test_a_guest_cannot_sign_in_with_any_password(self):
         self.accounts.join_as_guest(self.session.join_code, "ben", None)
@@ -223,6 +229,52 @@ class RevokeTest(AccountsTest):
         self.assertEqual(self.stored(), [bens.id, used.id])
 
 
+class PictureBeforeTheLockTest(AppTest):
+    def test_a_picture_is_cleaned_outside_a_transaction(self):
+        """One holds the database's write lock (ADR 0007), and a picture may take half a second."""
+        ana = self.make_user("ana")
+        session = self.make_session("s1", creator=ana)
+        invite = self.make_invite(ana).token
+        in_transaction: list[bool] = []
+
+        def clean(content: bytes) -> CleanPicture:
+            in_transaction.append(db.session().in_transaction())
+            return clean_picture(content)
+
+        accounts = Accounts(pictures=ProfilePictures(clean=clean))
+        code = session.join_code
+        for change in (
+            lambda: accounts.update_profile(ana, {"profile_picture": PICTURE}),
+            lambda: accounts.register(invite, "ben", None, "pw-12345", PICTURE),
+            lambda: accounts.join_as_guest(code, "gus", PICTURE),
+        ):
+            db.session.execute(text("SELECT 1"))
+            change()
+
+        self.assertEqual(in_transaction, [False] * 3)
+
+    def test_an_invite_used_up_or_a_session_closed_while_the_picture_is_cleaned_lets_nobody_in(self):
+        ana = self.make_user("ana")
+        code = self.make_session("s1", creator=ana).join_code
+        invite = self.make_invite(ana).token
+
+        def meanwhile(change: str) -> Accounts:
+            def clean(content: bytes) -> CleanPicture:
+                db.session.execute(text(change))
+                db.session.commit()
+                return clean_picture(content)
+
+            return Accounts(pictures=ProfilePictures(clean=clean))
+
+        with self.assertRaises(AccountError) as raised:
+            meanwhile("UPDATE invite_token SET is_used = 1").register(invite, "ben", None, "pw-12345", PICTURE)
+        self.assertEqual(raised.exception.kind, AccountError.Kind.SPENT_INVITE)
+        with self.assertRaises(ClosedSessionError):
+            meanwhile("UPDATE session SET active = 0").join_as_guest(code, "gus", PICTURE)
+
+        self.assertEqual([user.name for user in db.session.query(User)], ["ana"])
+
+
 class UpdateProfileTest(AccountsTest):
     def test_given_fields_change_and_the_others_stay(self):
         self.accounts.update_profile(self.ana, {"name": "ana b", "color": "#123456", "border_effect": "none"})
@@ -253,15 +305,15 @@ class UpdateProfileTest(AccountsTest):
                 self.assertEqual((self.ana.meat, self.ana.vegetarian, self.ana.vegan), expected)
 
     def test_a_picture_is_set_and_removed_through_the_history(self):
-        self.accounts.update_profile(self.ana, {"profile_picture": "/pics/new.png"})
+        self.accounts.update_profile(self.ana, {"profile_picture": PICTURE})
         [shown] = self.history(self.ana)
-        self.assertEqual((shown.profile_picture, self.ana.picture_key), ("/pics/new.png", shown.key))
+        self.assertEqual((shown.profile_picture, self.ana.picture_key), (PICTURE, shown.key))
 
         self.accounts.update_profile(self.ana, {"profile_picture": None})
 
         self.assertIsNone(self.ana.picture_key)
         history = self.history(self.ana)
-        self.assertEqual(sorted(h.profile_picture or "" for h in history), ["", "/pics/new.png"])
+        self.assertEqual(sorted(h.profile_picture or "" for h in history), ["", PICTURE])
         self.assertEqual({h.level_id for h in history}, {self.levels[0].id})
 
 

@@ -33,6 +33,7 @@ from back.src.driver.seed_data import ACHIEVEMENTS
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
+from back.test.pictures import PICTURE, chunk, data_url, exif, png, turned
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -576,6 +577,59 @@ class PictureKeysTest(unittest.TestCase):
         connection.close()
         self.assertEqual((keys[3], keys[4]), (None, None))
         self.assertTrue(keys[1] and keys[2] and keys[1] != keys[2], keys)
+
+
+class CleanPicturesTest(unittest.TestCase):
+    """The first start after pictures began to be cleaned, on a database with older ones."""
+
+    def test_the_first_start_copies_the_database_then_cleans_every_picture_in_it(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "raclotto.db"
+            old_database(path, "")
+            upgrade(path, "e5b1d94c7f20")
+            camera = data_url(png(chunk(b"eXIf", exif(6)), chunk(b"tEXt", b"x\0" + b"SECRET" * 3000)))
+            gif = data_url(b"GIF89a", "image/gif")
+            with closing(sqlite3.connect(path)) as database, database:
+                database.execute(
+                    "INSERT INTO user (id, name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose,"
+                    " gluten, language, is_admin, token_version, experience_points)"
+                    " VALUES (1, 'ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0)"
+                )
+                database.executemany(
+                    "INSERT INTO profile_picture_history (id, user_id, profile_picture, key, created_at, is_candidate)"
+                    " VALUES (?, 1, ?, ?, '2026-01-01 20:15:00.000000', 0)",
+                    [(1, camera, "one"), (2, PICTURE, "two"), (3, gif, "three"), (4, "/static/ana.png", None)],
+                )
+
+            class OnFile(ConfigInMemory):
+                SQLALCHEMY_DATABASE_URI = f"sqlite:///{path}"
+
+            for expected in (
+                ["can't be cleaned", "Cleaned 2", "1 profile pictures"],
+                ["can't be cleaned", "1 profile"],
+            ):
+                with self.assertLogs("back.src.interactor.profile_pictures", "WARNING") as logs:
+                    app = App("clean-pictures-test", db, OnFile)
+                # A new App also says that there is no key for the image model.
+                about_pictures = [line for line in logs.output if "API_KEY" not in line]
+                for part, line in zip(expected, about_pictures, strict=True):
+                    self.assertIn(part, line)
+                RetiredColumnsTest.dispose(app)
+
+            cleaned = data_url(png(chunk(b"eXIf", turned(6))))
+            with closing(sqlite3.connect(path)) as database:
+                rows = database.execute(
+                    "SELECT id, profile_picture, key, is_clean FROM profile_picture_history"
+                ).fetchall()
+            self.assertEqual([row[1] for row in rows], [cleaned, PICTURE, gif, "/static/ana.png"])
+            self.assertEqual([(row[2], row[3]) for row in rows[1:]], [("two", 1), ("three", 0), (None, 0)])
+            self.assertNotIn(rows[0][2], ("one", None))
+
+            secret = camera[-2000:-1000].encode()
+            for file in path.parent.glob("raclotto.db*"):
+                self.assertNotIn(secret, file.read_bytes(), file.name)
+            [copy] = (path.parent / "backups").glob("*.db")
+            self.assertIn(secret, copy.read_bytes())
 
 
 class StarsTest(unittest.TestCase):

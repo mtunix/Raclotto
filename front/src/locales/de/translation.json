@@ -563,6 +563,7 @@
     "generationUnavailable": "Bildgenerierung ist auf diesem Server nicht eingerichtet.",
     "generationForKeptAccounts": "Behalte dein Konto, um Bilder zu generieren.",
     "generationForbidden": "Nur behaltene Konten können Bilder generieren, und nur für erreichte Level.",
+    "startPictureUnreadable": "Aus dem gewählten Ausgangsbild lässt sich kein neues machen. Wähle im Profil ein anderes als Generierungskandidat.",
     "tooManyGenerations": "Das waren alle Bilder für diese Stunde. Bitte versuche es später erneut."
   },
   "error": {
@@ -801,6 +802,7 @@
       "session_closed": "Diese Session ist beendet. Bis sie wieder geöffnet wird, lässt sich darin nichts ändern.",
       "too_many_requests": "Zu viele Versuche. Warte ein paar Minuten.",
       "request_too_large": "Das ist zu groß zum Senden.",
+      "picture_unreadable": "Dieses Bild kann der Server nicht lesen. Nimm bitte ein anderes.",
       "image_generation_unavailable": "Dieser Server kann keine Bilder erzeugen.",
       "image_generation_failed": "Das Bild konnte nicht erzeugt werden. Versuch es noch einmal.",
       "internal_error": "Auf dem Server ist etwas schiefgelaufen.",

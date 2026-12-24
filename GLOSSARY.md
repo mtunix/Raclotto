@@ -373,7 +373,7 @@ Code: `SessionRecaps().of`, `Recap`, `SessionRecapDto`.
 
 **Profile picture**:
 The picture a user shows: the newest entry of their picture history.
-Responses carry its address (`/api/pictures/<key>`), never the picture itself.
+Kept without its metadata. Responses carry its address (`/api/pictures/<key>`), never the picture itself.
 Code: `User.picture_key`, `picture_url`, `ProfilePictureDto`.
 
 **Picture history**:

@@ -1,3 +1,4 @@
+import base64
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -13,7 +14,7 @@ from back.src.dto.profile_picture import (
     ProfilePictureDto,
 )
 from back.src.entity.profile_picture_history import ProfilePictureHistory
-from back.src.interactor.profile_pictures import MIME_TYPE, PictureError, ProfilePictures, base64_of
+from back.src.interactor.profile_pictures import PictureError, ProfilePictures, file_of
 from back.src.repository.profile_picture_history_repository import ProfilePictureHistoryRepository
 from back.src.repository.user_repository import UserRepository
 
@@ -39,6 +40,7 @@ _LEVEL_ERRORS = {
     PictureError.Kind.UNAVAILABLE: _UNAVAILABLE,
     PictureError.Kind.UNKNOWN_LEVEL: ErrorSpec(ApiErrorCode.resource_not_found, 404, "Level not found"),
     PictureError.Kind.NOT_REACHED: ErrorSpec(ApiErrorCode.forbidden, 403, "Forbidden"),
+    PictureError.Kind.UNREADABLE: ErrorSpec(ApiErrorCode.picture_unreadable, 409, "Picture unreadable"),
     PictureError.Kind.NO_IMAGE: _LEVEL_FAILED,
     PictureError.Kind.FAILED: _LEVEL_FAILED,
 }
@@ -58,10 +60,12 @@ def _generation() -> Iterator[None]:
 
 
 def _generated(entry: ProfilePictureHistory) -> GeneratedPictureDto:
+    file = file_of(entry)
+    assert file is not None
     return GeneratedPictureDto(
         id=entry.id,
-        image_base64=base64_of(entry),
-        mime_type=MIME_TYPE,
+        image_base64=base64.b64encode(file.content).decode(),
+        mime_type=file.mime_type,
         level_id=entry.level_id,
         created_at=entry.created_at,
     )

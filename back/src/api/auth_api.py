@@ -24,6 +24,7 @@ from back.src.entity.user import User
 from back.src.interactor.accounts import AccountError, Accounts
 from back.src.interactor.card_frames import CardFrames, FrameLocked
 from back.src.interactor.levels import Levels
+from back.src.interactor.profile_pictures import PictureError
 
 
 def _token(user: User) -> str:
@@ -63,6 +64,11 @@ _REGISTRATION_ERRORS = {
     AccountError.Kind.TAKEN: ErrorSpec(
         ApiErrorCode.incorrect_parameters, 400, "User already exists", "A user with this email or name already exists"
     ),
+}
+_PICTURE_ERRORS = {
+    PictureError.Kind.UNREADABLE: ErrorSpec(
+        ApiErrorCode.picture_unreadable, 400, "Picture unreadable", pointer="/body/profile_picture"
+    )
 }
 _UNKNOWN_JOIN_CODE = ErrorSpec(
     ApiErrorCode.invalid_token, 400, "Invalid join link", "The join link does not belong to any session"
@@ -112,7 +118,7 @@ class AuthApi(BaseApi):
         response=AuthResultDto,
         operation_id="register",
         errors=(429,),
-        raises=_REGISTRATION_ERRORS,
+        raises={**_REGISTRATION_ERRORS, **_PICTURE_ERRORS},
     )
     def register(self, body: RegisterBody) -> AuthResultDto:
         """Register a new user with an invite token and sign them in; too many wrong tokens pause the address."""
@@ -152,7 +158,7 @@ class AuthApi(BaseApi):
         response=JoinResultDto,
         operation_id="joinAsGuest",
         errors=(409, 429),
-        raises=_JOIN_ERRORS,
+        raises={**_JOIN_ERRORS, **_PICTURE_ERRORS},
     )
     def join(self, body: JoinBody) -> JoinResultDto:
         """Join an active session as a guest and sign in; too many wrong codes pause the address."""
@@ -228,7 +234,7 @@ class AuthApi(BaseApi):
         response=MeDto,
         operation_id="updateMe",
         errors=(409,),
-        raises=_FRAME_ERRORS,
+        raises={**_FRAME_ERRORS, **_PICTURE_ERRORS},
     )
     @require_auth
     def update_me(self, body: UpdateMeBody) -> MeDto:

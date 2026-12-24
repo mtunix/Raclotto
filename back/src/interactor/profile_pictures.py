@@ -1,38 +1,48 @@
 """Profile pictures: add or generate a user's next picture and choose the one generation starts from.
 
-    picture = ProfilePictures().add(user, uploaded_or_none)
+    picture = ProfilePictures().add(user, ProfilePictures().clean(uploaded))   # or None, which shows none
     picture = ProfilePictures().generate_for_level(user, level_id)   # a level the user has reached
     file = ProfilePictures().file(key)                               # what a picture's address serves
+    ProfilePictures().clean_stored()                                 # at every start: old uploads nobody cleaned yet
+
+Only a ``CleanPicture`` can be added, so it holds nothing a camera or an app wrote beside the
+picture; what that can't read is refused. Old uploads that can't be cleaned are kept and shown as they are, but
+never sent to the image model.
 
 Behind it: the image model (Gemini, unless ``set_image_generator`` replaced it),
 the level prompt, the candidate picture sent along as a reference and the new
 history entry. Nothing here commits but generation: it commits the request's transaction before the
 model is called, so the database isn't locked while it draws (ADR 0007); the request commits the picture.
+``clean_stored`` runs outside a request and commits each picture itself.
 """
 
 import base64
+import binascii
 import logging
 import os
 import re
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Protocol
 
-from back.src.driver.database import commit_before_slow_work
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+from back.src.driver.database import commit_before_slow_work, db, empty_wal
 from back.src.entity.level import Level
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User
+from back.src.interactor.clean_picture import CleanPicture, NotAPicture, clean_picture
 from back.src.interactor.levels import Levels
 from back.src.repository.level_repository import LevelRepository
 from back.src.repository.profile_picture_history_repository import ProfilePictureHistoryRepository
 
 logger = logging.getLogger(__name__)
 
-# Generated pictures are stored and returned as PNG.
-MIME_TYPE = "image/png"
-
 # What may be served as a picture: never an SVG, which can carry scripts.
 _DATA_URL = re.compile(r"data:(image/(?:png|jpeg|webp|gif));base64,(.+)", re.DOTALL)
+_ANY_DATA_URL = re.compile(r"data:[^,]*;base64,(.+)", re.DOTALL)
 
 
 def _stored(entry: ProfilePictureHistory) -> re.Match[str] | None:
@@ -114,9 +124,18 @@ def set_image_generator(generator: ImageGenerator | None) -> ImageGenerator | No
     return previous
 
 
-def base64_of(entry: ProfilePictureHistory) -> str:
+def file_of(entry: ProfilePictureHistory) -> PictureFile | None:
     stored = _stored(entry)
-    return stored[2] if stored else ""
+    return PictureFile(content=base64.b64decode(stored[2]), mime_type=stored[1]) if stored else None
+
+
+def _data_url(picture: CleanPicture) -> str:
+    return f"data:{picture.mime_type};base64,{base64.b64encode(picture.content).decode()}"
+
+
+def _reason(error: Exception) -> str:
+    """The database's own message, cut short: SQLAlchemy's adds the statement, and either may hold the whole picture."""
+    return str(getattr(error, "orig", None) or error)[:100]
 
 
 class PictureError(Exception):
@@ -130,6 +149,7 @@ class PictureError(Exception):
         NOT_REACHED = "not_reached"
         NOT_FOUND = "not_found"
         NOT_YOURS = "not_yours"
+        UNREADABLE = "unreadable"
 
     def __init__(self, kind: Kind, detail: str):
         super().__init__(detail)
@@ -138,9 +158,10 @@ class PictureError(Exception):
 
 
 class ProfilePictures:
-    def __init__(self, generator: ImageGenerator | None = None):
+    def __init__(self, generator: ImageGenerator | None = None, clean: Callable[[bytes], CleanPicture] = clean_picture):
         """``generator`` defaults to the app's, looked up on each generation."""
         self._generator = generator
+        self._clean_picture = clean
         self._history = ProfilePictureHistoryRepository()
         self._levels = LevelRepository()
 
@@ -151,12 +172,56 @@ class ProfilePictures:
     def file(self, key: str) -> PictureFile | None:
         """The picture with this key, whoever asks; None if there is none."""
         entry = self._history.by_key(key)
-        stored = _stored(entry) if entry is not None else None
-        if stored is None:
-            return None
-        return PictureFile(content=base64.b64decode(stored[2]), mime_type=stored[1])
+        return file_of(entry) if entry is not None else None
 
-    def add(self, user: User, picture: str | None) -> ProfilePictureHistory:
+    def clean_stored(self) -> None:
+        """Clean the pictures that were stored as they were sent, one transaction each, so a stop loses nothing.
+
+        One that changes gets a new address, as browsers keep the old one's for a year. One that can't be cleaned
+        stays as it is, is named in the log, and is tried again at the next start. Nothing here stops the start.
+        """
+        try:
+            self._clean_each(self._history.to_clean())
+        except SQLAlchemyError as error:
+            db.session.rollback()
+            logger.error("Stopped cleaning profile pictures; the next start goes on: %s", _reason(error))
+        # At every start: the one before may have been stopped, or failed at it.
+        if not empty_wal():
+            logger.warning("The WAL file may still hold pictures as they were uploaded; the next start tries again")
+
+    def _clean_each(self, pictures: Sequence[tuple[int, int]]) -> None:
+        db.session.commit()
+        kept = 0
+        for picture_id, user_id in pictures:
+            # So the old picture's bytes aren't left behind in the file. Also takes the lock: waiting for it in vain
+            # is no fault of the picture's.
+            db.session.execute(text("PRAGMA secure_delete = ON"))
+            try:
+                stored = self._history.data_url(picture_id)
+                clean = _data_url(self._read(stored))
+            # Whatever a picture does to the cleaner or the database, the app has to start.
+            except Exception as error:
+                db.session.rollback()
+                kept += 1
+                logger.warning(
+                    "Profile picture %s of user %s can't be cleaned: %s", picture_id, user_id, _reason(error)
+                )
+                continue
+            self._history.mark_clean(picture_id, clean if clean != stored else None)
+            db.session.commit()
+        if len(pictures) > kept:
+            logger.warning("Cleaned %s stored profile pictures of their metadata", len(pictures) - kept)
+        if kept:
+            logger.warning("%s profile pictures can't be cleaned and stay as they were uploaded, listed above", kept)
+
+    def clean(self, picture: str) -> CleanPicture:
+        """The picture in an uploaded data URL. Slow for a large one: call it before anything takes the write lock."""
+        try:
+            return self._read(picture)
+        except NotAPicture as error:
+            raise PictureError(PictureError.Kind.UNREADABLE, f"The picture can't be read: {error}") from error
+
+    def add(self, user: User, picture: CleanPicture | None) -> ProfilePictureHistory:
         """Show ``picture`` from now on; None shows none."""
         return self._add(user, picture, user.level_id)
 
@@ -167,12 +232,14 @@ class ProfilePictures:
         contents: list[Any] = [self._prompt(user, level)]
         reference = self._history.get_candidate_by_user_id(user.id)
         if reference is not None and (stored := _stored(reference)):
+            if not reference.is_clean:
+                raise PictureError(PictureError.Kind.UNREADABLE, "The picture to start from can't be cleaned")
             contents.append({"inline_data": {"mime_type": stored[1], "data": stored[2]}})
-        return self._save(user, self._generate(generator, contents), level.id)
+        return self._add(user, self._generate(generator, contents), level.id)
 
     def generate_from_prompt(self, user: User, prompt: str) -> ProfilePictureHistory:
         """A picture drawn from ``prompt`` alone, added to the user's history."""
-        return self._save(user, self._generate(self._available_generator(), [prompt]), user.level_id)
+        return self._add(user, self._generate(self._available_generator(), [prompt]), user.level_id)
 
     def choose_candidate(self, user: User, picture_id: int) -> None:
         """Make one of the user's pictures the one the next generation starts from."""
@@ -192,8 +259,7 @@ class ProfilePictures:
             raise PictureError(PictureError.Kind.UNAVAILABLE, "Google Gemini API is not properly configured")
         return generator
 
-    @staticmethod
-    def _generate(generator: ImageGenerator, contents: list[Any]) -> str:
+    def _generate(self, generator: ImageGenerator, contents: list[Any]) -> CleanPicture:
         commit_before_slow_work()
         try:
             image = generator.generate(contents)
@@ -202,15 +268,25 @@ class ProfilePictures:
             raise PictureError(PictureError.Kind.FAILED, str(e)) from e
         if not image:
             raise PictureError(PictureError.Kind.NO_IMAGE, "Gemini API did not return a valid image")
-        return image
+        try:
+            return self.clean(f"data:;base64,{image}")
+        except PictureError as error:
+            raise PictureError(PictureError.Kind.NO_IMAGE, f"Gemini API: {error.detail}") from error
 
-    def _save(self, user: User, image_base64: str, level_id: int | None) -> ProfilePictureHistory:
-        return self._add(user, f"data:{MIME_TYPE};base64,{image_base64}", level_id)
-
-    def _add(self, user: User, picture: str | None, level_id: int | None) -> ProfilePictureHistory:
+    def _add(self, user: User, picture: CleanPicture | None, level_id: int | None) -> ProfilePictureHistory:
         # Until the user chooses one, their first picture is the one generation starts from.
         is_candidate = not self._history.has_marked_candidate(user.id)
-        return self._history.add_profile_picture(user.id, picture, level_id, is_candidate)
+        data_url = _data_url(picture) if picture is not None else None
+        return self._history.add_profile_picture(user.id, data_url, level_id, is_candidate)
+
+    def _read(self, data_url: str) -> CleanPicture:
+        picture = _ANY_DATA_URL.fullmatch(data_url)
+        if picture is None:
+            raise NotAPicture("It isn't base64")
+        try:
+            return self._clean_picture(base64.b64decode(picture[1]))
+        except binascii.Error as error:
+            raise NotAPicture(f"It isn't base64: {error}") from error
 
     def _reached(self, user: User, level_id: int | None) -> Level:
         level = self._levels.by_id(level_id) if level_id is not None else None

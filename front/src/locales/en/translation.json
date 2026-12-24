@@ -563,6 +563,7 @@
     "generationUnavailable": "Picture generation isn't set up on this server.",
     "generationForKeptAccounts": "Keep your account to generate pictures.",
     "generationForbidden": "Only kept accounts generate pictures, and only for levels they have reached.",
+    "startPictureUnreadable": "No new picture can be made from the one chosen to start from. Choose another generation candidate in your profile.",
     "tooManyGenerations": "That's all the pictures for this hour. Please try again later."
   },
   "error": {
@@ -801,6 +802,7 @@
       "session_closed": "This session has ended. Nothing in it can change until it is reopened.",
       "too_many_requests": "Too many attempts. Please wait a few minutes.",
       "request_too_large": "That is too large to send.",
+      "picture_unreadable": "The server can't read this picture. Please use another one.",
       "image_generation_unavailable": "This server can't generate pictures.",
       "image_generation_failed": "The picture could not be generated. Please try again.",
       "internal_error": "Something went wrong on the server.",
