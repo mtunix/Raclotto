@@ -6,6 +6,7 @@ from pydantic import Field, model_validator
 from back.src.dto.base import RequestDto, ResponseDto, Timestamp, omittable
 from back.src.dto.ingredient import IngredientForUserDto
 from back.src.interactor.diet import Diet
+from back.src.interactor.events import MAX_FREQUENCY_MINUTES
 from back.src.interactor.ingredient_of_the_hour import Pick
 from back.src.interactor.levels import INGREDIENT_OF_THE_HOUR_BONUS
 
@@ -31,8 +32,8 @@ class SharedEventType(StrEnum):
     twin_pan = EventType.twin_pan.value
 
 
-# Minutes a config sets between two events; stored ones may be older than the limit.
-Frequency = Annotated[int, Field(ge=0)]
+# Minutes a config sets between two events; stored ones may be older than the limits.
+Frequency = Annotated[int, Field(ge=0, le=MAX_FREQUENCY_MINUTES)]
 
 
 class EventDto(ResponseDto):

@@ -65,6 +65,21 @@ class EventsTest(AppTest):
         db.session.commit()
         return config
 
+    def test_an_endless_wait_stored_earlier_lasts_a_day_and_breaks_no_roll(self):
+        for minutes in (2**62, 10**10):
+            with self.subTest(minutes):
+                config = self.configure(True, self.session, frequency_minutes=minutes)
+                events = Events([Always()], clock=self.clock)
+                self.clock.now += timedelta(days=2)
+                fired = [len(events.record(self.rolled()))]
+                self.clock.now += timedelta(hours=23)
+                fired.append(len(events.record(self.rolled())))
+                self.clock.now += timedelta(hours=2)
+                fired.append(len(events.record(self.rolled())))
+                db.session.delete(config)
+
+                self.assertEqual(fired, [1, 0, 1])
+
     def test_a_fired_event_is_stored_for_the_session(self):
         [event] = Events([Always()], clock=self.clock).record(self.rolled())
 

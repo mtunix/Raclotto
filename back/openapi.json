@@ -3088,6 +3088,7 @@
           "frequency_minutes": {
             "anyOf": [
               {
+                "maximum": 1440,
                 "minimum": 0,
                 "type": "integer"
               },
@@ -3133,6 +3134,7 @@
           "frequency_minutes": {
             "anyOf": [
               {
+                "maximum": 1440,
                 "minimum": 0,
                 "type": "integer"
               },
@@ -3616,6 +3618,7 @@
           "frequency_minutes": {
             "anyOf": [
               {
+                "maximum": 1440,
                 "minimum": 0,
                 "type": "integer"
               },

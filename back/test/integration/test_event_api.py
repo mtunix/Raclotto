@@ -166,6 +166,14 @@ class EventApiTest(AppTest):
         self.assertEqual(changed.status_code, 400)
         self.assertEqual([c.frequency_minutes for c in self.configs(session_key="s1")], [-5])
 
+    def test_no_event_waits_longer_than_a_day(self):
+        body = {"event_type": "pan_swap", "enabled": True, "session_key": "s1"}
+
+        day = self.call("POST", "/events/configs", self.ana, body={**body, "frequency_minutes": 24 * 60})
+        longer = self.call("POST", "/events/configs", self.ana, body={**body, "frequency_minutes": 24 * 60 + 1})
+
+        self.assertEqual((day.status_code, longer.status_code), (200, 400), longer.json)
+
     def test_saving_a_session_config_leaves_the_global_one_alone(self):
         global_config = self.make_config(enabled=True)
 

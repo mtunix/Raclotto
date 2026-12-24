@@ -68,6 +68,10 @@ def default_evaluators(rng: random.Random | None = None) -> tuple[EventEvaluator
     )
 
 
+# A day: longer than any evening.
+MAX_FREQUENCY_MINUTES = 24 * 60
+
+
 class Events:
     def __init__(
         self,
@@ -220,5 +224,6 @@ class Events:
     @staticmethod
     def _cooldown(evaluator: EventEvaluator, config: EventConfig | None) -> timedelta:
         if config is not None and config.frequency_minutes is not None:
-            return timedelta(minutes=config.frequency_minutes)
+            # One stored earlier may be longer than any date reaches back.
+            return timedelta(minutes=min(config.frequency_minutes, MAX_FREQUENCY_MINUTES))
         return evaluator.cooldown
