@@ -374,7 +374,7 @@ describe("celebrating a roll", () => {
     expect(card.getByText(pan.preparation_type?.name ?? "missing")).toBeInTheDocument();
     expect(card.getByText("generate.cheeseLevel: 7")).toBeInTheDocument();
     expect(card.getByText("generate.goldenPan")).toBeInTheDocument();
-    expect(card.getByText("events.types.pan_swap.message")).toBeInTheDocument();
+    expect(card.getByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
   });
 
   it("shows what the finder's pan promised, though the golden pan was claimed before the poll", async () => {

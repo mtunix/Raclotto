@@ -3,7 +3,7 @@ import { type RouteObject } from 'react-router';
 import { useAppStore } from '../../AppSlice';
 import { useAuthStore } from '../../AuthSlice';
 import type { SessionDto } from '../../api/generated/model';
-import { events, me, roundEvent, session } from '../../lib/api/__fixtures__/backendResponses';
+import { events as recorded, me, roundEvent, session } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { renderRoutes, settle } from '../../testUtils';
@@ -12,6 +12,8 @@ import { MainScreen } from './MainScreen';
 
 let fake: FakeTransport;
 let previous: Transport;
+// Announced just now: a trade is over after ten minutes.
+const events = recorded.map((event) => ({ ...event, created_at: new Date().toISOString() }));
 let pendingEvents = events;
 const hourEvent = events.find((event) => event.event_type === 'ingredient_of_the_hour')!;
 
@@ -54,7 +56,7 @@ it("shows the session's header and loads its events", async () => {
 
     expect(screen.getAllByText(current.name).length).toBeGreaterThan(0);
     expect(screen.getByText('home')).toBeInTheDocument();
-    expect(await screen.findByText('events.types.pan_swap.message')).toBeInTheDocument();
+    expect(await screen.findByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
     expect(fake.last('GET', '/events')?.query).toEqual({ session_key: current.key });
 });
 
@@ -86,7 +88,7 @@ it('dismisses the newest event and refetches the rest', async () => {
 
     fireEvent.click(await screen.findByText('events.dismiss'));
 
-    await waitFor(() => expect(screen.queryByText('events.types.pan_swap.message')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/^events\.types\.pan_swap\.message/)).not.toBeInTheDocument());
     expect(fake.last('POST', `/events/${events[0].id}/dismiss`)).toBeDefined();
 });
 
@@ -107,7 +109,7 @@ it('keeps a cheese strike in view beside the newest event, with no way to dismis
     renderRoutes(routes, `/${current.id}`, { sharedCache: true });
 
     expect(await screen.findByText('events.cheeseStrikeUntil')).toBeInTheDocument();
-    expect(screen.getByText('events.types.pan_swap.message')).toBeInTheDocument();
+    expect(screen.getByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
     expect(screen.getAllByText('events.dismiss')).toHaveLength(1);
 
     pendingEvents = [{ ...strike, created_at: '2026-01-01T20:00:00+01:00' }];
@@ -122,7 +124,7 @@ it('keeps a trade of the user in view though a golden pan came after it', async 
     const current = inSession();
     renderRoutes(routes, `/${current.id}`, { sharedCache: true });
 
-    expect((await screen.findAllByRole('status')).map((notice) => notice.textContent)).toEqual(['events.types.pan_swap.messageevents.dismiss']);
+    expect((await screen.findAllByRole('status')).map((notice) => notice.textContent)).toEqual(['events.types.pan_swap.message events.tradedPansevents.dismiss']);
 });
 
 it('reminds a guest to keep their account and leads to the settings', async () => {

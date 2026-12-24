@@ -320,6 +320,7 @@
     "unknown": {
       "message": "Am Tisch tut sich etwas."
     },
+    "tradedPans": "Gemeint sind „{{first}}“ und „{{second}}“.",
     "goldenPanClaimed": "Goldene Pfanne! Nach {{finder}} zog {{name}} und bekam doppelte XP.",
     "cheeseStrikeUntil": "Käsestreik bis {{time}}: So lange gibt es keinen gewürfelten Käse.",
     "round": {

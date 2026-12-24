@@ -40,7 +40,8 @@ class EventDto(ResponseDto):
     session_id: int
     event_type: str
     # Whatever the event's evaluator stored; the frontend fills it into its text for the type. pan_swap:
-    # pan1_id, pan1_user_id, pan1_user_name, pan2_id, pan2_user_id, pan2_user_name, time_window_minutes;
+    # pan1_id, pan1_name, pan1_user_id, pan1_user_name, pan2_id, pan2_name, pan2_user_id, pan2_user_name,
+    # time_window_minutes;
     # ingredient_of_the_hour: ingredient_id, ingredient_name; twin_pan: pan1_id, pan1_user_name,
     # pan1_session_name, pan2_id, pan2_user_name, pan2_session_name, time_window_minutes; golden_pan:
     # user_id, user_name and, once someone got it, claimed_by_user_name; cheese_strike: minutes, from

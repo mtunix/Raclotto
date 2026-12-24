@@ -20,14 +20,12 @@ class EventApiTest(AppTest):
     def make_event(self, session=None, minutes_ago: int = 0) -> Event:
         event = Event(
             session_id=(session or self.session).id,
-            event_type="pan_swap",
-            message="Swap!",
+            event_type="twin_pan",
+            message="Twins!",
             data={
                 "pan1_id": 1,
-                "pan1_user_id": self.ana.id,
                 "pan1_user_name": "ana",
                 "pan2_id": 2,
-                "pan2_user_id": self.ben.id,
                 "pan2_user_name": "ben",
                 "time_window_minutes": 10,
             },

@@ -15,6 +15,7 @@ import {
     noticeMessage,
     roundPanOf,
     useCheeseStrike,
+    useCurrentEvents,
     useSessionEvents,
 } from "./sessionEvents";
 
@@ -84,10 +85,14 @@ it("a failed dismissal refetches nothing", async () => {
     expect(listed("failed")).toHaveLength(1);
 });
 
-it("announces a pan swap in the UI's words, with the two cooks and the window", () => {
+it("announces a pan swap in the UI's words, with the two cooks, the window and their pans", () => {
     const t = (key: string, options?: Record<string, unknown>) => `${key} ${JSON.stringify(options)}`;
 
-    expect(eventMessage(events[0], t)).toBe('events.types.pan_swap.message {"first":"Ada","second":"Ben","count":10}');
+    const pans = { first: events[0].data?.pan1_name, second: events[0].data?.pan2_name };
+
+    expect(eventMessage(events[0], t)).toBe(
+        `events.types.pan_swap.message {"first":"Ada","second":"Ben","count":10} events.tradedPans ${JSON.stringify(pans)}`,
+    );
 });
 
 it("announces events of other types or shapes generically", () => {
@@ -174,6 +179,39 @@ it("announces a cheese strike and a sauce roulette", () => {
     expect(eventMessage({ event_type: EventType.sauce_roulette, data: pair }, t)).toBe(
         'events.types.sauce_roulette.message {"first":"Ada","second":"Ben"}',
     );
+});
+
+describe("a trade", () => {
+    beforeEach(() => vi.useFakeTimers({ now: new Date("2026-12-31T20:00:00Z") }));
+    afterEach(() => vi.useRealTimers());
+    const event = (id: number, event_type: string, created_at: string) => ({ ...events[0], id, event_type, created_at });
+
+    it("is over after ten minutes without a new answer, and nothing else is", () => {
+        const pending = [
+            event(4, EventType.pan_swap, "2026-12-31T19:55:00Z"),
+            event(3, EventType.twin_pan, "2026-12-31T17:00:00Z"),
+            event(2, EventType.sauce_roulette, "2026-12-31T16:59:00Z"),
+        ];
+        const { result } = renderHook(() => useCurrentEvents(pending));
+        const ids = () => result.current.map(({ id }) => id);
+        expect(ids()).toEqual([4, 3]);
+
+        act(() => void vi.advanceTimersByTime(5 * 60_000 - 1000));
+        expect(ids()).toEqual([4, 3]);
+        act(() => void vi.advanceTimersByTime(1000));
+        expect(ids()).toEqual([3]);
+    });
+
+    it("names the pans it is about, if the event does", () => {
+        const t = (key: string, options?: Record<string, unknown>) => `${key} ${JSON.stringify(options)}`;
+        const names = { pan1_user_name: "Ada", pan2_user_name: "Ben" };
+        const roulette = (data: object) => eventMessage({ event_type: EventType.sauce_roulette, data: { ...names, ...data } }, t);
+
+        expect(roulette({ pan1_name: "Crispy", pan2_name: "Bold" })).toBe(
+            'events.types.sauce_roulette.message {"first":"Ada","second":"Ben"} events.tradedPans {"first":"Crispy","second":"Bold"}',
+        );
+        expect(roulette({ pan1_name: "Crispy", pan2_name: null })).toBe('events.types.sauce_roulette.message {"first":"Ada","second":"Ben"}');
+    });
 });
 
 describe("a cheese strike", () => {

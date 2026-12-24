@@ -114,6 +114,11 @@ class PanRepository(BaseRepository[Pan]):
             .all()
         )
 
+    def newest_of_each(self, session_id: int) -> set[int]:
+        """The id of each author's newest pan in the session."""
+        # By id: of the hour that comes twice in autumn, times don't tell which was later.
+        return set(db.session.scalars(select(func.max(Pan.id)).filter_by(session_id=session_id).group_by(Pan.user_id)))
+
     def names_in_session(self, session_id: int) -> set[str]:
         rows = db.session.execute(select(Pan.name).where(Pan.session_id == session_id))
         return {name for (name,) in rows if name is not None}

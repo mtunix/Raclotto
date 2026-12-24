@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { EventType, type EventDto } from "../../api/generated/model";
 import { useAuthStore } from "../../AuthSlice";
 import { formatTime, useLanguage } from "../../lib/language";
-import { dismissSessionEvent, eventMessage, isAnnouncedOnce, noticedEvent, noticeMessage, roundPanOf, useCheeseStrike } from "./sessionEvents";
+import { dismissSessionEvent, eventMessage, isAnnouncedOnce, noticedEvent, noticeMessage, roundPanOf, useCheeseStrike, useCurrentEvents } from "./sessionEvents";
 import "./EventDisplay.css";
 
 const ICONS: Partial<Record<string, ReactNode>> = {
@@ -43,7 +43,7 @@ function Notice({ icon, text, onShow, onDismiss }: { icon: ReactNode; text: stri
 }
 
 /**
- * One event the signed-in user hasn't dismissed (`noticedEvent`), as a notice above the page; events a card shows are left
+ * One event the signed-in user hasn't dismissed (`noticedEvent`) and can still act on, as a notice above the page; events a card shows are left
  * to `useEventToasts`. A cheese strike has its own until it ends: dismissed, it would be unknown to the roll
  * options too, and it must not cover a swap somebody still has to make.
  */
@@ -52,7 +52,7 @@ export function EventDisplay({ events, onDismiss, onShowPan }: EventDisplayProps
     const language = useLanguage();
     const strikeEnd = useCheeseStrike(events);
     const userId = useAuthStore((state) => state.user?.id);
-    const event = noticedEvent(events, userId);
+    const event = noticedEvent(useCurrentEvents(events), userId);
     const served = event && roundPanOf(event, userId);
 
     return (

@@ -298,6 +298,91 @@ class PanSwapTest(AppTest):
         return PanRolled(pan=self.make_pan(user, self.session, ingredients), user=user, session=self.session)
 
 
+class StandingTradeTest(AppTest):
+    """A trade is announced only while both still have the pans it is about and may eat them."""
+
+    def setUp(self):
+        super().setUp()
+        self.ana = self.make_user("ana")
+        self.nora = self.make_user("nora", nuts=False)
+        self.session = self.make_session("s1", creator=self.ana)
+        self.leek = self.make_ingredient(self.session, "Leek", allergens_checked=True)
+        self.walnut = self.make_ingredient(self.session, "Walnut", nuts=True, allergens_checked=True)
+        self.anas = self.make_pan(self.ana, self.session, [self.leek], minutes_ago=2)
+        self.noras = self.make_pan(self.nora, self.session, [self.leek], minutes_ago=1)
+        [self.swap] = Events([PanSwapEvaluator()]).record(
+            PanRolled(pan=self.noras, user=self.nora, session=self.session)
+        )
+        db.session.commit()
+
+    def announced(self) -> list[Event]:
+        return Events().pending(self.session, self.nora)
+
+    def test_it_names_the_pans(self):
+        assert self.swap.data is not None
+        self.assertEqual((self.swap.data["pan1_name"], self.swap.data["pan2_name"]), ("pan", "pan"))
+
+    def test_it_stands_while_nothing_changes(self):
+        self.make_pan(self.make_user("cleo"), self.session, [self.walnut])
+
+        self.assertEqual(self.announced(), [self.swap])
+
+    def test_it_ends_when_either_rolls_again(self):
+        for roller in (self.ana, self.nora):
+            with self.subTest(roller=roller.name):
+                newer = self.make_pan(roller, self.session, [self.walnut])
+
+                self.assertEqual(self.announced(), [])
+
+                db.session.delete(newer)
+                db.session.commit()
+                self.assertEqual(self.announced(), [self.swap])
+
+    def test_it_ends_when_either_deletes_their_pan_whoever_gets_its_id(self):
+        Pans().delete(self.noras)
+        db.session.commit()
+        self.assertEqual(self.announced(), [])
+
+        again = self.make_pan(self.nora, self.session, [self.leek])
+
+        self.assertEqual(again.id, (self.swap.data or {})["pan1_id"])
+        self.assertEqual(self.announced(), [])
+
+    def test_it_ends_when_somebody_adds_an_allergen_one_of_them_avoids(self):
+        IngredientCatalog().update(self.ana, self.leek, {"nuts": True})
+
+        self.assertEqual(self.announced(), [])
+
+    def test_it_ends_when_one_of_them_changes_their_diet(self):
+        self.leek.egg = True
+        self.ana.egg = False
+        db.session.commit()
+
+        self.assertEqual(self.announced(), [])
+
+    def test_the_trades_of_a_long_evening_cost_no_more_statements(self):
+        with self.recorded_statements() as one:
+            self.announced()
+        for _ in range(5):
+            over = {**(self.swap.data or {}), "pan1_id": self.make_pan(self.ana, self.session, []).id}
+            db.session.add(Event(session_id=self.session.id, event_type="pan_swap", message="", data=over))
+        self.make_pan(self.ana, self.session, [])
+        db.session.commit()
+
+        with self.recorded_statements() as six:
+            self.announced()
+
+        self.assert_no_growth(one, six)
+
+    def test_an_event_with_too_little_data_is_no_trade_to_make(self):
+        for data in (None, {}, {"pan1_id": self.anas.id}, {"pan1_id": "1", "pan2_id": None}):
+            with self.subTest(data=data):
+                self.swap.data = data
+                db.session.commit()
+
+                self.assertEqual(self.announced(), [])
+
+
 class Shared(EventEvaluator):
     """Announces in every session of the roller's party, as the shared types do."""
 

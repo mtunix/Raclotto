@@ -338,8 +338,10 @@ Code: `sauce_roulette`, `SauceRouletteEvaluator`.
 What a pan swap and a sauce roulette announce: two people hand each other food. Each must be allowed everything
 in the other's pan, also when only sauces change hands, for whoever avoids an allergen from a package whose label
 hasn't changed since the pan was rolled. A pan is traded only once, by either event, and not at all if it is from
-before its author last deleted a pan in the session: that one may still be on their plate. Nobody is told why a trade didn't happen. The stored pans stay as rolled.
-Code: `trade_between`, `Diet.allows_from`.
+before its author last deleted a pan in the session: that one may still be on their plate. Phones announce it for 10 minutes, and only while all of this still holds and
+both pans are their authors' newest. Nobody is told why a trade didn't happen or is over. The stored pans stay as
+rolled.
+Code: `trade_between`, `standing`, `useCurrentEvents`, `Diet.allows_from`.
 
 **Pan swap**:
 An event and a trade: two different users rolled pans within 10 minutes of each other and swap them. Only

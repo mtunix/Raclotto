@@ -116,7 +116,7 @@ class TestLegacyEventTypes(AppTest):
         self.assertEqual(response.status_code, 400, response.json)
 
     def test_events_of_unknown_types_or_shapes_are_listed(self):
-        for event_type, data in (("rain", None), ("rain", {"mm": 3}), ("pan_swap", {"pan1_id": 1})):
+        for event_type, data in (("rain", None), ("rain", {"mm": 3}), ("twin_pan", {"pan1_id": 1})):
             db.session.add(
                 Event(
                     session_id=self.session.id, event_type=event_type, message="m", data=data, created_at=datetime.now()
@@ -129,7 +129,7 @@ class TestLegacyEventTypes(AppTest):
         self.assertEqual(response.status_code, 200, response.json)
         self.assertCountEqual(
             [(e["event_type"], e["data"]) for e in response.json],
-            [("rain", None), ("rain", {"mm": 3}), ("pan_swap", {"pan1_id": 1})],
+            [("rain", None), ("rain", {"mm": 3}), ("twin_pan", {"pan1_id": 1})],
         )
 
 

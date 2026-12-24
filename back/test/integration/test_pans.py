@@ -137,7 +137,7 @@ class PansTest(AppTest):
 
         self.assertIn("First Blood!", held(self.ana))
 
-    def test_an_event_that_named_the_pan_stays_listed(self):
+    def test_an_event_that_named_the_pan_stays_in_the_evenings_feed_but_calls_for_no_trade(self):
         pan = self.roll_pan(self.ana)
         self.roll_pan(self.ben)
         [swap] = db.session.query(Event).filter_by(event_type="pan_swap").all()
@@ -145,6 +145,8 @@ class PansTest(AppTest):
 
         self.delete(pan)
 
-        listed = self.call("GET", "/events", self.ben, query={"session_key": "s1"})
-        self.assertEqual(listed.status_code, 200, listed.json)
-        self.assertIn(swap.id, [e["id"] for e in listed.json])
+        feed, pending = (
+            self.call("GET", path, self.ben, query={"session_key": "s1"}).json for path in ("/stats", "/events")
+        )
+        self.assertIn(swap.id, [e["id"] for e in feed["events"]])
+        self.assertNotIn(swap.id, [e["id"] for e in pending])

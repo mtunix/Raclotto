@@ -320,6 +320,7 @@
     "unknown": {
       "message": "Something is happening at the table."
     },
+    "tradedPans": "That means “{{first}}” and “{{second}}”.",
     "goldenPanClaimed": "Golden pan! {{name}} rolled next after {{finder}} and earned double XP.",
     "cheeseStrikeUntil": "Cheese strike until {{time}}: no rolled cheese until then.",
     "round": {

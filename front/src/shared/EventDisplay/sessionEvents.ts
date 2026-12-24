@@ -73,6 +73,8 @@ export function isNoticed(event: Pick<EventDto, "event_type" | "data">): boolean
 }
 
 const TRADES: string[] = [EventType.pan_swap, EventType.sauce_roulette];
+/** How long after its announcement a trade can be made, as long as the backend's `WINDOW`: the pans are eaten by then. */
+const TRADE_LASTS = 10 * 60_000;
 
 /** The pan the user gives in a trade; undefined if they aren't in it. */
 function tradedPanOf({ event_type, data }: EventDto, userId: number | undefined): unknown {
@@ -118,6 +120,18 @@ export function useCheeseStrike(events: EventDto[]): string | null {
     return on && end !== null ? new Date(end).toISOString() : null;
 }
 
+/**
+ * `events` (newest first) without the trades whose time is up, which the answer with them can't leave out (ADR 0013).
+ * What else ends a trade, a new pan or another label, does take it out of the answer.
+ */
+export function useCurrentEvents(events: EventDto[]): EventDto[] {
+    const trades = events.filter((event) => TRADES.includes(event.event_type));
+    const lasts = (trade: EventDto) => serverNow() < new Date(trade.created_at).getTime() + TRADE_LASTS;
+    const lasting = useSyncExternalStore(trades.length === 0 ? never : everySecond, () => trades.filter(lasts).length);
+    const over = trades.slice(lasting);
+    return events.filter((event) => !over.includes(event));
+}
+
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 const isText = (value: unknown): value is string => typeof value === "string";
@@ -138,7 +152,15 @@ export function noticeMessage(event: Pick<EventDto, "event_type" | "data">, t: T
 }
 
 /** The event's announcement in the UI's language, from its type and data; events of other types or shapes get a generic one. */
-export function eventMessage({ event_type, data }: Pick<EventDto, "event_type" | "data">, t: Translate): string {
+export function eventMessage(event: Pick<EventDto, "event_type" | "data">, t: Translate): string {
+    const { pan1_name: first, pan2_name: second } = event.data ?? {};
+    const announcement = announcementOf(event, t);
+    // Somebody may have two pans in front of them.
+    const named = TRADES.includes(event.event_type) && isText(first) && isText(second);
+    return named ? `${announcement} ${t("events.tradedPans", { first, second })}` : announcement;
+}
+
+function announcementOf({ event_type, data }: Pick<EventDto, "event_type" | "data">, t: Translate): string {
     if (event_type === EventType.pan_swap && data) {
         const { pan1_user_name: first, pan2_user_name: second, time_window_minutes: count } = data;
         if (isText(first) && isText(second) && typeof count === "number") {

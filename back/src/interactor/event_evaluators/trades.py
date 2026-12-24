@@ -1,6 +1,7 @@
 """Trades: the one rule for when an event may tell two people to hand each other food.
 
     trade = trade_between(pan, other)   # None: they may not
+    standing(events)                    # the announced ones somebody may still make
 
 Each must be allowed everything in the other's pan, whatever part of it changes hands: a sauce lay beside the rest,
 and what counts as one can be edited. They are by their diet as it is now and, if they avoid an allergen, only
@@ -8,14 +9,20 @@ from a package whose label hasn't changed since the pan was rolled (``Diet.allow
 the same pan, whichever event announced the first: they hold someone else's food by then, which nobody here judges.
 Nor does anyone with a pan from before they last deleted one: the deleted one may still be on their plate.
 
-Nothing says why two pans were not traded, which would tell the table about someone's allergy.
+An announced trade stands only while the same holds and both pans are still their authors' newest. What a new roll,
+another label or another diet ends is known here; that ``WINDOW`` has passed only the browser can say (ADR 0013).
+
+Nothing says why two pans were not traded, or no longer, which would tell the table about someone's allergy.
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
 from back.src.driver.clock import as_utc
+from back.src.driver.database import db
+from back.src.entity.event import Event
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
 from back.src.interactor.diet import Diet
@@ -28,7 +35,7 @@ PAN_SWAP = "pan_swap"
 SAUCE_ROULETTE = "sauce_roulette"
 # The events after which a pan holds food of another.
 TRADES = (PAN_SWAP, SAUCE_ROULETTE)
-# Pans rolled further apart are eaten by then.
+# Pans rolled further apart are eaten by then, and so is one whose trade was announced that long ago.
 WINDOW = timedelta(minutes=10)
 
 
@@ -40,12 +47,14 @@ class Trade:
     partner: User
 
     @property
-    def data(self) -> dict[str, int | str]:
+    def data(self) -> dict[str, int | str | None]:
         return {
             "pan1_id": self.pan.id,
+            "pan1_name": self.pan.name,
             "pan1_user_id": self.roller.id,
             "pan1_user_name": self.roller.name,
             "pan2_id": self.other.id,
+            "pan2_name": self.other.name,
             "pan2_user_id": self.partner.id,
             "pan2_user_name": self.partner.name,
         }
@@ -59,7 +68,37 @@ def rolled_around(pan: Pan) -> list[Pan]:
 
 def trade_between(pan: Pan, other: Pan) -> Trade | None:
     """The trade between the pans' authors, if both may eat what is in the other's."""
-    if pan.user_id == other.user_id or any(_traded(p) or _superseded(p) for p in (pan, other)):
+    if pan.user_id == other.user_id or _traded(pan) or _traded(other):
+        return None
+    return _allowed(pan, other)
+
+
+def standing(events: Iterable[Event]) -> list[Event]:
+    """Those of one session's announced trades that both people can still make."""
+    newest: set[int] | None = None
+    stands = []
+    for event in events:
+        if newest is None:
+            newest = PanRepository().newest_of_each(event.session_id)
+        if _stands(event, newest):
+            stands.append(event)
+    return stands
+
+
+def _stands(event: Event, newest: set[int]) -> bool:
+    data = event.data or {}
+    ids = [pan_id for pan_id in (data.get("pan1_id"), data.get("pan2_id")) if isinstance(pan_id, int)]
+    # First, as it settles all but the latest trades without a query.
+    if len(ids) < 2 or not newest.issuperset(ids):
+        return False
+    pans = [db.session.get_one(Pan, pan_id) for pan_id in ids]
+    announced_at = as_utc(event.created_at.replace(fold=1))
+    # A later one has the id of a deleted pan, which SQLite reuses.
+    return all(as_utc(pan.timestamp) <= announced_at for pan in pans) and _allowed(*pans) is not None
+
+
+def _allowed(pan: Pan, other: Pan) -> Trade | None:
+    if _superseded(pan) or _superseded(other):
         return None
     users = UserRepository()
     roller, partner = users.by_id(pan.user_id), users.by_id(other.user_id)

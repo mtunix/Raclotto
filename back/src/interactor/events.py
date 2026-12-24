@@ -37,6 +37,7 @@ from back.src.interactor.event_evaluators.golden_pan_evaluator import GoldenPanE
 from back.src.interactor.event_evaluators.ingredient_of_the_hour_evaluator import IngredientOfTheHourEvaluator
 from back.src.interactor.event_evaluators.pan_swap_evaluator import PanSwapEvaluator
 from back.src.interactor.event_evaluators.sauce_roulette_evaluator import SauceRouletteEvaluator
+from back.src.interactor.event_evaluators.trades import TRADES, standing
 from back.src.interactor.event_evaluators.twin_pan_evaluator import TwinPanEvaluator
 from back.src.interactor.facts import Fact
 from back.src.repository.event_config_repository import EventConfigRepository
@@ -124,11 +125,16 @@ class Events:
         return event
 
     def pending(self, session: RaclottoSession, user: User) -> list[Event]:
-        """The session's events ``user`` has not dismissed, newest first; none whose effect was switched off."""
+        """The session's events ``user`` has not dismissed, newest first.
+
+        None whose effect was switched off, and no trade that can't be made any more (``standing``).
+        """
         pending = self._events.pending(session.id, user.id)
         lasting = {event.event_type for event in pending} & LASTING_EVENT_TYPES
         ended = {event_type for event_type in lasting if not self.enabled(session, event_type)}
-        return [event for event in pending if event.event_type not in ended]
+        trades = {event.id for event in pending if event.event_type in TRADES}
+        over = trades - {event.id for event in standing(event for event in pending if event.id in trades)}
+        return [event for event in pending if event.event_type not in ended and event.id not in over]
 
     def enabled(self, session: RaclottoSession, event_type: str) -> bool:
         """Whether the event type is switched on for the session."""
