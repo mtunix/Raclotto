@@ -21,6 +21,29 @@ class PermissionsTest(unittest.TestCase):
         self.assertFalse(Permissions(BEN).may_manage_session(orphan))
         self.assertTrue(Permissions(ANA).may_manage_session(orphan))
 
+    def test_only_whoever_manages_a_session_rolls_for_its_members_and_seats_guests(self):
+        session = RaclottoSession(created_by_user_id=BEN.id)
+        member = User(id=4, is_admin=False)
+
+        for host in (BEN, ANA):
+            Permissions(host).roll_round(session)
+            Permissions(host).seat_guest(session)
+        for check in (Permissions(member).roll_round, Permissions(member).seat_guest):
+            with self.assertRaises(Forbidden):
+                check(session)
+
+    def test_a_seated_guests_diet_is_for_whoever_manages_one_of_their_sessions(self):
+        mine, other = RaclottoSession(created_by_user_id=BEN.id), RaclottoSession(created_by_user_id=9)
+        for seated, sessions, may in (
+            (True, [other, mine], True),
+            (True, [other], False),
+            (True, [], False),
+            (False, [mine], False),
+        ):
+            guest = User(id=5, seated=seated, sessions=sessions)
+            self.assertEqual(Permissions(BEN).may_change_guest(guest), may)
+            self.assertEqual(Permissions(ANA).may_change_guest(guest), seated and bool(sessions))
+
     def test_linking_two_sessions_takes_managing_both(self):
         bens = RaclottoSession(created_by_user_id=BEN.id)
         bens_other = RaclottoSession(created_by_user_id=BEN.id)

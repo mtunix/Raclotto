@@ -2,11 +2,21 @@ import { type ReactNode, createElement } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { EventType } from "../../api/generated/model";
-import { events, me } from "../../lib/api/__fixtures__/backendResponses";
+import { events, me, roundEvent } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { learnServerTime } from "../../lib/api/serverClock";
-import { dismissSessionEvent, eventMessage, eventOutcome, noticedEvent, useCheeseStrike, useSessionEvents } from "./sessionEvents";
+import {
+    dismissRounds,
+    dismissSessionEvent,
+    eventMessage,
+    eventOutcome,
+    noticedEvent,
+    noticeMessage,
+    roundPanOf,
+    useCheeseStrike,
+    useSessionEvents,
+} from "./sessionEvents";
 
 let fake: FakeTransport;
 let previous: Transport;
@@ -228,5 +238,72 @@ describe("a cheese strike", () => {
         });
 
         expect(end.current).toBeNull();
+    });
+});
+
+describe("a round", () => {
+    const t = (key: string, options?: Record<string, unknown>) => `${key} ${JSON.stringify(options)}`;
+    const served = (id: number, pans: [user: number, pan: number][]) => ({
+        ...roundEvent, id, data: { user_name: "Ada", count: pans.length, pans: pans.map(([user_id, pan_id]) => ({ user_id, pan_id })) },
+    });
+
+    const trade = (id: number, [user1, pan1]: [number, number], [user2, pan2]: [number, number]) => ({
+        ...events[0], id, event_type: EventType.pan_swap, data: { pan1_user_id: user1, pan1_id: pan1, pan2_user_id: user2, pan2_id: pan2 },
+    });
+
+    it("comes before the trade of the very pan it got the user, on either side of the trade", () => {
+        const round = served(5, [[7, 70], [8, 80]]);
+        const swap = trade(6, [7, 70], [8, 80]);
+
+        expect([noticedEvent([swap, round], 7)?.id, noticedEvent([swap, round], 8)?.id]).toEqual([5, 5]);
+    });
+
+    it("comes after a trade only if that is newer and of another pan", () => {
+        const round = served(5, [[7, 70]]);
+
+        expect(noticedEvent([trade(6, [8, 80], [7, 71]), round], 7)?.id).toBe(6);
+        expect(noticedEvent([round, trade(4, [8, 80], [7, 71])], 7)?.id).toBe(5);
+        // The newest round counts.
+        expect(noticedEvent([served(9, [[7, 90]]), trade(6, [7, 71], [8, 80]), round], 7)?.id).toBe(9);
+    });
+
+    it("comes before whatever is only announced, however new", () => {
+        const round = served(5, [[7, 70]]);
+        const golden = { ...events[0], id: 8, event_type: EventType.golden_pan, data: { user_name: "Ada" } };
+        const old = trade(4, [7, 71], [8, 80]);
+
+        expect(noticedEvent([golden, round, old], 7)?.id).toBe(5);
+        expect(noticedEvent([golden, round], 7)?.id).toBe(5);
+        expect(noticedEvent([golden, old], 7)?.id).toBe(4);
+        expect(noticedEvent([golden], 7)?.id).toBe(8);
+    });
+
+    it("is no news to anyone else", () => {
+        const round = served(5, [[7, 70]]);
+
+        expect(noticedEvent([round, trade(4, [8, 80], [9, 90])], 8)?.id).toBe(4);
+        expect(noticedEvent([round], 9)).toBeUndefined();
+        expect(noticedEvent([round], undefined)).toBeUndefined();
+    });
+
+    it("tells whoever was in it that their pan is there, and the feed what was rolled", () => {
+        const round = served(5, [[7, 70], [8, 80]]);
+
+        expect(noticeMessage(round, t)).toBe('events.round.ready {"name":"Ada"}');
+        expect(eventMessage(round, t)).toBe('events.round.message {"name":"Ada","count":2}');
+        expect([roundPanOf(round, 8), roundPanOf(round, 9), roundPanOf(events[0], 7)]).toEqual([80, undefined, undefined]);
+    });
+
+    it("dismisses it with the older ones, keeping a newer round's pan to see", async () => {
+        const rounds = [served(9, [[7, 90]]), served(8, [[7, 80]]), served(7, [[8, 70]]), served(6, [[7, 60]])];
+        pending = rounds;
+        for (const { id } of rounds) fake.on("POST", `/events/${id}/dismiss`, undefined);
+
+        await dismissRounds("s1", 7, 80);
+
+        const dismissed = () => fake.requests.filter((r) => r.method === "POST").map((r) => r.path);
+        expect(dismissed()).toEqual(["/events/8/dismiss", "/events/6/dismiss"]);
+        await dismissRounds("s1", 7, 1);
+        expect(dismissed()).toHaveLength(2);
     });
 });

@@ -23,10 +23,21 @@
     font-size: var(--rc-font-size-md);
 }
 
-.event-notice-message {
+/* A button after the text moves below it where both don't fit side by side. */
+.event-notice-body {
+    display: flex;
     flex: 1;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
+    min-width: 0;
+}
+
+.event-notice-message {
+    flex: 1 1 200px;
     min-width: 0;
     font-weight: 500;
+    overflow-wrap: anywhere;
 }
 
 .event-notice-dismiss {

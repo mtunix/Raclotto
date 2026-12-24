@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { events, partyStats, stats } from "../../lib/api/__fixtures__/backendResponses";
+import { events, partyStats, roundEvent, stats } from "../../lib/api/__fixtures__/backendResponses";
 import type { EventDto, PanDto } from "../../api/generated/model";
 import { NOTHING_CELEBRATED, celebrations, usePanCelebration, type CelebrationState } from "./panCelebration";
 
@@ -185,4 +185,40 @@ it("shows a scope's celebration only there and while enabled, and not again late
     expect(name()).toBeUndefined();
     rerender(view);
     expect(name()).toBeUndefined();
+});
+
+describe("a round", () => {
+    const roundAt = (second: number, ids: number[], id = 77): EventDto => ({
+        ...roundEvent, id, session_id: home, created_at: new Date(START + second * 1000).toISOString(),
+        data: { user_name: "Ada", count: ids.length, pans: ids.map((pan_id) => ({ user_id: 1, pan_id })) },
+    });
+
+    it("is announced for three seconds before the first of its pans, once", () => {
+        const pans = [...old, pan(3), pan(4), pan(5)];
+        const first = answer(opened, pans, { events: [roundAt(5, [4, 5])], at: 6 });
+
+        expect(first.waiting.map((card) => [card.pan.name, card.round?.id])).toEqual([["Pan 4", 77], ["Pan 4", undefined], ["Pan 5", undefined]]);
+        const title = timeUp(first);
+        expect(title.shown).toMatchObject({ round: { id: 77 }, ms: 3000 });
+        // No pan is said to have caused it.
+        expect([title.shown, ...title.waiting].flatMap((card) => card?.events)).toEqual([]);
+        const later = answer(title, [...pans, pan(8)], { events: [roundAt(5, [4, 5])], at: 11 });
+        expect([later.shown, ...later.waiting].filter((card) => card?.round)).toHaveLength(1);
+    });
+
+    it("of ten people runs through in under 45 seconds, titled", () => {
+        const pans = Array.from({ length: 10 }, (_, i) => pan(3 + i / 100, { id: 100 + i }));
+        const state = answer(opened, [...old, ...pans], { events: [roundAt(4, pans.map(({ id }) => id))], at: 6 });
+
+        const cards = run(state);
+        expect(cards).toHaveLength(11);
+        expect(cards.reduce((sum, [, seconds]) => sum + seconds, 0)).toBeLessThan(45);
+    });
+
+    it("isn't announced for a pan that got the id of one of its deleted ones", () => {
+        const state = answer(opened, [...old, pan(8, { id: 4 })], { events: [roundAt(5, [4])], at: 9 });
+
+        expect(state.shown?.round).toBeUndefined();
+        expect(state.waiting).toEqual([]);
+    });
 });

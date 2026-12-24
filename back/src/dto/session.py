@@ -1,6 +1,7 @@
 from pydantic import Field
 
 from back.src.dto.base import Name, RequestDto, ResponseDto, Timestamp
+from back.src.dto.user import DietBody
 from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
@@ -84,3 +85,22 @@ class SessionKeyBody(RequestDto):
 class LinkSessionBody(RequestDto):
     # The session to link with: it joins this one's party, or this one joins its.
     session_id: int
+
+
+class SeatGuestBody(DietBody):
+    """Somebody without a phone. Every flag is required: they can't correct one the client forgot."""
+
+    name: Name
+    meat: bool
+    vegetarian: bool
+    vegan: bool
+    fish: bool
+    histamine: bool
+    fructose: bool
+    lactose: bool
+    gluten: bool
+    nuts: bool
+    egg: bool
+    shellfish: bool
+    # The name is that of somebody seated before, and it is them (409 `guest_known`): this diet replaces theirs.
+    same_person: bool = False

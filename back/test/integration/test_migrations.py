@@ -761,6 +761,12 @@ class AllergensTest(unittest.TestCase):
             self.execute("SELECT name, allergen_notice_due FROM user ORDER BY id"), [("ana", 1), ("ben", 1), ("eve", 0)]
         )
 
+    def test_nobody_from_before_counts_as_seated_without_a_phone(self):
+        self.execute("UPDATE user SET password = NULL WHERE name = 'ben'")
+        upgrade(self.path, "head")
+
+        self.assertEqual(self.execute("SELECT DISTINCT seated FROM user"), [(0,)])
+
     def test_the_table_keeps_its_constraints(self):
         upgrade(self.path, "head")
 

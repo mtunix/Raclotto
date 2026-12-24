@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { PanDto, RollOutcomeDto } from "../../api/generated/model";
 import { report } from "../../lib/api/changes";
 import { useChange } from "../../lib/api/useChange";
+import { useAuthStore } from "../../AuthSlice";
 import { useImageGeneration } from "../../shared/imageGeneration";
 import { ratePan } from "../rating/ratePan";
 import { applyRollOutcome, celebrateRoll, type LevelUp } from "./applyRollOutcome";
@@ -18,12 +19,14 @@ import { applyRollOutcome, celebrateRoll, type LevelUp } from "./applyRollOutcom
  * A roll that needs no animation goes straight from rolling to result. Rolling again from a
  * result keeps a level-up still to offer; a failed roll goes back to where it started. The XP
  * notification waits until the roll is over, so it never covers the result or the picture.
+ *
+ * A pan somebody's round got the user (`served`) goes from idle to result, without animation or notification.
  */
 export type RollState =
   | { phase: "idle" }
   | { phase: "rolling"; animationDone: boolean; levelUpId?: number; before: Rollable }
   | { phase: "revealing"; pan: PanDto; leveledUp: boolean; levelUpId?: number }
-  | { phase: "result"; pan: PanDto; leveledUp: boolean; levelUpId?: number }
+  | { phase: "result"; pan: PanDto; leveledUp: boolean; levelUpId?: number; served?: true }
   | { phase: "picture"; levelUpId: number };
 
 type Rollable = Extract<RollState, { phase: "idle" | "result" }>;
@@ -32,6 +35,7 @@ export type RollEvent =
   | { type: "roll"; animated: boolean }
   | { type: "rolled"; pan: PanDto; levelUp: LevelUp }
   | { type: "failed" }
+  | { type: "served"; pan: PanDto }
   | { type: "animationDone" }
   | { type: "close"; pictures: boolean }
   | { type: "pictureClosed" };
@@ -60,6 +64,11 @@ export function rollSession(state: RollState, event: RollEvent): RollState {
     }
     case "failed":
       return state.phase === "rolling" ? state.before : state;
+    case "served": {
+      if (state.phase !== "idle") return state;
+      const level = event.pan.reached_level;
+      return { phase: "result", pan: event.pan, leveledUp: level !== null, levelUpId: level?.id, served: true };
+    }
     case "animationDone":
       if (state.phase === "rolling") return { ...state, animationDone: true };
       if (state.phase === "revealing") return { ...state, phase: "result" };
@@ -86,6 +95,8 @@ export interface RollSession {
   rating: number;
   /** Rolls with `request`; resolves to the pan, or to nothing once it has said why the roll failed. */
   roll: (request: () => Promise<RollOutcomeDto>, options: RollOptions) => Promise<PanDto | undefined>;
+  /** Shows a pan a round got the user; false, doing nothing, while something else is open. */
+  serve: (pan: PanDto) => boolean;
   animationDone: () => void;
   /** Rates the result, and says so if that fails. */
   rate: (stars: number) => void;
@@ -146,6 +157,17 @@ export function useRollSession(sessionKey: string): RollSession {
     });
   };
 
+  const serve = (pan: PanDto): boolean => {
+    if (currentRef.current.phase !== "idle") return false;
+    send({ type: "served", pan });
+    const { userId, fetchUser } = useAuthStore.getState();
+    setRating(pan.ratings.find((given) => given.user_id === userId)?.rating ?? 0);
+    // Its XP came without this device.
+    void fetchUser();
+    void report({ type: "panServed", sessionKey, pan });
+    return true;
+  };
+
   const rate = (stars: number) => {
     const shown = currentRef.current;
     if (shown.phase !== "result" && shown.phase !== "revealing") return;
@@ -157,6 +179,7 @@ export function useRollSession(sessionKey: string): RollSession {
     state,
     rating,
     roll,
+    serve,
     rate,
     animationDone: () => send({ type: "animationDone" }),
     close: () => send({ type: "close", pictures }),

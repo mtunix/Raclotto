@@ -70,3 +70,15 @@ it("ignores what does not fit the phase", () => {
     expect(rollSession(idle, { type: "animationDone" })).toBe(idle);
     expect(rollSession(idle, { type: "pictureClosed" })).toBe(idle);
 });
+
+it("shows a pan a round got the user, with its level-up, only when nothing else is open", () => {
+    const reached = { ...pan, reached_level: { id: 4, name: "Connoisseur" } } as typeof pan;
+
+    const served = run({ type: "served", pan: reached });
+
+    expect(served).toEqual({ phase: "result", pan: reached, leveledUp: true, levelUpId: 4, served: true });
+    expect(rollSession(served, close)).toEqual({ phase: "picture", levelUpId: 4 });
+    expect(run({ type: "served", pan: { ...pan, reached_level: null } })).toMatchObject({ leveledUp: false, levelUpId: undefined });
+    const rolling = run({ type: "roll", animated: true });
+    expect(rollSession(rolling, { type: "served", pan })).toBe(rolling);
+});

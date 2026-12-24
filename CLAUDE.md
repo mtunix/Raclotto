@@ -86,6 +86,10 @@ The deep modules in `interactor/` and what they own:
   ingredient of the hour. Classic, bandit and
   hand-picked pans all go through it (a hand-picked one ignores the diet's category, never its allergens); it flushes, and a failure in the route after it still
   rolls the whole roll back.
+- **`rounds.py` — `Rounds.roll(manager, session, round_id, user_ids, RollOptions) -> Round`**: one `PanRoll` for each ticked
+  member, in a drawn order and one transaction (at most `MAX_ROUND`: it holds the write lock); whoever has nothing
+  to draw is `skipped`, which only the one rolling may learn (ADR 0018), and one `round` event names the pans
+  and keeps the client's `round_id`, so a repeat rolls nothing; `served` says who a round with that id got a pan.
 - **`achievements.py` — `Achievements.record(fact) -> AchievementChanges`**: routes report
   what happened (the facts in `facts.py`: `PanRolled`, `PanRated`, `PanDeleted`,
   `IngredientAdded`, `CatalogChanged`, `SessionOpened`, `SessionClosed`, `SessionDeleted`); evaluators declare `reacts_to`, `audience`
@@ -104,19 +108,23 @@ The deep modules in `interactor/` and what they own:
   into `EventType` in `dto/event.py`, and its name and message, filled from the event's `data`, into
   the frontend's `events.types.<type>`. One that comes by chance subclasses `ChanceEvaluator`; one that tells
   people to hand each other food asks `trade_between` (`event_evaluators/trades.py`), never a diet itself.
+  `announce` stores an event without evaluator, config or cooldown (a round's).
 - **`golden_pan.py` — `GoldenPan`** and **`cheese_strike.py` — `CheeseStrike`**: the two events with an effect on
   later rolls, read from their latest event: whose roll gets double XP (claimed once, on the event), and whether
   rolls get cheese. `PanRoll` applies them while `Events.enabled`. Whether a strike is over the browser works out
   itself, by the server's clock (`lib/api/serverClock.ts`): `/events` is `revalidated` and can't say.
 - **`accounts.py` — `Accounts`**: invites (issue, look up, revoke), creating users, by
-  registration, a session's join code (a guest: no password, until `claim` sets one) or the admin
+  registration, a session's join code (a guest: no password, until `claim` sets one), by whoever
+  manages a session for somebody without a phone (`seat`: every diet flag stated, no token; for somebody it seated before, `User.seated`, only with
+  `same_person`, and then the diet replaces theirs) or the admin
   seed (`is_admin`), signing in (an unknown account is refused as slowly
   as a wrong password), granting or revoking admin, and changing a password,
   which bumps the user's `token_version` and so revokes every token issued before; a new user
   starts at the lowest level, with the diet given in the same
   request. A migration that adds an allergen sets `allergen_notice_due` for every user (ADR 0014).
 - **`permissions.py` — `Permissions(user)`**: who may change what. A session is its creator's to
-  rename, close, reactivate, delete, configure events for and take out of its party (linking two
+  rename, close, reactivate, delete, configure events for, roll a round and seat guests in (and change the diet
+  of one seated there), and take out of its party (linking two
   takes managing both, a party's shared events managing all of its sessions); a pan its author's; the global event
   configs and default preparation types an admin's. Admins may do all of it except delete someone
   else's pan (only its author may, since its ratings go with it) or add a photo to it (removing one is also
@@ -185,7 +193,7 @@ The deep modules in `interactor/` and what they own:
 | `lib/api/changes.ts` | Cache invalidation: callers `report` what happened (`panRolled`, `panRated`, …), never which keys to refetch; it refetches what the change alters and tells listeners (`onChange`, e.g. `usePanPages`). |
 | `lib/api/useChange.ts` | A change the user makes from a view: `run` it with its texts and it says how it went (the backend's error code before the caller's fallback, per-status texts where they say more), logs what the transport didn't, and keeps `pending`. Views never write their own `.catch` toast. |
 | `lib/api/swrHooks.ts` | SWR retry policy: quick retries, and after the tenth failure a polled request goes on at its interval while any other gives up. |
-| `model/diet.ts` (the one list of allergens and categories), `model/traits.ts`, `features/ingredients/ingredientDraft.ts`, `features/ingredients/allergenReview.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `model/cardFrames.ts`, `shared/PanCard/panFrame.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/rating/ratePan.ts`, `features/recap/recapImageLayout.ts`, `features/ingredients/ingredientCatalog.ts`, `features/ingredients/preparationTypes.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/history/panPhoto.ts`, `features/history/photoFile.ts`, `features/dashboard/dashboardScope.ts`, `features/dashboard/panCelebration.ts`, `features/settings/ingredientImport.ts`, `features/settings/eventConfigEditor.ts`, `features/settings/parties.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myAccount.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
+| `model/diet.ts` (the one list of allergens and categories), `model/traits.ts`, `features/ingredients/ingredientDraft.ts`, `features/ingredients/allergenReview.ts`, `model/levelProgress.ts`, `model/permissions.ts`, `model/cardFrames.ts`, `shared/PanCard/panFrame.ts`, `features/generation/rollSession.ts`, `features/generation/applyRollOutcome.ts`, `features/generation/round.ts`, `features/generation/servedPan.ts`, `features/rating/ratePan.ts`, `features/recap/recapImageLayout.ts`, `features/ingredients/ingredientCatalog.ts`, `features/ingredients/preparationTypes.ts`, `features/history/usePanPages.ts`, `features/history/deleteOwnPan.ts`, `features/history/panPhoto.ts`, `features/history/photoFile.ts`, `features/dashboard/dashboardScope.ts`, `features/dashboard/panCelebration.ts`, `features/settings/ingredientImport.ts`, `features/settings/eventConfigEditor.ts`, `features/settings/parties.ts`, `shared/EventDisplay/sessionEvents.ts`, `shared/XpNotification/xpNotificationTimeline.ts`, `shared/myAccount.ts`, `shared/myProfilePicture.ts`, `shared/imageGeneration.ts`, `tokenRefresh.ts` | Hand-written domain logic over the generated types. |
 | `palette.ts` | The Melt palette, light and dark, for antd's theme (`AppTheme.tsx`) and the recap's image. |
 | `features/recap/recapImage.ts`, `shared/sharedFile.ts` | The recap as a PNG, or a JPEG once it shows photos: `recapImageLayout.ts` decides what it says and where, without a canvas, `recapImage.ts` loads the fonts and photos, waiting for neither forever, and paints it (always light); with photos `RecapImageButtons` asks for the recap anew first, so a removed one never goes out; `lib/whenIdle.ts` puts drawing it ahead off until the browser is idle; `sharedFile.ts` saves or shares a file. |
 | `features/`, `shared/` | Feature views and shared components. `shared/` never imports `features/`. |
@@ -197,7 +205,8 @@ The deep modules in `interactor/` and what they own:
 A roll returns a `RollOutcomeDto` (pan + reward + achievements + events). Views roll through
 `useRollSession` (`features/generation/rollSession.ts`: roll, reveal, rate, level-up picture), which
 applies it with `applyRollOutcome`, never by refetching the user and diffing XP, and shows its XP
-notification (`celebrateRoll`) once the roll is over, so it never covers the result. It says why a
+notification (`celebrateRoll`) once the roll is over, so it never covers the result. A pan from a round opens there
+too (`serve`), from the address `/<session>/generate?pan=<id>` its notice leads to. It says why a
 roll or a rating failed itself, and `RollSessionModals` shows its result and the level-up picture.
 
 ## Commits

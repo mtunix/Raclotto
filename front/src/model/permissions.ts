@@ -1,7 +1,7 @@
 import type { MeDto, PanDto, PartyDto, SessionDto } from "../api/generated/model";
 
 /**
- * Rename, close, reactivate, delete, configure events and take out of its party: the session's creator
+ * Rename, close, reactivate, delete, configure events, take out of its party, roll a round and seat a guest: the session's creator
  * or an admin, as the backend decides (interactor/permissions.py); views only hide what it would refuse.
  * Linking two sessions into a party takes managing both.
  */

@@ -23,10 +23,12 @@ import type {
   GetSessionRecapParams,
   LinkSessionBody,
   ListSessionsParams,
+  SeatGuestBody,
   SessionDto,
   SessionKeyBody,
   SessionRecapDto,
-  UpdateSessionBody
+  UpdateSessionBody,
+  UserSummaryDto
 } from '../../model';
 
 import { orvalMutator } from '../../../../lib/api/orvalMutator';
@@ -398,6 +400,88 @@ export const useUpdateSession = <TError = ErrorType<ErrorResponseDto>>(
 
   const swrKey = swrOptions?.swrKey ?? getUpdateSessionMutationKey(sessionId);
   const swrFn = getUpdateSessionMutationFetcher(sessionId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary The session's guests without a phone, for whoever may state their diet anew; it says nothing about it.
+ */
+export const listSeatedGuests = (
+    sessionId: number,
+ ) => {
+    return orvalMutator<UserSummaryDto[]>(
+    {url: `/sessions/${sessionId}/guests`, method: 'GET'
+    },
+    );
+  }
+
+
+
+export const getListSeatedGuestsKey = (sessionId: number,) => [`/sessions/${sessionId}/guests`] as const;
+
+export type ListSeatedGuestsQueryResult = NonNullable<Awaited<ReturnType<typeof listSeatedGuests>>>
+
+/**
+ * @summary The session's guests without a phone, for whoever may state their diet anew; it says nothing about it.
+ */
+export const useListSeatedGuests = <TError = ErrorType<ErrorResponseDto>>(
+  sessionId: number, options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof listSeatedGuests>>, TError> & { swrKey?: Key, enabled?: boolean },  }
+) => {
+  const {swr: swrOptions} = options ?? {}
+
+  const isEnabled = swrOptions?.enabled !== false && sessionId !== null && sessionId !== undefined
+  const swrKey = swrOptions?.swrKey ?? (() => isEnabled ? getListSeatedGuestsKey(sessionId) : null);
+  const swrFn = () => listSeatedGuests(sessionId)
+
+  const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Add somebody without a phone to a session, for its rounds, or state the diet of one of them anew.
+ */
+export const seatGuest = (
+    sessionId: number,
+    seatGuestBody: SeatGuestBody,
+ ) => {
+    return orvalMutator<UserSummaryDto>(
+    {url: `/sessions/${sessionId}/guests`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: seatGuestBody
+    },
+    );
+  }
+
+
+
+export const getSeatGuestMutationFetcher = (sessionId: number, ) => {
+  return (_: Key, { arg }: { arg: SeatGuestBody }) => {
+    return seatGuest(sessionId, arg);
+  }
+}
+export const getSeatGuestMutationKey = (sessionId: number,) => [`/sessions/${sessionId}/guests`] as const;
+
+export type SeatGuestMutationResult = NonNullable<Awaited<ReturnType<typeof seatGuest>>>
+
+/**
+ * @summary Add somebody without a phone to a session, for its rounds, or state the diet of one of them anew.
+ */
+export const useSeatGuest = <TError = ErrorType<ErrorResponseDto>>(
+  sessionId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof seatGuest>>, TError, Key, SeatGuestBody, Awaited<ReturnType<typeof seatGuest>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getSeatGuestMutationKey(sessionId);
+  const swrFn = getSeatGuestMutationFetcher(sessionId);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
 

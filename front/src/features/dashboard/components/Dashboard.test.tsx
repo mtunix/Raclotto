@@ -6,6 +6,7 @@ import {
   ingredientOfTheHour,
   partySession,
   partyStats,
+  roundEvent,
   session,
   stats,
 } from "../../../lib/api/__fixtures__/backendResponses";
@@ -330,6 +331,21 @@ describe("celebrating a roll", () => {
     expect(celebrated()).not.toBeNull();
     await pass(0.3);
     expect(celebrated()).toBeNull();
+  });
+
+  it("titles a round before its pans, with who rolled it and how many", async () => {
+    await open();
+    const pan = rolled(1);
+    const round = { ...roundEvent, session_id: pan.session_id, created_at: rolled(2).timestamp };
+
+    fake.on("GET", "/stats", { ...now(pan), events: [{ ...round, data: { ...round.data, pans: [{ user_id: 1, pan_id: pan.id }] } }] });
+    await pass(5);
+
+    expect(celebrated()).toHaveTextContent("events.round.title");
+    expect(celebrated()).toHaveTextContent("events.round.message");
+    expect(celebrated()).not.toHaveTextContent("Fresh 1");
+    await pass(3.1);
+    expect(celebrated()).toHaveTextContent("Fresh 1");
   });
 
   it("keeps a card with a level-up for its eight seconds, whatever the polls in between bring", async () => {

@@ -90,11 +90,13 @@ class RollError(Exception):
         NOT_TOLERATED = "not_tolerated"
         INVALID_OPTIONS = "invalid_options"
 
-    def __init__(self, kind: Kind, detail: str, refused: RefusedIngredients | None = None):
+    def __init__(self, kind: Kind, detail: str, refused: RefusedIngredients | None = None, unchecked: int = 0):
         super().__init__(detail)
         self.kind = kind
         self.detail = detail
         self.refused = refused
+        # With NOTHING_CHECKED: how many ingredients only lack the check.
+        self.unchecked = unchecked
 
 
 @dataclass
@@ -279,6 +281,7 @@ class PanRoll:
             raise RollError(
                 RollError.Kind.NOTHING_CHECKED,
                 f"{unchecked} ingredients still have to be checked for allergens",
+                unchecked=unchecked,
             )
 
     @staticmethod

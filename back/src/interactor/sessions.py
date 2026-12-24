@@ -14,7 +14,8 @@ closing ``SessionClosed``, so the achievements that wait for either are judged w
 takes everything in the session along (the cascades on ``RaclottoSession``), takes it out of its
 party (``Parties.unlink``, which dissolves a party left with one session) and reports
 ``SessionDeleted``, so the revocable achievements its members held there are judged again; their XP
-stays. Who may change a session is ``Permissions.manage_session``; nothing here checks.
+stays. Its seated guests who are in no other session go with it: nobody else could reach their diet
+or free their name. Who may change a session is ``Permissions.manage_session``; nothing here checks.
 Until it is reactivated, a closed session takes no new guests and no changes to its pans, ratings,
 ingredients or preparation types: every module that makes one asks ``refuse_if_closed`` first.
 Renaming, reactivating and deleting it, configuring its events and dismissing them stay open.
@@ -79,3 +80,7 @@ class Sessions:
         self._parties.unlink(session)
         db.session.delete(session)
         self._achievements.record(fact)
+        for member in fact.members:
+            if member.seated and not member.sessions:
+                db.session.delete(member)
+        db.session.flush()

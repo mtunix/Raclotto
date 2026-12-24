@@ -1,11 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button, message } from "antd";
-import { BellOutlined, CloseOutlined, CopyOutlined, CrownOutlined, FireOutlined, RetweetOutlined, StopOutlined, SwapOutlined } from "@ant-design/icons";
+import { BellOutlined, CloseOutlined, CopyOutlined, CrownOutlined, FireOutlined, RetweetOutlined, StopOutlined, SwapOutlined, TeamOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { EventType, type EventDto } from "../../api/generated/model";
 import { useAuthStore } from "../../AuthSlice";
 import { formatTime, useLanguage } from "../../lib/language";
-import { dismissSessionEvent, eventMessage, isAnnouncedOnce, noticedEvent, useCheeseStrike } from "./sessionEvents";
+import { dismissSessionEvent, eventMessage, isAnnouncedOnce, noticedEvent, noticeMessage, roundPanOf, useCheeseStrike } from "./sessionEvents";
 import "./EventDisplay.css";
 
 const ICONS: Partial<Record<string, ReactNode>> = {
@@ -20,14 +20,19 @@ const ICONS: Partial<Record<string, ReactNode>> = {
 type EventDisplayProps = {
     events: EventDto[];
     onDismiss: (eventId: number) => void;
+    /** Opens the pan a round served the user. */
+    onShowPan: (panId: number) => void;
 };
 
-function Notice({ type, text, onDismiss }: { type: string; text: string; onDismiss?: () => void }) {
+function Notice({ icon, text, onShow, onDismiss }: { icon: ReactNode; text: string; onShow?: () => void; onDismiss?: () => void }) {
     const { t } = useTranslation();
     return (
         <div className="event-notice" role="status">
-            <span className="event-notice-icon" aria-hidden>{ICONS[type] ?? <BellOutlined />}</span>
-            <span className="event-notice-message">{text}</span>
+            <span className="event-notice-icon" aria-hidden>{icon}</span>
+            <div className="event-notice-body">
+                <span className="event-notice-message">{text}</span>
+                {onShow && <Button type="primary" onClick={onShow}>{t("events.round.show")}</Button>}
+            </div>
             {onDismiss && (
                 <Button type="text" size="small" icon={<CloseOutlined />} onClick={onDismiss} className="event-notice-dismiss">
                     <span className="event-notice-dismiss-label">{t("events.dismiss")}</span>
@@ -42,18 +47,27 @@ function Notice({ type, text, onDismiss }: { type: string; text: string; onDismi
  * to `useEventToasts`. A cheese strike has its own until it ends: dismissed, it would be unknown to the roll
  * options too, and it must not cover a swap somebody still has to make.
  */
-export function EventDisplay({ events, onDismiss }: EventDisplayProps) {
+export function EventDisplay({ events, onDismiss, onShowPan }: EventDisplayProps) {
     const { t } = useTranslation();
     const language = useLanguage();
     const strikeEnd = useCheeseStrike(events);
     const userId = useAuthStore((state) => state.user?.id);
     const event = noticedEvent(events, userId);
+    const served = event && roundPanOf(event, userId);
 
     return (
         <>
-            {event && <Notice key={event.id} type={event.event_type} text={eventMessage(event, t)} onDismiss={() => onDismiss(event.id)} />}
+            {event && (
+                <Notice
+                    key={event.id}
+                    icon={served === undefined ? (ICONS[event.event_type] ?? <BellOutlined />) : <TeamOutlined />}
+                    text={noticeMessage(event, t)}
+                    onShow={served === undefined ? undefined : () => onShowPan(served)}
+                    onDismiss={() => onDismiss(event.id)}
+                />
+            )}
             {strikeEnd !== null && (
-                <Notice type={EventType.cheese_strike} text={t("events.cheeseStrikeUntil", { time: formatTime(strikeEnd, language) })} />
+                <Notice icon={ICONS[EventType.cheese_strike]} text={t("events.cheeseStrikeUntil", { time: formatTime(strikeEnd, language) })} />
             )}
         </>
     );

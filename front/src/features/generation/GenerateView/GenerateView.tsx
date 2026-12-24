@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Tabs } from "antd";
 import { BanditView } from "../BanditView";
 import { rollPan } from "../../../api/generated/endpoints/pans/pans";
@@ -10,11 +10,16 @@ import { useRollSession } from "../rollSession";
 import styles from "./GenerateView.module.css";
 import { RollSessionModals } from "../RollSessionModals";
 import { ClassicRollView } from "../ClassicRollView";
+import { RoundView } from "../RoundView";
+import { useTableRound } from "../round";
+import { useServedPan } from "../servedPan";
 import { UncheckedNotice } from "../UncheckedNotice";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { useClassicRollCounts } from "./useClassicRollCounts";
 import { useRollAnimation } from "./useRollAnimation";
 import { useCurrentSession } from "../../../shared/currentSession";
+import { useAuthStore } from "../../../AuthSlice";
+import { canManageSession } from "../../../model/permissions";
 
 export function GenerateView() {
   const { t } = useTranslation();
@@ -22,6 +27,10 @@ export function GenerateView() {
   const sessionKey = session.key;
   const [rollPreparationType, setRollPreparationType] = useState(false);
   const [rollCheese, setRollCheese] = useState(false);
+  // Kept here: the tabs go away while a result is open.
+  const [mode, setMode] = useState("classic");
+  const round = useTableRound(sessionKey);
+  const managesSession = useAuthStore((auth) => canManageSession(auth.user, session));
 
   const swr = { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true };
   const { data: ingredients = [] } = useListIngredients({ session_key: sessionKey }, { swr });
@@ -30,6 +39,12 @@ export function GenerateView() {
   const panRoll = useRollSession(sessionKey);
   const { state } = panRoll;
   const animation = useRollAnimation(panRoll);
+  // The bandit has a roll of its own, which goes away with the tabs while this one shows a result.
+  const banditBusyRef = useRef(false);
+  const onBanditBusyChange = useCallback((busy: boolean) => {
+    banditBusyRef.current = busy;
+  }, []);
+  useServedPan(session, (pan) => !banditBusyRef.current && panRoll.serve(pan));
   const availableIngredients = ingredients.filter((i) => i.available && i.applicable !== false);
 
   function onGenerateClicked() {
@@ -74,7 +89,8 @@ export function GenerateView() {
           <div className={styles.main}>
             <UncheckedNotice />
             <Tabs
-              defaultActiveKey="classic"
+              activeKey={mode}
+              onChange={setMode}
               items={[
                 {
                   key: "classic",
@@ -99,6 +115,7 @@ export function GenerateView() {
                     <BanditView
                       ingredients={ingredients}
                       sessionKey={sessionKey}
+                      onBusyChange={onBanditBusyChange}
                       rollPreparationType={rollPreparationType}
                       onRollPreparationTypeChange={setRollPreparationType}
                       rollCheese={rollCheese}
@@ -106,6 +123,27 @@ export function GenerateView() {
                     />
                   ),
                 },
+                ...(managesSession
+                  ? [
+                      {
+                        key: "round",
+                        label: <span className={styles.tabLabel}>{t("generate.roundMode")}</span>,
+                        children: (
+                          <RoundView
+                            key={sessionKey}
+                            round={round}
+                            fill={counts.fill}
+                            sauce={counts.sauce}
+                            canRoll={counts.canRoll}
+                            rollPreparationType={rollPreparationType}
+                            onRollPreparationTypeChange={setRollPreparationType}
+                            rollCheese={rollCheese}
+                            onRollCheeseChange={setRollCheese}
+                          />
+                        ),
+                      },
+                    ]
+                  : []),
               ]}
             />
           </div>

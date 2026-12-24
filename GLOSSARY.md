@@ -71,6 +71,13 @@ A user who joined through a join link with only a name: no password, so they can
 until they keep the account by setting one (claiming it).
 Code: `User.password` null, `MeDto.is_guest`, `Accounts.claim`. UI: "Keep account".
 
+**Seated guest**:
+A guest without a phone, added by whoever manages the session with a name and everything they eat and tolerate.
+They get their pans from rounds; nobody ever gets a token for them, so nobody can roll, rate or claim as them.
+Whoever manages one of their sessions may state their diet anew, saying that it is the same person, and so seat them
+again elsewhere. They are deleted with the last session they are in.
+Code: `User.seated`, `Accounts.seat`, `SeatGuestBody`, `Permissions.may_change_guest`, `SeatGuestForm`. UI: "Someone without a phone".
+
 ## Ingredients
 
 **Ingredient**:
@@ -179,7 +186,7 @@ Code: `PanPhotos`, `Pan.photo_key`, `PanDto.photo`. UI: "Photo of the pan".
 _Avoid_: pan picture, image
 
 **Author**:
-The user a pan belongs to: the one who rolled it. It is theirs to rename (an admin may too) and
+The user a pan belongs to: the one it was rolled for, by themselves or in a round. It is theirs to rename (an admin may too) and
 theirs alone to delete; its ratings go with it, the XP it earned stays.
 Code: `Pan.user_id`, `PanDto.author`, `Pans`, `PanDeleted`. UI: "Consumed by".
 
@@ -188,6 +195,15 @@ Making a pan: choosing its ingredients, optionally rolling preparation type and 
 the session, awarding XP, firing events and judging achievements, all at once.
 Code: `PanRoll.roll`, `RollOptions`, `RollOutcome` / `RollOutcomeDto`. UI: "Generate", "Shuffle".
 _Avoid_: generate (only the route and the button say it)
+
+**Round**:
+One roll for each member that whoever manages the session has ticked, in an order drawn by lot, all pans or
+none. Each pan is its eater's: by their diet, with their XP. Whoever has nothing to draw is skipped, and
+only the one who rolled learns who and whether checking ingredients would help. The table hears of it by an event
+that no config switches off and that isn't one of `EventType`. The browser names each
+round with an id, so asking again for the same people after a lost answer rolls nothing.
+Code: `Rounds`, `rollRound`, `RoundDto`, `Skipped`, event type `round`; `useTableRound`, `useServedPan`.
+_Avoid_: turn, group roll
 
 **Classic roll**:
 A roll with a fixed number of fills and sauces (3 and 2 by default), drawn at random from those
@@ -255,7 +271,7 @@ ingredient of the hour, the golden pan, or a pan swap, twin pan or sauce roulett
 Code: `PanHighlights`, `PanDto.highlights`.
 
 **Celebration**:
-A pan just rolled, shown large on the dashboard of its session or party for a few seconds, with its
+A pan just rolled, or the title of a round before its pans, shown large on the dashboard of its session or party for a few seconds, with its
 level-up and the events its roll caused. Several wait for each other in the order they were rolled.
 Only on a wide screen or in fullscreen, and only for pans rolled while the dashboard is open.
 Code: `celebrations`, `usePanCelebration`, `PanCelebration`.

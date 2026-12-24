@@ -15,6 +15,7 @@ from back.src.entity.ingredient import IngredientType
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
+from back.src.interactor.diet import CATEGORIES, SUBSTANCES
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
 from back.test.pictures import PICTURE
 from back.test.support import AppTest
@@ -180,6 +181,25 @@ class _Recorder(AppTest):
         joined = self.ok(self.call("POST", "/auth/join", body={"join_code": session.join_code, "name": "Eve"}))
         eve = db.session.get(User, joined["user"]["id"])
         claimed_me = self.ok(self.call("POST", "/auth/claim", eve, body={"password": "eve-secret"}))
+        # A seated guest who avoids an allergen: nothing is checked, so the round skips him.
+        finn = self.ok(
+            self.call(
+                "POST",
+                f"/sessions/{session.id}/guests",
+                ana,
+                body={"name": "Finn", **dict.fromkeys((*CATEGORIES, *SUBSTANCES), True), "nuts": False},
+            )
+        )
+        table_round = self.ok(
+            self.call(
+                "POST",
+                "/pans/round",
+                ana,
+                body={"round_id": "a-round-of-the-fixtures", "user_ids": [ben.id, finn["id"]]},
+                query=query,
+            )
+        )
+        round_event = self.ok(self.call("GET", "/events", ben, query=query))[0]
 
         assert roll["reward"]["leveled_up"] and roll["events"] and roll["achievements"], roll
         assert clone["reward"]["xp_gained"] == 0 and not clone["reward"]["leveled_up"], clone
@@ -208,6 +228,8 @@ class _Recorder(AppTest):
         assert {i["applicable"] for i in ingredients} == {True, False}, ingredients
         assert counts["fill_count"] < counts["total_fill_count"], counts
         assert (reimported["created"], reimported["deleted"]) == (1, 2), reimported
+        assert len(table_round["pans"]) == 1 and table_round["skipped"][0]["unchecked"] > 0, table_round
+        assert round_event["event_type"] == "round", round_event
         assert [u["is_admin"] for u in users] == [False, False, False, True] and granted["is_admin"], users
         return {
             "rollOutcome": ("RollOutcomeDto", roll),
@@ -251,6 +273,9 @@ class _Recorder(AppTest):
             "generatedPicture": ("GeneratedPictureDto", generated),
             "pictureHistory": ("ProfilePictureDto[]", picture_history),
             "users": ("UserAccountDto[]", users),
+            "seatedGuest": ("UserSummaryDto", finn),
+            "tableRound": ("RoundDto", table_round),
+            "roundEvent": ("EventDto", round_event),
             "grantedAdmin": ("UserAccountDto", granted),
         }
 

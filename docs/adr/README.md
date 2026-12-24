@@ -24,3 +24,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0015](0015-keep-pan-photos-in-the-database-without-their-metadata.md) | Keep pan photos in the database, without their metadata | accepted | 2026-12-23 |
 | [0016](0016-traits-are-for-play-and-only-ever-add-an-allergen.md) | Traits are for play and only ever add an allergen | accepted | 2026-12-23 |
 | [0017](0017-take-the-metadata-out-of-profile-pictures.md) | Take the metadata out of profile pictures | accepted | 2026-12-24 |
+| [0018](0018-let-whoever-manages-a-session-roll-for-its-members.md) | Let whoever manages a session roll for its members | accepted | 2026-12-24 |

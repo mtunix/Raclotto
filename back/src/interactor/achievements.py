@@ -10,7 +10,7 @@ commits the request's transaction (ADR 0008).
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from back.src.driver.database import db
@@ -91,8 +91,16 @@ class _Table:
 
 
 class Achievements:
-    def __init__(self, evaluators: Mapping[str, AchievementEvaluator] | None = None):
-        """``evaluators`` maps achievement key to evaluator; defaults to the app's."""
+    def __init__(self, evaluators: Mapping[str, AchievementEvaluator] | None = None, one_transaction: bool = False):
+        """``evaluators`` maps achievement key to evaluator; defaults to the app's.
+
+        ``one_transaction``: every fact comes in one transaction in which only pans are rolled (a round). What the
+        first one loads then serves the others, with their pans added.
+        """
+        # ``user.level`` stays the level from before the round in memory, since nothing is expired; read ``level_id``.
+        self._keeps_loaded = one_transaction
+        self._histories: dict[int, History] = {}
+        self._tables: dict[int, _Table] = {}
         self._evaluators = evaluators if evaluators is not None else EVALUATORS
         self._achievements = AchievementRepository()
         self._users = UserRepository()
@@ -103,14 +111,17 @@ class Achievements:
 
     def record(self, fact: Fact) -> AchievementChanges:
         """Judge every achievement that reacts to ``fact``; unlock, revoke and store progress."""
-        # Relationship collections loaded earlier in the request (pan.ratings,
-        # user.achievements, ...) may predate the fact; reload them.
         db.session.flush()
-        db.session.expire_all()
+        if self._tables and isinstance(fact, PanRolled):
+            self._add(fact.pan)
+        else:
+            # Relationship collections loaded earlier in the request (pan.ratings,
+            # user.achievements, ...) may predate the fact; reload them.
+            db.session.expire_all()
+            self._histories, self._tables = {}, {}
+        histories, tables = self._histories, self._tables
 
         changes = AchievementChanges()
-        histories: dict[int, History] = {}
-        tables: dict[int, _Table] = {}
         judged: dict[tuple[int, int], float] = {}
 
         for achievement in self._achievements.all():
@@ -138,9 +149,19 @@ class Achievements:
                     changes.revoked.append((subject.id, achievement))
                 judged[subject.id, achievement.id] = progress
 
+        if not self._keeps_loaded:
+            self._histories, self._tables = {}, {}
         self._progress.store(judged)
         db.session.flush()
         return changes
+
+    def _add(self, pan: Pan) -> None:
+        """The newest pan, to what is loaded already."""
+        if pan.session_id in self._tables:
+            self._tables[pan.session_id].pans.append(pan)
+        author = self._histories.get(pan.user_id)
+        if author is not None:
+            self._histories[pan.user_id] = replace(author, own_pans=[*author.own_pans, pan])
 
     def statuses(self, user: User) -> list[AchievementStatus]:
         """The achievements that can be earned or that the user holds, with unlocked flag and progress. Read-only."""

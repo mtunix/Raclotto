@@ -1,5 +1,6 @@
 import { useEffect, useReducer } from "react";
 import type { EventDto, PanDto, StatsDto } from "../../api/generated/model";
+import { roundPans } from "../../shared/EventDisplay/sessionEvents";
 
 /** A pan the big screen celebrates, with the events its roll caused. */
 export interface Celebration {
@@ -7,6 +8,8 @@ export interface Celebration {
     key: string;
     pan: PanDto;
     events: EventDto[];
+    /** The card is a round's title, shown before `pan`, the first of its pans. */
+    round?: EventDto;
 }
 
 export interface CelebrationState {
@@ -43,11 +46,24 @@ const time = (timestamp: string) => new Date(timestamp).getTime();
 const keyOf = (pan: PanDto) => `${pan.id}-${pan.timestamp}`;
 
 /** How long a card stays, shorter the more wait behind it: ten rolls at once take under 40 seconds, twenty about a minute. */
-function displayTime({ pan, events }: Celebration, behind: number): number {
+function displayTime({ pan, events, round }: Celebration, behind: number): number {
+    if (round) return 3_000;
     const special = pan.reached_level !== null || events.length > 0 || pan.highlights.includes("golden_pan");
     if (behind > 10) return special ? 3_000 : 2_000;
     if (behind > 3) return special ? 5_000 : 3_000;
     return special ? 8_000 : 5_000;
+}
+
+/** The title cards due before these pans, by the pan each one precedes. */
+function titlesOf(arrived: Celebration[], events: EventDto[]): Map<PanDto, Celebration> {
+    const titles = new Map<PanDto, Celebration>();
+    for (const round of events) {
+        const ids = roundPans(round)?.map(({ panId }) => panId) ?? [];
+        // Announced after its pans; one from before names a deleted pan whose id was given out again.
+        const first = arrived.find(({ pan }) => ids.includes(pan.id) && time(pan.timestamp) <= time(round.created_at));
+        if (first) titles.set(first.pan, { key: `round-${round.id}-${round.created_at}`, pan: first.pan, events: [], round });
+    }
+    return titles;
 }
 
 function showNext(state: CelebrationState, [next, ...waiting]: Celebration[]): CelebrationState {
@@ -64,6 +80,7 @@ function answered(state: CelebrationState, action: Extract<CelebrationAction, { 
 
     const eventsOf = new Map<PanDto, EventDto[]>();
     for (const event of events) {
+        if (roundPans(event) !== null) continue;
         const cause = pans.find((pan) => time(pan.timestamp) <= time(event.created_at));
         if (cause?.session_id === event.session_id && time(event.created_at) - time(cause.timestamp) <= EVENT_DELAY) {
             eventsOf.set(cause, [...(eventsOf.get(cause) ?? []), event]);
@@ -74,9 +91,11 @@ function answered(state: CelebrationState, action: Extract<CelebrationAction, { 
     const oldest = counters.pan_count > pans.length ? Math.min(...pans.map((pan) => time(pan.timestamp))) : -Infinity;
     // As it is now, renamed or rated meanwhile; none if deleted.
     const current = (queued: Celebration): Celebration | null =>
-        listed.get(queued.key) ?? (time(queued.pan.timestamp) < oldest ? queued : null);
+        queued.round ? queued : listed.get(queued.key) ?? (time(queued.pan.timestamp) < oldest ? queued : null);
     const arrived = [...listed.values()].filter(({ pan }) => time(pan.timestamp) > state.mark).reverse();
-    const waiting = [...state.waiting.flatMap((queued) => current(queued) ?? []), ...arrived];
+    const titles = titlesOf(arrived, events);
+    const news = arrived.flatMap((next) => [titles.get(next.pan) ?? [], next].flat());
+    const waiting = [...state.waiting.flatMap((queued) => current(queued) ?? []), ...news];
     const shown = state.shown && current(state.shown);
     if (state.shown && shown) return { ...answer, shown: { ...shown, ms: state.shown.ms }, waiting };
     return showNext(answer, waiting);

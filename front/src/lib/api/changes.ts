@@ -17,11 +17,12 @@ import { getListPreparationTypesKey } from "../../api/generated/endpoints/prepar
 import {
     getGetSessionByKeyKey,
     getGetSessionRecapKey,
+    getListSeatedGuestsKey,
     getListSessionsKey,
 } from "../../api/generated/endpoints/sessions/sessions";
 import { getGetStatsKey } from "../../api/generated/endpoints/stats/stats";
 import { getGetUserProfileKey, getGetUserStatsKey } from "../../api/generated/endpoints/users/users";
-import { EventType, type PanDto, type RollOutcomeDto } from "../../api/generated/model";
+import { EventType, type PanDto, type RollOutcomeDto, type RoundDto } from "../../api/generated/model";
 
 /**
  * Something the signed-in user changed. Callers report what happened; `report` knows which cached
@@ -29,6 +30,12 @@ import { EventType, type PanDto, type RollOutcomeDto } from "../../api/generated
  */
 export type Change =
     | { type: "panRolled"; sessionKey: string; outcome: RollOutcomeDto }
+    /** The signed-in user rolled for others, maybe for themselves too. */
+    | { type: "roundRolled"; sessionKey: string; round: RoundDto }
+    /** The signed-in user saw the pan somebody's round got them. */
+    | { type: "panServed"; sessionKey: string; pan: PanDto }
+    /** Somebody without a phone was added, or their diet stated anew. */
+    | { type: "guestSeated"; sessionId: number }
     /** `pan` as it is after the rating, with its new average. */
     | { type: "panRated"; pan: PanDto; raterId: number | null }
     | { type: "panDeleted"; pan: PanDto }
@@ -76,16 +83,9 @@ function refetches(change: Change): Promise<unknown>[] {
     switch (change.type) {
         case "panRolled": {
             const { sessionKey, outcome } = change;
-            const roller = outcome.pan.user_id;
             return [
-                panLists(),
+                ...newPans([outcome.pan]),
                 swr(getGetAvailableCountsKey({ session_key: sessionKey })),
-                swr(getGetUserProfileKey(roller)),
-                swr(getGetUserStatsKey(roller)),
-                swr(getListAchievementsKey()),
-                // A level or an achievement unlocks frame options.
-                swr(getListCardFramesKey()),
-                sessionFigures(),
                 // A first pan makes the roller a member, who sees the session's join code from then on.
                 ...theSession(sessionKey),
                 // Claiming the golden pan changes the event that promised it.
@@ -95,6 +95,16 @@ function refetches(change: Change): Promise<unknown>[] {
                     : []),
             ];
         }
+        case "roundRolled":
+            return [
+                ...newPans(change.round.pans),
+                swr(getListEventsKey({ session_key: change.sessionKey })),
+                swr(getGetIngredientOfTheHourKey({ session_key: change.sessionKey })),
+            ];
+        case "panServed":
+            return newPans([change.pan]);
+        case "guestSeated":
+            return [sessionFigures(), swr(getListSeatedGuestsKey(change.sessionId))];
         case "panRated": {
             const people = new Set([change.pan.user_id, ...(change.raterId === null ? [] : [change.raterId])]);
             return [
@@ -178,6 +188,18 @@ function byPath(...paths: unknown[]): Promise<unknown> {
 /** Every page of every pan list, and the filter options of every session's pans. */
 function panLists(): Promise<unknown> {
     return byPath(getListPansKey()[0], getGetPanFilterOptionsKey({ session_key: "" })[0]);
+}
+
+/** What pans just rolled add to: the lists, the session's figures, and what their authors have earned. */
+function newPans(pans: PanDto[]): Promise<unknown>[] {
+    return [
+        panLists(),
+        ...pans.flatMap(({ user_id }) => [swr(getGetUserProfileKey(user_id)), swr(getGetUserStatsKey(user_id))]),
+        swr(getListAchievementsKey()),
+        // A level or an achievement unlocks frame options.
+        swr(getListCardFramesKey()),
+        sessionFigures(),
+    ];
 }
 
 /** The session as the signed-in user sees it, alone and in every session list. */

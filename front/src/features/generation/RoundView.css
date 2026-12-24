@@ -1,0 +1,81 @@
+.round-explanation {
+  margin: 8px 0 4px;
+}
+
+.round-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 0 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The whole row ticks: a target a finger can hit. */
+.round-member {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding-block: 4px;
+}
+
+.round-member-label {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.round-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.round-row > .round-member {
+  flex: 1;
+  min-width: 0;
+}
+
+.round-diet {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.round-roll-for {
+  height: auto;
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.round-member-avatar {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.round-member-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+p.round-diet-note {
+  margin-bottom: 16px;
+}
+
+.round-summary {
+  overflow-wrap: anywhere;
+}
+
+.round-seat {
+  align-self: flex-start;
+  margin: 8px 0;
+}
+
+.round-outcome {
+  width: 100%;
+  overflow-wrap: anywhere;
+}

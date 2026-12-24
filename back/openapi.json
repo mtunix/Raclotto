@@ -185,6 +185,10 @@
           "api_error_code.duplicate_ingredient",
           "api_error_code.allergens_unchecked",
           "api_error_code.not_tolerated",
+          "api_error_code.nobody_served",
+          "api_error_code.round_unchecked",
+          "api_error_code.round_already_rolled",
+          "api_error_code.guest_known",
           "api_error_code.party_conflict",
           "api_error_code.frame_locked",
           "api_error_code.too_many_requests",
@@ -213,6 +217,10 @@
           "duplicate_ingredient",
           "allergens_unchecked",
           "not_tolerated",
+          "nobody_served",
+          "round_unchecked",
+          "round_already_rolled",
+          "guest_known",
           "party_conflict",
           "frame_locked",
           "too_many_requests",
@@ -615,6 +623,28 @@
           "name"
         ],
         "title": "CreateSessionBody",
+        "type": "object"
+      },
+      "EarlierRoundDto": {
+        "description": "What became of a round whose answer got lost.",
+        "properties": {
+          "rolled": {
+            "title": "Rolled",
+            "type": "boolean"
+          },
+          "user_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "User Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rolled",
+          "user_ids"
+        ],
+        "title": "EarlierRoundDto",
         "type": "object"
       },
       "ErrorResponseDto": {
@@ -2959,6 +2989,91 @@
         "title": "RollPanBody",
         "type": "object"
       },
+      "RollRoundBody": {
+        "additionalProperties": false,
+        "description": "One pan of this kind for each of these members of the session.",
+        "properties": {
+          "num_fill": {
+            "default": 3,
+            "minimum": 0,
+            "title": "Num Fill",
+            "type": "integer"
+          },
+          "num_sauce": {
+            "default": 2,
+            "minimum": 0,
+            "title": "Num Sauce",
+            "type": "integer"
+          },
+          "preparation_type_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Preparation Type Id"
+          },
+          "roll_cheese": {
+            "default": false,
+            "title": "Roll Cheese",
+            "type": "boolean"
+          },
+          "roll_prep_type": {
+            "default": false,
+            "title": "Roll Prep Type",
+            "type": "boolean"
+          },
+          "round_id": {
+            "maxLength": 64,
+            "minLength": 16,
+            "title": "Round Id",
+            "type": "string"
+          },
+          "user_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "User Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "round_id",
+          "user_ids"
+        ],
+        "title": "RollRoundBody",
+        "type": "object"
+      },
+      "RoundDto": {
+        "properties": {
+          "pans": {
+            "items": {
+              "$ref": "#/components/schemas/PanDto"
+            },
+            "title": "Pans",
+            "type": "array"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedDto"
+            },
+            "title": "Skipped",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pans",
+          "skipped"
+        ],
+        "title": "RoundDto",
+        "type": "object"
+      },
       "SaveEventConfigBody": {
         "additionalProperties": false,
         "description": "Set whether an event type is enabled, for one session or globally.",
@@ -3039,6 +3154,83 @@
           "enabled"
         ],
         "title": "SavePartyEventConfigBody",
+        "type": "object"
+      },
+      "SeatGuestBody": {
+        "additionalProperties": false,
+        "description": "Somebody without a phone. Every flag is required: they can't correct one the client forgot.",
+        "properties": {
+          "egg": {
+            "title": "Egg",
+            "type": "boolean"
+          },
+          "fish": {
+            "title": "Fish",
+            "type": "boolean"
+          },
+          "fructose": {
+            "title": "Fructose",
+            "type": "boolean"
+          },
+          "gluten": {
+            "title": "Gluten",
+            "type": "boolean"
+          },
+          "histamine": {
+            "title": "Histamine",
+            "type": "boolean"
+          },
+          "lactose": {
+            "title": "Lactose",
+            "type": "boolean"
+          },
+          "meat": {
+            "title": "Meat",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "nuts": {
+            "title": "Nuts",
+            "type": "boolean"
+          },
+          "same_person": {
+            "default": false,
+            "title": "Same Person",
+            "type": "boolean"
+          },
+          "shellfish": {
+            "title": "Shellfish",
+            "type": "boolean"
+          },
+          "vegan": {
+            "title": "Vegan",
+            "type": "boolean"
+          },
+          "vegetarian": {
+            "title": "Vegetarian",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "meat",
+          "vegetarian",
+          "vegan",
+          "fish",
+          "histamine",
+          "fructose",
+          "lactose",
+          "gluten",
+          "nuts",
+          "egg",
+          "shellfish",
+          "name"
+        ],
+        "title": "SeatGuestBody",
         "type": "object"
       },
       "SessionDto": {
@@ -3289,6 +3481,24 @@
           "ingredient_of_the_hour",
           "twin_pan"
         ]
+      },
+      "SkippedDto": {
+        "description": "Somebody who got no pan in a round; only whoever rolled it hears of them, as it is about their diet.",
+        "properties": {
+          "unchecked": {
+            "title": "Unchecked",
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto"
+          }
+        },
+        "required": [
+          "user",
+          "unchecked"
+        ],
+        "title": "SkippedDto",
+        "type": "object"
       },
       "StatsCountersDto": {
         "properties": {
@@ -7299,6 +7509,191 @@
         ]
       }
     },
+    "/pans/round": {
+      "get": {
+        "operationId": "findRound",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Session Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "round_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 16,
+              "title": "Round Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EarlierRoundDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Whether the round with this id was rolled, for whoever may roll one and got no answer.",
+        "tags": [
+          "pans"
+        ]
+      },
+      "post": {
+        "operationId": "rollRound",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Session Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RollRoundBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoundDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Roll a pan for each of these members, by their own diets; the session's creator or an admin only.",
+        "tags": [
+          "pans"
+        ]
+      }
+    },
     "/pans/{pan_id}": {
       "delete": {
         "operationId": "deletePan",
@@ -8873,6 +9268,169 @@
           }
         ],
         "summary": "Rename a session.",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/guests": {
+      "get": {
+        "operationId": "listSeatedGuests",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UserSummaryDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "The session's guests without a phone, for whoever may state their diet anew; it says nothing about it.",
+        "tags": [
+          "sessions"
+        ]
+      },
+      "post": {
+        "operationId": "seatGuest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeatGuestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSummaryDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Add somebody without a phone to a session, for its rounds, or state the diet of one of them anew.",
         "tags": [
           "sessions"
         ]

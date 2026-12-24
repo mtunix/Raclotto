@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Flex, Tag, Typography } from "antd";
-import { CloseOutlined, CrownOutlined, FireOutlined, RiseOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { CloseOutlined, CrownOutlined, FireOutlined, RiseOutlined, TeamOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { EventType, IngredientType } from "../../../api/generated/model";
-import type { PanDto, SessionSummaryDto } from "../../../api/generated/model";
+import type { EventDto, PanDto, SessionSummaryDto } from "../../../api/generated/model";
 import { formatNumber, useLanguage } from "../../../lib/language";
 import { displayName } from "../../../shared/displayName";
 import { eventMessage } from "../../../shared/EventDisplay/sessionEvents";
@@ -92,8 +92,21 @@ function CelebratedPan({ celebration: { pan, events }, place, levelUp }: {
     );
 }
 
+/** What announces a round before its pans. */
+function RoundTitle({ round, place }: { round: EventDto; place?: SessionSummaryDto }) {
+    const { t } = useTranslation();
+    return (
+        <div aria-hidden className="pan-celebration-content">
+            <TeamOutlined className="pan-celebration-round-icon" />
+            <Text strong className="pan-celebration-name">{t("events.round.title")}</Text>
+            <Text className="pan-celebration-who">{eventMessage(round, t)}</Text>
+            {place && <Flex justify="center" className="pan-celebration-details"><PlaceTag place={place} /></Flex>}
+        </div>
+    );
+}
+
 /**
- * A pan just rolled, large over the dashboard. Clicks pass through all but its close button. Screen
+ * A pan just rolled, or the title of a round, large over the dashboard. Clicks pass through all but its close button. Screen
  * readers hear of the pan, its first ingredients and its events from the feed below, so only the level is
  * announced here. It stays inside the dashboard, never in a portal: in fullscreen nothing outside shows.
  */
@@ -116,8 +129,9 @@ export function PanCelebration({ celebration, place, onDismiss }: {
     }, [showing, onDismiss]);
 
     const pan = celebration?.pan;
+    const round = celebration?.round;
     const name = pan?.author?.name ?? "?";
-    const level = pan?.reached_level;
+    const level = round ? null : pan?.reached_level;
     const levelUp = level && t("dashboard.levelUp", { name, level: t(level.name, { defaultValue: level.name }) });
 
     return (
@@ -128,7 +142,7 @@ export function PanCelebration({ celebration, place, onDismiss }: {
                 <div className="pan-celebration">
                     <div
                         role="group"
-                        aria-label={`${t("dashboard.rolled", { name })} ${displayName(pan.name, t)}`}
+                        aria-label={round ? eventMessage(round, t) : `${t("dashboard.rolled", { name })} ${displayName(pan.name, t)}`}
                         className="pan-celebration-card"
                     >
                         {/* Outlives the card's content, so the focus stays on it from one pan to the next. */}
@@ -140,7 +154,11 @@ export function PanCelebration({ celebration, place, onDismiss }: {
                             onClick={onDismiss}
                             className="pan-celebration-close"
                         />
-                        <CelebratedPan key={celebration.key} celebration={celebration} place={place} levelUp={levelUp} />
+                        {round ? (
+                            <RoundTitle key={celebration.key} round={round} place={place} />
+                        ) : (
+                            <CelebratedPan key={celebration.key} celebration={celebration} place={place} levelUp={levelUp} />
+                        )}
                     </div>
                 </div>
             )}

@@ -31,6 +31,15 @@ class EventRepository(BaseRepository[Event]):
             .first()
         )
 
+    def with_data(self, session_id: int, event_type: str, key: str, value: str) -> Event | None:
+        """The session's event of this type whose data has ``value`` under ``key``."""
+        return (
+            db.session.query(Event)
+            .filter(Event.session_id == session_id, Event.event_type == event_type)
+            .filter(Event.data[key].as_string() == value)
+            .first()
+        )
+
     def recent(self, session_ids: Collection[int], limit: int) -> list[Event]:
         """The newest events of these sessions, whoever dismissed them, newest first."""
         return (

@@ -4,6 +4,7 @@
     invite = Accounts().usable_invite(token)
     user = Accounts().register(token, name, email, password, picture, {"nuts": False})
     user, session = Accounts().join_as_guest(join_code, name, picture, {"nuts": False})
+    user = Accounts().seat(manager, session, name, {"meat": True, "nuts": False, ...})
     Accounts().claim(guest, password, email)
     user = Accounts().sign_in(name_or_email, password)
     Accounts().revoke(creator, invite_id)
@@ -15,11 +16,13 @@
 An invite is usable by whoever has its link until it is used or expires. Only its creator can
 revoke it, until it is used. A session's join code makes anyone a guest member of that session
 while it is active (``refuse_if_closed``): an account without a password, so it can't sign in
-again until its owner claims it by setting one. A new user starts at the lowest level, with the
-diet they chose from the first moment on, so no roll serves them what they avoid, and their
-first picture is the one generation starts from. A profile change keeps the diet normalized,
-puts a new picture into the history and wears only the card frame options ``CardFrames``
-unlocks. The endpoint commits the request's transaction (ADR 0008).
+again until its owner claims it by setting one. Whoever manages a session seats somebody without a
+phone: a guest member nobody gets a token for, so only a round rolls for them (``Rounds``). Seating the same
+person again, there or at another of the manager's sessions, states their diet anew (ADR 0018). A new
+user starts at the lowest level, with the diet they chose from the first moment on, so no roll
+serves them what they avoid, and their first picture is the one generation starts from. A profile
+change keeps the diet normalized, puts a new picture into the history and wears only the card frame
+options ``CardFrames`` unlocks. The endpoint commits the request's transaction (ADR 0008).
 Changing the password bumps the user's token version, which signs out every other device.
 """
 
@@ -36,6 +39,7 @@ from back.src.interactor.card_frames import CardFrames
 from back.src.interactor.clean_picture import CleanPicture
 from back.src.interactor.diet import Diet
 from back.src.interactor.levels import Levels
+from back.src.interactor.permissions import Permissions
 from back.src.interactor.profile_pictures import ProfilePictures
 from back.src.interactor.sessions import Sessions, refuse_if_closed
 from back.src.repository.invite_token_repository import InviteTokenRepository
@@ -54,6 +58,8 @@ class AccountError(Exception):
         # Claiming an account that has a password already.
         NOT_A_GUEST = "not_a_guest"
         TAKEN = "taken"
+        # Seating: the name of a seated guest this manager may change; they have to say it is the same person.
+        SEATED_BEFORE = "seated_before"
         # Revoking: someone else's invite is reported as unknown.
         USED_INVITE = "used_invite"
         WRONG_PASSWORD = "wrong_password"
@@ -140,6 +146,31 @@ class Accounts:
             self._pictures.add(user, clean)
         self._sessions.join(user, session)
         return user, session
+
+    def seat(
+        self,
+        manager: User,
+        session: RaclottoSession,
+        name: str,
+        diet: Mapping[str, bool],
+        same_person: bool = False,
+    ) -> User:
+        """A guest without a phone, a member of the active session, with ``diet``, which states every flag.
+
+        Somebody seated before whom ``manager`` may change is only touched with ``same_person``: two people of one
+        name must not get each other's diet. Then ``diet`` replaces theirs.
+        """
+        refuse_if_closed(session)
+        guest = self._users.by_name(name)
+        if guest is None or not Permissions(manager).may_change_guest(guest):
+            guest = self.create_user(name, None, None)
+            guest.seated = True
+            guest.language = manager.language
+        elif not same_person:
+            raise AccountError(AccountError.Kind.SEATED_BEFORE)
+        self.update_profile(guest, {**diet, "allergen_notice_due": False})
+        self._sessions.join(guest, session)
+        return guest
 
     def claim(self, user: User, password: str, email: str | None) -> None:
         """Keep a guest's account: with a password (and an email, if given) it can sign in again."""

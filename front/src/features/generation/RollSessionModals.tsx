@@ -24,7 +24,8 @@ export function RollSessionModals({ roll, showResult = true, wantedCheese }: Rol
           onRating={roll.rate}
           onClose={roll.close}
           hasLeveledUp={result?.leveledUp}
-          wantedCheese={wantedCheese}
+          // Whoever rolled the round asked for its cheese, not this view.
+          wantedCheese={wantedCheese && !result?.served}
         />
       )}
       <LevelUpPictureModal

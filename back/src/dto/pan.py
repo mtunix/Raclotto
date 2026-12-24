@@ -3,7 +3,7 @@ import binascii
 from collections.abc import Mapping, Sequence
 from typing import Annotated
 
-from pydantic import AfterValidator, Field, StringConstraints
+from pydantic import AfterValidator, Field, StringConstraints, field_validator
 
 from back.src.dto.achievement import AchievementDto
 from back.src.dto.base import MAX_NAME_LENGTH, Name, RequestDto, ResponseDto, Timestamp
@@ -22,6 +22,7 @@ from back.src.interactor.pan_highlights import PanHighlight, PanHighlights
 from back.src.interactor.pan_history import FilterOptions, IngredientCountRange, PanSort, SortDirection
 from back.src.interactor.pan_photos import MAX_PHOTO_BYTES
 from back.src.interactor.pan_roll import RollOutcome
+from back.src.interactor.rounds import MAX_ROUND, Round, Skipped
 
 
 class PanDto(ResponseDto):
@@ -147,8 +148,49 @@ class RollOutcomeDto(ResponseDto):
         )
 
 
+class SkippedDto(ResponseDto):
+    """Somebody who got no pan in a round; only whoever rolled it hears of them, as it is about their diet."""
+
+    user: UserSummaryDto
+    # Ingredients they could get once somebody checks them for allergens; 0: nothing suits them.
+    unchecked: int
+
+    @classmethod
+    def of(cls, skipped: Skipped) -> SkippedDto:
+        return cls(user=UserSummaryDto.of(skipped.user), unchecked=skipped.unchecked)
+
+
+class RoundDto(ResponseDto):
+    # In the order they were rolled.
+    pans: list[PanDto]
+    skipped: list[SkippedDto]
+
+    @classmethod
+    def of(cls, round_: Round, eaters: Mapping[int, User]) -> RoundDto:
+        return cls(
+            pans=PanDto.many([outcome.pan for outcome in round_.outcomes], eaters),
+            skipped=[SkippedDto.of(skipped) for skipped in round_.skipped],
+        )
+
+
+class EarlierRoundDto(ResponseDto):
+    """What became of a round whose answer got lost."""
+
+    rolled: bool
+    # Who got a pan; nothing says who didn't.
+    user_ids: list[int]
+
+
+# Made up by the client.
+RoundId = Annotated[str, StringConstraints(min_length=16, max_length=64)]
+
+
 class RollQuery(RequestDto):
     session_key: str = Field(min_length=1)
+
+
+class RoundQuery(RollQuery):
+    round_id: RoundId
 
 
 class RollPanBody(RequestDto):
@@ -157,6 +199,21 @@ class RollPanBody(RequestDto):
     preparation_type_id: int | None = None
     roll_prep_type: bool = False
     roll_cheese: bool = False
+
+
+class RollRoundBody(RollPanBody):
+    """One pan of this kind for each of these members of the session."""
+
+    # The same when it asks again because the answer got lost: 409 `round_already_rolled`.
+    round_id: RoundId
+    user_ids: list[int] = Field(min_length=1, max_length=MAX_ROUND)
+
+    @field_validator("user_ids")
+    @classmethod
+    def _each_once(cls, user_ids: list[int]) -> list[int]:
+        if len(set(user_ids)) < len(user_ids):
+            raise ValueError("A round has one pan for each person")
+        return user_ids
 
 
 class RollBanditPanBody(RequestDto):

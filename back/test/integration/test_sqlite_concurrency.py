@@ -344,6 +344,69 @@ class SqliteConcurrencyTest(ServerTest):
         with app.app_context():
             self.assertEqual(db.session.query(Pan).count(), len(user_ids) * 3)
 
+    def test_rounds_beside_rolls_and_ratings_all_succeed(self):
+        app = self.build()
+        user_ids = self.seed(app, 6)
+        with app.app_context():
+            session = db.session.get_one(RaclottoSession, 1)
+            session.created_by_user_id = user_ids[0]
+            session.members = db.session.query(User).filter(User.id.in_(user_ids)).all()
+            pan = Pan(user_id=user_ids[0], session_id=1)
+            db.session.add(pan)
+            db.session.commit()
+            rating = ("/api/ratings", {"pan_id": pan.id, "rating": 4})
+        address = "/api/pans/round?session_key=s1"
+        rounds = [(address, {"user_ids": user_ids, "round_id": f"round-of-the-test-{n}"}) for n in (1, 2, 2)]
+        roll: tuple[str, dict] = ("/api/pans/generate?session_key=s1", {})
+        requests = [(user_ids[0], *request) for request in rounds]
+        requests += [(user_id, *request) for user_id in user_ids[1:4] for request in (roll, rating)]
+        ready = threading.Barrier(len(requests))
+        answers: list[tuple[str, int, dict]] = []
+
+        def send(user_id: int, path: str, body: dict) -> None:
+            client = app.test_client()
+            ready.wait()
+            response = client.post(path, json=body, headers=self.headers(user_id))
+            answers.append((path, response.status_code, response.get_json()))
+
+        threads = [threading.Thread(target=send, args=request) for request in requests]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        statuses = sorted(status for _, status, _ in answers)
+        # The round asked for twice at once is rolled once.
+        self.assertEqual(statuses, [200] * (len(requests) - 1) + [409])
+        with app.app_context():
+            self.assertEqual(db.session.query(Pan).count(), 1 + 2 * len(user_ids) + 3)
+
+    def test_nobody_ever_reads_half_a_round(self):
+        app = self.build()
+        user_ids = self.seed(app, 4)
+        with app.app_context():
+            session = db.session.get_one(RaclottoSession, 1)
+            session.created_by_user_id = user_ids[0]
+            session.members = db.session.query(User).filter(User.id.in_(user_ids)).all()
+            db.session.commit()
+        seen = []
+
+        def read_beside_it(conn, cursor, statement, *args) -> None:
+            if statement.startswith("INSERT INTO pan "):
+                with closing(sqlite3.connect(self.database)) as reader:
+                    seen.append(reader.execute("SELECT count(*) FROM pan").fetchone()[0])
+
+        event.listen(Engine, "after_cursor_execute", read_beside_it)
+        try:
+            body = {"user_ids": user_ids, "round_id": "round-of-the-test"}
+            response = app.test_client().post(
+                "/api/pans/round?session_key=s1", json=body, headers=self.headers(user_ids[0])
+            )
+        finally:
+            event.remove(Engine, "after_cursor_execute", read_beside_it)
+
+        self.assertEqual((response.status_code, seen), (200, [0] * len(user_ids)))
+
     def test_two_photos_of_a_pan_sent_at_once_leave_one(self):
         app = self.build()
         [user_id] = self.seed(app, 1)

@@ -3,7 +3,7 @@ import { type RouteObject } from 'react-router';
 import { useAppStore } from '../../AppSlice';
 import { useAuthStore } from '../../AuthSlice';
 import type { SessionDto } from '../../api/generated/model';
-import { events, me, session } from '../../lib/api/__fixtures__/backendResponses';
+import { events, me, roundEvent, session } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { renderRoutes, settle } from '../../testUtils';
@@ -202,4 +202,35 @@ describe('the notice about new allergens', () => {
         expect(screen.queryByText('diet.newAllergens')).not.toBeInTheDocument();
         await settle();
     });
+});
+
+it("leads whoever a round got a pan to that pan", async () => {
+    const [{ user_id, pan_id }] = roundEvent.data?.pans as { user_id: number; pan_id: number }[];
+    useAuthStore.setState({ user: { ...me, id: user_id } });
+    pendingEvents = [roundEvent];
+    const current = inSession();
+    const { router } = renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+
+    expect(await screen.findByText('events.round.ready')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'events.round.show' }));
+
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: `/${current.id}/generate`, search: `?pan=${pan_id}` }));
+});
+
+it("puts older rounds away with the one dismissed, so the notice changes", async () => {
+    useAuthStore.setState({ user: { ...me, id: 7 } });
+    const round = (id: number, panId: number) => ({ ...roundEvent, id, data: { ...roundEvent.data, pans: [{ user_id: 7, pan_id: panId }] } });
+    pendingEvents = [round(9, 90), round(8, 80)];
+    for (const id of [8, 9]) {
+        fake.on('POST', `/events/${id}/dismiss`, () => {
+            pendingEvents = pendingEvents.filter((event) => event.id !== id);
+        });
+    }
+    renderRoutes(routes, `/${inSession().id}`, { sharedCache: true });
+
+    expect(await screen.findByText('events.round.ready')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /events\.dismiss$/ }));
+
+    await waitFor(() => expect(screen.queryByText('events.round.ready')).not.toBeInTheDocument());
+    expect(pendingEvents).toEqual([]);
 });

@@ -11,10 +11,15 @@ from back.src.dto.user import UserSummaryDto
 from back.src.entity.achievement import AchievementKey
 from back.src.entity.event import Event
 from back.src.entity.ingredient import IngredientType
+from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.rating import Rating
 from back.src.entity.user import User, user_sessions
+from back.src.interactor.accounts import Accounts
+from back.src.interactor.diet import CATEGORIES, SUBSTANCES
 from back.src.interactor.levels import Levels
+from back.src.interactor.pan_roll import RollOptions
+from back.src.interactor.rounds import Rounds
 from back.src.interactor.sessions import Sessions
 from back.test.support import AppTest
 
@@ -322,6 +327,107 @@ class TestChangeSession(SessionApiTest):
         self.assertEqual(
             self.call("GET", f"/sessions/{session.id}", self.ana).json["timestamp"], "2026-11-18T19:30:05+01:00"
         )
+
+
+class TestSeatGuest(SessionApiTest):
+    GUEST = {"name": "oma", **dict.fromkeys((*CATEGORIES, *SUBSTANCES), True), "nuts": False}
+
+    def setUp(self):
+        super().setUp()
+        self.session = self.make_session("s1", creator=self.ana)
+
+    def seat(self, user: User | None, body: dict):
+        return self.call("POST", f"/sessions/{self.session.id}/guests", user, body=body)
+
+    def test_the_answer_is_what_anyone_may_see_of_them_with_no_diet_and_no_token(self):
+        response = self.seat(self.ana, self.GUEST)
+
+        self.assertEqual((response.status_code, response.json["name"]), (200, "oma"))
+        self.assertEqual(set(response.json), set(UserSummaryDto.model_fields))
+        self.assertFalse(db.session.get_one(User, response.json["id"]).nuts)
+        standings = self.call("GET", "/stats", self.ben, query={"session_key": "s1"}).json["standings"]
+        self.assertIn("oma", [entry["user"]["name"] for entry in standings])
+
+    def test_every_flag_has_to_be_said(self):
+        for flag in (*CATEGORIES, *SUBSTANCES):
+            for body in ({k: v for k, v in self.GUEST.items() if k != flag}, {**self.GUEST, flag: None}):
+                self.assertEqual(self.pointers(self.seat(self.ana, body)), [f"/body/{flag}"])
+        self.assertEqual(self.pointers(self.seat(self.ana, {**self.GUEST, "name": "ben"})), ["/body/name"])
+
+    def test_a_known_guest_has_a_code_of_their_own_and_same_person_replaces_the_diet(self):
+        oma = db.session.get_one(User, self.seat(self.ana, self.GUEST).json["id"])
+
+        again = self.seat(self.ana, {**self.GUEST, "nuts": True})
+        self.assertEqual((again.status_code, again.json["errors"][0]["code"]), (409, "api_error_code.guest_known"))
+        self.assertFalse(oma.nuts)
+
+        corrected = self.seat(self.ana, {**self.GUEST, "nuts": True, "egg": False, "same_person": True})
+        self.assertEqual((corrected.status_code, corrected.json["id"]), (200, oma.id))
+        db.session.refresh(oma)
+        self.assertEqual((oma.nuts, oma.egg), (True, False))
+
+    def test_only_whoever_manages_the_session_is_told_who_has_no_phone(self):
+        guest = self.seat(self.ana, self.GUEST).json
+        Sessions().join(self.ben, self.session)
+        db.session.commit()
+        path = f"/sessions/{self.session.id}/guests"
+
+        self.assertEqual(self.call("GET", path, self.ana).json, [guest])
+        self.assertEqual(self.call("GET", path, self.ben).status_code, 403)
+        self.assertEqual(self.call("GET", "/sessions/999/guests", self.ana).status_code, 404)
+        for public in (f"/users/{guest['id']}", "/users", "/stats?session_key=s1", "/pans/filters?session_key=s1"):
+            self.assertNotIn(
+                "seated",
+                self.call("GET", public, self.make_user(f"root{len(public)}", is_admin=True)).get_data(as_text=True),
+            )
+
+    def test_only_whoever_manages_the_session_seats_anyone(self):
+        Sessions().join(self.ben, self.session)
+        db.session.commit()
+
+        with self.recorded_writes() as writes:
+            self.assertEqual(self.seat(self.ben, self.GUEST).status_code, 403)
+            self.assertEqual(self.seat(None, self.GUEST).status_code, 401)
+        self.assertEqual(writes, [])
+        self.assertEqual(self.seat(self.make_user("root", is_admin=True), self.GUEST).status_code, 200)
+
+    def test_an_unknown_session_is_404_and_a_closed_one_409(self):
+        self.assertEqual(self.call("POST", "/sessions/999/guests", self.ana, body=self.GUEST).status_code, 404)
+        self.session.active = False
+        db.session.commit()
+
+        self.assertEqual(self.seat(self.ana, self.GUEST).status_code, 409)
+
+
+class TestDeleteSeatedGuests(SessionApiTest):
+    def test_they_go_with_their_last_session_and_everything_of_theirs(self):
+        s1, s2 = self.make_session("s1", creator=self.ana), self.make_session("s2", creator=self.ana)
+        ingredients = [self.make_ingredient(s1, "Leek"), self.make_ingredient(s1, "Potato")]
+        diet = dict.fromkeys((*CATEGORIES, *SUBSTANCES), True)
+        oma, opa = (Accounts().seat(self.ana, s1, name, diet) for name in ("oma", "opa"))
+        Accounts().seat(self.ana, s2, "opa", diet, same_person=True)
+        Accounts().join_as_guest(s1.join_code, "phone", None)
+        db.session.commit()
+        Rounds().roll(self.ana, s1, "a-round-of-the-test", [oma.id, opa.id], RollOptions(num_fill=2, num_sauce=0))
+        db.session.commit()
+        pan = db.session.query(Pan).filter_by(user_id=oma.id).one()
+        self.call("POST", "/ratings", self.ana, body={"pan_id": pan.id, "rating": 5})
+        self.assertTrue(ingredients and oma.achievements and oma.achievement_progress)
+        gone = oma.id
+
+        self.assertEqual(self.call("DELETE", f"/sessions/{s1.id}", self.ana).status_code, 204)
+
+        db.session.expire_all()
+        left = {name for (name,) in db.session.query(User.name)}
+        self.assertTrue({"ana", "opa", "phone"} <= left and "oma" not in left, left)
+        for table in db.metadata.sorted_tables:
+            for column in table.columns:
+                if any(key.column.table.name == "user" for key in column.foreign_keys):
+                    rows = db.session.execute(select(table).where(column == gone)).all()
+                    self.assertEqual(rows, [], table.name)
+        self.assertNotIn("oma", self.call("GET", "/stats", self.ana).get_data(as_text=True))
+        # Their name is free again.
+        self.assertEqual(Accounts().seat(self.ana, s2, "oma", diet).name, "oma")
 
 
 class TestDeleteSession(SessionApiTest):

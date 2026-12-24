@@ -44,6 +44,11 @@ class UserRepository(BaseRepository[User]):
             row[0] for row in db.session.query(user_sessions.c.user_id).filter(user_sessions.c.session_id == session_id)
         }
 
+    def seated_in(self, session_id: int) -> list[User]:
+        """The session's members without a phone, by name."""
+        query = db.session.query(User).join(user_sessions, User.id == user_sessions.c.user_id)
+        return query.filter(user_sessions.c.session_id == session_id, User.seated).order_by(User.name).all()
+
     def members_of(self, session_ids: Collection[int]) -> set[int]:
         """The ids of the users who joined any of these sessions."""
         rows = db.session.execute(

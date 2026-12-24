@@ -190,7 +190,8 @@
     "checkThem": "Zu den Zutaten, prüfen",
     "cheeseStrikeUntil": "Käsestreik bis {{time}}",
     "cheeseStruck": "Käsestreik: kein Käse für diese Pfanne",
-    "goldenPan": "Goldene Pfanne: doppelte XP!"
+    "goldenPan": "Goldene Pfanne: doppelte XP!",
+    "roundMode": "Runde"
   },
   "settings": {
     "iAm": "Ich bin",
@@ -320,7 +321,14 @@
       "message": "Am Tisch tut sich etwas."
     },
     "goldenPanClaimed": "Goldene Pfanne! Nach {{finder}} zog {{name}} und bekam doppelte XP.",
-    "cheeseStrikeUntil": "Käsestreik bis {{time}}: So lange gibt es keinen gewürfelten Käse."
+    "cheeseStrikeUntil": "Käsestreik bis {{time}}: So lange gibt es keinen gewürfelten Käse.",
+    "round": {
+      "title": "Runde!",
+      "message_one": "{{name}} hat eine Runde gezogen: {{count}} Pfanne.",
+      "message_other": "{{name}} hat eine Runde gezogen: {{count}} Pfannen.",
+      "ready": "{{name}} hat eine Runde gezogen. Deine Pfanne ist da!",
+      "show": "Ansehen"
+    }
   },
   "history": {
     "iWantThisToo": "Das will ich auch",
@@ -625,7 +633,7 @@
     "joinTitle": "Ab an den Tisch",
     "joinBody": "Scann den Link unter „An den Tisch einladen“, gib dir einen Namen, fertig: Du bist drin. Unter Einstellungen sagst du, was du isst (Fleisch, Fisch, vegetarisch, vegan) und was du nicht verträgst. Gezogen wird nur, was dazu passt. Verträgst du etwas nicht, bleibt auch alles draußen, was noch niemand auf Allergene geprüft hat; mehr als das, was am Tisch eingetragen wurde, weiß Raclotto aber nicht. Eine Pfanne, die du im Verlauf mit „$t(history.iWantThisToo)“ klaust, kriegst du genau so, wie sie ist, oder wegen eines Allergens gar nicht.",
     "rollTitle": "Dreh am Rad",
-    "rollBody": "Unter Ziehen ziehst du eine Pfanne voller Überraschungen. Sag, wie viele Füllungen und Saucen du willst, oder zieh am Hebel des Bandits und lass ihn alles entscheiden. Ganz mutig? Dann lass auch Zubereitung und Käse auslosen.",
+    "rollBody": "Unter Ziehen ziehst du eine Pfanne voller Überraschungen. Sag, wie viele Füllungen und Saucen du willst, oder zieh am Hebel des Bandits und lass ihn alles entscheiden. Ganz mutig? Dann lass auch Zubereitung und Käse auslosen. Wer die Session erstellt hat, kann auch eine Runde ziehen: auf einen Schlag eine Pfanne für alle am Tisch, auch für Leute ohne Handy.",
     "rateTitle": "Essen. Urteilen.",
     "rateBody": "Rein damit in die Pfanne, egal was es ist. Danach gibst du bis zu fünf Sterne: gleich nach dem Ziehen ganze, später im Verlauf auch halbe. Und ja, du darfst auch die Pfannen der anderen gnadenlos bewerten.",
     "xpTitle": "XP abstauben",
@@ -811,7 +819,11 @@
       "allergens_unchecked": "Alles, was zu dir passen könnte, muss erst noch jemand auf Allergene prüfen. Das geht unter „Zutaten“.",
       "not_tolerated": "In dieser Pfanne ist etwas, das du nicht verträgst oder das niemand auf Allergene geprüft hat.",
       "ingredient_changed": "Jemand anderes hat die Zutat gerade geändert. Schau sie dir noch mal an, bevor du sie prüfst.",
-      "duplicate_ingredient": "Eine Zutat steht zweimal in der Datei. Lösch einen der beiden Einträge."
+      "duplicate_ingredient": "Eine Zutat steht zweimal in der Datei. Lösch einen der beiden Einträge.",
+      "nobody_served": "Für niemanden, den du angehakt hast, gibt es etwas zu ziehen.",
+      "round_unchecked": "Noch bekommt niemand, den du angehakt hast, eine Pfanne: Was passen könnte, muss erst auf Allergene geprüft werden. Das geht unter „Zutaten“.",
+      "round_already_rolled": "Diese Runde war schon gezogen. Die Pfannen stehen im Verlauf.",
+      "guest_known": "Es gibt schon jemanden ohne Handy mit diesem Namen."
     }
   },
   "join": {
@@ -953,5 +965,68 @@
     "newAllergensExplanation": "Raclotto kennt jetzt auch diese Allergene. Bis du es änderst, geht es davon aus, dass du sie verträgst. Meidest du eins davon, trag es in den Einstellungen ein.",
     "newAllergensSettings": "Zu den Einstellungen",
     "newAllergensHere": "Raclotto kennt jetzt auch diese Allergene. Bis du es änderst, geht es davon aus, dass du sie verträgst. Meidest du eins davon, trag es hier ein und speichere."
+  },
+  "round": {
+    "explanation": "Wer angehakt ist, bekommt eine eigene Pfanne nach dem, was er oder sie isst und verträgt.",
+    "members": "Am Tisch",
+    "withoutPhone": "Jemand ohne Handy",
+    "roll_one": "Runde für {{count}} ziehen",
+    "roll_other": "Runde für {{count}} ziehen",
+    "failed": "Keine Antwort vom Server. Versuch es noch einmal: Ist die Runde schon gezogen, wird sie nicht noch mal gezogen.",
+    "nobodyTicked": "Hak mindestens eine Person an.",
+    "tooMany": "Eine Runde ist für höchstens {{count}} Leute. Nimm bei einigen den Haken weg und zieh für sie eine zweite.",
+    "rolled_one": "{{count}} Pfanne gezogen",
+    "rolled_other": "{{count}} Pfannen gezogen",
+    "skipped": "Für {{name}} passt gerade keine Zutat.",
+    "skippedUnchecked_one": "Noch keine Pfanne für {{name}}: {{count}} Zutat, die passen könnte, muss erst auf Allergene geprüft werden.",
+    "skippedUnchecked_other": "Noch keine Pfanne für {{name}}: {{count}} Zutaten, die passen könnten, müssen erst auf Allergene geprüft werden.",
+    "toHistory": "Pfannen ansehen",
+    "seatExplanation": "Bekommt in jeder Runde eine Pfanne, ohne sich anzumelden. Was die Person isst und verträgt, kannst du später mit dem Stift in der Liste ändern. Wird die Session gelöscht, verschwindet auch sie, wenn sie in keiner anderen ist.",
+    "eats": "Isst",
+    "nameRequired": "Gib einen Namen ein",
+    "asked": "Ich habe nachgefragt, was die Person isst und verträgt.",
+    "askFirst": "Frag erst nach: Danach richten sich die Pfannen.",
+    "seat": "An den Tisch setzen",
+    "nameTaken": "Der Name ist schon vergeben. Nimm einen anderen.",
+    "seatFailed": "Die Person ließ sich nicht dazusetzen. Versuch es noch einmal.",
+    "panGone": "Diese Pfanne gibt es nicht mehr.",
+    "panFailed": "Deine Pfanne ließ sich nicht laden. Versuch es noch einmal.",
+    "alreadyRolled": "Diese Runde war schon gezogen",
+    "alreadyRolledHint": "Nur die Antwort kam nicht an. Alle Pfannen stehen im Verlauf. Wer angehakt war und dort keine hat, für den gab es nichts zu ziehen.",
+    "another": "Noch eine Runde",
+    "rollFor": "Für {{name}} ziehen",
+    "changeDietOf": "Ernährung von {{name}} ändern",
+    "correctExplanation": "Auch Allergien, die du hier nicht wieder angibst, sind dann weg. Was eingetragen ist, zeigt Raclotto nicht: Frag alles noch einmal nach. Schon gezogene Pfannen und angesagte Tausche bleiben, wie sie sind: Schau da selbst nach.",
+    "correct": "Ersetzen",
+    "guestKnown": "Es gibt schon jemanden ohne Handy mit dem Namen {{name}}",
+    "guestKnownHint": "Das kann auch ein Gast von jemand anderem sein. Wenn es dieselbe Person ist, ersetzen deine Angaben ihren ganzen Eintrag, auch ihre Allergien, in jeder Session. Sonst nimm einen anderen Namen.",
+    "samePerson": "Ja, dieselbe Person",
+    "summary": "{{name}} isst {{eats}} und meidet {{avoids}}.",
+    "summaryAvoidsNothing": "{{name}} isst {{eats}} und meidet keins der sieben Allergene.",
+    "somebody": "Die Person",
+    "diets": {
+      "meatFish": "Fleisch, Fisch und Vegetarisches",
+      "meat": "Fleisch und Vegetarisches, aber keinen Fisch,",
+      "vegetarianFish": "Vegetarisches und Fisch, aber kein Fleisch,",
+      "vegetarian": "nur Vegetarisches, weder Fleisch noch Fisch,",
+      "veganFish": "Veganes und Fisch, sonst nichts vom Tier,",
+      "vegan": "nur Veganes"
+    },
+    "avoided": {
+      "histamine": "Histamin",
+      "gluten": "Gluten",
+      "fructose": "Fruktose",
+      "lactose": "Laktose",
+      "nuts": "Nüsse (auch Erdnüsse)",
+      "egg": "Ei",
+      "shellfish": "Krebs- und Weichtiere"
+    },
+    "avoids": "Meidet",
+    "avoidsNone": "Keins der sieben",
+    "eatsFirst": "Wähl aus, ob die Person Fleisch, vegetarisch oder vegan isst.",
+    "avoidsFirst": "Wähl aus, was die Person meidet, oder „Keins der sieben“.",
+    "correctWarning": "Der alte Eintrag wird ganz ersetzt",
+    "earlierRolled": "Deine frühere Runde wurde schon gezogen, mit Pfannen für {{names}}",
+    "earlierRolledHint": "Nur die Antwort kam nicht an. Was du jetzt wolltest, ist noch nicht gezogen: Tipp noch einmal, wenn du es noch willst."
   }
 }

@@ -16,6 +16,7 @@ import { useListPreparationTypes } from "../../api/generated/endpoints/preparati
 import {
     useGetSessionByKey,
     useGetSessionRecap,
+    useListSeatedGuests,
     useListSessions,
 } from "../../api/generated/endpoints/sessions/sessions";
 import { useGetStats } from "../../api/generated/endpoints/stats/stats";
@@ -35,6 +36,7 @@ import {
     pictureHistory,
     prepTypes,
     rollOutcome,
+    seatedGuest,
     session,
     sessionRecap,
     sessions,
@@ -84,6 +86,7 @@ const cached = {
         ingredientOfTheHour,
     ),
     session: probe(() => useGetSessionByKey({ session_key: key }), "/sessions/by-key", session),
+    seatedGuests: probe(() => useListSeatedGuests(session.id), `/sessions/${session.id}/guests`, [seatedGuest]),
     sessions: probe(() => useListSessions(), "/sessions", sessions),
     imageGeneration: probe(() => useGetImageGeneration(), "/images/generation", imageGeneration),
 };
@@ -116,6 +119,20 @@ const table: [string, Change, Cached[]][] = [
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [{ ...event, event_type: EventType.pan_swap }] } },
         ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "session", "sessions", "events"],
     ],
+    [
+        "a round for the author",
+        { type: "roundRolled", sessionKey: key, round: { pans: [rolled.pan], skipped: [] } },
+        [
+            "pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap",
+            "events", "ingredientOfTheHour",
+        ],
+    ],
+    [
+        "the author's own pan of a round",
+        { type: "panServed", sessionKey: key, pan },
+        ["pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap"],
+    ],
+    ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "seatedGuests"]],
     ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap"]],
     [
         "a roll that got the golden pan an earlier event promised",

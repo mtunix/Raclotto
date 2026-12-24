@@ -95,6 +95,11 @@
     font-size: var(--rc-font-size-celebration-name);
 }
 
+.pan-celebration-round-icon {
+    color: var(--ant-color-primary);
+    font-size: var(--rc-font-size-celebration-name);
+}
+
 /* Names go up to 100 characters: what doesn't fit ends in an ellipsis. */
 .pan-celebration-who,
 .pan-celebration-name,

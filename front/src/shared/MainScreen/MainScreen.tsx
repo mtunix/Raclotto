@@ -2,7 +2,7 @@ import { useState } from "react";
 import {Alert, Button} from "antd";
 import {TabBar, Toolbar} from "../Toolbar/Toolbar";
 import {EventDisplay, useEventToasts} from "../EventDisplay/EventDisplay";
-import {dismissSessionEvent, useSessionEvents} from "../EventDisplay/sessionEvents";
+import {dismissRounds, dismissSessionEvent, roundPanOf, useSessionEvents} from "../EventDisplay/sessionEvents";
 import {RulesIntroModal} from "../Rules/RulesIntroModal";
 import {useAppStore} from "../../AppSlice";
 import {useAuthStore} from "../../AuthSlice";
@@ -23,13 +23,19 @@ export function MainScreen() {
 
     const sessionKey = session.key;
     const isGuest = useAuthStore((state) => state.user?.is_guest ?? false);
+    const userId = useAuthStore((state) => state.user?.id);
     const [guestNoticeClosed, setGuestNoticeClosed] = useState(false);
     
     const { data: events = [] } = useSessionEvents(sessionKey);
     useEventToasts(sessionKey, events);
 
     const handleDismissEvent = (eventId: number) => {
-        dismissSessionEvent(sessionKey, eventId).catch((error) => {
+        const served = events.filter(({ id }) => id === eventId).map((event) => roundPanOf(event, userId)).at(0);
+        const dismissed =
+            userId !== undefined && served !== undefined
+                ? dismissRounds(sessionKey, userId, served)
+                : dismissSessionEvent(sessionKey, eventId);
+        dismissed.catch((error) => {
             console.error("Failed to dismiss event:", error);
         });
     };
@@ -60,7 +66,11 @@ export function MainScreen() {
                         }
                     />
                 )}
-                <EventDisplay events={events} onDismiss={handleDismissEvent}/>
+                <EventDisplay
+                    events={events}
+                    onDismiss={handleDismissEvent}
+                    onShowPan={(panId) => void navigate(`/${session.id}/generate?pan=${panId}`)}
+                />
                 {title !== undefined && <PageHeader title={title} />}
                 <Outlet/>
             </main>

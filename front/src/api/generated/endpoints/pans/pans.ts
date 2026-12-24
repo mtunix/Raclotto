@@ -19,7 +19,9 @@ import type {
 import type {
   CreatePanBody,
   CreatePanParams,
+  EarlierRoundDto,
   ErrorResponseDto,
+  FindRoundParams,
   GetPanFilterOptionsParams,
   ListPansParams,
   PanDto,
@@ -31,6 +33,9 @@ import type {
   RollOutcomeDto,
   RollPanBody,
   RollPanParams,
+  RollRoundBody,
+  RollRoundParams,
+  RoundDto,
   UpdatePanBody
 } from '../../model';
 
@@ -247,6 +252,90 @@ export const useRollBanditPan = <TError = ErrorType<ErrorResponseDto>>(
 
   const swrKey = swrOptions?.swrKey ?? getRollBanditPanMutationKey(params);
   const swrFn = getRollBanditPanMutationFetcher(params);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Whether the round with this id was rolled, for whoever may roll one and got no answer.
+ */
+export const findRound = (
+    params: FindRoundParams,
+ ) => {
+    return orvalMutator<EarlierRoundDto>(
+    {url: `/pans/round`, method: 'GET',
+        params
+    },
+    );
+  }
+
+
+
+export const getFindRoundKey = (params: FindRoundParams,) => [`/pans/round`, ...(params ? [params]: [])] as const;
+
+export type FindRoundQueryResult = NonNullable<Awaited<ReturnType<typeof findRound>>>
+
+/**
+ * @summary Whether the round with this id was rolled, for whoever may roll one and got no answer.
+ */
+export const useFindRound = <TError = ErrorType<ErrorResponseDto>>(
+  params: FindRoundParams, options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof findRound>>, TError> & { swrKey?: Key, enabled?: boolean },  }
+) => {
+  const {swr: swrOptions} = options ?? {}
+
+  const isEnabled = swrOptions?.enabled !== false
+  const swrKey = swrOptions?.swrKey ?? (() => isEnabled ? getFindRoundKey(params) : null);
+  const swrFn = () => findRound(params)
+
+  const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Roll a pan for each of these members, by their own diets; the session's creator or an admin only.
+ */
+export const rollRound = (
+    rollRoundBody: RollRoundBody,
+    params: RollRoundParams,
+ ) => {
+    return orvalMutator<RoundDto>(
+    {url: `/pans/round`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: rollRoundBody,
+        params
+    },
+    );
+  }
+
+
+
+export const getRollRoundMutationFetcher = (params: RollRoundParams, ) => {
+  return (_: Key, { arg }: { arg: RollRoundBody }) => {
+    return rollRound(arg, params);
+  }
+}
+export const getRollRoundMutationKey = (params: RollRoundParams,) => [`/pans/round`, ...(params ? [params]: [])] as const;
+
+export type RollRoundMutationResult = NonNullable<Awaited<ReturnType<typeof rollRound>>>
+
+/**
+ * @summary Roll a pan for each of these members, by their own diets; the session's creator or an admin only.
+ */
+export const useRollRound = <TError = ErrorType<ErrorResponseDto>>(
+  params: RollRoundParams, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof rollRound>>, TError, Key, RollRoundBody, Awaited<ReturnType<typeof rollRound>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getRollRoundMutationKey(params);
+  const swrFn = getRollRoundMutationFetcher(params);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
 

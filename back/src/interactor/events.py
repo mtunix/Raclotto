@@ -5,6 +5,7 @@
     config = Events().configure("twin_pan", enabled=False, frequency_minutes=None, party=party)
     Events().change_config(config, {"frequency_minutes": None})
     Events().enabled(session, "golden_pan")
+    Events().announce(session, "round", message, data)
 
 Which evaluators react to which fact, whether an event type is enabled for the
 session, how often it may fire and storing what fired all live behind
@@ -13,8 +14,9 @@ a party shares (``SHARED_EVENT_TYPES``), the party's own overrides both. A share
 event announces itself in other sessions of the party too, each that is active and
 has the type enabled; ``record`` returns only the fact's session's. One roll
 turns up at most one event of chance (``only_alone``). Two types outlast their announcement (``LASTING_EVENT_TYPES``),
-``GoldenPan`` and ``CheeseStrike``: switching one off ends its effect and takes it out of ``pending``. ``record``
-flushes; the endpoint commits the request's transaction (ADR 0008).
+``GoldenPan`` and ``CheeseStrike``: switching one off ends its effect and takes it out of ``pending``. ``announce``
+stores an event another module decided on: no evaluator, config or cooldown has a say in it. Both
+flush; the endpoint commits the request's transaction (ADR 0008).
 """
 
 import logging
@@ -111,6 +113,15 @@ class Events:
                     announced.append(event)
         db.session.flush()
         return announced
+
+    def announce(self, session: RaclottoSession, event_type: str, message: str, data: dict[str, Any]) -> Event:
+        """Store an event that always happens, whatever the configs say."""
+        event = Event(
+            session_id=session.id, event_type=event_type, message=message, data=data, created_at=self._clock()
+        )
+        db.session.add(event)
+        db.session.flush()
+        return event
 
     def pending(self, session: RaclottoSession, user: User) -> list[Event]:
         """The session's events ``user`` has not dismissed, newest first; none whose effect was switched off."""

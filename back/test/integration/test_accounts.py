@@ -11,6 +11,7 @@ from back.src.entity.user import User, user_sessions
 from back.src.interactor.accounts import AccountError, Accounts
 from back.src.interactor.card_frames import FrameLocked
 from back.src.interactor.clean_picture import CleanPicture, clean_picture
+from back.src.interactor.diet import CATEGORIES, SUBSTANCES, Diet
 from back.src.interactor.profile_pictures import ProfilePictures
 from back.src.interactor.sessions import ClosedSessionError
 from back.src.repository.level_repository import LevelRepository
@@ -174,6 +175,97 @@ class GuestJoinTest(AccountsTest):
         self.refused(AccountError.Kind.TAKEN, self.accounts.join_as_guest, self.session.join_code, "ana", None)
 
         self.assertEqual(self.users_named("ben"), 0)
+
+
+class SeatTest(AccountsTest):
+    DIET = {**dict.fromkeys(CATEGORIES, False), **dict.fromkeys(SUBSTANCES, True), "meat": True, "nuts": False}
+
+    def setUp(self):
+        super().setUp()
+        self.session = self.make_session("s1", creator=self.ana)
+
+    def test_a_seated_guest_is_a_member_with_the_diet_and_the_hosts_language(self):
+        self.ana.language = "en"
+
+        oma = self.accounts.seat(self.ana, self.session, "oma", self.DIET)
+
+        self.assertEqual(Diet.of(oma), Diet(meat=True, nuts=False))
+        self.assertEqual((oma.language, oma.level_id), ("en", self.levels[0].id))
+        self.assertIn(oma, self.session.members)
+        # Whoever seated them has just said what they tolerate.
+        self.assertFalse(oma.allergen_notice_due)
+
+    def test_nobody_signs_in_as_a_seated_guest(self):
+        oma = self.accounts.seat(self.ana, self.session, "oma", self.DIET)
+
+        self.assertIsNone(oma.password)
+        for password in ("x", ""):
+            self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, "oma", password)
+
+    def seat(self, manager: User, name: str = "oma", session=None, **options) -> User:
+        diet = {**self.DIET, **options.pop("diet", {})}
+        # As at the start of a request.
+        db.session.flush()
+        db.session.expire_all()
+        return self.accounts.seat(manager, session or self.session, name, diet, **options)
+
+    def test_somebody_seated_before_is_only_touched_when_it_is_said_to_be_them(self):
+        oma = self.seat(self.ana)
+
+        self.refused(AccountError.Kind.SEATED_BEFORE, self.seat, self.ana)
+        self.assertEqual(Diet.of(oma), Diet(meat=True, nuts=False))
+
+        again = self.seat(self.ana, diet={"meat": False, "vegan": True, "nuts": True, "egg": False}, same_person=True)
+        self.assertEqual((again, Diet.of(oma)), (oma, Diet(vegetarian=False, vegan=True, egg=False)))
+        self.assertEqual((self.users_named("oma"), len(self.session.members)), (1, 1))
+
+    def test_the_same_person_comes_again_to_another_session_of_the_same_manager(self):
+        oma = self.seat(self.ana)
+        oma.allergen_notice_due = True
+        self.session.active = False
+        tonight = self.make_session("s2", creator=self.ana)
+
+        self.refused(AccountError.Kind.SEATED_BEFORE, self.seat, self.ana, "oma", tonight)
+        self.assertEqual(self.seat(self.ana, session=tonight, same_person=True), oma)
+
+        self.assertEqual(tonight.members, [oma])
+        self.assertFalse(oma.allergen_notice_due)
+
+    def test_nobody_else_is_reached_by_their_name(self):
+        """Not somebody else's seated guest, not a guest with a phone, not an account, and it isn't said which."""
+        ben = self.accounts.create_user("ben", None, "correct horse")
+        elsewhere = self.make_session("s2", creator=ben)
+        self.seat(ben, "hers", elsewhere)
+        self.accounts.join_as_guest(self.session.join_code, "phone", None, {"nuts": False})
+        self.accounts._sessions.join(ben, self.session)
+
+        for name in ("hers", "phone", "ben", "ana"):
+            person = db.session.query(User).filter_by(name=name).one()
+            before = Diet.of(person)
+            for same_person in (False, True):
+                with self.subTest(name=name, same_person=same_person), self.assertRaises(AccountError) as raised:
+                    self.seat(self.ana, name, diet={"nuts": True, "fish": True}, same_person=same_person)
+                self.assertEqual(raised.exception.kind, AccountError.Kind.TAKEN)
+                self.assertEqual(Diet.of(person), before)
+
+    def test_an_admin_and_both_managers_of_somebody_at_two_tables_may_correct_them(self):
+        ben = self.accounts.create_user("ben", None, "correct horse")
+        admin = self.accounts.create_user("root", None, "correct horse", is_admin=True)
+        elsewhere = self.make_session("s2", creator=ben)
+        oma = self.seat(self.ana)
+
+        self.seat(admin, session=elsewhere, same_person=True)
+
+        for manager in (ben, self.ana, admin):
+            self.assertEqual(self.seat(manager, session=elsewhere, same_person=True), oma)
+
+    def test_a_taken_name_and_a_closed_session_seat_no_one(self):
+        self.refused(AccountError.Kind.TAKEN, self.accounts.seat, self.ana, self.session, "ana", self.DIET)
+        self.session.active = False
+        with self.assertRaises(ClosedSessionError):
+            self.accounts.seat(self.ana, self.session, "oma", self.DIET)
+
+        self.assertEqual(self.users_named("oma"), 0)
 
 
 class ClaimTest(AccountsTest):

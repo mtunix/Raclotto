@@ -190,7 +190,8 @@
     "checkThem": "Go to Ingredients to check",
     "cheeseStrikeUntil": "Cheese strike until {{time}}",
     "cheeseStruck": "Cheese strike: no cheese for this pan",
-    "goldenPan": "Golden pan: double XP!"
+    "goldenPan": "Golden pan: double XP!",
+    "roundMode": "Round"
   },
   "settings": {
     "iAm": "I am",
@@ -320,7 +321,14 @@
       "message": "Something is happening at the table."
     },
     "goldenPanClaimed": "Golden pan! {{name}} rolled next after {{finder}} and earned double XP.",
-    "cheeseStrikeUntil": "Cheese strike until {{time}}: no rolled cheese until then."
+    "cheeseStrikeUntil": "Cheese strike until {{time}}: no rolled cheese until then.",
+    "round": {
+      "title": "Round!",
+      "message_one": "{{name}} rolled a round: {{count}} pan.",
+      "message_other": "{{name}} rolled a round: {{count}} pans.",
+      "ready": "{{name}} rolled a round. Your pan is ready!",
+      "show": "Show me"
+    }
   },
   "history": {
     "iWantThisToo": "I want this too",
@@ -625,7 +633,7 @@
     "joinTitle": "Grab a seat",
     "joinBody": "Scan the link under “Invite to the table”, pick a name, done: you're in. Under Settings, tell it what you eat (meat, fish, vegetarian, vegan) and what you can't stomach. Only what fits gets drawn. If there's something you don't tolerate, whatever nobody has checked for allergens stays out too; but Raclotto knows no more than what the table entered. A pan you steal from the History with “$t(history.iWantThisToo)” comes exactly as it is, or, because of an allergen, not at all.",
     "rollTitle": "Spin the wheel",
-    "rollBody": "Under Draw, roll a pan full of surprises. Say how many fillings and sauces you want, or pull the bandit's lever and let it decide everything. Feeling brave? Roll the preparation and the cheese too.",
+    "rollBody": "Under Draw, roll a pan full of surprises. Say how many fillings and sauces you want, or pull the bandit's lever and let it decide everything. Feeling brave? Roll the preparation and the cheese too. If you created the session, you can also roll a round: a pan for everyone at the table at once, even for people without a phone.",
     "rateTitle": "Eat. Judge.",
     "rateBody": "Into the pan it goes, whatever it is. Then give it up to five stars: whole ones right after the roll, half ones later in the History. And yes, you get to judge everyone else's pans mercilessly too.",
     "xpTitle": "Grab XP",
@@ -811,7 +819,11 @@
       "allergens_unchecked": "Everything that might suit you still has to be checked for allergens. You can do that under \"Ingredients\".",
       "not_tolerated": "This pan has something you don't tolerate, or that nobody checked for allergens.",
       "ingredient_changed": "Someone else has just changed this ingredient. Look at it again before you check it.",
-      "duplicate_ingredient": "An ingredient is in the file twice. Delete one of the two entries."
+      "duplicate_ingredient": "An ingredient is in the file twice. Delete one of the two entries.",
+      "nobody_served": "There is nothing to draw for anyone you ticked.",
+      "round_unchecked": "Nobody you ticked can get a pan yet: ingredients that might suit them still have to be checked for allergens. You can do that under \"Ingredients\".",
+      "round_already_rolled": "This round was rolled already. The pans are in the history.",
+      "guest_known": "There is somebody without a phone of this name already."
     }
   },
   "join": {
@@ -953,5 +965,68 @@
     "newAllergensExplanation": "Raclotto now knows these allergens too. Until you change it, it counts you as tolerating them. If you avoid one, enter it in the settings.",
     "newAllergensSettings": "Go to settings",
     "newAllergensHere": "Raclotto now knows these allergens too. Until you change it, it counts you as tolerating them. If you avoid one, enter it here and save."
+  },
+  "round": {
+    "explanation": "Everyone ticked gets a pan of their own, by what they eat and tolerate.",
+    "members": "At the table",
+    "withoutPhone": "Someone without a phone",
+    "roll_one": "Roll a round for {{count}}",
+    "roll_other": "Roll a round for {{count}}",
+    "failed": "No answer from the server. Try again: a round that was rolled already isn't rolled twice.",
+    "nobodyTicked": "Tick at least one person.",
+    "tooMany": "A round is for {{count}} people at most. Untick some and roll a second one for them.",
+    "rolled_one": "{{count}} pan rolled",
+    "rolled_other": "{{count}} pans rolled",
+    "skipped": "Nothing on the table fits {{name}}'s diet.",
+    "skippedUnchecked_one": "No pan for {{name}} yet: {{count}} ingredient that might suit them still has to be checked for allergens.",
+    "skippedUnchecked_other": "No pan for {{name}} yet: {{count}} ingredients that might suit them still have to be checked for allergens.",
+    "toHistory": "See the pans",
+    "seatExplanation": "They get a pan in every round without signing in. You can change what they eat and tolerate later, with the pencil in the list. If the session is deleted they go with it, unless they are in another one.",
+    "eats": "They eat",
+    "nameRequired": "Enter a name",
+    "asked": "I asked them what they eat and tolerate.",
+    "askFirst": "Ask them first: their pans go by this.",
+    "seat": "Add to the table",
+    "nameTaken": "That name is taken. Pick another one.",
+    "seatFailed": "They could not be added. Please try again.",
+    "panGone": "This pan no longer exists.",
+    "panFailed": "Your pan could not be loaded. Please try again.",
+    "alreadyRolled": "This round was rolled already",
+    "alreadyRolledHint": "Only the answer got lost. All pans are in the history. If somebody was ticked and has none there, there was nothing to draw for them.",
+    "another": "Another round",
+    "rollFor": "Roll for {{name}}",
+    "changeDietOf": "Change the diet of {{name}}",
+    "correctExplanation": "Allergies you don't state again here are gone then. Raclotto doesn't show what is entered: ask about everything once more. Pans rolled and trades announced already stay as they are: check those yourself.",
+    "correct": "Replace",
+    "guestKnown": "There is somebody without a phone named {{name}} already",
+    "guestKnownHint": "That may be somebody else's guest. If it is the same person, what you state replaces their whole entry, their allergies included, in every session. Otherwise use another name.",
+    "samePerson": "Yes, the same person",
+    "summary": "{{name}} eats {{eats}}, and avoids {{avoids}}.",
+    "summaryAvoidsNothing": "{{name}} eats {{eats}}, and avoids none of the seven allergens.",
+    "somebody": "This person",
+    "diets": {
+      "meatFish": "meat, fish and vegetarian food",
+      "meat": "meat and vegetarian food, but no fish",
+      "vegetarianFish": "vegetarian food and fish, but no meat",
+      "vegetarian": "only vegetarian food, neither meat nor fish",
+      "veganFish": "vegan food and fish, nothing else from animals",
+      "vegan": "only vegan food"
+    },
+    "avoided": {
+      "histamine": "histamine",
+      "gluten": "gluten",
+      "fructose": "fructose",
+      "lactose": "lactose",
+      "nuts": "nuts (incl. peanuts)",
+      "egg": "egg",
+      "shellfish": "shellfish and molluscs"
+    },
+    "avoids": "They avoid",
+    "avoidsNone": "None of the seven",
+    "eatsFirst": "Choose whether they eat meat, vegetarian or vegan food.",
+    "avoidsFirst": "Choose what they avoid, or \"None of the seven\".",
+    "correctWarning": "The old entry is replaced as a whole",
+    "earlierRolled": "Your earlier round was rolled, with pans for {{names}}",
+    "earlierRolledHint": "Only the answer got lost. What you wanted now isn't rolled yet: tap once more if you still want it."
   }
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { IngredientForUserDto } from "../../api/generated/model";
 import { useGetAvailableCounts } from "../../api/generated/endpoints/ingredients/ingredients";
 import { Card } from "antd";
@@ -19,16 +19,23 @@ interface BanditViewProps {
     onRollPreparationTypeChange: (checked: boolean) => void;
     rollCheese: boolean;
     onRollCheeseChange: (checked: boolean) => void;
+    /** Whether a spin, its result or its level-up picture is on screen. */
+    onBusyChange?: (busy: boolean) => void;
 }
 
 /** A pan rolled as a slot machine: one reel per ingredient, each stopping on one of the pan's. */
 export function BanditView(props: BanditViewProps) {
-    const { ingredients, sessionKey, rollPreparationType, rollCheese } = props;
+    const { ingredients, sessionKey, rollPreparationType, rollCheese, onBusyChange } = props;
     const { data: counts } = useGetAvailableCounts({ session_key: sessionKey });
     const { items, fills, sauces, maxColumns } = banditLimits(ingredients, counts);
     const [columns, setColumns] = useState(3);
     const bandit = useBanditSpin(sessionKey, items, { columns, rollPreparationType, rollCheese });
     const { roll, spinning, result } = bandit;
+    const busy = roll.state.phase !== "idle";
+    useEffect(() => {
+        onBusyChange?.(busy);
+        return () => onBusyChange?.(false);
+    }, [busy, onBusyChange]);
     const canSpin = !spinning && items.length > 0 && columns > 0 && columns <= maxColumns;
 
     return (

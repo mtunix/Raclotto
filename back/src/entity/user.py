@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from back.src.entity.achievement import Achievement
     from back.src.entity.level import Level
     from back.src.entity.raclotto_session import RaclottoSession
+    from back.src.entity.user_achievement_progress import UserAchievementProgress
 
 
 user_sessions = Table(
@@ -46,6 +47,8 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(unique=True)
     # None for a guest, who signed in through a session's join link and can't sign in again.
     password: Mapped[str | None]
+    # Added to a session by whoever manages it, without a phone (``Accounts.seat``). A guest with a phone isn't one.
+    seated: Mapped[bool] = mapped_column(default=False, server_default=false())
 
     # Refers to what a user wants to eat
     # Having a flag set false means that the user does not want to eat this
@@ -87,6 +90,10 @@ class User(Base):
     achievements: Mapped[list[Achievement]] = relationship("Achievement", secondary=user_achievements, lazy="selectin")
 
     level: Mapped[Level | None] = relationship("Level", lazy="selectin")
+
+    achievement_progress: Mapped[list[UserAchievementProgress]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
     profile_picture_history: Mapped[list[ProfilePictureHistory]] = relationship(
         "ProfilePictureHistory",

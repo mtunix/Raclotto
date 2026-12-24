@@ -1,9 +1,12 @@
+from enum import Enum
+
 from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
 from back.src.api.guard import guarded, permissions, within
 from back.src.auth.middleware import get_current_user, require_auth
 from back.src.auth.throttle import photo_limit
 from back.src.dto.pan import (
     CreatePanBody,
+    EarlierRoundDto,
     ListPansQuery,
     PanDto,
     PanFilterOptionsDto,
@@ -13,6 +16,9 @@ from back.src.dto.pan import (
     RollOutcomeDto,
     RollPanBody,
     RollQuery,
+    RollRoundBody,
+    RoundDto,
+    RoundQuery,
     UpdatePanBody,
 )
 from back.src.dto.session import SessionKeyQuery
@@ -21,7 +27,9 @@ from back.src.interactor.pan_history import PanFilter, PanHistory
 from back.src.interactor.pan_photos import PanPhotos, PhotoRefused
 from back.src.interactor.pan_roll import PanRoll, RollError, RollOptions
 from back.src.interactor.pans import Pans
+from back.src.interactor.rounds import RoundError, Rounds
 from back.src.repository.pan_repository import PanRepository
+from back.src.repository.session_repository import SessionRepository
 from back.src.repository.user_repository import UserRepository
 
 _ROLL_ERRORS = {
@@ -42,6 +50,19 @@ _ROLL_ERRORS = {
     RollError.Kind.INVALID_OPTIONS: ErrorSpec(ApiErrorCode.missing_required_body_field, 400, "Invalid roll options"),
 }
 
+_ROUND_ERRORS: dict[Enum, ErrorSpec] = {
+    RoundError.Kind.NOT_A_MEMBER: ErrorSpec(
+        ApiErrorCode.incorrect_parameters, 400, "Not a member", pointer="/body/user_ids"
+    ),
+    RoundError.Kind.ALREADY_ROLLED: ErrorSpec(ApiErrorCode.round_already_rolled, 409, "Already rolled"),
+    RoundError.Kind.NOBODY_SERVED: ErrorSpec(ApiErrorCode.nobody_served, 409, "Nobody served"),
+    RoundError.Kind.NOTHING_CHECKED: ErrorSpec(ApiErrorCode.round_unchecked, 409, "Nothing checked for allergens"),
+    **{
+        kind: _ROLL_ERRORS[kind]
+        for kind in (RollError.Kind.PREPARATION_TYPE_NOT_FOUND, RollError.Kind.PREPARATION_TYPE_NOT_IN_SESSION)
+    },
+}
+
 
 class PanApi(BaseApi):
     url_prefix = "/pans"
@@ -49,6 +70,7 @@ class PanApi(BaseApi):
     def __init__(self) -> None:
         super().__init__()
         self.repository = PanRepository()
+        self.sessions = SessionRepository()
         self.users = UserRepository()
 
     def _roll(self, query: RollQuery, options: RollOptions) -> RollOutcomeDto:
@@ -60,6 +82,16 @@ class PanApi(BaseApi):
 
     def _dto(self, pan: Pan) -> PanDto:
         return PanDto.of(pan, self.users.by_id(pan.user_id))
+
+    @staticmethod
+    def _classic(body: RollPanBody) -> RollOptions:
+        return RollOptions(
+            num_fill=body.num_fill,
+            num_sauce=body.num_sauce,
+            preparation_type_id=body.preparation_type_id,
+            roll_preparation_type=body.roll_prep_type,
+            roll_cheese=body.roll_cheese,
+        )
 
     @BaseApi.endpoint(
         "/generate",
@@ -73,16 +105,43 @@ class PanApi(BaseApi):
     @require_auth
     def generate(self, query: RollQuery, body: RollPanBody) -> RollOutcomeDto:
         """Roll a pan with a fixed number of fills and sauces."""
-        return self._roll(
-            query,
-            RollOptions(
-                num_fill=body.num_fill,
-                num_sauce=body.num_sauce,
-                preparation_type_id=body.preparation_type_id,
-                roll_preparation_type=body.roll_prep_type,
-                roll_cheese=body.roll_cheese,
-            ),
-        )
+        return self._roll(query, self._classic(body))
+
+    @BaseApi.endpoint(
+        "/round",
+        ["GET"],
+        query=RoundQuery,
+        response=EarlierRoundDto,
+        operation_id="findRound",
+        errors=(403, 404),
+    )
+    @require_auth
+    def find_round(self, query: RoundQuery) -> EarlierRoundDto:
+        """Whether the round with this id was rolled, for whoever may roll one and got no answer."""
+        session = found(self.sessions.by_key(query.session_key), "Session")
+        with guarded():
+            permissions().roll_round(session)
+        served = Rounds().served(session, query.round_id)
+        return EarlierRoundDto(rolled=served is not None, user_ids=served or [])
+
+    @BaseApi.endpoint(
+        "/round",
+        ["POST"],
+        query=RollQuery,
+        body=RollRoundBody,
+        response=RoundDto,
+        operation_id="rollRound",
+        errors=(403, 404, 409),
+        raises=_ROUND_ERRORS,
+    )
+    @require_auth
+    def round(self, query: RollQuery, body: RollRoundBody) -> RoundDto:
+        """Roll a pan for each of these members, by their own diets; the session's creator or an admin only."""
+        session = found(self.sessions.by_key(query.session_key), "Session")
+        with guarded():
+            permissions().roll_round(session)
+        round_ = Rounds().roll(get_current_user(), session, body.round_id, body.user_ids, self._classic(body))
+        return RoundDto.of(round_, self.users.by_ids(body.user_ids))
 
     @BaseApi.endpoint(
         "/generate/bandit",

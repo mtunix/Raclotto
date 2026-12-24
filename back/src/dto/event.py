@@ -44,7 +44,8 @@ class EventDto(ResponseDto):
     # ingredient_of_the_hour: ingredient_id, ingredient_name; twin_pan: pan1_id, pan1_user_name,
     # pan1_session_name, pan2_id, pan2_user_name, pan2_session_name, time_window_minutes; golden_pan:
     # user_id, user_name and, once someone got it, claimed_by_user_name; cheese_strike: minutes, from
-    # created_at; sauce_roulette: like pan_swap, without the window.
+    # created_at; sauce_roulette: like pan_swap, without the window. round, which is no EventType since nothing
+    # configures it: user_name (who rolled it), count, and pans, a list of user_id and pan_id.
     data: dict[str, Any] | None
     created_at: Timestamp
 

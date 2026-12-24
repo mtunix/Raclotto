@@ -5,17 +5,21 @@ from back.src.dto.session import (
     CreateSessionBody,
     LinkSessionBody,
     ListSessionsQuery,
+    SeatGuestBody,
     SessionDto,
     SessionKeyBody,
     SessionKeyQuery,
     UpdateSessionBody,
 )
 from back.src.dto.session_recap import SessionRecapDto
+from back.src.dto.user import UserSummaryDto
 from back.src.entity.raclotto_session import RaclottoSession
+from back.src.interactor.accounts import AccountError, Accounts
 from back.src.interactor.parties import Parties, PartyConflictError
 from back.src.interactor.session_recap import SessionRecaps
 from back.src.interactor.sessions import Sessions
 from back.src.repository.session_repository import SessionRepository
+from back.src.repository.user_repository import UserRepository
 
 _PARTY_CONFLICT = ErrorSpec(ApiErrorCode.party_conflict, 409, "Conflict")
 
@@ -153,3 +157,53 @@ class SessionApi(BaseApi):
     def unlink_session(self, session_id: int) -> None:
         """Take a session out of its party; a party left with one session is dissolved."""
         Parties().unlink(self._managed(self.repository.by_id(session_id)))
+
+    @BaseApi.endpoint(
+        "/<int:session_id>/guests",
+        ["POST"],
+        body=SeatGuestBody,
+        response=UserSummaryDto,
+        operation_id="seatGuest",
+        errors=(403, 404, 409),
+        raises={
+            AccountError.Kind.TAKEN: ErrorSpec(
+                ApiErrorCode.incorrect_parameters,
+                400,
+                "Name taken",
+                "A user with this name already exists",
+                pointer="/body/name",
+            ),
+            AccountError.Kind.SEATED_BEFORE: ErrorSpec(
+                ApiErrorCode.guest_known,
+                409,
+                "Guest known",
+                "Somebody of this name was seated before; same_person says it is them",
+                pointer="/body/name",
+            ),
+        },
+    )
+    @require_auth
+    def seat_guest(self, session_id: int, body: SeatGuestBody) -> UserSummaryDto:
+        """Add somebody without a phone to a session, for its rounds, or state the diet of one of them anew."""
+        session = self._session(session_id)
+        with guarded():
+            permissions().seat_guest(session)
+        guest = Accounts().seat(get_current_user(), session, body.name, body.diet(), body.same_person)
+        return UserSummaryDto.of(guest)
+
+    @BaseApi.endpoint(
+        "/<int:session_id>/guests",
+        ["GET"],
+        response=list[UserSummaryDto],
+        operation_id="listSeatedGuests",
+        errors=(403, 404),
+        revalidated=True,
+    )
+    @require_auth
+    def list_seated_guests(self, session_id: int) -> list[UserSummaryDto]:
+        """The session's guests without a phone, for whoever may state their diet anew; it says nothing about it."""
+        session = self._session(session_id)
+        with guarded():
+            permissions().seat_guest(session)
+        guests = UserRepository().seated_in(session.id)
+        return [UserSummaryDto.of(guest) for guest in guests]
