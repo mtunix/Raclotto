@@ -182,7 +182,7 @@ class LayerTest(RuleTest):
 
     # What starts the app, wires its layers together or stands apart; free to import anything.
     ABOVE = (
-        *("main", "dev", "backup", "version", "__init__"),
+        *("main", "dev", "demo", "backup", "version", "__init__"),
         *("driver.app", "driver.migrations", "driver.seed_data", "driver.seeding", "driver.__init__"),
     )
 
@@ -264,6 +264,7 @@ class TransactionTest(RuleTest):
                 "api/base_api.py:one_transaction": "is the endpoint's commit",
                 "driver/database.py:commit_before_slow_work": "is the one early commit ADR 0008 allows",
                 "driver/seeding.py": "runs at startup, outside a request",
+                "demo.py:fill": "is a command of its own, on a database of its own",
                 "interactor/profile_pictures.py:ProfilePictures._clean_each": "runs at startup, one picture at a time",
             },
         )
@@ -286,6 +287,7 @@ class TransactionTest(RuleTest):
                 "driver/migrations.py:migrate": "runs before the first request",
                 "driver/database.py:empty_wal": "empties the WAL file at startup, which changes no row",
                 "backup.py:back_up": "only reads the live database",
+                "demo.py:_make_room": "looks at the demo's own file before replacing it",
             },
         )
 
@@ -399,6 +401,7 @@ class SingleOwnerTest(RuleTest):
                 "main.py": handed_on,
                 "dev.py": handed_on,
                 "backup.py": handed_on,
+                "demo.py": handed_on,
                 "driver/clock.py:use_timezone": "sets the process's time zone",
                 "migrations/env.py": "the `alembic` command has no app to configure",
             },

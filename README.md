@@ -32,6 +32,11 @@ current, and installs again when the requirements, the lockfile or the Python or
 changed. The browser for the end-to-end tests is a big download, so only `./setup.sh --browser`
 gets it.
 
+`./dev.sh --demo` runs both servers on a database of its own, `instance/demo.db`, filled anew with a
+demo evening each time: two linked tables, last week's session with its recap, pans, ratings and
+photos. Sign in as Anna or admin with the password `raclotto-demo`. Everyone knows that one, so the
+demo answers only on this machine. Your own database is never touched.
+
 `.env.example` lists every variable; copy it to `.env` to set any. Set `RACLOTTO_ADMIN_PASSWORD`
 there to get an `admin` user on the first start, who can then invite others. A session can be
 renamed, closed, reopened or deleted only by its creator or an admin, and only admins change the
