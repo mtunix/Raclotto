@@ -96,6 +96,8 @@ you edit and refuse edits of generated files.
 
 ## Agent skills
 
+- **Recipes,** to follow step by step: `.claude/skills/<name>/SKILL.md` with `add-achievement`,
+  `add-session-event`, `change-endpoint` or `change-schema` for the name.
 - **Issue tracker:** GitHub Issues on `mtunix/Raclotto`, via `gh`: `docs/agents/issue-tracker.md`.
 - **Triage labels:** the five default ones: `docs/agents/triage-labels.md`.
 - **Domain docs:** one `GLOSSARY.md` and `docs/adr/`: `docs/agents/domain.md`.

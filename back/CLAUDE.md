@@ -54,51 +54,33 @@ Ask the owner; never decide the same thing somewhere else.
 
 ## Endpoints
 
-`BaseApi.endpoint(route, methods, query=, body=, response=, status=, raises=, errors=, operation_id=, revalidated=)`:
+Every one is declared with `BaseApi.endpoint(...)` in `api/base_api.py`, which validates, commits, answers and
+writes the spec. **To add or change one, follow the skill `change-endpoint`.** What holds for all:
 
-- Declares `response=XDto` / `list[XDto]`, or `status=204`; the handler returns exactly that. It gets `query=` /
-  `body=` as validated DTOs and path parameters as plain arguments.
-- `raises=` maps the module errors the handler lets through to an `ErrorSpec`, an error with kinds (a nested
-  `Kind` enum) kind by kind. One left out is an unexpected, logged 500. Catch a module error only for a side
-  effect (the login throttle), and raise it again.
-- `errors=` lists the statuses the handler and its callees raise as `ApiError` themselves (`found`'s 404,
-  `guarded`'s 403, 409 for a closed session). 400 and 401 are implied. 413 (a body over
-  `MAX_CONTENT_LENGTH`), 406 and 415 come from the machinery and aren't listed in the spec.
-- `revalidated=True` marks a polled GET behind `@require_auth` (ADR 0013): it answers 304 without running the
-  handler. Only for an answer that depends on nothing but the address, the database, the signed-in user and
-  the date: no clock time, configuration or in-memory state.
-- `operation_id` names the generated client function (`rollPan`); unique across the app.
 - Answers are plain JSON: snake_case fields, int ids, ISO datetimes with the server's offset (`Timestamp`).
   Lists are `list[XDto]`, pages `*PageDto` (`items, total, limit, offset, has_more`).
 - An error's `code` (`ApiErrorCode`, `dto/base.py`) is what the frontend translates; `title` and `detail` are
   English, for logs and API users.
-- A name a user gives is `Name` (`dto/base.py`, at most 100 characters), in request DTOs only, so that longer
-  ones stored earlier still answer; colours are `Color`, uploaded pictures `UploadedPicture` (`dto/user.py`).
+- `raises=` turns a module's errors into answers. Catch one yourself only for a side effect (the login
+  throttle), and raise it again.
+- A GET marked `revalidated=True` answers polls with a 304 without running its handler (ADR 0013). Its answer
+  may depend on nothing but the address, the database, the signed-in user and the date.
 
 ## Schema
 
-A change ships with an Alembic revision. The app migrates its database at startup (`driver/migrations.py`,
-ADR 0004): it creates and stamps a new one, copies an existing file to `backups/` beside it before upgrading
-(ADR 0011), and refuses to start if a model's column is still missing.
-
-- `venv/bin/alembic revision -m "..."`, with `--autogenerate` against a database at head
-  (`RACLOTTO_DATABASE_URL`, an absolute path). The `alembic` command makes no copy; `venv/bin/alembic current`
-  says where `instance/raclotto.db` is.
-- A revision imports nothing of the app †: freeze the data it needs.
-- What the models drop stays in the database, listed in `RETIRED_TABLES` or `RETIRED_COLUMNS`; a NOT NULL
-  column gets a server default from the revision.
-- One that adds an allergen sets `allergen_notice_due` for every user (ADR 0014).
+The app migrates its database at startup (`driver/migrations.py`, ADR 0004): it creates and stamps a new one,
+copies an existing file to `backups/` beside it before upgrading (ADR 0011), and refuses to start if a model's
+column is still missing. So every change of a model's columns ships with a revision: **the skill `change-schema`**.
+A revision imports nothing of the app †. `venv/bin/alembic current` says where `instance/raclotto.db` is.
 
 ## Achievements and events
 
-Both react to facts (`interactor/facts.py`) that routes and modules report (ADR 0002).
+Both react to facts (`interactor/facts.py`) that routes and modules report (ADR 0002): report what happened,
+never what should come of it. To add one, follow the skill `add-achievement` or `add-session-event`.
 
-- An achievement: `AchievementKey`, its seed in `driver/seed_data.py`, an evaluator registered in
-  `interactor/achievement_registry.py` (without a rule yet: `UNFINISHED` there), and texts in the frontend. A rule
-  reads what an ingredient is from its traits (`Ingredient.counts_as`), never from its allergens or name.
-- An event type: an evaluator in `default_evaluators` (`interactor/events.py`), `EventType` in `dto/event.py`, and
-  name and message under `events.types.<type>` in the frontend. One that comes by chance subclasses
-  `ChanceEvaluator`; one that tells people to hand each other food asks `trade_between`, never a diet itself.
+- An achievement's rule reads what an ingredient is from its traits (`Ingredient.counts_as`), never from its
+  allergens or name.
+- An event that tells people to hand each other food asks `trade_between`, never a diet itself.
 
 ## Conventions
 
@@ -118,12 +100,9 @@ Both react to facts (`interactor/facts.py`) that routes and modules report (ADR 
   (`make_user`, `make_session`, `make_ingredient`, `make_pan`, `make_invite`) and
   `self.call(method, path, user, body=, query=)`.
 - `recorded_writes()` and `recorded_statements()` say what reached the database.
-- A test fails when a GET in it writes. A new GET route needs an address that answers 200 in
-  `back/test/integration/test_reads_do_not_write.py`.
-- **Budgets:** `back/test/integration/test_budgets.py` limits the queries and bytes of the hot paths. A new hot
-  path or polled GET gets one: `self.cost(...)` for a small and a large evening, then `assert_no_growth` and
-  `assert_at_most`.
-- `back/test/integration/test_openapi.py` compares the committed spec with the code.
+- A test fails when a GET in it writes. Three modules hold every endpoint to account:
+  `back/test/integration/test_reads_do_not_write.py`, `back/test/integration/test_openapi.py` (the committed
+  spec) and `back/test/integration/test_budgets.py` (queries and bytes of the hot paths).
 - Swap collaborators through the constructor (`PanRoll(rng=..., achievements=...)`), not `patch`.
 - The whole suite: `venv/bin/python -m back.test.parallel --workers N`, with coverage and SQLAlchemy's warnings
   as errors, like CI. A single module run with `unittest` lets those warnings pass.
