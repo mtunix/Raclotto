@@ -316,7 +316,7 @@ class StandingTradeTest(AppTest):
         db.session.commit()
 
     def announced(self) -> list[Event]:
-        return Events().pending(self.session, self.nora)
+        return [event for event in Events().pending(self.session, self.nora) if event.event_type == "pan_swap"]
 
     def test_it_names_the_pans(self):
         assert self.swap.data is not None

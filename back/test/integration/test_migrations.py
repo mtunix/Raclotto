@@ -61,12 +61,20 @@ def old_database(path: Path, rows: str) -> None:
 
 
 def upgrade(path: Path, revision: str) -> None:
+    _migrate(path, revision, command.upgrade)
+
+
+def downgrade(path: Path, revision: str) -> None:
+    _migrate(path, revision, command.downgrade)
+
+
+def _migrate(path: Path, revision: str, migrate_to: Callable[[AlembicConfig, str], None]) -> None:
     engine = create_engine(f"sqlite:///{path}")
     with engine.begin() as migrating:
         config = AlembicConfig()
         config.set_main_option("script_location", str(SCRIPT_LOCATION))
         config.attributes["connection"] = migrating
-        command.upgrade(config, revision)
+        migrate_to(config, revision)
     engine.dispose()
 
 
@@ -258,6 +266,42 @@ class MigrateTest(unittest.TestCase):
         connection.close()
         self.assertEqual(rows, [("pan_swap", 1, None, 0)])
         self.assertIn(("party", "party_id", "id"), [(key[2], key[3], key[4]) for key in keys])
+
+    def test_events_from_before_are_everybodys_and_a_downgrade_shows_nobody_a_private_one(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(
+            path,
+            """
+            INSERT INTO user (id, name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose,
+                gluten, language, is_admin, token_version, experience_points)
+                VALUES (1, 'ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 500);
+            INSERT INTO session (id, key, name, timestamp, active) VALUES (1, 's1', 's1', '2025-12-24', 1);
+            INSERT INTO event (id, session_id, event_type, message, created_at)
+                VALUES (1, 1, 'pan_swap', 'old', '2025-12-24');
+            """,
+        )
+
+        upgrade(path, "a4c9d2e71b36")
+
+        with sqlite3.connect(path) as connection:
+            old = connection.execute("SELECT id, message, only_for_user_id FROM event").fetchall()
+            connection.executescript(
+                """
+                INSERT INTO event (id, session_id, event_type, message, created_at, only_for_user_id)
+                    VALUES (2, 1, 'allergen_added', 'private', '2025-12-24', 1);
+                INSERT INTO user_event_dismissals (user_id, event_id) VALUES (1, 1), (1, 2);
+                """
+            )
+        connection.close()
+        self.assertEqual(old, [(1, "old", None)])
+
+        downgrade(path, "f3a7c25e9b41")
+
+        with sqlite3.connect(path) as connection:
+            events = connection.execute("SELECT id, message FROM event").fetchall()
+            dismissals = connection.execute("SELECT event_id FROM user_event_dismissals").fetchall()
+        connection.close()
+        self.assertEqual((events, dismissals), ([(1, "old")], [(1,)]))
 
     def test_a_pan_gains_the_level_it_reached_unknown_for_the_old_ones(self):
         path = Path(self.dir.name) / "raclotto.db"
@@ -779,13 +823,7 @@ class AllergensTest(unittest.TestCase):
     def test_a_downgrade_drops_only_the_new_columns(self):
         before = self.execute("SELECT * FROM ingredient ORDER BY id")
         upgrade(self.path, "a7d3f09c5b12")
-        engine = create_engine(f"sqlite:///{self.path}")
-        with engine.begin() as migrating:
-            config = AlembicConfig()
-            config.set_main_option("script_location", str(SCRIPT_LOCATION))
-            config.attributes["connection"] = migrating
-            command.downgrade(config, self.BEFORE)
-        engine.dispose()
+        downgrade(self.path, self.BEFORE)
 
         self.assertEqual(self.execute("SELECT * FROM ingredient ORDER BY id"), before)
         with self.assertRaises(sqlite3.IntegrityError):

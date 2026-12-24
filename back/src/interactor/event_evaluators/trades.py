@@ -2,6 +2,7 @@
 
     trade = trade_between(pan, other)   # None: they may not
     standing(events)                    # the announced ones somebody may still make
+    told_to_take_from(pan)              # whoever an announced one made its partner
 
 Each must be allowed everything in the other's pan, whatever part of it changes hands: a sauce lay beside the rest,
 and what counts as one can be edited. They are by their diet as it is now and, if they avoid an allergen, only
@@ -109,16 +110,31 @@ def _allowed(pan: Pan, other: Pan) -> Trade | None:
     return Trade(pan, roller, other, partner)
 
 
+def told_to_take_from(pan: Pan) -> set[int]:
+    """The ids of those a trade gave food of the pan to, whether or not they took it."""
+    takers = set()
+    for data in _announced_since(pan):
+        if data.get("pan1_id") == pan.id:
+            takers.add(data.get("pan2_user_id"))
+        elif data.get("pan2_id") == pan.id:
+            takers.add(data.get("pan1_user_id"))
+    return {user_id for user_id in takers if isinstance(user_id, int)}
+
+
 def _traded(pan: Pan) -> bool:
+    return any(_names(data, pan) for data in _announced_since(pan))
+
+
+def _announced_since(pan: Pan) -> list[dict[str, Any]]:
+    """What the session's trades since the pan was rolled say."""
     rolled_at = as_utc(pan.timestamp)
-    return any(
-        _names(event.data, pan)
+    return [
+        event.data
+        for event in EventRepository().of_types([pan.session_id], TRADES)
         # An older event is about a deleted pan whose id SQLite reused. Of the hour that comes twice in autumn
         # the second: rather one trade too few.
-        and as_utc(event.created_at.replace(fold=1)) >= rolled_at
-        for event in EventRepository().of_types([pan.session_id], TRADES)
-        if event.data
-    )
+        if event.data and as_utc(event.created_at.replace(fold=1)) >= rolled_at
+    ]
 
 
 def _names(data: dict[str, Any], pan: Pan) -> bool:

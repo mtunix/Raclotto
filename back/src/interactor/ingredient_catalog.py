@@ -7,7 +7,8 @@
 Every change reports its fact (``IngredientAdded`` or ``CatalogChanged``) to
 achievements in the same transaction, which the endpoint commits (ADR 0008). What a change does to
 the ingredient's allergen check is ``Diet``'s rule (``settle_check``), so every write path asks it; an
-imported ingredient is never a checked one (ADR 0014). A closed session's
+imported ingredient is never a checked one (ADR 0014). Whoever has it in their pan hears of an allergen a
+change adds (``LabelWarnings``). A closed session's
 catalog stays as it is (``ClosedSessionError``).
 """
 
@@ -21,9 +22,10 @@ from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievements import Achievements
-from back.src.interactor.diet import Diet, settle_check, settle_import
+from back.src.interactor.diet import Diet, added_allergens, settle_check, settle_import
 from back.src.interactor.drawable import Counts, Drawable
 from back.src.interactor.facts import CatalogChanged, IngredientAdded
+from back.src.interactor.label_warnings import LabelWarnings
 from back.src.interactor.sessions import refuse_if_closed
 from back.src.repository.ingredient_repository import IngredientRepository
 from back.src.repository.session_repository import SessionRepository
@@ -78,6 +80,7 @@ class CatalogError(Exception):
 class IngredientCatalog:
     def __init__(self, achievements: Achievements | None = None):
         self._achievements = achievements or Achievements()
+        self._warnings = LabelWarnings()
         self._ingredients = IngredientRepository()
         self._sessions = SessionRepository()
 
@@ -90,9 +93,12 @@ class IngredientCatalog:
     def update(self, user: User, ingredient: Ingredient, changes: Fields, read_version: str | None = None) -> None:
         """A change that checks the ingredient needs the ``label_version`` it is based on (``CheckRefused``)."""
         refuse_if_closed(ingredient.session)
-        for name, value in settle_check(changes, ingredient, read_version).items():
+        settled = settle_check(changes, ingredient, read_version)
+        added = {ingredient: added_allergens(settled, ingredient)}
+        for name, value in settled.items():
             setattr(ingredient, name, value)
         db.session.flush()
+        self._warnings.allergens_added(ingredient.session, added)
         self._changed(user, ingredient.session)
 
     def set_available(self, user: User, ingredient: Ingredient, available: bool) -> None:
@@ -131,6 +137,7 @@ class IngredientCatalog:
 
         to_create: list[Fields] = []
         to_update: list[Fields] = []
+        added: dict[Ingredient, tuple[str, ...]] = {}
         listed_ids = set()
         for index, item in enumerate(items):
             if item.session_id is not None and item.session_id != session.id:
@@ -155,11 +162,14 @@ class IngredientCatalog:
                     index,
                     f"ingredients[{index}] repeats id {item.id}",
                 )
-            to_update.append({"id": item.id, **settle_import(item.fields, current[item.id])})
+            settled = settle_import(item.fields, current[item.id])
+            added[current[item.id]] = added_allergens(settled, current[item.id])
+            to_update.append({"id": item.id, **settled})
             listed_ids.add(item.id)
 
         created = self._ingredients.bulk_create(to_create, session.id) if to_create else []
         updated = self._ingredients.bulk_update(to_update) if to_update else []
+        self._warnings.allergens_added(session, added)
         unlisted = current.keys() - listed_ids
         unavailable = self._ingredients.mark_unavailable_by_ids(list(unlisted)) if unlisted else 0
         self._changed(user, session)

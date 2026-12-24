@@ -314,6 +314,13 @@ rolls the pan or the time is up, or until the type is switched off.
 Code: `Event`, `EventDto`, `EventType`, `Events`.
 _Avoid_: notification
 
+**Label warning**:
+An event only one person sees: somebody added an allergen they avoid to an ingredient of a pan they got in the last
+three hours, or were told to take in a trade. For somebody without a phone it goes to the session's creator. No config
+switches it off, and it stays until it is dismissed. Taking the allergen off again doesn't take it back.
+Code: `LabelWarnings`, `Event.only_for_user_id`, event type `allergen_added`, `allergenWarnings`.
+_Avoid_: allergen notice (that tells an old account of allergens the app has learned)
+
 **Event of chance**:
 A golden pan, cheese strike or sauce roulette: only a rolled pan can turn one up, by chance, from the
 session's fifth pan on and only if the roll caused no other event. Each stays in its place of a party.

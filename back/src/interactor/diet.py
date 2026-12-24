@@ -21,7 +21,7 @@ module; the Python and the SQL version of each question encode the same rule
 say what a change to an ingredient does to its check.
 """
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, fields, replace
 from datetime import datetime
 from enum import Enum
@@ -103,6 +103,10 @@ class Diet:
         """Whether it is known to contain what the diet avoids; if not, ``tolerates`` only lacks the check."""
         return not self._has_none_of(self._avoided, ingredient)
 
+    def avoided_among(self, substances: Iterable[str]) -> tuple[str, ...]:
+        """Which of these allergens the diet avoids, in the order of ``SUBSTANCES``."""
+        return tuple(substance for substance in self._avoided if substance in set(substances))
+
     def awaits_check(self, ingredient: Any) -> bool:
         """Whether a check that finds nothing more would make ``allows`` true."""
         return (
@@ -175,6 +179,11 @@ def settle_check(
         settled["label_since"] = utc_now()
         settled.setdefault("allergens_checked", False)
     return settled
+
+
+def added_allergens(settled: Mapping[str, Any], ingredient: Any) -> tuple[str, ...]:
+    """The allergens these settled changes add to a stored ingredient."""
+    return tuple(substance for substance in SUBSTANCES if settled.get(substance) and not getattr(ingredient, substance))
 
 
 def _with_egg(changes: Mapping[str, Any], ingredient: Any | None) -> dict[str, Any]:

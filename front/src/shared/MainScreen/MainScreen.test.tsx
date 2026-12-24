@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { type RouteObject } from 'react-router';
 import { useAppStore } from '../../AppSlice';
 import { useAuthStore } from '../../AuthSlice';
@@ -125,6 +125,23 @@ it('keeps a trade of the user in view though a golden pan came after it', async 
     renderRoutes(routes, `/${current.id}`, { sharedCache: true });
 
     expect((await screen.findAllByRole('status')).map((notice) => notice.textContent)).toEqual(['events.types.pan_swap.message events.tradedPansevents.dismiss']);
+});
+
+it('warns of every allergen somebody added to a pan of theirs, above the other notice and until each is dismissed', async () => {
+    const added = (id: number, ingredient_name: string) => ({
+        ...events[0], id, event_type: 'allergen_added', data: { ingredient_name, allergens: ['egg'], pan_name: 'Crispy' },
+    });
+    pendingEvents = [events[0], added(902, 'Aioli'), added(901, 'Quiche')];
+    fake.on('POST', '/events/902/dismiss', undefined);
+    const current = inSession();
+    renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+
+    const warnings = await screen.findAllByRole('alert');
+    expect(warnings.map((warning) => warning.textContent)).toEqual(Array(2).fill('events.allergenAdded.yoursevents.dismiss'));
+    expect(warnings[1].compareDocumentPosition(screen.getByRole('status'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+    fireEvent.click(within(warnings[0]).getByText('events.dismiss'));
+    await waitFor(() => expect(fake.last('POST', '/events/902/dismiss')).toBeDefined());
 });
 
 it('reminds a guest to keep their account and leads to the settings', async () => {

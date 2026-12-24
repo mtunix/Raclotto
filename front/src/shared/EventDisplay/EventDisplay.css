@@ -23,6 +23,15 @@
     font-size: var(--rc-font-size-md);
 }
 
+.event-notice-warning {
+    border-color: var(--ant-color-error);
+    background: var(--ant-color-error-bg);
+}
+
+.event-notice-warning .event-notice-icon {
+    background: var(--ant-color-error);
+}
+
 /* A button after the text moves below it where both don't fit side by side. */
 .event-notice-body {
     display: flex;

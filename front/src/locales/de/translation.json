@@ -320,6 +320,11 @@
     "unknown": {
       "message": "Am Tisch tut sich etwas."
     },
+    "allergenAdded": {
+      "yours": "Achtung: Bei „{{ingredient}}“ ist jetzt eingetragen: {{allergens}}. Das steckt in der Pfanne „{{pan}}“. Schau auf die Packung, bevor du weiterisst.",
+      "theirs": "Achtung, für {{name}}: Bei „{{ingredient}}“ ist jetzt eingetragen: {{allergens}}. Das steckt in der Pfanne „{{pan}}“. Schau auf die Packung, bevor {{name}} weiterisst.",
+      "unknown": "Achtung: Bei einer Zutat in deiner Pfanne ist jetzt ein Allergen eingetragen, das du nicht verträgst. Schau auf die Packungen, bevor du weiterisst."
+    },
     "tradedPans": "Gemeint sind „{{first}}“ und „{{second}}“.",
     "goldenPanClaimed": "Goldene Pfanne! Nach {{finder}} zog {{name}} und bekam doppelte XP.",
     "cheeseStrikeUntil": "Käsestreik bis {{time}}: So lange gibt es keinen gewürfelten Käse.",

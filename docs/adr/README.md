@@ -25,3 +25,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0016](0016-traits-are-for-play-and-only-ever-add-an-allergen.md) | Traits are for play and only ever add an allergen | accepted | 2026-12-23 |
 | [0017](0017-take-the-metadata-out-of-profile-pictures.md) | Take the metadata out of profile pictures | accepted | 2026-12-24 |
 | [0018](0018-let-whoever-manages-a-session-roll-for-its-members.md) | Let whoever manages a session roll for its members | accepted | 2026-12-24 |
+| [0019](0019-warn-whoever-has-a-pan-of-an-allergen-added-to-it.md) | Warn whoever has a pan of an allergen added to it | accepted | 2026-12-24 |

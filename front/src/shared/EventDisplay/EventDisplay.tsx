@@ -1,11 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button, message } from "antd";
-import { BellOutlined, CloseOutlined, CopyOutlined, CrownOutlined, FireOutlined, RetweetOutlined, StopOutlined, SwapOutlined, TeamOutlined } from "@ant-design/icons";
+import { BellOutlined, CloseOutlined, CopyOutlined, CrownOutlined, FireOutlined, RetweetOutlined, StopOutlined, SwapOutlined, TeamOutlined, WarningOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { EventType, type EventDto } from "../../api/generated/model";
 import { useAuthStore } from "../../AuthSlice";
 import { formatTime, useLanguage } from "../../lib/language";
-import { dismissSessionEvent, eventMessage, isAnnouncedOnce, noticedEvent, noticeMessage, roundPanOf, useCheeseStrike, useCurrentEvents } from "./sessionEvents";
+import { allergenWarnings, dismissSessionEvent, eventMessage, isAnnouncedOnce, noticedEvent, noticeMessage, roundPanOf, useCheeseStrike, useCurrentEvents } from "./sessionEvents";
 import "./EventDisplay.css";
 
 const ICONS: Partial<Record<string, ReactNode>> = {
@@ -24,10 +24,12 @@ type EventDisplayProps = {
     onShowPan: (panId: number) => void;
 };
 
-function Notice({ icon, text, onShow, onDismiss }: { icon: ReactNode; text: string; onShow?: () => void; onDismiss?: () => void }) {
+type NoticeProps = { icon: ReactNode; text: string; warns?: boolean; onShow?: () => void; onDismiss?: () => void };
+
+function Notice({ icon, text, warns = false, onShow, onDismiss }: NoticeProps) {
     const { t } = useTranslation();
     return (
-        <div className="event-notice" role="status">
+        <div className={warns ? "event-notice event-notice-warning" : "event-notice"} role={warns ? "alert" : "status"}>
             <span className="event-notice-icon" aria-hidden>{icon}</span>
             <div className="event-notice-body">
                 <span className="event-notice-message">{text}</span>
@@ -45,7 +47,7 @@ function Notice({ icon, text, onShow, onDismiss }: { icon: ReactNode; text: stri
 /**
  * One event the signed-in user hasn't dismissed (`noticedEvent`) and can still act on, as a notice above the page; events a card shows are left
  * to `useEventToasts`. A cheese strike has its own until it ends: dismissed, it would be unknown to the roll
- * options too, and it must not cover a swap somebody still has to make.
+ * options too, and it must not cover a swap somebody still has to make. An allergen somebody added comes before all of them.
  */
 export function EventDisplay({ events, onDismiss, onShowPan }: EventDisplayProps) {
     const { t } = useTranslation();
@@ -57,6 +59,9 @@ export function EventDisplay({ events, onDismiss, onShowPan }: EventDisplayProps
 
     return (
         <>
+            {allergenWarnings(events).map((warning) => (
+                <Notice key={warning.id} warns icon={<WarningOutlined />} text={noticeMessage(warning, t)} onDismiss={() => onDismiss(warning.id)} />
+            ))}
             {event && (
                 <Notice
                     key={event.id}

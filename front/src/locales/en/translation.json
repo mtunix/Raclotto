@@ -320,6 +320,11 @@
     "unknown": {
       "message": "Something is happening at the table."
     },
+    "allergenAdded": {
+      "yours": "Careful: “{{ingredient}}” is now marked as containing: {{allergens}}. It is in the pan “{{pan}}”. Check the package before you eat on.",
+      "theirs": "Careful, for {{name}}: “{{ingredient}}” is now marked as containing: {{allergens}}. It is in the pan “{{pan}}”. Check the package before {{name}} eats on.",
+      "unknown": "Careful: an ingredient in your pan is now marked with an allergen you don't tolerate. Check the packages before you eat on."
+    },
     "tradedPans": "That means “{{first}}” and “{{second}}”.",
     "goldenPanClaimed": "Golden pan! {{name}} rolled next after {{finder}} and earned double XP.",
     "cheeseStrikeUntil": "Cheese strike until {{time}}: no rolled cheese until then.",

@@ -7,6 +7,7 @@ import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { learnServerTime } from "../../lib/api/serverClock";
 import {
+    allergenWarnings,
     dismissRounds,
     dismissSessionEvent,
     eventMessage,
@@ -179,6 +180,33 @@ it("announces a cheese strike and a sauce roulette", () => {
     expect(eventMessage({ event_type: EventType.sauce_roulette, data: pair }, t)).toBe(
         'events.types.sauce_roulette.message {"first":"Ada","second":"Ben"}',
     );
+});
+
+describe("an allergen somebody added", () => {
+    const t = (key: string, options?: Record<string, unknown>) => (options ? `${key} ${JSON.stringify(options)}` : key);
+    const data = { ingredient_name: "Aioli", allergens: ["egg", "nuts"], pan_name: "Crispy" };
+    const added = { ...events[0], id: 50, event_type: "allergen_added", data };
+
+    it("tells whoever has it in their pan what, where and what to do", () => {
+        expect(eventMessage(added, t)).toBe(
+            'events.allergenAdded.yours {"ingredient":"Aioli","allergens":"tags.egg, tags.nuts","pan":"Crispy"}',
+        );
+    });
+
+    it("names whose pan it is to whoever runs the session", () => {
+        expect(eventMessage({ ...added, data: { ...data, eater_name: "Oma" } }, t)).toBe(
+            'events.allergenAdded.theirs {"ingredient":"Aioli","allergens":"tags.egg, tags.nuts","pan":"Crispy","name":"Oma"}',
+        );
+    });
+
+    it("has a notice of its own instead of waiting for the one of the other events", () => {
+        expect(noticedEvent([added], me.id)).toBeUndefined();
+        expect(allergenWarnings([events[0], added]).map(({ id }) => id)).toEqual([50]);
+    });
+
+    it("warns even if it can't say of what", () => {
+        expect(eventMessage({ ...added, data: null }, t)).toBe("events.allergenAdded.unknown");
+    });
 });
 
 describe("a trade", () => {

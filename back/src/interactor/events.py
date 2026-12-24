@@ -6,6 +6,7 @@
     Events().change_config(config, {"frequency_minutes": None})
     Events().enabled(session, "golden_pan")
     Events().announce(session, "round", message, data)
+    Events().announce(session, "allergen_added", message, data, only_for=user)
 
 Which evaluators react to which fact, whether an event type is enabled for the
 session, how often it may fire and storing what fired all live behind
@@ -115,10 +116,22 @@ class Events:
         db.session.flush()
         return announced
 
-    def announce(self, session: RaclottoSession, event_type: str, message: str, data: dict[str, Any]) -> Event:
-        """Store an event that always happens, whatever the configs say."""
+    def announce(
+        self,
+        session: RaclottoSession,
+        event_type: str,
+        message: str,
+        data: dict[str, Any],
+        only_for: User | None = None,
+    ) -> Event:
+        """Store an event that always happens, whatever the configs say; nobody but ``only_for`` ever hears of it."""
         event = Event(
-            session_id=session.id, event_type=event_type, message=message, data=data, created_at=self._clock()
+            session_id=session.id,
+            event_type=event_type,
+            message=message,
+            data=data,
+            created_at=self._clock(),
+            only_for_user_id=only_for.id if only_for is not None else None,
         )
         db.session.add(event)
         db.session.flush()

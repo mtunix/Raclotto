@@ -1,7 +1,7 @@
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from back.src.driver.database import db
 from back.src.entity.event import Event
@@ -14,11 +14,12 @@ class EventRepository(BaseRepository[Event]):
         super().__init__(Event)
 
     def pending(self, session_id: int, user_id: int) -> list[Event]:
-        """The session's events the user has not dismissed, newest first."""
+        """The session's events the user may see and has not dismissed, newest first."""
         dismissed = select(user_event_dismissals.c.event_id).where(user_event_dismissals.c.user_id == user_id)
         return (
             db.session.query(Event)
             .filter(Event.session_id == session_id, Event.id.not_in(dismissed))
+            .filter(or_(Event.only_for_user_id.is_(None), Event.only_for_user_id == user_id))
             .order_by(Event.created_at.desc(), Event.id.desc())
             .all()
         )
@@ -41,10 +42,10 @@ class EventRepository(BaseRepository[Event]):
         )
 
     def recent(self, session_ids: Collection[int], limit: int) -> list[Event]:
-        """The newest events of these sessions, whoever dismissed them, newest first."""
+        """The newest events of these sessions that everybody may see, whoever dismissed them, newest first."""
         return (
             db.session.query(Event)
-            .filter(Event.session_id.in_(session_ids))
+            .filter(Event.session_id.in_(session_ids), Event.only_for_user_id.is_(None))
             .order_by(Event.created_at.desc(), Event.id.desc())
             .limit(limit)
             .all()
@@ -66,8 +67,9 @@ class EventRepository(BaseRepository[Event]):
         )
 
     def dismiss_for_user(self, event_id: int, user_id: int) -> bool:
-        """False when the event does not exist or the user dismissed it already."""
-        if self.by_id(event_id) is None:
+        """False when the event does not exist, is another's or the user dismissed it already."""
+        event = self.by_id(event_id)
+        if event is None or event.only_for_user_id not in (None, user_id):
             return False
         dismissed = (
             db.session.query(user_event_dismissals)

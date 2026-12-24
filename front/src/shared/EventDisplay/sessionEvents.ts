@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { dismissEvent, listEvents, useListEvents } from "../../api/generated/endpoints/events/events";
 import { EventType, type EventDto } from "../../api/generated/model";
+import { isAllergen } from "../../model/diet";
 import { report } from "../../lib/api/changes";
 import { serverNow } from "../../lib/api/serverClock";
 import { onErrorRetry } from "../../lib/api/swrHooks";
@@ -61,15 +62,24 @@ export async function dismissRounds(sessionKey: string, userId: number, panId: n
     await report({ type: "eventDismissed", sessionKey });
 }
 
+/** The backend's warning, seen by its reader alone, that somebody added an allergen to what is in a pan. */
+const ALLERGEN_ADDED = "allergen_added";
+
+/** The warnings among `events`: each has a notice of its own until it is dismissed, so none waits behind another. */
+export function allergenWarnings(events: EventDto[]): EventDto[] {
+    return events.filter((event) => event.event_type === ALLERGEN_ADDED);
+}
+
 /** Whether a card shows the event for as long as it lasts (the ingredient of the hour): announced once as a toast, not kept in the notice. */
 export function isAnnouncedOnce({ event_type }: Pick<EventDto, "event_type">): boolean {
     return event_type === EventType.ingredient_of_the_hour;
 }
 
-/** Whether the notice shows the event: not if a toast or a card does, nor a golden pan once somebody got it. */
+/** Whether the notice shows the event: not if a toast, a card or a notice of its own does, nor a golden pan once somebody got it. */
 export function isNoticed(event: Pick<EventDto, "event_type" | "data">): boolean {
     const claimed = event.event_type === EventType.golden_pan && event.data?.claimed_by_user_name !== undefined;
-    return !claimed && !isAnnouncedOnce(event) && event.event_type !== EventType.cheese_strike;
+    const apart = event.event_type === EventType.cheese_strike || event.event_type === ALLERGEN_ADDED;
+    return !claimed && !isAnnouncedOnce(event) && !apart;
 }
 
 const TRADES: string[] = [EventType.pan_swap, EventType.sauce_roulette];
@@ -160,6 +170,14 @@ export function eventMessage(event: Pick<EventDto, "event_type" | "data">, t: Tr
     return named ? `${announcement} ${t("events.tradedPans", { first, second })}` : announcement;
 }
 
+function allergenWarning(data: EventDto["data"], t: Translate): string {
+    const { ingredient_name: ingredient, allergens: added, pan_name: pan, eater_name: name } = data ?? {};
+    const allergens = (Array.isArray(added) ? added.filter(isText) : []).filter(isAllergen);
+    if (!isText(ingredient) || !isText(pan) || allergens.length === 0) return t("events.allergenAdded.unknown");
+    const values = { ingredient, allergens: allergens.map((allergen) => t(`tags.${allergen}`)).join(", "), pan };
+    return isText(name) ? t("events.allergenAdded.theirs", { ...values, name }) : t("events.allergenAdded.yours", values);
+}
+
 function announcementOf({ event_type, data }: Pick<EventDto, "event_type" | "data">, t: Translate): string {
     if (event_type === EventType.pan_swap && data) {
         const { pan1_user_name: first, pan2_user_name: second, time_window_minutes: count } = data;
@@ -187,6 +205,7 @@ function announcementOf({ event_type, data }: Pick<EventDto, "event_type" | "dat
         const { pan1_user_name: first, pan2_user_name: second } = data;
         if (isText(first) && isText(second)) return t("events.types.sauce_roulette.message", { first, second });
     }
+    if (event_type === ALLERGEN_ADDED) return allergenWarning(data, t);
     if (event_type === ROUND && data && isText(data.user_name) && typeof data.count === "number") {
         return t("events.round.message", { name: data.user_name, count: data.count });
     }
