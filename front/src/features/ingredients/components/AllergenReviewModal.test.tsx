@@ -57,7 +57,9 @@ it('checks one ingredient after the other, stating what was read', async () => {
     fireEvent.click(chips.getByRole('button', { name: 'tags.nuts' }));
     await check();
 
-    expect(await heading(aioli)).toHaveFocus();
+    const next = await heading(aioli);
+    // The focus follows in an effect, which may run after the heading is there.
+    await waitFor(() => expect(next).toHaveFocus());
     expect(sent(potato)).toEqual({ nuts: true, allergens_checked: true, label_version: potato.label_version });
     // The second tap of a double tap must not check what nobody has read yet.
     fireEvent.click(button(/ingredient.checkedNext/));
@@ -65,7 +67,7 @@ it('checks one ingredient after the other, stating what was read', async () => {
 
     await check();
     await waitFor(() => expect(status()).toHaveTextContent('ingredient.reviewDone'));
-    expect(status()).toHaveFocus();
+    await waitFor(() => expect(status()).toHaveFocus());
     expect(sent(aioli)).toEqual({ allergens_checked: true, label_version: aioli.label_version });
     fireEvent.click(button('common.close'));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
@@ -117,7 +119,7 @@ it('stays on an ingredient someone else checked meanwhile instead of moving anot
 
     expect(await heading(potato)).toBeInTheDocument();
     expect(status()).toHaveTextContent('ingredient.reviewSettled');
-    expect(status()).toHaveFocus();
+    await waitFor(() => expect(status()).toHaveFocus());
     expect(screen.queryByRole('button', { name: 'ingredient.checkedNext' })).not.toBeInTheDocument();
     fireEvent.click(button('ingredient.reviewNext'));
     expect(await heading(aioli)).toBeInTheDocument();
