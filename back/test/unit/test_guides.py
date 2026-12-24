@@ -29,7 +29,7 @@ GUIDES = {
 SKILL_BASES = (*BACK, *FRONT)
 
 # Made by the setup, a build or a server, so a fresh checkout has none of them.
-FOLDERS_NOT_COMMITTED = ("venv/", "front/node_modules/", "static/", "instance/", "backups/")
+FOLDERS_NOT_COMMITTED = ("venv/", "front/node_modules/", "front/.vitest/", "static/", "instance/", "backups/")
 FILES_NOT_COMMITTED = (".claude/settings.local.json",)
 
 EXTENSION = re.compile(r"\.(css|example|html|ini|json|mako|md|mjs|py|sh|sql|toml|tsx?|txt|ya?ml)$")
@@ -80,8 +80,8 @@ def exists(path: str, bases: tuple[str, ...]) -> bool:
 
 
 def is_path(word: str, bases: tuple[str, ...]) -> bool:
-    # `/api/health` is an address, `~/x` and `../x` lie outside, `-x` is an option.
-    if not re.fullmatch(r"(\./)?[\w.@*{},-]+(/[\w.@*{},-]+)*/?", word) or word.startswith(("-", "..")):
+    # `/api/health` is an address, `~/x` and `../x` lie outside, `-x` is an option, `*.x` a kind of file.
+    if not re.fullmatch(r"(\./)?[\w.@*{},-]+(/[\w.@*{},-]+)*/?", word) or word.startswith(("-", "..", "*.")):
         return False
     named = EXTENSION.search(word) or word.endswith("/") or word.rpartition("/")[2] in NO_EXTENSION
     return bool(named) or ("/" in word and exists(word.partition("/")[0], bases))
@@ -140,8 +140,8 @@ class GuidesTest(unittest.TestCase):
 
     def test_placeholders_and_other_words_are_no_paths(self):
         text = """gone.py without marks, `<key>_evaluator.py`, `back/src/api/<name>_api.py`, `/api/health`,
-        `origin/dev`, `RollError.Kind`, `.then/.catch`, `text/html`, `~/gone.md`, `self.call(...)`, `2026.01`,
-        `instance/demo.db`, `venv/bin/ruff`, `front/src/**/*.css`, `npm run <script>`"""
+        `*.gone.ts`, `origin/dev`, `RollError.Kind`, `.then/.catch`, `text/html`, `~/gone.md`, `self.call(...)`,
+        `2026.01`, `instance/demo.db`, `venv/bin/ruff`, `front/src/**/*.css`, `npm run <script>`"""
         self.assertEqual(missing(text, BACK, set()), [])
 
 

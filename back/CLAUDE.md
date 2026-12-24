@@ -15,7 +15,8 @@ only what lies below it.
 
 `back/test/unit/test_architecture.py` holds the source to these rules and to the ones marked † below.
 Its messages say what to do instead. `BROKEN_TODAY` there lists the places that break a rule now:
-repair one and take it out, never add one.
+repair one and take it out, never add one. A new
+module or package outside these folders is named there too, in `LAYERS` with what it may import.
 
 ## Rules with one owner
 
@@ -102,7 +103,8 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 - `recorded_writes()` and `recorded_statements()` say what reached the database.
 - A test fails when a GET in it writes. Three modules hold every endpoint to account:
   `back/test/integration/test_reads_do_not_write.py`, `back/test/integration/test_openapi.py` (the committed
-  spec) and `back/test/integration/test_budgets.py` (queries and bytes of the hot paths).
+  spec) and `back/test/integration/test_budgets.py` (queries and bytes of the hot paths, and
+  no request that loads the bytes of pictures without serving them).
 - Swap collaborators through the constructor (`PanRoll(rng=..., achievements=...)`), not `patch`.
 - The whole suite: `venv/bin/python -m back.test.parallel --workers N`, with coverage and SQLAlchemy's warnings
   as errors, like CI. A single module run with `unittest` lets those warnings pass.

@@ -54,14 +54,24 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 
 ## Tests
 
-- `npx vitest run <path>` is the edit loop; then `npx tsc -b`, `npm run lint`, and `npm run lint:css` after CSS changes.
-  Lint takes no warnings. An exception is one line with its reason: `eslint-disable-next-line <rule> -- <why>`.
+- `npx vitest run <path>` is the edit loop, on a busy machine with `--maxWorkers=2` after the path; then
+  `npx tsc -b`, `npm run lint`, and `npm run lint:css` after CSS changes. Lint takes no warnings. An exception is one
+  line with its reason: `eslint-disable-next-line <rule> -- <why>`.
+- **The extension decides where a test runs:** `*.test.ts` in Node without a DOM (project `logic`), `*.test.tsx` in
+  jsdom (project `dom`). One that needs `document`, `window`, `localStorage` or `renderHook` is a `*.test.tsx`, even
+  without JSX. `--project=logic` or `--project=dom` runs one of the two.
+- **Trap:** in a `*.test.ts`, code guarded by `typeof window === "undefined"` takes the branch without a browser
+  instead of failing.
+- `setupTests.ts` applies to every test (translations, `FakeTransport`, the guard on `console.error`), `setupDom.ts` to
+  `dom` only. Each file gets a fresh context in a worker that lives on: nothing carries over between files.
+- A test or hook has 15 s, `findBy…` and `waitFor` have 5 s.
 - Globals as in Jest, `vi.*` for mocks. Call the generated functions against `FakeTransport` (`setTransport(fake)`,
   `fake.on(...)`, `fake.last(...)`) with fixtures from `lib/api/__fixtures__/backendResponses.ts`; don't mock axios or
   modules.
 - Every test starts with an empty `FakeTransport` and fails on a `console.error` it didn't silence
   (`vi.spyOn(console, 'error').mockImplementation(() => {})`).
 - Views render through `renderRoutes` / `renderRoute` (`testUtils.tsx`); set the Zustand stores with `setState`.
+- `front/.vitest/` holds antd bundled for the tests: generated, ignored by git, safe to delete.
 
 ## End-to-end tests
 
