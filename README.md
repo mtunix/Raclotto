@@ -21,14 +21,16 @@ A Flask and SQLite backend serves a React and TypeScript frontend; both ship as 
 You need Python 3.14 and Node 24.
 
 ```bash
-python -m venv venv && venv/bin/pip install -r requirements-dev.txt
-(cd front && npm ci)
+./setup.sh                          # installs into venv/ and front/node_modules, then exits
 venv/bin/python -m back.src.dev     # API on 127.0.0.1:8081, reloads on change
 cd front && npm start               # frontend dev server, proxies the API to it
 ```
 
 `./dev.sh` does all of this in one terminal: it installs what is missing, runs both servers until
-Ctrl-C and serves the app at https://localhost:3001.
+Ctrl-C and serves the app at https://localhost:3001. `./setup.sh` does nothing when everything is
+current, and installs again when the requirements, the lockfile or the Python or Node version
+changed. The browser for the end-to-end tests is a big download, so only `./setup.sh --browser`
+gets it.
 
 `.env.example` lists every variable; copy it to `.env` to set any. Set `RACLOTTO_ADMIN_PASSWORD`
 there to get an `admin` user on the first start, who can then invite others. A session can be
@@ -44,7 +46,7 @@ venv/bin/mypy                                               # backend types
 venv/bin/ruff check && venv/bin/ruff format --check         # backend lint and formatting
 cd front && npx tsc -b && npm run lint && npx vitest run   # frontend types, lint and tests
 cd front && npm run gen:api:check                           # the API client matches the backend
-cd front && npm run test:e2e                                # end to end (npx playwright install chromium first)
+cd front && npm run test:e2e                                # end to end (./setup.sh --browser first)
 ```
 
 The frontend's API client is generated from the backend: after changing a DTO, run

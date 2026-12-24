@@ -5,11 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-if [ ! -x venv/bin/python ]; then
-  python3.14 -m venv venv
-  venv/bin/pip install --quiet -r requirements-dev.txt
-fi
-[ -d front/node_modules ] || (cd front && npm ci --no-audit --no-fund)
+./setup.sh --quiet
 
 if [ -z "${RACLOTTO_ADMIN_PASSWORD:-}" ] && ! grep -qE '^RACLOTTO_ADMIN_PASSWORD=.+' .env 2>/dev/null; then
   export RACLOTTO_ADMIN_PASSWORD=admin
