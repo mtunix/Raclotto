@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Flex, Tag, Typography } from "antd";
-import { CloseOutlined, FireOutlined, RiseOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { CloseOutlined, CrownOutlined, FireOutlined, RiseOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { EventType, IngredientType } from "../../../api/generated/model";
 import type { PanDto, SessionSummaryDto } from "../../../api/generated/model";
@@ -67,6 +67,9 @@ function CelebratedPan({ celebration: { pan, events }, place, levelUp }: {
                 </div>
             </div>
             {levelUp && <Text strong className="pan-celebration-level"><RiseOutlined /> {levelUp}</Text>}
+            {pan.highlights.includes("golden_pan") && (
+                <Text strong className="pan-celebration-level"><CrownOutlined /> {t("generate.goldenPan")}</Text>
+            )}
             {events.map((event) => (
                 <Text key={event.id} strong className="pan-celebration-event">
                     {event.event_type === EventType.ingredient_of_the_hour ? <FireOutlined /> : <ThunderboltOutlined />}{" "}

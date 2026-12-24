@@ -19,6 +19,7 @@ from back.src.entity.user import User
 from back.src.repository.level_repository import LevelRepository
 
 INGREDIENT_OF_THE_HOUR_BONUS = 15
+GOLDEN_PAN_FACTOR = 2
 
 
 @dataclass(frozen=True)
@@ -92,7 +93,8 @@ def _xp_for(pan: Pan) -> int:
 
     One combination multiplier applies, the highest: wildcard with spicy (spice ≥ 2) 1.7, wildcard
     1.5, spicy with sweet 1.25. A rolled preparation type adds ×1.1, rolled cheese ×1.2. The
-    ingredient of the hour adds a flat bonus on top. A hand-picked pan earns nothing.
+    ingredient of the hour adds a flat bonus on top, and a golden pan doubles it all. A hand-picked
+    pan earns nothing.
     """
     count = len(pan.ingredients)
     if count == 0 or pan.hand_picked:
@@ -125,4 +127,5 @@ def _xp_for(pan: Pan) -> int:
         multiplier *= 1.2
 
     bonus = INGREDIENT_OF_THE_HOUR_BONUS if pan.ingredient_of_the_hour else 0
-    return int((count * per_ingredient + 10) * multiplier) + bonus
+    xp = int((count * per_ingredient + 10) * multiplier) + bonus
+    return xp * GOLDEN_PAN_FACTOR if pan.golden else xp

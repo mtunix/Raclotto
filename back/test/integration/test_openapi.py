@@ -469,7 +469,10 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         self.assertEqual(
             self.schemas["SaveEventConfigBody"]["properties"]["event_type"], {"$ref": "#/components/schemas/EventType"}
         )
-        self.assertEqual(self.schemas["EventType"]["enum"], ["pan_swap", "ingredient_of_the_hour", "twin_pan"])
+        self.assertEqual(
+            self.schemas["EventType"]["enum"],
+            ["pan_swap", "ingredient_of_the_hour", "twin_pan", "golden_pan", "cheese_strike", "sauce_roulette"],
+        )
         self.assertEqual(self.schemas["SaveEventConfigBody"]["required"], ["event_type", "enabled"])
         self.assertNotIn("required", self.schemas["UpdateEventConfigBody"])
 

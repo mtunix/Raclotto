@@ -217,7 +217,7 @@ class MigrateTest(unittest.TestCase):
         )
         self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
 
-    def test_the_pans_of_a_database_from_before_hand_picking_count_as_rolled(self):
+    def test_the_pans_of_a_database_from_before_hand_picking_count_as_rolled_and_not_golden(self):
         old_database(
             Path(self.dir.name) / "raclotto.db",
             """
@@ -225,6 +225,7 @@ class MigrateTest(unittest.TestCase):
                 gluten, language, is_admin, token_version, experience_points)
                 VALUES (1, 'ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 0);
             INSERT INTO session (id, key, name, timestamp, active) VALUES (1, 's1', 's1', '2025-12-24', 1);
+            INSERT INTO user_sessions (user_id, session_id, joined_at) VALUES (1, 1, '2025-12-24');
             INSERT INTO pan (id, user_id, timestamp, snacked, rolled_preparation_type, rolled_cheese, name,
                 session_id) VALUES (1, 1, '2025-12-24', 0, 0, 0, 'old', 1);
             """,
@@ -232,7 +233,8 @@ class MigrateTest(unittest.TestCase):
 
         migrate(db)
 
-        self.assertEqual(self.query("SELECT name, hand_picked FROM pan"), [("old", 0)])
+        self.assertEqual(self.query("SELECT name, hand_picked, golden FROM pan"), [("old", 0, 0)])
+        self.assertEqual(self.query("SELECT user_id, last_pan_deleted_at FROM user_sessions"), [(1, None)])
         self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
 
     def test_an_event_config_gains_a_party_and_keeps_its_rows(self):

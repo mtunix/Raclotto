@@ -82,6 +82,11 @@
   cursor: pointer;
 }
 
+.optionHint {
+  display: block;
+  font-size: var(--rc-font-size-sm);
+}
+
 .rollAction {
   display: flex;
   flex-direction: column;

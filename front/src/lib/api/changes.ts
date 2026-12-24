@@ -88,7 +88,8 @@ function refetches(change: Change): Promise<unknown>[] {
                 sessionFigures(),
                 // A first pan makes the roller a member, who sees the session's join code from then on.
                 ...theSession(sessionKey),
-                ...(outcome.events.length > 0 ? [swr(getListEventsKey({ session_key: sessionKey }))] : []),
+                // Claiming the golden pan changes the event that promised it.
+                ...(outcome.events.length > 0 || outcome.pan.highlights.includes("golden_pan") ? [swr(getListEventsKey({ session_key: sessionKey }))] : []),
                 ...(outcome.events.some((event) => event.event_type === EventType.ingredient_of_the_hour)
                     ? [swr(getGetIngredientOfTheHourKey({ session_key: sessionKey }))]
                     : []),
@@ -139,7 +140,11 @@ function refetches(change: Change): Promise<unknown>[] {
         case "preparationTypesChanged":
             return [swr(getListPreparationTypesKey({ session_key: change.sessionKey }))];
         case "eventConfigsChanged":
-            return [swr(getListEventConfigsKey({ session_key: change.sessionKey }))];
+            // A golden pan or a cheese strike switched off is over.
+            return [
+                swr(getListEventConfigsKey({ session_key: change.sessionKey })),
+                swr(getListEventsKey({ session_key: change.sessionKey })),
+            ];
         case "partyEventConfigsChanged":
             return [byPath(getListEventConfigsKey()[0], getListPartyEventConfigsKey({ party_id: 0 })[0])];
         case "eventDismissed":

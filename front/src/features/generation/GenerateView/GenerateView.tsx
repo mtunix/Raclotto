@@ -64,7 +64,7 @@ export function GenerateView() {
         />
       )}
 
-      <RollSessionModals roll={panRoll} />
+      <RollSessionModals roll={panRoll} wantedCheese={rollCheese} />
 
       {(state.phase === "idle" || state.phase === "picture") && (
         <div className={styles.page}>

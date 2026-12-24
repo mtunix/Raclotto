@@ -347,7 +347,7 @@ describe("celebrating a roll", () => {
 
   it("shows the pan's ingredients, preparation and cheese, and the event its roll caused", async () => {
     await open();
-    const pan = rolled(1, { rolled_cheese: true, cheese_level: 7 });
+    const pan = rolled(1, { rolled_cheese: true, cheese_level: 7, highlights: ["golden_pan"] });
     const [event] = stats.events;
     fake.on("GET", "/stats", { ...now(pan), events: [{ ...event, event_type: "pan_swap", created_at: pan.timestamp }] });
     await pass(5);
@@ -357,7 +357,20 @@ describe("celebrating a roll", () => {
     for (const ingredient of pan.ingredients) expect(card.getByText(shown(ingredient.name))).toBeInTheDocument();
     expect(card.getByText(pan.preparation_type?.name ?? "missing")).toBeInTheDocument();
     expect(card.getByText("generate.cheeseLevel: 7")).toBeInTheDocument();
+    expect(card.getByText("generate.goldenPan")).toBeInTheDocument();
     expect(card.getByText("events.types.pan_swap.message")).toBeInTheDocument();
+  });
+
+  it("shows what the finder's pan promised, though the golden pan was claimed before the poll", async () => {
+    await open();
+    const pan = rolled(1);
+    const claimed = { user_id: 1, user_name: "Emil", claimed_by_user_name: "Finn" };
+    fake.on("GET", "/stats", { ...now(pan), events: [{ ...stats.events[0], event_type: "golden_pan", data: claimed, created_at: pan.timestamp }] });
+    await pass(5);
+
+    expect(celebrated()).toHaveTextContent("events.types.golden_pan.message");
+    expect(celebrated()).not.toHaveTextContent("events.goldenPanClaimed");
+    expect(feed()).toHaveTextContent("events.goldenPanClaimed");
   });
 
   it("names the pan's place in the party view", async () => {

@@ -1,4 +1,4 @@
-import { FireOutlined } from "@ant-design/icons";
+import { CrownOutlined, FireOutlined, StopOutlined } from "@ant-design/icons";
 import { Button, Card, Col, Modal, Rate, Row, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { PanDto } from "../../../api/generated/model";
@@ -14,6 +14,8 @@ interface BanditResultModalProps {
     spinning: boolean;
     /** The rolled pan once the reels stopped. */
     pan: PanDto | null;
+    /** Whether the roll asked for cheese; only a strike keeps it from the pan. */
+    wantedCheese: boolean;
     /** Only for the spin; the result shows the pan's own ingredients. */
     reels: Reel[];
     rating: number;
@@ -25,7 +27,7 @@ interface BanditResultModalProps {
 /** The reels while they spin, then the pan they stopped on: its name, rating and another spin. */
 export function BanditResultModal(props: BanditResultModalProps) {
     const { t } = useTranslation();
-    const { open, spinning, pan, reels, rating, onRate, onSpinAgain, onClose } = props;
+    const { open, spinning, pan, wantedCheese, reels, rating, onRate, onSpinAgain, onClose } = props;
 
     return (
         <Modal
@@ -54,8 +56,14 @@ export function BanditResultModal(props: BanditResultModalProps) {
                                             {t("generate.preparationType")}: {pan.preparation_type.name}
                                         </Text>
                                     )}
+                                    {pan.highlights.includes("golden_pan") && (
+                                        <Text className="bandit-result-prep"><CrownOutlined /> {t("generate.goldenPan")}</Text>
+                                    )}
                                     {pan.ingredient_of_the_hour && (
                                         <Text className="bandit-result-prep"><FireOutlined /> {t("ingredientOfTheHour.inThisPan")}</Text>
+                                    )}
+                                    {wantedCheese && !pan.rolled_cheese && (
+                                        <Text className="bandit-result-prep"><StopOutlined /> {t("generate.cheeseStruck")}</Text>
                                     )}
                                 </Col>
                                 <Col>

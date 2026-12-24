@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FireOutlined, RiseOutlined } from "@ant-design/icons";
+import { CrownOutlined, FireOutlined, RiseOutlined, StopOutlined } from "@ant-design/icons";
 import { Button, Modal, Rate, Tag, Typography } from "antd";
 import { IngredientDisplay } from "../../shared/IngredientDisplay/IngredientDisplay";
 import { displayName } from "../../shared/displayName";
@@ -22,6 +22,8 @@ interface PanResultModalProps {
   onRating: (rating: number) => void;
   /** Says so in the banner. */
   hasLeveledUp?: boolean;
+  /** Whether the roll asked for cheese; only a strike keeps it from the pan. */
+  wantedCheese?: boolean;
 }
 
 export function PanResultModal({
@@ -31,6 +33,7 @@ export function PanResultModal({
   onClose,
   onRating,
   hasLeveledUp = false,
+  wantedCheese = false,
 }: PanResultModalProps) {
   const { t } = useTranslation();
   const [visibleIngredients, setVisibleIngredients] = useState<Set<number>>(
@@ -79,6 +82,8 @@ export function PanResultModal({
 
   if (!pan) return null;
 
+  const golden = pan.highlights.includes("golden_pan");
+  const struck = wantedCheese && !pan.rolled_cheese;
   const revealOrder = [
     ...pan.ingredients.filter((i) => i.type === IngredientType.FILL),
     ...pan.ingredients.filter((i) => i.type === IngredientType.SAUCE),
@@ -104,16 +109,26 @@ export function PanResultModal({
         <Title level={2} className="roll-result-name">
           {displayName(pan.name, t)}
         </Title>
-        {(hasLeveledUp || pan.ingredient_of_the_hour) && (
+        {(hasLeveledUp || golden || pan.ingredient_of_the_hour || struck) && (
           <div className="roll-result-badges">
             {hasLeveledUp && (
               <Tag color="gold" icon={<RiseOutlined />} variant="filled">
                 {t("level.leveledUp")}
               </Tag>
             )}
+            {golden && (
+              <Tag color="gold" icon={<CrownOutlined />} variant="filled">
+                {t("generate.goldenPan")}
+              </Tag>
+            )}
             {pan.ingredient_of_the_hour && (
               <Tag color="volcano" icon={<FireOutlined />} variant="filled">
                 {t("ingredientOfTheHour.inThisPan")}
+              </Tag>
+            )}
+            {struck && (
+              <Tag icon={<StopOutlined />} variant="filled">
+                {t("generate.cheeseStruck")}
               </Tag>
             )}
           </div>

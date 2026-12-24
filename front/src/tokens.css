@@ -75,6 +75,8 @@
   --rc-color-highlight-ingredient-of-the-hour: #d4380d;
   --rc-color-highlight-pan-swap: #1677ff;
   --rc-color-highlight-twin-pan: #722ed1;
+  --rc-color-highlight-golden-pan: #8a5a00;
+  --rc-color-highlight-sauce-roulette: #c41d7f;
 
   /* The slot machine looks the same on either scheme. */
   --rc-color-wood: #5c3a12;

@@ -2,10 +2,11 @@ import { type ReactNode, createElement } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { SWRConfig } from "swr";
 import { EventType } from "../../api/generated/model";
-import { events } from "../../lib/api/__fixtures__/backendResponses";
+import { events, me } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
-import { dismissSessionEvent, eventMessage, useSessionEvents } from "./sessionEvents";
+import { learnServerTime } from "../../lib/api/serverClock";
+import { dismissSessionEvent, eventMessage, eventOutcome, noticedEvent, useCheeseStrike, useSessionEvents } from "./sessionEvents";
 
 let fake: FakeTransport;
 let previous: Transport;
@@ -127,4 +128,105 @@ it("announces twin pans with both cooks, their places and the window", () => {
     expect(eventMessage({ event_type: EventType.twin_pan, data: { ...data, pan2_session_name: null } }, t)).toBe(
         "events.unknown.message undefined",
     );
+});
+
+it("announces a golden pan until someone gets it, and keeps its promise as it was beside who got it", () => {
+    const t = (key: string, options?: Record<string, unknown>) => `${key} ${JSON.stringify(options)}`;
+    const promised = { event_type: EventType.golden_pan, data: { user_id: 1, user_name: "Ada" } };
+    const claimed = { ...promised, data: { ...promised.data, claimed_by_user_name: "Ben" } };
+    const promise = 'events.types.golden_pan.message {"name":"Ada"}';
+    const noticed = (event: typeof promised) => noticedEvent([{ ...events[0], ...event }], me.id);
+
+    expect([eventMessage(promised, t), eventOutcome(promised, t)]).toEqual([promise, promise]);
+    expect(noticed(promised)).toBeDefined();
+    expect(eventMessage(claimed, t)).toBe(promise);
+    expect(eventOutcome(claimed, t)).toBe('events.goldenPanClaimed {"finder":"Ada","name":"Ben"}');
+    expect(noticed(claimed)).toBeUndefined();
+});
+
+it("notices a trade of the user's own first, else the newest event", () => {
+    const golden = { ...events[0], id: 3, event_type: EventType.golden_pan, data: { user_id: 1, user_name: "Ada" } };
+    const trade = (event_type: string) => ({ ...events[0], id: 2, event_type, data: { pan1_user_id: 7, pan2_user_id: 8 } });
+
+    for (const type of [EventType.pan_swap, EventType.sauce_roulette]) {
+        for (const [user, id] of [[7, 2], [8, 2], [9, 3], [undefined, 3]]) {
+            expect(noticedEvent([golden, trade(type)], user)?.id).toBe(id);
+        }
+    }
+    expect(noticedEvent([trade(EventType.twin_pan)], 9)?.id).toBe(2);
+});
+
+it("announces a cheese strike and a sauce roulette", () => {
+    const t = (key: string, options?: Record<string, unknown>) => `${key} ${JSON.stringify(options)}`;
+    const pair = { pan1_id: 1, pan1_user_name: "Ada", pan2_id: 2, pan2_user_name: "Ben" };
+
+    expect(eventMessage({ event_type: EventType.cheese_strike, data: { minutes: 15 } }, t)).toBe('events.types.cheese_strike.message {"count":15}');
+    expect(eventMessage({ event_type: EventType.sauce_roulette, data: pair }, t)).toBe(
+        'events.types.sauce_roulette.message {"first":"Ada","second":"Ben"}',
+    );
+});
+
+describe("a cheese strike", () => {
+    const START = new Date("2026-12-24T19:00:00Z").getTime();
+    const MINUTE = 60_000;
+    const END = new Date(START + 15 * MINUTE).toISOString();
+    const strike = { ...events[0], event_type: EventType.cheese_strike, data: { minutes: 15 }, created_at: "2026-12-24T20:00:00+01:00" };
+    const strikeEnd = () => renderHook(() => useCheeseStrike([events[0], strike])).result;
+
+    beforeEach(() => {
+        vi.useFakeTimers({ now: START });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("lasts its minutes, and ends without a new answer", () => {
+        const end = strikeEnd();
+        expect(end.current).toBe(END);
+
+        act(() => {
+            vi.advanceTimersByTime(15 * MINUTE - 1000);
+        });
+        expect(end.current).toBe(END);
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(end.current).toBeNull();
+    });
+
+    // From here on the module knows the server's time.
+    it("goes by the server's clock on a phone whose own is an hour slow and then put right, whatever its cache answers", () => {
+        vi.setSystemTime(START - 60 * MINUTE);
+        learnServerTime(new Date(START + MINUTE).toUTCString());
+        learnServerTime(new Date(START).toUTCString());
+        learnServerTime(undefined);
+        const end = strikeEnd();
+        act(() => {
+            vi.advanceTimersByTime(MINUTE);
+        });
+        expect(end.current).toBe(END);
+
+        vi.setSystemTime(START + 60 * MINUTE);
+        act(() => {
+            vi.advanceTimersByTime(13 * MINUTE - 1000);
+        });
+        expect(end.current).toBe(END);
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+        expect(end.current).toBeNull();
+    });
+
+    it("is over with the first answer after a sleep in which every clock of the page stood still", () => {
+        const later = START + 60 * MINUTE;
+        learnServerTime(new Date(later).toUTCString());
+        const running = { ...strike, created_at: new Date(later).toISOString() };
+        const end = renderHook(() => useCheeseStrike([running])).result;
+        expect(end.current).not.toBeNull();
+
+        learnServerTime(new Date(later + 16 * MINUTE).toUTCString());
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(end.current).toBeNull();
+    });
 });

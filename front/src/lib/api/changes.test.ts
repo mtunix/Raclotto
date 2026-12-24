@@ -118,6 +118,11 @@ const table: [string, Change, Cached[]][] = [
     ],
     ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap"]],
     [
+        "a roll that got the golden pan an earlier event promised",
+        { type: "panRolled", sessionKey: key, outcome: { ...rolled, pan: { ...rolled.pan, highlights: ["golden_pan"] }, events: [] } },
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "session", "sessions", "events"],
+    ],
+    [
         "a rating",
         { type: "panRated", pan, raterId: rater },
         [
@@ -135,7 +140,7 @@ const table: [string, Change, Cached[]][] = [
     ["a chosen candidate picture", { type: "candidatePictureChosen", userId: author }, ["authorPictures"]],
     ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts"]],
     ["a preparation type change", { type: "preparationTypesChanged", sessionKey: key }, ["prepTypes"]],
-    ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs"]],
+    ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs", "events"]],
     ["a party's event config change", { type: "partyEventConfigsChanged" }, ["eventConfigs", "partyEventConfigs"]],
     ["a dismissed event", { type: "eventDismissed", sessionKey: key }, ["events"]],
     ["a created or reactivated session", { type: "sessionOpened" }, ["sessions"]],

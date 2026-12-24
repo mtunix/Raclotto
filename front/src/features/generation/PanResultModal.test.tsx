@@ -180,3 +180,10 @@ it('closes from its button and its close icon', async () => {
     fireEvent.click(within(dialog().closest('.ant-modal') as HTMLElement).getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledTimes(2);
 });
+
+it('says that the pan is golden, and nothing of a strike when no cheese was wanted', () => {
+    renderModal({ initialPan: { ...pan, highlights: ['golden_pan'], rolled_cheese: false } });
+
+    expect(screen.getByText('generate.goldenPan')).toBeInTheDocument();
+    expect(screen.queryByText('generate.cheeseStruck')).not.toBeInTheDocument();
+});

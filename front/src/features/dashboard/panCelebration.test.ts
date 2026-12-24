@@ -151,6 +151,10 @@ it("gives a level or an event more time, and each card less when many wait", () 
     expect(total(roll(20, { reached_level: level }))).toBeLessThan(100);
 });
 
+it("gives a golden pan more time too, though no event of its own roll says so", () => {
+    expect(run(answer(opened, [...old, pan(3, { highlights: ["golden_pan"] })], { at: 5 }))).toEqual([["Pan 3", 8]]);
+});
+
 it("ends a card once, and drops the queue when dismissed", () => {
     const queued = answer(opened, [...old, pan(3), pan(4)], { at: 5 });
     const next = timeUp(queued);

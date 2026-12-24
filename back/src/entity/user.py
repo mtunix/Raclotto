@@ -19,6 +19,8 @@ user_sessions = Table(
     Column("user_id", ForeignKey("user.id"), primary_key=True, nullable=False),
     Column("session_id", ForeignKey("session.id"), primary_key=True, nullable=False),
     Column("joined_at", DateTime, nullable=False, default=datetime.now),
+    # In UTC; null: never. Their pans rolled before stay out of trades (``event_evaluators/trades.py``).
+    Column("last_pan_deleted_at", DateTime),
 )
 
 user_achievements = Table(

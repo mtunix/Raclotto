@@ -1,5 +1,6 @@
 import path from "node:path";
 import { type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
+import { EventType } from "../src/api/generated/model/eventType";
 import { api, expect, t, test } from "./support";
 
 // The baselines are Playwright's Chromium on CI; another browser renders text differently.
@@ -41,7 +42,7 @@ async function seatTable(page: Page, host: string, pantry: { name: string; type:
   const { token, user } = (await registered.json()) as { token: string; user: { id: number } };
   const client = await api(page, token);
   const session = await client.post<Table["session"]>("/sessions", { name: "Raclette bei Heidi" });
-  for (const eventType of ["pan_swap", "ingredient_of_the_hour", "twin_pan"]) {
+  for (const eventType of Object.values(EventType)) {
     await client.post("/events/configs", { event_type: eventType, enabled: false, session_key: session.key });
   }
   const ingredients: number[] = [];

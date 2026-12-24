@@ -37,6 +37,8 @@ class Pan(DomainMixin, Base):
     ingredient_of_the_hour: Mapped[bool] = mapped_column(default=False, server_default=false())
     # Made from chosen ingredients instead of rolled; earns no XP.
     hand_picked: Mapped[bool] = mapped_column(default=False, server_default=false())
+    # Claimed the session's golden pan (``GoldenPan``); earns double XP.
+    golden: Mapped[bool] = mapped_column(default=False, server_default=false())
     # The level this roll took its author to; null if none, or if rolled before that was recorded.
     reached_level_id: Mapped[int | None] = mapped_column(ForeignKey("level.id", name="fk_pan_reached_level_id_level"))
 

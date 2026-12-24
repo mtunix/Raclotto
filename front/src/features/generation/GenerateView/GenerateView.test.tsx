@@ -3,6 +3,7 @@ import { useAuthStore } from '../../../AuthSlice';
 import { ApiErrorCode, type RollOutcomeDto } from '../../../api/generated/model';
 import {
     availableCounts,
+    events,
     generatedPicture,
     imageGeneration,
     imageGenerationUnavailable,
@@ -14,7 +15,7 @@ import {
 } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
-import { currentPath, renderInSession } from '../../../testUtils';
+import { currentPath, renderInSession, settle } from '../../../testUtils';
 import { GenerateView } from './GenerateView';
 import { useIngredientStore } from './ingredientStore';
 
@@ -114,6 +115,50 @@ it('rolls a preparation type and cheese level when asked to', async () => {
         num_sauce: 0,
         roll_prep_type: true,
         roll_cheese: true,
+    });
+});
+
+describe('during a cheese strike', () => {
+    const strike = { ...events[0], event_type: 'cheese_strike', data: { minutes: 15 } };
+    const cheeseSwitch = () => within(screen.getByText('generate.rollCheese').closest('label')!).getByRole('switch');
+
+    beforeEach(() => useIngredientStore.setState({ ingredientCount: 1 }));
+
+    it('the cheese switch is off and says until when', async () => {
+        let called: (events: unknown) => void = () => {};
+        fake.on('GET', '/events', () => new Promise((resolve) => { called = resolve; }));
+        await renderView();
+        fireEvent.click(screen.getByText('generate.rollCheese'));
+        expect(cheeseSwitch()).toBeChecked();
+
+        act(() => called([{ ...strike, created_at: new Date().toISOString() }]));
+
+        expect(await screen.findByText('generate.cheeseStrikeUntil')).toBeInTheDocument();
+        expect(cheeseSwitch()).toHaveAccessibleName(/^generate\.rollCheese\s*generate\.cheeseStrikeUntil$/);
+        expect(cheeseSwitch()).toBeDisabled();
+        expect(cheeseSwitch()).not.toBeChecked();
+    });
+
+    it('a roll still asks for the cheese the user wanted, and its result says why there is none', async () => {
+        const struck = { ...noLevelUp, pan: { ...pan, rolled_cheese: false, cheese_level: 0 } };
+        fake.on('GET', '/events', []).on('POST', '/pans/generate', struck);
+        await renderView();
+        fireEvent.click(screen.getByText('generate.rollCheese'));
+        // Called since this phone last asked.
+        await generate();
+
+        expect(fake.last('POST', '/pans/generate')?.body).toMatchObject({ roll_cheese: true });
+        expect(within(await screen.findByRole('dialog')).getByText('generate.cheeseStruck')).toBeInTheDocument();
+    });
+
+    it('nothing remains of one that is over', async () => {
+        fake.on('GET', '/events', [{ ...strike, created_at: '2026-01-01T20:00:00+01:00' }]);
+        await renderView();
+        await waitFor(() => expect(fake.last('GET', '/events')).toBeDefined());
+        await settle();
+
+        expect(cheeseSwitch()).toBeEnabled();
+        expect(screen.queryByText('generate.cheeseStrikeUntil')).not.toBeInTheDocument();
     });
 });
 

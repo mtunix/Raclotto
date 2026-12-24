@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Card, Flex, Typography } from "antd";
-import { ClockCircleFilled, CopyFilled, StarFilled, SwapOutlined } from "@ant-design/icons";
+import { ClockCircleFilled, CopyFilled, CrownFilled, RetweetOutlined, StarFilled, SwapOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import type { IngredientDto, PanDtoHighlightsItem } from "../../api/generated/model";
 import { IngredientDisplay } from "../IngredientDisplay/IngredientDisplay";
@@ -14,6 +14,8 @@ const HIGHLIGHT_ICONS: Record<PanDtoHighlightsItem, ReactNode> = {
   ingredient_of_the_hour: <ClockCircleFilled />,
   pan_swap: <SwapOutlined />,
   twin_pan: <CopyFilled />,
+  golden_pan: <CrownFilled />,
+  sauce_roulette: <RetweetOutlined />,
 };
 
 interface PanCardProps {

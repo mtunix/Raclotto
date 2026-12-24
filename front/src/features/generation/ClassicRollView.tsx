@@ -61,6 +61,7 @@ export function ClassicRollView({
         onChange={sauce.change}
       />
       <RollOptions
+        sessionKey={sessionKey}
         rollPreparationType={rollPreparationType}
         onRollPreparationTypeChange={setRollPreparationType}
         rollCheese={rollCheese}

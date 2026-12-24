@@ -737,14 +737,20 @@
         "enum": [
           "pan_swap",
           "ingredient_of_the_hour",
-          "twin_pan"
+          "twin_pan",
+          "golden_pan",
+          "cheese_strike",
+          "sauce_roulette"
         ],
         "title": "EventType",
         "type": "string",
         "x-enum-varnames": [
           "pan_swap",
           "ingredient_of_the_hour",
-          "twin_pan"
+          "twin_pan",
+          "golden_pan",
+          "cheese_strike",
+          "sauce_roulette"
         ]
       },
       "FrameOptionDto": {
@@ -2156,7 +2162,9 @@
                 "top_rated",
                 "ingredient_of_the_hour",
                 "pan_swap",
-                "twin_pan"
+                "twin_pan",
+                "golden_pan",
+                "sauce_roulette"
               ],
               "type": "string"
             },

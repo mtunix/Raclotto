@@ -19,7 +19,8 @@ beforeEach(() => {
     pendingEvents = events;
     fake = new FakeTransport()
         .on('GET', '/events', () => pendingEvents)
-        .on('POST', `/events/${hourEvent.id}/dismiss`, undefined);
+        .on('POST', `/events/${hourEvent.id}/dismiss`, undefined)
+        .on('POST', `/events/${events[0].id}/dismiss`, undefined);
     previous = setTransport(fake);
     useAuthStore.setState({ user: null });
     useAppStore.setState({ removeWidthCap: false });
@@ -97,6 +98,31 @@ it('announces the ingredient of the hour once as a toast and keeps it out of the
     await waitFor(() => expect(fake.last('POST', `/events/${hourEvent.id}/dismiss`)).toBeDefined());
     expect(screen.getByRole('status')).toHaveTextContent('events.types.pan_swap.message');
     expect(fake.requests.filter((request) => request.method === 'POST')).toHaveLength(1);
+});
+
+it('keeps a cheese strike in view beside the newest event, with no way to dismiss it, and drops one that is over', async () => {
+    const current = inSession();
+    const strike = { ...events[0], id: 900, event_type: 'cheese_strike', data: { minutes: 15 }, created_at: new Date().toISOString() };
+    pendingEvents = [strike, events[0]];
+    renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+
+    expect(await screen.findByText('events.cheeseStrikeUntil')).toBeInTheDocument();
+    expect(screen.getByText('events.types.pan_swap.message')).toBeInTheDocument();
+    expect(screen.getAllByText('events.dismiss')).toHaveLength(1);
+
+    pendingEvents = [{ ...strike, created_at: '2026-01-01T20:00:00+01:00' }];
+    fireEvent.click(screen.getByText('events.dismiss'));
+    await waitFor(() => expect(screen.queryAllByRole('status')).toEqual([]));
+});
+
+it('keeps a trade of the user in view though a golden pan came after it', async () => {
+    useAuthStore.setState({ user: me });
+    const golden = { ...events[0], id: 901, event_type: 'golden_pan', data: { user_id: me.id + 1, user_name: 'Ada' } };
+    pendingEvents = [golden, { ...events[0], data: { ...events[0].data, pan2_user_id: me.id } }];
+    const current = inSession();
+    renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+
+    expect((await screen.findAllByRole('status')).map((notice) => notice.textContent)).toEqual(['events.types.pan_swap.messageevents.dismiss']);
 });
 
 it('reminds a guest to keep their account and leads to the settings', async () => {

@@ -187,7 +187,10 @@
     "inThisPan": "In the pan",
     "unchecked_one": "{{count}} ingredient stays out of your pans because nobody checked it for allergens.",
     "unchecked_other": "{{count}} ingredients stay out of your pans because nobody checked them for allergens.",
-    "checkThem": "Go to Ingredients to check"
+    "checkThem": "Go to Ingredients to check",
+    "cheeseStrikeUntil": "Cheese strike until {{time}}",
+    "cheeseStruck": "Cheese strike: no cheese for this pan",
+    "goldenPan": "Golden pan: double XP!"
   },
   "settings": {
     "iAm": "I am",
@@ -298,11 +301,26 @@
         "name": "Twin pan",
         "message_one": "Twin pans! {{first}} in {{firstPlace}} and {{second}} in {{secondPlace}} rolled the same fillings within {{count}} minute of each other.",
         "message_other": "Twin pans! {{first}} in {{firstPlace}} and {{second}} in {{secondPlace}} rolled the same fillings within {{count}} minutes of each other."
+      },
+      "golden_pan": {
+        "name": "Golden pan",
+        "message": "Golden pan! Whoever rolls next after {{name}} earns double XP."
+      },
+      "cheese_strike": {
+        "name": "Cheese strike",
+        "message_one": "Cheese strike! No rolled cheese for {{count}} minute.",
+        "message_other": "Cheese strike! No rolled cheese for {{count}} minutes."
+      },
+      "sauce_roulette": {
+        "name": "Sauce roulette",
+        "message": "Sauce roulette! {{first}} and {{second}} swap their sauces."
       }
     },
     "unknown": {
       "message": "Something is happening at the table."
-    }
+    },
+    "goldenPanClaimed": "Golden pan! {{name}} rolled next after {{finder}} and earned double XP.",
+    "cheeseStrikeUntil": "Cheese strike until {{time}}: no rolled cheese until then."
   },
   "history": {
     "iWantThisToo": "I want this too",
@@ -616,7 +634,7 @@
     "achievementsTitle": "Achievements",
     "achievementsBody": "Roll, rate and bring ingredients, and achievements come raining down. Some are secret, some only land when the evening is over. Suspense!",
     "eventsTitle": "Chaos",
-    "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Draw. The session's creator can tame the chaos or switch it off.",
+    "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Draw. Once the evening gets going, a golden pan may promise the next one double XP, the rolled cheese may go on strike, and in sauce roulette two of you swap only your sauces. The session's creator can tame the chaos or switch it off.",
     "endTitle": "Closing time",
     "endBody": "The session's creator (or an admin) ends it under Settings. Then comes the big showdown: best, worst and boldest pan, the favorite ingredient, and who raked in how much."
   },
@@ -887,7 +905,9 @@
       "top_rated": "Top rated",
       "ingredient_of_the_hour": "Ingredient of the hour",
       "pan_swap": "Swap",
-      "twin_pan": "Twin"
+      "twin_pan": "Twin",
+      "golden_pan": "Golden pan",
+      "sauce_roulette": "Sauce swap"
     }
   },
   "panPhoto": {

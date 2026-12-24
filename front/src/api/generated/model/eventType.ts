@@ -17,4 +17,7 @@ export const EventType = {
   pan_swap: 'pan_swap',
   ingredient_of_the_hour: 'ingredient_of_the_hour',
   twin_pan: 'twin_pan',
+  golden_pan: 'golden_pan',
+  cheese_strike: 'cheese_strike',
+  sauce_roulette: 'sauce_roulette',
 } as const;

@@ -13,4 +13,6 @@ export const PanDtoHighlightsItem = {
   ingredient_of_the_hour: 'ingredient_of_the_hour',
   pan_swap: 'pan_swap',
   twin_pan: 'twin_pan',
+  golden_pan: 'golden_pan',
+  sauce_roulette: 'sauce_roulette',
 } as const;

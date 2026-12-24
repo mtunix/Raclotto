@@ -8,12 +8,14 @@ the ingredient of the hour, preparation type and cheese rolls, session
 membership, achievements, events, XP and level. Sampling makes what the
 user got in their last pans in the session less likely (``RECENT_WEIGHTS``),
 and a generated name (``pan_names``), in the roller's language, keeps its
-adjective unique within the session while the word list lasts. A closed
+adjective unique within the session while the word list lasts. A rolled
+pan claims the golden pan that waits for its roller (``GoldenPan``), and
+gets no cheese during a strike (``CheeseStrike``). A closed
 session refuses the roll before anything is written (``RollError.Kind.SESSION_CLOSED``).
 ``roll`` flushes but never commits: the request's transaction holds all of
 it, so a failure anywhere, building the response included, leaves nothing
-behind. Randomness comes from an injectable ``random.Random`` so tests can
-seed it.
+behind. Randomness, the events' included, comes from an injectable
+``random.Random`` so tests can seed it.
 """
 
 import random
@@ -29,9 +31,13 @@ from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievements import Achievements, PanRolled
+from back.src.interactor.cheese_strike import EVENT_TYPE as CHEESE_STRIKE
+from back.src.interactor.cheese_strike import CheeseStrike
 from back.src.interactor.diet import Diet
 from back.src.interactor.drawable import Drawable
-from back.src.interactor.events import Events
+from back.src.interactor.events import Events, default_evaluators
+from back.src.interactor.golden_pan import EVENT_TYPE as GOLDEN_PAN
+from back.src.interactor.golden_pan import GoldenPan
 from back.src.interactor.ingredient_of_the_hour import IngredientOfTheHour, Pick
 from back.src.interactor.levels import Levels, Reward
 from back.src.interactor.pan_names import unique_pan_name
@@ -141,14 +147,17 @@ class PanRoll:
         name_pan: Callable[[Collection[str], str], str] | None = None,
         achievements: Achievements | None = None,
         events: Events | None = None,
+        cheese_strike: CheeseStrike | None = None,
     ):
         self._rng = rng or random.Random()
         self._name_pan = name_pan or (lambda taken, language: unique_pan_name(taken, language, self._rng))
         self._achievements = achievements or Achievements()
-        self._events = events or Events()
+        self._events = events or Events(default_evaluators(self._rng))
         self._sessions = SessionRepository()
         self._pans = PanRepository()
         self._ingredient_of_the_hour = IngredientOfTheHour()
+        self._golden_pan = GoldenPan()
+        self._cheese_strike = cheese_strike or CheeseStrike()
         self._prep_types = PreparationTypeRepository()
         self._levels = Levels()
         self._membership = Sessions(achievements=self._achievements)
@@ -167,7 +176,9 @@ class PanRoll:
         hand_picked = options.ingredient_ids is not None
         with_pick = pick is not None and not hand_picked and pick.ingredient in ingredients
         prep_type_id, rolled_prep_type = self._preparation_type(session, options)
-        cheese_level = self._rng.randint(0, 9) if options.roll_cheese else None
+        roll_cheese = options.roll_cheese and not self._cheese_on_strike(session)
+        cheese_level = self._rng.randint(0, 9) if roll_cheese else None
+        golden = not hand_picked and self._events.enabled(session, GOLDEN_PAN) and self._golden_pan.claim(session, user)
 
         self._membership.join(user, session)
         pan = Pan(
@@ -180,7 +191,8 @@ class PanRoll:
             preparation_type_id=prep_type_id,
             cheese_level=cheese_level,
             rolled_preparation_type=rolled_prep_type,
-            rolled_cheese=options.roll_cheese,
+            rolled_cheese=roll_cheese,
+            golden=golden,
         )
         db.session.add(pan)
         db.session.flush()
@@ -200,6 +212,9 @@ class PanRoll:
             achievements=changes.unlocked_for(user.id),
             events=events,
         )
+
+    def _cheese_on_strike(self, session: RaclottoSession) -> bool:
+        return self._cheese_strike.on(session) and self._events.enabled(session, CHEESE_STRIKE)
 
     def _choose_ingredients(
         self, user: User, session: RaclottoSession, options: RollOptions, pick: Pick | None

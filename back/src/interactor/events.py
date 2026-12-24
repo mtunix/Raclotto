@@ -4,17 +4,21 @@
     config = Events().configure("pan_swap", enabled=True, frequency_minutes=30, session=session)
     config = Events().configure("twin_pan", enabled=False, frequency_minutes=None, party=party)
     Events().change_config(config, {"frequency_minutes": None})
+    Events().enabled(session, "golden_pan")
 
 Which evaluators react to which fact, whether an event type is enabled for the
 session, how often it may fire and storing what fired all live behind
 ``record``. A session's own config overrides the global one; for the event types
 a party shares (``SHARED_EVENT_TYPES``), the party's own overrides both. A shared
 event announces itself in other sessions of the party too, each that is active and
-has the type enabled; ``record`` returns only the fact's session's. ``record``
+has the type enabled; ``record`` returns only the fact's session's. One roll
+turns up at most one event of chance (``only_alone``). Two types outlast their announcement (``LASTING_EVENT_TYPES``),
+``GoldenPan`` and ``CheeseStrike``: switching one off ends its effect and takes it out of ``pending``. ``record``
 flushes; the endpoint commits the request's transaction (ADR 0008).
 """
 
 import logging
+import random
 from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
@@ -26,8 +30,11 @@ from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
+from back.src.interactor.event_evaluators.cheese_strike_evaluator import CheeseStrikeEvaluator
+from back.src.interactor.event_evaluators.golden_pan_evaluator import GoldenPanEvaluator
 from back.src.interactor.event_evaluators.ingredient_of_the_hour_evaluator import IngredientOfTheHourEvaluator
 from back.src.interactor.event_evaluators.pan_swap_evaluator import PanSwapEvaluator
+from back.src.interactor.event_evaluators.sauce_roulette_evaluator import SauceRouletteEvaluator
 from back.src.interactor.event_evaluators.twin_pan_evaluator import TwinPanEvaluator
 from back.src.interactor.facts import Fact
 from back.src.repository.event_config_repository import EventConfigRepository
@@ -37,14 +44,24 @@ logger = logging.getLogger(__name__)
 
 # What a party has a config of its own for; places apart can share nothing handed across a table.
 SHARED_EVENT_TYPES = frozenset({IngredientOfTheHourEvaluator.event_type, TwinPanEvaluator.event_type})
+# What later rolls depend on after the announcement.
+LASTING_EVENT_TYPES = frozenset({GoldenPanEvaluator.event_type, CheeseStrikeEvaluator.event_type})
 
 
 class NotSharedError(ValueError):
     """A party config of an event type a party doesn't share."""
 
 
-def default_evaluators() -> tuple[EventEvaluator, ...]:
-    return (PanSwapEvaluator(), IngredientOfTheHourEvaluator(), TwinPanEvaluator())
+def default_evaluators(rng: random.Random | None = None) -> tuple[EventEvaluator, ...]:
+    """Those that wait for a condition first: they are rarer than chance."""
+    return (
+        PanSwapEvaluator(),
+        IngredientOfTheHourEvaluator(rng),
+        TwinPanEvaluator(),
+        GoldenPanEvaluator(rng),
+        CheeseStrikeEvaluator(rng),
+        SauceRouletteEvaluator(rng),
+    )
 
 
 class Events:
@@ -63,9 +80,9 @@ class Events:
         session = fact.session
         now = self._clock()
         configs = self._effective(session)
-        announced = []
+        announced: list[Event] = []
         for evaluator in self._evaluators:
-            if not isinstance(fact, evaluator.reacts_to):
+            if not isinstance(fact, evaluator.reacts_to) or (evaluator.only_alone and announced):
                 continue
             config = configs.get(evaluator.event_type)
             if config is not None and not config.enabled:
@@ -96,8 +113,16 @@ class Events:
         return announced
 
     def pending(self, session: RaclottoSession, user: User) -> list[Event]:
-        """The session's events ``user`` has not dismissed, newest first."""
-        return self._events.pending(session.id, user.id)
+        """The session's events ``user`` has not dismissed, newest first; none whose effect was switched off."""
+        pending = self._events.pending(session.id, user.id)
+        lasting = {event.event_type for event in pending} & LASTING_EVENT_TYPES
+        ended = {event_type for event_type in lasting if not self.enabled(session, event_type)}
+        return [event for event in pending if event.event_type not in ended]
+
+    def enabled(self, session: RaclottoSession, event_type: str) -> bool:
+        """Whether the event type is switched on for the session."""
+        config = self._effective(session).get(event_type)
+        return config is None or config.enabled
 
     def dismiss(self, event_id: int, user: User) -> bool:
         """Hide an event from ``user``; False when it does not exist or is hidden already."""
@@ -154,8 +179,7 @@ class Events:
 
     def _fires_in(self, session: RaclottoSession, event_type: str) -> bool:
         """Whether another place of the party takes in a shared announcement: active, with the type enabled."""
-        config = self._effective(session).get(event_type)
-        return session.active and (config is None or config.enabled)
+        return session.active and self.enabled(session, event_type)
 
     @staticmethod
     def _announcements(triggered: Triggered | Sequence[Triggered] | None) -> Sequence[Triggered]:

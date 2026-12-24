@@ -96,13 +96,18 @@ The deep modules in `interactor/` and what they own:
   which also names its texts in the frontend; a key without a rule yet goes into `UNFINISHED` there. Only
   a holder sees an unfinished or retired (null `key`) achievement listed. Never special-case an achievement by key or title outside its evaluator. `record` flushes;
   the request commits it together with the change the fact reports.
-- **`events.py` — `Events.record(fact) -> list[Event]`**: session events (pan swap, twin pan) from the
+- **`events.py` — `Events.record(fact) -> list[Event]`**: session events (pan swap, twin pan, golden pan, …) from the
   same facts; evaluators declare `event_type`, `reacts_to` and a default `cooldown`, and a shared type
   (`SHARED_EVENT_TYPES`) may announce in each place of the party (`Triggered.session`). Owns the
   enabled/frequency config, saved (`configure`) and changed (`change_config`) through it (for a
   shared type a party's overrides a session's own, which overrides the global one). A new event type also goes
   into `EventType` in `dto/event.py`, and its name and message, filled from the event's `data`, into
-  the frontend's `events.types.<type>`.
+  the frontend's `events.types.<type>`. One that comes by chance subclasses `ChanceEvaluator`; one that tells
+  people to hand each other food asks `trade_between` (`event_evaluators/trades.py`), never a diet itself.
+- **`golden_pan.py` — `GoldenPan`** and **`cheese_strike.py` — `CheeseStrike`**: the two events with an effect on
+  later rolls, read from their latest event: whose roll gets double XP (claimed once, on the event), and whether
+  rolls get cheese. `PanRoll` applies them while `Events.enabled`. Whether a strike is over the browser works out
+  itself, by the server's clock (`lib/api/serverClock.ts`): `/events` is `revalidated` and can't say.
 - **`accounts.py` — `Accounts`**: invites (issue, look up, revoke), creating users, by
   registration, a session's join code (a guest: no password, until `claim` sets one) or the admin
   seed (`is_admin`), signing in (an unknown account is refused as slowly
@@ -145,7 +150,7 @@ The deep modules in `interactor/` and what they own:
   what unlocks each (a level, a permanent achievement, a season) and the refusal of a locked one
   (`FrameLocked`, 403 `frame_locked`); `shown_texture` hides a seasonal texture out of its season.
 - **`pan_highlights.py` — `PanHighlights`**: what makes a pan stand out (top rated, ingredient of the
-  hour, pan swap, twin pan), for many pans in one query; `PanDto.many` asks it.
+  hour, pan swap, twin pan, golden pan, sauce roulette), for many pans in one query; `PanDto.many` asks it.
 - **`levels.py` — `Levels`**: the XP a pan earns and the level it reaches (`award -> Reward`),
   the progress a profile shows, and the level new users start at.
 - **`pan_history.py` — `PanHistory`**: the pans of a session or user, sorted, filtered and paged in
@@ -153,7 +158,8 @@ The deep modules in `interactor/` and what they own:
 - **`pan_ratings.py` — `PanRatings`**: rate a pan, change or withdraw your own rating (anyone
   else's is reported as missing); every change of stars reports `PanRated`.
 - **`pans.py` — `Pans`**: rename a pan, or delete it with its ratings (reports `PanDeleted`, so
-  revocable achievements judge again); the XP it earned stays with its author.
+  revocable achievements judge again); the XP it earned stays with its author, whose membership remembers when
+  (`last_pan_deleted_at`, for trades).
 - **`pan_photos.py` — `PanPhotos`**: a pan's photo, one at most: add or replace it, remove it (in a closed
   session too, the one exception to `refuse_if_closed`), and the file its address serves. The only writer of
   `pan_photo`, whose bytes only serving one reads; pans carry its address (`Pan.photo_key`).

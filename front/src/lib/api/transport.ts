@@ -1,4 +1,5 @@
 import axios from "axios";
+import { learnServerTime } from "./serverClock";
 
 /**
  * The transport is the seam between the API module and the network.
@@ -114,6 +115,7 @@ export const axiosTransport: Transport = {
         data: options.body,
         headers: headers(),
       });
+      learnServerTime(response.headers.date);
       return response.data === "" ? undefined : response.data;
     } catch (error: unknown) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {

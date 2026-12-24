@@ -1,6 +1,8 @@
 import uuid
 from datetime import datetime
 
+from sqlalchemy import select, update
+
 from back.src.driver.database import db
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import user_sessions
@@ -26,6 +28,17 @@ class SessionRepository(BaseRepository[RaclottoSession]):
             .first()
         )
         return membership is not None
+
+    def last_pan_deleted_at(self, user_id: int, session_id: int) -> datetime | None:
+        """When the member last deleted a pan of theirs in the session, in UTC."""
+        return db.session.scalar(
+            select(user_sessions.c.last_pan_deleted_at).filter_by(user_id=user_id, session_id=session_id)
+        )
+
+    def record_pan_deleted(self, user_id: int, session_id: int, at: datetime) -> None:
+        db.session.execute(
+            update(user_sessions).filter_by(user_id=user_id, session_id=session_id).values(last_pan_deleted_at=at)
+        )
 
     def active_sessions(self) -> list[RaclottoSession]:
         return db.session.query(RaclottoSession).filter_by(active=True).all()

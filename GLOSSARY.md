@@ -231,7 +231,7 @@ _Avoid_: score, review
 Experience points a pan earns its author when rolled: 10 plus 5 to 13 per ingredient (more per
 ingredient the fuller the pan), times the highest combination bonus (wildcard with spicy ×1.7,
 wildcard ×1.5, spicy with sweet ×1.25), times ×1.1 for a rolled preparation type and ×1.2 for
-rolled cheese. A hand-picked pan earns none.
+rolled cheese. A golden pan earns double. A hand-picked pan earns none.
 Code: `User.experience_points`, `Levels.xp_for`. UI: "Experience Points".
 _Avoid_: points (those are achievement points)
 
@@ -251,7 +251,7 @@ _Avoid_: border, decoration
 
 **Highlight**:
 What makes a pan stand out on its card: top rated (4.5 stars or more from at least two ratings), the
-ingredient of the hour, or a pan swap or twin pan it took part in.
+ingredient of the hour, the golden pan, or a pan swap, twin pan or sauce roulette it took part in.
 Code: `PanHighlights`, `PanDto.highlights`.
 
 **Celebration**:
@@ -293,15 +293,42 @@ An achievement its holder loses again when the evaluator no longer finds it earn
 
 **Event**:
 An announcement to a session's table that fires on a fact; each user can dismiss it for themselves.
+Most only announce something; a golden pan and a cheese strike last (`LASTING_EVENT_TYPES`), until someone
+rolls the pan or the time is up, or until the type is switched off.
 Code: `Event`, `EventDto`, `EventType`, `Events`.
 _Avoid_: notification
 
+**Event of chance**:
+A golden pan, cheese strike or sauce roulette: only a rolled pan can turn one up, by chance, from the
+session's fifth pan on and only if the roll caused no other event. Each stays in its place of a party.
+Code: `ChanceEvaluator`.
+
+**Golden pan**:
+An event of chance: the next pan rolled by anyone but its finder earns double XP. It waits for that roll,
+also over closing the session; hand-picked pans leave it alone. The pan that got it is called golden too.
+Code: `golden_pan`, `GoldenPan`, `Pan.golden`.
+
+**Cheese strike**:
+An event of chance: for 15 minutes a roll that asks for cheese gets none, nor its bonus. Ingredients that are
+cheese are drawn as ever.
+Code: `cheese_strike`, `CheeseStrike`, `useCheeseStrike`.
+
+**Sauce roulette**:
+An event of chance and a trade: the roller and, by lot, somebody whose newest pan is less than 10 minutes old
+swap only their sauces.
+Code: `sauce_roulette`, `SauceRouletteEvaluator`.
+
+**Trade**:
+What a pan swap and a sauce roulette announce: two people hand each other food. Each must be allowed everything
+in the other's pan, also when only sauces change hands, for whoever avoids an allergen from a package whose label
+hasn't changed since the pan was rolled. A pan is traded only once, by either event, and not at all if it is from
+before its author last deleted a pan in the session: that one may still be on their plate. Nobody is told why a trade didn't happen. The stored pans stay as rolled.
+Code: `trade_between`, `Diet.allows_from`.
+
 **Pan swap**:
-An event: two different users rolled pans within 10 minutes of each other and swap them. Only
-within one session, never between places, and only if each diet allows everything in the other's pan.
-For whoever avoids an allergen, no label in that pan may have changed since it was rolled. A pan is
-swapped only once.
-Code: `pan_swap`, `PanSwapEvaluator`, `Diet.allows_from`.
+An event and a trade: two different users rolled pans within 10 minutes of each other and swap them. Only
+within one session, never between places.
+Code: `pan_swap`, `PanSwapEvaluator`.
 
 **Shared event**:
 An event type a party shares across its places: one roll announces it in every active place that

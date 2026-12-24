@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Flex, Rate, Tag, Typography } from "antd";
-import { FireOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { CrownOutlined, FireOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { EventType, IngredientType } from "../../../api/generated/model";
 import type { EventDto, PanDto, SessionSummaryDto } from "../../../api/generated/model";
 import { formatNumber, formatWhen, useLanguage } from "../../../lib/language";
-import { eventMessage } from "../../../shared/EventDisplay/sessionEvents";
+import { eventOutcome } from "../../../shared/EventDisplay/sessionEvents";
 import { IngredientDisplay } from "../../../shared/IngredientDisplay/IngredientDisplay";
 import { displayName } from "../../../shared/displayName";
 import { feedItems } from "../dashboardFeed";
@@ -72,6 +72,9 @@ function PanFeedItem({ pan, place, now }: { pan: PanDto; place?: SessionSummaryD
                     ) : (
                         <Text type="secondary">{t("dashboard.notRatedYet")}</Text>
                     )}
+                    {pan.highlights.includes("golden_pan") && (
+                        <Tag color="gold" icon={<CrownOutlined />}>{t("generate.goldenPan")}</Tag>
+                    )}
                     {pan.ingredient_of_the_hour && (
                         <Tag color="gold" icon={<FireOutlined />}>
                             {t("ingredientOfTheHour.title")}
@@ -97,7 +100,7 @@ function EventFeedItem({ event, place, now }: { event: EventDto; place?: Session
             <Flex justify="space-between" align="baseline" gap={8} wrap="wrap" className="dashboard-feed-content">
                 <Flex align="center" gap={8} wrap="wrap">
                     {place && <PlaceTag place={place} />}
-                    <Text strong>{eventMessage(event, t)}</Text>
+                    <Text strong>{eventOutcome(event, t)}</Text>
                 </Flex>
                 <Text type="secondary" className="dashboard-feed-time">
                     <time dateTime={event.created_at}>{formatWhen(event.created_at, language, now)}</time>

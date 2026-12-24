@@ -87,6 +87,15 @@ it("rolls the pan for the columns, then shows it once they stop", async () => {
     expect(useAuthStore.getState().user?.experience_points).toBe(rollOutcome.reward.xp_after);
 });
 
+it("says when the pan is golden, and when a cheese strike kept its cheese from it", async () => {
+    fake.on("POST", "/pans/generate/bandit", { ...rollOutcome, pan: { ...pan, highlights: ["golden_pan"], rolled_cheese: false } });
+
+    const dialog = await spin();
+
+    expect(within(dialog).getByText("generate.goldenPan")).toBeInTheDocument();
+    expect(within(dialog).getByText("generate.cheeseStruck")).toBeInTheDocument();
+});
+
 it("rates the result, and offers the level-up picture once it closes", async () => {
     const dialog = await spin();
 

@@ -37,6 +37,7 @@ export function BanditView(props: BanditViewProps) {
             <Card className={`${styles.rollPanel} ${styles.banditOptions}`} classNames={{ body: styles.rollPanelBody }}>
                 <ColumnCountControl value={columns} max={maxColumns} onChange={setColumns} disabled={spinning} />
                 <RollOptions
+                    sessionKey={sessionKey}
                     rollPreparationType={rollPreparationType}
                     onRollPreparationTypeChange={props.onRollPreparationTypeChange}
                     rollCheese={rollCheese}
@@ -50,6 +51,7 @@ export function BanditView(props: BanditViewProps) {
                 open={spinning || result !== null}
                 spinning={spinning}
                 pan={result?.pan ?? null}
+                wantedCheese={rollCheese}
                 reels={bandit.reels}
                 rating={roll.rating}
                 onRate={roll.rate}

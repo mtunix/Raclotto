@@ -108,6 +108,8 @@
 .pan-card-highlight-ingredient-of-the-hour { background: var(--rc-color-highlight-ingredient-of-the-hour); }
 .pan-card-highlight-pan-swap { background: var(--rc-color-highlight-pan-swap); }
 .pan-card-highlight-twin-pan { background: var(--rc-color-highlight-twin-pan); }
+.pan-card-highlight-golden-pan { background: var(--rc-color-highlight-golden-pan); }
+.pan-card-highlight-sauce-roulette { background: var(--rc-color-highlight-sauce-roulette); }
 
 .pan-card-header {
     display: flex;

@@ -44,7 +44,7 @@ const keyOf = (pan: PanDto) => `${pan.id}-${pan.timestamp}`;
 
 /** How long a card stays, shorter the more wait behind it: ten rolls at once take under 40 seconds, twenty about a minute. */
 function displayTime({ pan, events }: Celebration, behind: number): number {
-    const special = pan.reached_level !== null || events.length > 0;
+    const special = pan.reached_level !== null || events.length > 0 || pan.highlights.includes("golden_pan");
     if (behind > 10) return special ? 3_000 : 2_000;
     if (behind > 3) return special ? 5_000 : 3_000;
     return special ? 8_000 : 5_000;

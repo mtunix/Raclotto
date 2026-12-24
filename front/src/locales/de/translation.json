@@ -187,7 +187,10 @@
     "inThisPan": "In der Pfanne",
     "unchecked_one": "{{count}} Zutat bleibt aus deinen Pfannen, weil niemand sie auf Allergene geprüft hat.",
     "unchecked_other": "{{count}} Zutaten bleiben aus deinen Pfannen, weil niemand sie auf Allergene geprüft hat.",
-    "checkThem": "Zu den Zutaten, prüfen"
+    "checkThem": "Zu den Zutaten, prüfen",
+    "cheeseStrikeUntil": "Käsestreik bis {{time}}",
+    "cheeseStruck": "Käsestreik: kein Käse für diese Pfanne",
+    "goldenPan": "Goldene Pfanne: doppelte XP!"
   },
   "settings": {
     "iAm": "Ich bin",
@@ -298,11 +301,26 @@
         "name": "Zwillingspfanne",
         "message_one": "Zwillingspfannen! {{first}} ({{firstPlace}}) und {{second}} ({{secondPlace}}) haben innerhalb von {{count}} Minute dieselben Füllungen gezogen.",
         "message_other": "Zwillingspfannen! {{first}} ({{firstPlace}}) und {{second}} ({{secondPlace}}) haben innerhalb von {{count}} Minuten dieselben Füllungen gezogen."
+      },
+      "golden_pan": {
+        "name": "Goldene Pfanne",
+        "message": "Goldene Pfanne! Wer nach {{name}} als Nächstes zieht, bekommt doppelte XP."
+      },
+      "cheese_strike": {
+        "name": "Käsestreik",
+        "message_one": "Käsestreik! {{count}} Minute lang gibt es keinen gewürfelten Käse.",
+        "message_other": "Käsestreik! {{count}} Minuten lang gibt es keinen gewürfelten Käse."
+      },
+      "sauce_roulette": {
+        "name": "Saucen-Roulette",
+        "message": "Saucen-Roulette! {{first}} und {{second}} tauschen ihre Saucen."
       }
     },
     "unknown": {
       "message": "Am Tisch tut sich etwas."
-    }
+    },
+    "goldenPanClaimed": "Goldene Pfanne! Nach {{finder}} zog {{name}} und bekam doppelte XP.",
+    "cheeseStrikeUntil": "Käsestreik bis {{time}}: So lange gibt es keinen gewürfelten Käse."
   },
   "history": {
     "iWantThisToo": "Das will ich auch",
@@ -616,7 +634,7 @@
     "achievementsTitle": "Erfolge",
     "achievementsBody": "Wer zieht, bewertet und Zutaten beisteuert, räumt Erfolge ab. Manche sind geheim, manche fallen erst, wenn der Abend vorbei ist. Spannung!",
     "eventsTitle": "Chaos",
-    "eventsBody": "Ab und zu dreht Raclotto komplett durch. Ziehen zwei kurz nacheinander, heißt es vielleicht: Pfannen-Tausch! Und jede Stunde gibt's eine neue Zutat der Stunde, die du dir unter Ziehen in jede Pfanne schmuggeln lassen kannst. Wer die Session erstellt hat, kann das Chaos zähmen oder abschalten.",
+    "eventsBody": "Ab und zu dreht Raclotto komplett durch. Ziehen zwei kurz nacheinander, heißt es vielleicht: Pfannen-Tausch! Und jede Stunde gibt's eine neue Zutat der Stunde, die du dir unter Ziehen in jede Pfanne schmuggeln lassen kannst. Läuft der Abend erst richtig, verspricht mal eine goldene Pfanne dem Nächsten doppelte XP, mal streikt der gewürfelte Käse, und beim Saucen-Roulette tauschen zwei nur ihre Saucen. Wer die Session erstellt hat, kann das Chaos zähmen oder abschalten.",
     "endTitle": "Feierabend",
     "endBody": "Wer die Session erstellt hat (oder ein Admin), beendet sie unter Einstellungen. Dann kommt die große Abrechnung: beste, schlimmste und mutigste Pfanne, die Lieblingszutat und wer wie viel abgeräumt hat."
   },
@@ -887,7 +905,9 @@
       "top_rated": "Top bewertet",
       "ingredient_of_the_hour": "Zutat der Stunde",
       "pan_swap": "Tausch",
-      "twin_pan": "Zwilling"
+      "twin_pan": "Zwilling",
+      "golden_pan": "Goldene Pfanne",
+      "sauce_roulette": "Saucentausch"
     }
   },
   "panPhoto": {
