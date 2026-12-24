@@ -184,10 +184,14 @@ class Accounts:
 
     def sign_in(self, name_or_email: str, password: str) -> User:
         """The account named by its name or email, if ``password`` is its; an unknown one takes as long to refuse."""
-        user = self._users.by_email_or_name(name_or_email)
-        if not verify_password(password, user.password if user else None) or user is None:
-            raise AccountError(AccountError.Kind.BAD_CREDENTIALS)
-        return user
+        users = self._users.by_email_or_name(name_or_email)
+        # Nobody checks an email, so it may be another's name; the password says who is meant.
+        for user in users:
+            if verify_password(password, user.password):
+                return user
+        if not users:
+            verify_password(password, None)
+        raise AccountError(AccountError.Kind.BAD_CREDENTIALS)
 
     def revoke(self, creator: User, invite_id: int) -> None:
         invite = self._invites.by_id(invite_id)

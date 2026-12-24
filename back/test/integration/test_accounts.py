@@ -286,6 +286,13 @@ class ClaimTest(AccountsTest):
         self.assertIsNone(self.guest.email)
         self.assertEqual(self.accounts.sign_in("ben", "pw-12345"), self.guest)
 
+    def test_a_claim_with_anothers_name_as_email_locks_nobody_out(self):
+        self.accounts.claim(self.guest, "pw-12345", "ana")
+
+        self.assertEqual(self.accounts.sign_in("ana", "correct horse"), self.ana)
+        self.assertEqual(self.accounts.sign_in("ben", "pw-12345"), self.guest)
+        self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, "ana", "wrong")
+
     def test_only_a_guest_claims_and_only_with_a_free_email(self):
         self.refused(AccountError.Kind.TAKEN, self.accounts.claim, self.guest, "pw-12345", "ana@example.com")
         self.refused(AccountError.Kind.NOT_A_GUEST, self.accounts.claim, self.ana, "pw-12345", None)
