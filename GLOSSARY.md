@@ -316,7 +316,7 @@ _Avoid_: notification
 
 **Label warning**:
 An event only one person sees: somebody added an allergen they avoid to an ingredient of a pan they got in the last
-three hours, or were told to take in a trade. For somebody without a phone it goes to the session's creator. No config
+three hours, or were told to take in a trade. For somebody without a phone it goes to the session's creator, or to the admins if it has none. No config
 switches it off, and it stays until it is dismissed. Taking the allergen off again doesn't take it back.
 Code: `LabelWarnings`, `Event.only_for_user_id`, event type `allergen_added`, `allergenWarnings`.
 _Avoid_: allergen notice (that tells an old account of allergens the app has learned)

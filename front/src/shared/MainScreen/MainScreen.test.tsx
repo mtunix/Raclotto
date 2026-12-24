@@ -43,6 +43,7 @@ function inSession(): SessionDto {
         element: <CurrentSessionProvider session={current}><MainScreen /></CurrentSessionProvider>,
         children: [
             { index: true, element: <p>home</p> },
+            { path: 'dashboard', element: <p>big screen</p> },
             { path: 'history', element: <p>pans</p> },
             { path: 'settings', element: <p>form</p> },
         ],
@@ -142,6 +143,20 @@ it('warns of every allergen somebody added to a pan of theirs, above the other n
 
     fireEvent.click(within(warnings[0]).getByText('events.dismiss'));
     await waitFor(() => expect(fake.last('POST', '/events/902/dismiss')).toBeDefined());
+});
+
+it('says on the dashboard, which the table may see, only that there is a message', async () => {
+    pendingEvents = [{
+        ...events[0], id: 902, event_type: 'allergen_added', data: { ingredient_name: 'Aioli', allergens: ['egg'], pan_name: 'Crispy', eater_name: 'Oma' },
+    }];
+    const current = inSession();
+    renderRoutes(routes, `/${current.id}/dashboard`, { sharedCache: true });
+
+    expect((await screen.findByRole('alert')).textContent).toBe('events.allergenAdded.hiddenevents.allergenAdded.show');
+    fireEvent.click(screen.getByText('events.allergenAdded.show'));
+
+    expect(await screen.findByText('events.allergenAdded.theirs')).toBeInTheDocument();
+    expect(screen.getByText('pans')).toBeInTheDocument();
 });
 
 it('reminds a guest to keep their account and leads to the settings', async () => {

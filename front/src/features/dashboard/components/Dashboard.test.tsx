@@ -94,7 +94,7 @@ describe("the session's live view", () => {
     await waitFor(() => expect(screen.getByText(shown(newest.name))).toBeInTheDocument());
     expect(screen.getByText(shown(older.name))).toBeInTheDocument();
     expect(within(feed()).getAllByText(/dashboard\.rolled/)).toHaveLength(stats.pans.length);
-    expect(within(feed()).getByText(/events\.types\.pan_swap\.message/)).toBeInTheDocument();
+    expect(within(feed()).getByText(/events\.traded\.pan_swap/)).toBeInTheDocument();
     expect(within(feed()).getByText(/events\.types\.ingredient_of_the_hour\.message/)).toBeInTheDocument();
     expect(feed().querySelector(".dashboard-place")).toBeNull();
   });

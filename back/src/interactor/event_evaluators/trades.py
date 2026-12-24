@@ -22,7 +22,6 @@ from datetime import timedelta
 from typing import Any
 
 from back.src.driver.clock import as_utc
-from back.src.driver.database import db
 from back.src.entity.event import Event
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
@@ -92,17 +91,17 @@ def _stands(event: Event, newest: set[int]) -> bool:
     # First, as it settles all but the latest trades without a query.
     if len(ids) < 2 or not newest.issuperset(ids):
         return False
-    pans = [db.session.get_one(Pan, pan_id) for pan_id in ids]
+    pans = PanRepository().by_ids(ids)
     announced_at = as_utc(event.created_at.replace(fold=1))
     # A later one has the id of a deleted pan, which SQLite reuses.
-    return all(as_utc(pan.timestamp) <= announced_at for pan in pans) and _allowed(*pans) is not None
+    return all(as_utc(pan.timestamp) <= announced_at for pan in pans) and _allowed(pans[0], pans[1]) is not None
 
 
 def _allowed(pan: Pan, other: Pan) -> Trade | None:
     if _superseded(pan) or _superseded(other):
         return None
-    users = UserRepository()
-    roller, partner = users.by_id(pan.user_id), users.by_id(other.user_id)
+    users = UserRepository().by_ids((pan.user_id, other.user_id))
+    roller, partner = users.get(pan.user_id), users.get(other.user_id)
     if roller is None or partner is None:
         return None
     if not _may_eat(roller, other) or not _may_eat(partner, pan):

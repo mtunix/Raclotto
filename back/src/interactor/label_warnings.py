@@ -4,13 +4,14 @@
 
 Whoever got a pan with the ingredient in the last ``RECENT`` is warned, by an event only they see (ADR 0019): its
 author, and somebody a trade told to take food from it, whether or not they did. For somebody without a phone
-the session's creator is, who is the one to have stated their diet. ``Diet`` says what each avoids. An allergen
-taken off again takes no warning back: whoever reads it looks at the package themselves.
+the session's creator is or, if it has none, every admin: they may state that guest's diet anyway. ``Diet`` says
+what each avoids. An allergen taken off again takes no warning back: whoever reads it looks at the package themselves.
 """
 
-from collections.abc import Collection, Mapping
-from datetime import datetime, timedelta
+from collections.abc import Callable, Collection, Mapping
+from datetime import UTC, datetime, timedelta
 
+from back.src.driver.clock import as_utc, utc_now
 from back.src.entity.ingredient import Ingredient
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
@@ -28,17 +29,17 @@ RECENT = timedelta(hours=3)
 
 
 class LabelWarnings:
-    def __init__(self, events: Events | None = None):
-        self._events = events or Events()
+    def __init__(self, clock: Callable[[], datetime] = utc_now):
+        self._clock = clock
+        self._events = Events()
         self._pans = PanRepository()
         self._users = UserRepository()
 
     def allergens_added(self, session: RaclottoSession, added: Mapping[Ingredient, Collection[str]]) -> None:
         if not any(added.values()):
             return
-        now = datetime.now()
         newest: dict[tuple[Ingredient, int], Pan] = {}
-        for pan in self._pans.rolled_between([session.id], now - RECENT, now):
+        for pan in self._recent_pans(session):
             affected = [ingredient for ingredient in pan.ingredients if added.get(ingredient)]
             if not affected:
                 continue
@@ -50,21 +51,35 @@ class LabelWarnings:
             if user_id in eaters:
                 self._warn(session, eaters[user_id], ingredient, added[ingredient], pan)
 
+    def _recent_pans(self, session: RaclottoSession) -> list[Pan]:
+        """Newest first."""
+        now = self._clock()
+        local = now.replace(tzinfo=UTC).astimezone().replace(tzinfo=None)
+        # Pans have local times, which jump by an hour twice a year.
+        hour = timedelta(hours=1)
+        around = self._pans.rolled_between([session.id], local - RECENT - hour, local + hour)
+        return [pan for pan in around if as_utc(pan.timestamp.replace(fold=1)) >= now - RECENT]
+
     def _warn(
         self, session: RaclottoSession, eater: User, ingredient: Ingredient, added: Collection[str], pan: Pan
     ) -> None:
         allergens = Diet.of(eater).avoided_among(added)
-        reader = eater
-        if eater.seated:
-            creator = self._users.by_id(session.created_by_user_id) if session.created_by_user_id is not None else None
-            if creator is None:
-                return
-            reader = creator
         if not allergens:
             return
         data = {"ingredient_name": ingredient.name, "allergens": list(allergens), "pan_name": pan.name}
-        if reader is not eater:
+        if eater.seated:
             data["eater_name"] = eater.name
-        self._events.announce(
-            session, EVENT_TYPE, "An ingredient of a pan was marked with an allergen its eater avoids.", data, reader
-        )
+        for reader in self._readers(session, eater):
+            self._events.announce(
+                session,
+                EVENT_TYPE,
+                "An ingredient of a pan was marked with an allergen its eater avoids.",
+                data,
+                reader,
+            )
+
+    def _readers(self, session: RaclottoSession, eater: User) -> list[User]:
+        if not eater.seated:
+            return [eater]
+        creator = self._users.by_id(session.created_by_user_id) if session.created_by_user_id is not None else None
+        return [creator] if creator is not None else self._users.admins()

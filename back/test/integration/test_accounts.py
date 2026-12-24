@@ -286,12 +286,25 @@ class ClaimTest(AccountsTest):
         self.assertIsNone(self.guest.email)
         self.assertEqual(self.accounts.sign_in("ben", "pw-12345"), self.guest)
 
-    def test_a_claim_with_anothers_name_as_email_locks_nobody_out(self):
-        self.accounts.claim(self.guest, "pw-12345", "ana")
+    def test_an_email_that_is_anothers_name_is_taken_but_ones_own_name_is_not(self):
+        self.refused(AccountError.Kind.TAKEN, self.accounts.claim, self.guest, "pw-12345", "ana")
+        self.refused(AccountError.Kind.TAKEN, self.accounts.create_user, "cleo", "ana", "pw-12345")
 
-        self.assertEqual(self.accounts.sign_in("ana", "correct horse"), self.ana)
+        self.accounts.claim(self.guest, "pw-12345", "ben")
+
         self.assertEqual(self.accounts.sign_in("ben", "pw-12345"), self.guest)
-        self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, "ana", "wrong")
+
+    def test_a_name_or_an_email_stands_for_one_account_only(self):
+        """Two would let one of them try the other's password and clear the login throttle with their own."""
+        self.accounts.claim(self.guest, "pw-12345", None)
+        self.guest.email = "ana"
+        db.session.flush()
+        self.assertEqual(self.accounts.sign_in("ana", "correct horse"), self.ana)
+        self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, "ana", "pw-12345")
+
+        self.accounts.update_profile(self.guest, {"name": "ana@example.com"})
+        self.assertEqual(self.accounts.sign_in("ana@example.com", "correct horse"), self.ana)
+        self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, "ana@example.com", "pw-12345")
 
     def test_only_a_guest_claims_and_only_with_a_free_email(self):
         self.refused(AccountError.Kind.TAKEN, self.accounts.claim, self.guest, "pw-12345", "ana@example.com")

@@ -42,6 +42,7 @@ export function MainScreen() {
 
     const removeWidthCap = useAppStore((state) => state.removeWidthCap);
     const inSettings = location.pathname.endsWith("/settings");
+    const onDashboard = location.pathname.endsWith("/dashboard");
     const title = pageTitle(location.pathname, t);
     const pageClass = removeWidthCap ? "main-screen main-screen-wide" : "main-screen";
 
@@ -70,6 +71,7 @@ export function MainScreen() {
                     events={events}
                     onDismiss={handleDismissEvent}
                     onShowPan={(panId) => void navigate(`/${session.id}/generate?pan=${panId}`)}
+                    onShowPrivately={onDashboard ? () => void navigate(`/${session.id}/history`) : undefined}
                 />
                 {title !== undefined && <PageHeader title={title} />}
                 <Outlet/>

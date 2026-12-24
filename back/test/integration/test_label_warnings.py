@@ -2,12 +2,14 @@
 
 from datetime import datetime, timedelta
 
+from back.src.driver.clock import use_timezone
 from back.src.driver.database import db
 from back.src.entity.event import Event
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
 from back.src.interactor.events import Events
 from back.src.interactor.ingredient_catalog import CatalogItem, IngredientCatalog
+from back.src.interactor.label_warnings import LabelWarnings
 from back.src.interactor.sessions import Sessions
 from back.test.support import AppTest
 
@@ -118,6 +120,28 @@ class LabelWarningsTest(AppTest):
 
         [warning] = self.warnings(self.ana)
         self.assertEqual((warning["eater_name"], warning["allergens"]), ("nora", ["egg"]))
+
+    def test_the_admins_hear_for_them_in_a_session_without_a_creator(self):
+        self.session.created_by_user_id = None
+        self.nora.seated = True
+        self.ana.is_admin = True
+        self.make_pan(self.nora, self.session, [self.aioli])
+
+        self.add_egg()
+
+        self.assertEqual([warning["eater_name"] for warning in self.warnings(self.ana)], ["nora"])
+
+    def test_a_pan_from_before_the_clock_went_back_still_counts(self):
+        """Rolled at 02:50, and twenty minutes later it is 02:10."""
+        self.make_pan(self.nora, self.session, [self.aioli]).timestamp = datetime(2026, 10, 25, 2, 50)
+        db.session.commit()
+        self.addCleanup(use_timezone, self.app.config["TIMEZONE"])
+        use_timezone("Europe/Berlin")
+        warnings = LabelWarnings(clock=lambda: datetime(2026, 10, 25, 1, 10))
+
+        warnings.allergens_added(self.session, {self.aioli: ("egg",)})
+
+        self.assertEqual(len(self.warnings(self.nora)), 1)
 
     def test_an_import_warns_like_an_edit(self):
         self.make_pan(self.nora, self.session, [self.aioli])

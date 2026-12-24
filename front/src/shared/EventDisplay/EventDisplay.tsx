@@ -22,18 +22,20 @@ type EventDisplayProps = {
     onDismiss: (eventId: number) => void;
     /** Opens the pan a round served the user. */
     onShowPan: (panId: number) => void;
+    /** Given where the table may be looking on: says only that there is an allergen warning, and leads to where it is shown. */
+    onShowPrivately?: () => void;
 };
 
-type NoticeProps = { icon: ReactNode; text: string; warns?: boolean; onShow?: () => void; onDismiss?: () => void };
+type NoticeProps = { icon: ReactNode; text: string; warns?: boolean; onShow?: () => void; showLabel?: string; onDismiss?: () => void };
 
-function Notice({ icon, text, warns = false, onShow, onDismiss }: NoticeProps) {
+function Notice({ icon, text, warns = false, onShow, showLabel, onDismiss }: NoticeProps) {
     const { t } = useTranslation();
     return (
         <div className={warns ? "event-notice event-notice-warning" : "event-notice"} role={warns ? "alert" : "status"}>
             <span className="event-notice-icon" aria-hidden>{icon}</span>
             <div className="event-notice-body">
                 <span className="event-notice-message">{text}</span>
-                {onShow && <Button type="primary" onClick={onShow}>{t("events.round.show")}</Button>}
+                {onShow && <Button type="primary" onClick={onShow}>{showLabel ?? t("events.round.show")}</Button>}
             </div>
             {onDismiss && (
                 <Button type="text" size="small" icon={<CloseOutlined />} onClick={onDismiss} className="event-notice-dismiss">
@@ -49,17 +51,21 @@ function Notice({ icon, text, warns = false, onShow, onDismiss }: NoticeProps) {
  * to `useEventToasts`. A cheese strike has its own until it ends: dismissed, it would be unknown to the roll
  * options too, and it must not cover a swap somebody still has to make. An allergen somebody added comes before all of them.
  */
-export function EventDisplay({ events, onDismiss, onShowPan }: EventDisplayProps) {
+export function EventDisplay({ events, onDismiss, onShowPan, onShowPrivately }: EventDisplayProps) {
     const { t } = useTranslation();
     const language = useLanguage();
     const strikeEnd = useCheeseStrike(events);
     const userId = useAuthStore((state) => state.user?.id);
     const event = noticedEvent(useCurrentEvents(events), userId);
     const served = event && roundPanOf(event, userId);
+    const warnings = allergenWarnings(events);
 
     return (
         <>
-            {allergenWarnings(events).map((warning) => (
+            {onShowPrivately && warnings.length > 0 && (
+                <Notice warns icon={<BellOutlined />} text={t("events.allergenAdded.hidden")} onShow={onShowPrivately} showLabel={t("events.allergenAdded.show")} />
+            )}
+            {!onShowPrivately && warnings.map((warning) => (
                 <Notice key={warning.id} warns icon={<WarningOutlined />} text={noticeMessage(warning, t)} onDismiss={() => onDismiss(warning.id)} />
             ))}
             {event && (

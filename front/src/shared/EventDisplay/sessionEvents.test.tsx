@@ -230,6 +230,14 @@ describe("a trade", () => {
         expect(ids()).toEqual([3]);
     });
 
+    it("is told as something past in the list of what happened, which calls nobody to swap", () => {
+        const t = (key: string, options?: Record<string, unknown>) => `${key} ${JSON.stringify(options)}`;
+        const data = { pan1_user_name: "Ada", pan2_user_name: "Ben", pan1_name: "Crispy", pan2_name: "Bold", time_window_minutes: 10 };
+
+        expect(eventOutcome({ event_type: EventType.pan_swap, data }, t)).toBe('events.traded.pan_swap {"first":"Ada","second":"Ben"}');
+        expect(eventOutcome({ event_type: EventType.sauce_roulette, data }, t)).toBe('events.traded.sauce_roulette {"first":"Ada","second":"Ben"}');
+    });
+
     it("names the pans it is about, if the event does", () => {
         const t = (key: string, options?: Record<string, unknown>) => `${key} ${JSON.stringify(options)}`;
         const names = { pan1_user_name: "Ada", pan2_user_name: "Ben" };

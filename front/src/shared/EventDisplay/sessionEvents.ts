@@ -146,11 +146,16 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 const isText = (value: unknown): value is string => typeof value === "string";
 
-/** What became of the event, for the list of what happened: who got a golden pan, else its announcement. */
+/** What became of the event, for the list of what happened: who got a golden pan, between whom a trade was, else its announcement. */
 export function eventOutcome(event: Pick<EventDto, "event_type" | "data">, t: Translate): string {
     const { user_name: finder, claimed_by_user_name: name } = event.data ?? {};
     if (event.event_type === EventType.golden_pan && isText(finder) && isText(name)) {
         return t("events.goldenPanClaimed", { finder, name });
+    }
+    // The announcement calls for a swap, which may be over or no longer allowed.
+    const { pan1_user_name: first, pan2_user_name: second } = event.data ?? {};
+    if (TRADES.includes(event.event_type) && isText(first) && isText(second)) {
+        return t(`events.traded.${event.event_type}`, { first, second });
     }
     return eventMessage(event, t);
 }

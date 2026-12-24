@@ -321,9 +321,15 @@
       "message": "Am Tisch tut sich etwas."
     },
     "allergenAdded": {
+      "hidden": "Es gibt eine Nachricht nur für dich. Dieser Bildschirm könnte für alle zu sehen sein.",
+      "show": "Lesen",
       "yours": "Achtung: Bei „{{ingredient}}“ ist jetzt eingetragen: {{allergens}}. Das steckt in der Pfanne „{{pan}}“. Schau auf die Packung, bevor du weiterisst.",
       "theirs": "Achtung, für {{name}}: Bei „{{ingredient}}“ ist jetzt eingetragen: {{allergens}}. Das steckt in der Pfanne „{{pan}}“. Schau auf die Packung, bevor {{name}} weiterisst.",
       "unknown": "Achtung: Bei einer Zutat in deiner Pfanne ist jetzt ein Allergen eingetragen, das du nicht verträgst. Schau auf die Packungen, bevor du weiterisst."
+    },
+    "traded": {
+      "pan_swap": "Pfannen-Tausch: {{first}} und {{second}} waren dran.",
+      "sauce_roulette": "Saucen-Roulette: {{first}} und {{second}} waren dran."
     },
     "tradedPans": "Gemeint sind „{{first}}“ und „{{second}}“.",
     "goldenPanClaimed": "Goldene Pfanne! Nach {{finder}} zog {{name}} und bekam doppelte XP.",

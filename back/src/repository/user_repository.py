@@ -1,6 +1,6 @@
 from collections.abc import Collection, Iterable
 
-from sqlalchemy import func, or_, select, union
+from sqlalchemy import func, select, union
 
 from back.src.driver.database import db
 from back.src.entity.pan import Pan
@@ -23,6 +23,9 @@ class UserRepository(BaseRepository[User]):
     def any_admin(self) -> bool:
         return db.session.query(User).filter_by(is_admin=True).first() is not None
 
+    def admins(self) -> list[User]:
+        return db.session.query(User).filter_by(is_admin=True).order_by(User.id).all()
+
     def all_by_name(self) -> list[User]:
         return db.session.query(User).order_by(func.lower(User.name)).all()
 
@@ -33,9 +36,11 @@ class UserRepository(BaseRepository[User]):
             return {}
         return {user.id: user for user in db.session.query(User).filter(User.id.in_(wanted))}
 
-    def by_email_or_name(self, identifier: str) -> list[User]:
-        """Whoever has it as their email or their name: two, if one's email is the other's name."""
-        return db.session.query(User).filter(or_(User.email == identifier, User.name == identifier)).all()
+    def by_email_or_name(self, identifier: str) -> User | None:
+        """The one account it stands for. Nobody checks an email, so one that looks like none never beats a name."""
+        if "@" in identifier:
+            return self.by_email(identifier) or self.by_name(identifier)
+        return self.by_name(identifier) or self.by_email(identifier)
 
     def get_users_in_session(self, session_id: int) -> set[int]:
         return {

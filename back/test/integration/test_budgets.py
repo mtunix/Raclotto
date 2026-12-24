@@ -26,6 +26,7 @@ from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
+from back.src.interactor.event_evaluators.trades import trade_between
 from back.src.interactor.events import default_evaluators
 from back.src.interactor.pan_photos import MAX_PHOTO_BYTES
 from back.src.interactor.parties import Parties
@@ -226,6 +227,23 @@ class ReadBudgetTest(BudgetTest):
                 statements = self.read(path, full).statements
                 self.assert_no_growth(self.read(path, small).statements, statements)
                 self.assert_at_most(ceiling, statements)
+
+    def test_a_trade_somebody_may_still_make_takes_a_few_more_to_judge(self):
+        evening = self.evening(SMALL)
+        before = self.read("/events", evening).statements
+        session = db.session.get_one(RaclottoSession, evening.session_id)
+        leek = self.make_ingredient(session, "Leek", allergens_checked=True)
+        ana, ben = self.make_user("ana"), self.make_user("ben")
+        pan, other = (self.make_pan(user, session, [leek]) for user in (ana, ben))
+        trade = trade_between(pan, other)
+        assert trade is not None
+        db.session.add(Event(session_id=session.id, event_type="pan_swap", message="", data=trade.data))
+        db.session.commit()
+
+        cost = self.read("/events", evening)
+
+        self.assertIn("pan_swap", [event["event_type"] for event in cost.answer])
+        self.assert_no_growth(before, cost.statements, allowed=14)
 
     def test_the_seated_guests_take_no_more_statements_for_more_of_them(self):
         asked = []

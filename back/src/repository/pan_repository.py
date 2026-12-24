@@ -114,6 +114,10 @@ class PanRepository(BaseRepository[Pan]):
             .all()
         )
 
+    def by_ids(self, ids: Collection[int]) -> list[Pan]:
+        """Loaded together; unknown ids are left out."""
+        return db.session.query(Pan).filter(Pan.id.in_(ids)).all()
+
     def newest_of_each(self, session_id: int) -> set[int]:
         """The id of each author's newest pan in the session."""
         # By id: of the hour that comes twice in autumn, times don't tell which was later.

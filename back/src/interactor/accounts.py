@@ -176,7 +176,7 @@ class Accounts:
         """Keep a guest's account: with a password (and an email, if given) it can sign in again."""
         if user.password is not None:
             raise AccountError(AccountError.Kind.NOT_A_GUEST)
-        if email and self._users.by_email(email):
+        if email and self._email_taken(email, user.name):
             raise AccountError(AccountError.Kind.TAKEN)
         user.password = hash_password(password)
         user.email = email or None
@@ -184,14 +184,10 @@ class Accounts:
 
     def sign_in(self, name_or_email: str, password: str) -> User:
         """The account named by its name or email, if ``password`` is its; an unknown one takes as long to refuse."""
-        users = self._users.by_email_or_name(name_or_email)
-        # Nobody checks an email, so it may be another's name; the password says who is meant.
-        for user in users:
-            if verify_password(password, user.password):
-                return user
-        if not users:
-            verify_password(password, None)
-        raise AccountError(AccountError.Kind.BAD_CREDENTIALS)
+        user = self._users.by_email_or_name(name_or_email)
+        if not verify_password(password, user.password if user else None) or user is None:
+            raise AccountError(AccountError.Kind.BAD_CREDENTIALS)
+        return user
 
     def revoke(self, creator: User, invite_id: int) -> None:
         invite = self._invites.by_id(invite_id)
@@ -232,6 +228,10 @@ class Accounts:
         user.token_version += 1
         db.session.flush()
 
+    def _email_taken(self, email: str, name: str) -> bool:
+        """Whether signing in with it could mean anybody but the account called ``name``."""
+        return self._users.by_email(email) is not None or (email != name and self._users.by_name(email) is not None)
+
     def set_admin(self, user: User, is_admin: bool) -> None:
         """Whether ``user`` is an admin; who may change it is ``Permissions.change_admin``."""
         user.is_admin = is_admin
@@ -239,7 +239,7 @@ class Accounts:
 
     def create_user(self, name: str, email: str | None, password: str | None, is_admin: bool = False) -> User:
         """A new user; without a password, a guest."""
-        if (email and self._users.by_email(email)) or self._users.by_name(name):
+        if (email and self._email_taken(email, name)) or self._users.by_name(name):
             raise AccountError(AccountError.Kind.TAKEN)
         first_level = Levels().starting()
         user = User(
