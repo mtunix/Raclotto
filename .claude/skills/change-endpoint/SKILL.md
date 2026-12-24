@@ -47,6 +47,6 @@ Example in the history: `56b1ec3` "Add photos to pans" (a PUT and a DELETE below
 ## Done when
 
 - The module's and the route's tests, then
-  `venv/bin/python -m unittest back.test.integration.test_openapi back.test.integration.test_reads_do_not_write back.test.integration.test_budgets back.test.unit.test_architecture`
-- `cd front && npx vitest run src/locales` after a new error code
+  `./test.sh back.test.integration.test_openapi back.test.integration.test_reads_do_not_write back.test.integration.test_budgets back.test.unit.test_architecture`
+- `./test.sh front/src/locales` after a new error code
 - `./check.sh`

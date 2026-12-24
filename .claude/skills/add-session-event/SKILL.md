@@ -49,6 +49,6 @@ rolls, a pan highlight, a trade).
 
 ## Done when
 
-- `venv/bin/python -m unittest back.test.integration.test_events back.test.integration.test_chaos_events back.test.integration.test_openapi back.test.integration.test_demo`
-- `cd front && npx vitest run src/locales src/shared/EventDisplay`
+- `./test.sh back.test.integration.test_events back.test.integration.test_chaos_events back.test.integration.test_openapi back.test.integration.test_demo`
+- `./test.sh front/src/locales front/src/shared/EventDisplay`
 - `./check.sh`

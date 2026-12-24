@@ -110,8 +110,8 @@ checks_for() {
     LICENSE | .git-blame-ignore-revs | .vscode/*) ;;
     Dockerfile | .dockerignore | compose.yaml | deploy/* | .env.example | .github/dependabot.yml) ;;
     setup.sh | dev.sh | front/scripts/*.sh) ;;
-    # test_check_script.py reads them.
-    .github/* | check.sh) echo "$backend" ;;
+    # test_check_script.py and test_test_script.py read them.
+    .github/* | check.sh | test.sh) echo "$backend" ;;
     # The frontend's import tests read these too.
     back/test/fixtures/*) echo "$backend vitest" ;;
     back/test/* | back/migrations/* | alembic.ini | requirements-dev.txt) echo "$backend" ;;

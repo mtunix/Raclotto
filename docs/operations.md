@@ -18,7 +18,7 @@ says how the pieces fit, for whoever changes them.
   first checks that this is a version on `master`, then pushes `ghcr.io/mtunix/raclotto:<version>` and
   `:latest`, and creates the GitHub release.
 - **After changing `Dockerfile`, `.dockerignore` or `requirements.txt`** build an image by hand:
-  `gh workflow run ci.yml --ref dev`. No check on a push covers them.
+  `gh workflow run ci.yml --ref dev`. No check on a push builds it.
 - **New screenshot baselines:** `gh workflow run ci.yml --ref <branch> -f update_screenshots=true` commits
   them to that branch and runs nothing else; that commit starts no CI run of its own.
 

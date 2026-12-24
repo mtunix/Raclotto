@@ -28,7 +28,8 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 - What the backend names by an identifier is translated here: achievements by `key` (`shared/achievementText.ts`),
   events by `event_type` and `data` (`eventMessage`, `shared/EventDisplay/sessionEvents.ts`), errors by `code`
   (`failureMessage`, `lib/api/failedRequest.ts`).
-- `locales/translations.test.ts` checks all of this, and that no text promises an ingredient is safe.
+- `locales/translations.test.ts` checks the keys, the texts of identifiers and that none promises an ingredient is
+  safe; neither the formatting nor that `eventMessage` handles a new event.
 
 ## Code
 
@@ -36,6 +37,7 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 - Domain rules live in modules without a view: `model/`, and beside their feature. Those the backend enforces too
   (`model/permissions.ts`, `model/diet.ts`) only hide what it would refuse; what an ingredient is to somebody the
   backend says.
+- **`model/diet.ts` has the one list of allergens and categories.** Never write a second one.
 - Strict TypeScript, no `any`: `unknown` and guards.
 - **The React Compiler skips** a component or hook with `try/finally`, or with a conditional, `&&`, `||` or `?.` inside
   `try/catch`. Write a request as a promise chain. Memoize by hand only where identity matters: an effect's
@@ -54,12 +56,13 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 
 ## Tests
 
-- `npx vitest run <path>` is the edit loop, on a busy machine with `--maxWorkers=2` after the path; then
+- `./test.sh front/src/<path>` from the root is the edit loop, for a file or a folder; then
   `npx tsc -b`, `npm run lint`, and `npm run lint:css` after CSS changes. Lint takes no warnings. An exception is one
-  line with its reason: `eslint-disable-next-line <rule> -- <why>`.
+  line with its reason: `eslint-disable-next-line <rule> -- <why>`, in CSS
+  `/* stylelint-disable-next-line <rule> -- <why> */`.
 - **The extension decides where a test runs:** `*.test.ts` in Node without a DOM (project `logic`), `*.test.tsx` in
   jsdom (project `dom`). One that needs `document`, `window`, `localStorage` or `renderHook` is a `*.test.tsx`, even
-  without JSX. `--project=logic` or `--project=dom` runs one of the two.
+  without JSX.
 - **Trap:** in a `*.test.ts`, code guarded by `typeof window === "undefined"` takes the branch without a browser
   instead of failing.
 - `setupTests.ts` applies to every test (translations, `FakeTransport`, the guard on `console.error`), `setupDom.ts` to

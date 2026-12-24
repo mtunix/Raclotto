@@ -27,7 +27,8 @@ Ask the owner; never decide the same thing somewhere else.
   translation. Whoever avoids an allergen gets only ingredients somebody checked.
 - **Which ingredients a roll may draw: `Drawable`.** Never filter ingredients for drawing anywhere else.
 - **Who may change what: `Permissions`** †, asked by the route inside `with guarded():` (`api/guard.py`),
-  which turns `Forbidden` into a 403. Never compare owners in a route. The modules don't check either.
+  which turns `Forbidden` into a 403. Never compare owners in a route. The modules don't check either,
+  but for `Accounts.seat`, which protects the diet of somebody the manager may not change.
 - **Whether a session takes changes: `refuse_if_closed`** (`interactor/sessions.py`). Every module that changes
   what happens in a session asks it first. The one exception is removing a pan's photo.
 - **Every rolled or hand-picked pan: `PanRoll`.**
@@ -101,10 +102,10 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
   (`make_user`, `make_session`, `make_ingredient`, `make_pan`, `make_invite`) and
   `self.call(method, path, user, body=, query=)`.
 - `recorded_writes()` and `recorded_statements()` say what reached the database.
-- A test fails when a GET in it writes. Three modules hold every endpoint to account:
-  `back/test/integration/test_reads_do_not_write.py`, `back/test/integration/test_openapi.py` (the committed
-  spec) and `back/test/integration/test_budgets.py` (queries and bytes of the hot paths, and
-  no request that loads the bytes of pictures without serving them).
+- A test fails when a GET in it writes. Two modules hold every endpoint to account:
+  `back/test/integration/test_reads_do_not_write.py` and `back/test/integration/test_openapi.py` (the committed
+  spec). `back/test/integration/test_budgets.py` limits the queries and bytes of the hot paths, none of which may
+  load the bytes of a picture; a new hot path or polled GET gets a budget there.
 - Swap collaborators through the constructor (`PanRoll(rng=..., achievements=...)`), not `patch`.
 - The whole suite: `venv/bin/python -m back.test.parallel --workers N`, with coverage and SQLAlchemy's warnings
   as errors, like CI. A single module run with `unittest` lets those warnings pass.

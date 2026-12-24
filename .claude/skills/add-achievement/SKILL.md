@@ -5,7 +5,7 @@ description: Steps for adding an achievement to Raclotto, or giving an unfinishe
 
 # Add an achievement
 
-Examples in the history: `c234090` "Implement seven achievements" (many rules at once), `1d28a39` "Give
+Examples in the history: `c234090` "Make seven more achievements earnable" (many rules at once), `1d28a39` "Give
 ingredients traits and finish eight achievements" (rules that ask what an ingredient is).
 
 1. **Key.** Add `<key>` to `AchievementKey` in `back/src/entity/achievement.py`.
@@ -40,6 +40,6 @@ ingredients traits and finish eight achievements" (rules that ask what an ingred
 
 ## Done when
 
-- `venv/bin/python -m unittest back.test.unit.interactor.test_achievement_evaluators back.test.integration.test_achievements back.test.unit.test_architecture`
-- `cd front && npx vitest run src/locales` (names every missing text)
+- `./test.sh back.test.unit.interactor.test_achievement_evaluators back.test.integration.test_achievements back.test.unit.test_architecture`
+- `./test.sh front/src/locales` (names every missing text)
 - `./check.sh`

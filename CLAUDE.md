@@ -51,14 +51,13 @@ From the repo root:
 ./setup.sh            # installs what venv/ and front/node_modules lack; does nothing when they are current
 ./check.sh            # the checks of CI that your changes since origin/dev can break; the last line is the verdict
 ./dev.sh --demo       # both servers with a demo evening in instance/demo.db, for this machine only
-venv/bin/python -m unittest back.test.integration.test_pan_roll    # one backend test module
-cd front && npx vitest run src/model/diet.test.ts                  # one frontend test file
+./test.sh back/test/integration/test_pan_roll.py front/src/model/diet.test.ts   # single tests, of either side
 ```
 
 - `./setup.sh`: `--quiet` says only what it installs, `--check` installs nothing and fails if something is
   due, `--browser` also gets the Chromium for the end-to-end tests.
 - `./check.sh`: `--all` runs everything, `--workers N` limits its processes (default: half the cores). It
-  counts uncommitted changes and changes no file. Read the verdict to its end: it names what did not run.
+  counts uncommitted changes and changes no tracked file. Read the verdict to its end: it names what did not run.
 - `./dev.sh` without `--demo` serves your own database, with `admin` / `admin` if that is new.
 
 **Verify what you changed, not the whole repo.** Loop on the narrowest test, then run `./check.sh` once
@@ -92,7 +91,7 @@ longer belongs in `docs/`. Tone: plain and declarative, no hedging, no "note tha
 
 Start it at the repository's root: only there it reads `.claude/settings.json`. That allows the checks above
 without asking, and its hooks install what a new checkout lacks, in the background, format each Python file
-you edit and refuse edits of generated files.
+you edit there and refuse edits of generated files.
 
 ## Agent skills
 
