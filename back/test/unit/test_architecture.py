@@ -208,7 +208,7 @@ class LayerTest(RuleTest):
 
         self.hold(
             "Layers: api > dto > interactor > repository > entity > the driver's database and clock; a handler leaves "
-            "the database to the modules it calls (CLAUDE.md, Where things live; ADR 0008).",
+            "the database to the modules it calls (back/CLAUDE.md, Layers; ADR 0008).",
             upward(),
             {
                 "api/base_api.py": "owns the request's transaction (ADR 0008)",
@@ -220,7 +220,7 @@ class LayerTest(RuleTest):
     def test_an_achievements_rule_never_queries(self):
         self.hold(
             "An achievement's rule judges the `History` that `Achievements.record` loads once for everybody; one that "
-            "queries itself may do it for each member on each roll (CLAUDE.md, `achievements.py`; ADR 0002).",
+            "queries itself may do it for each member on each roll (back/CLAUDE.md, Rules with one owner; ADR 0002).",
             (
                 source.finding(node)
                 for source in sources()
@@ -234,7 +234,7 @@ class LayerTest(RuleTest):
     def test_a_migration_imports_nothing_of_the_app(self):
         self.hold(
             "A revision freezes the data it needs: the app it would import is another one by the time somebody "
-            "upgrades (CLAUDE.md, Schema changes; ADR 0004).",
+            "upgrades (back/CLAUDE.md, Schema; ADR 0004).",
             (
                 source.finding(node)
                 for source in sources("migrations")
@@ -347,8 +347,8 @@ class OwnershipTest(RuleTest):
                     yield source.finding(node)
 
         self.hold(
-            "Who may change what is `Permissions`'s question; a route asks it inside `with guarded():` (CLAUDE.md, "
-            "`permissions.py`; ADR 0018).",
+            "Who may change what is `Permissions`'s question; a route asks it inside `with guarded():` "
+            "(back/CLAUDE.md, Rules with one owner; ADR 0018).",
             (finding for source in sources() if source.file.startswith("api/") for finding in deciding(source)),
         )
 
@@ -390,7 +390,7 @@ class SingleOwnerTest(RuleTest):
         handed_on = "hands the environment to `driver/config.py`"
         self.hold(
             "`driver/config.py` alone reads the environment, so that every setting is checked at startup and listed in "
-            "one place (CLAUDE.md, Configuration).",
+            "one place (back/CLAUDE.md, Rules with one owner).",
             (
                 source.finding(node)
                 for source in (*sources(), *sources("migrations"))
@@ -439,8 +439,8 @@ class SingleOwnerTest(RuleTest):
                     yield source.finding(text)
 
         self.hold(
-            "What is special about an achievement is in its evaluator, registered under its key (CLAUDE.md, "
-            "`achievements.py`; ADR 0002).",
+            "What is special about an achievement is in its evaluator, registered under its key "
+            "(back/CLAUDE.md, Rules with one owner; ADR 0002).",
             (finding for source in sources() for finding in naming(source)),
             {
                 "interactor/achievement_registry.py": "registers the evaluators",

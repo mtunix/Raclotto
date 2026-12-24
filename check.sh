@@ -20,6 +20,9 @@ check_format() { venv/bin/ruff format --check; }
 # CI: venv/bin/coverage report --format=markdown | tee -a "$GITHUB_STEP_SUMMARY"
 check_backend() { venv/bin/python -m back.test.parallel --workers "$1"; }
 
+# A part of the backend suite, for changes that need no more of it.
+check_guides() { venv/bin/python -m unittest back.test.unit.test_guides; }
+
 # CI: venv/bin/mypy
 check_mypy() { venv/bin/mypy; }
 
@@ -73,7 +76,7 @@ check_e2e() {
 }
 
 # In the order they start. e2e comes last and alone: its browser tests time out beside other work.
-CHECKS=(ruff format eslint mypy tsc stylelint contract build backend vitest e2e)
+CHECKS=(guides ruff format eslint mypy tsc stylelint contract build backend vitest e2e)
 
 root=$PWD
 export CI=true NO_COLOR=1
@@ -95,14 +98,16 @@ free_port() {
   "$root/venv/bin/python" -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'
 }
 
-# What a changed file can break, following "Verify what you changed" in CLAUDE.md; a file nobody thought of: everything.
+# What a changed file can break; a file nobody thought of: everything.
 checks_for() {
   local backend="ruff format mypy backend" frontend="tsc eslint vitest build"
   case $1 in
     # ruff leaves out what it ignores.
     .gitignore) echo "ruff format" ;;
+    # test_guides.py reads the agents' guides, and what they name.
+    *.md | docs/* | .claude/*) echo guides ;;
     # Read by people only, or by nothing CI's test jobs run.
-    *.md | docs/* | LICENSE | .git-blame-ignore-revs | .vscode/* | .claude/*) ;;
+    LICENSE | .git-blame-ignore-revs | .vscode/*) ;;
     Dockerfile | .dockerignore | compose.yaml | deploy/* | .env.example | .github/dependabot.yml) ;;
     setup.sh | dev.sh | front/scripts/*.sh) ;;
     # test_check_script.py reads them.
@@ -116,6 +121,8 @@ checks_for() {
     front/src/*.css) echo "$frontend stylelint" ;;
     front/src/*) echo "$frontend" ;;
     front/e2e/*) echo "tsc eslint e2e" ;;
+    # The guides name its scripts.
+    front/package.json) echo "$frontend stylelint contract e2e guides" ;;
     front/*) echo "$frontend stylelint contract e2e" ;;
     *) echo "${CHECKS[*]}" ;;
   esac
@@ -185,6 +192,8 @@ if [ -z "$everything" ]; then
       names=$(checks_for "$file")
       [ -n "$names" ] || uncovered+=("$file")
       for name in $names; do chosen[$name]=1; done
+      # A guide may still name it.
+      [ -e "$file" ] || chosen[guides]=1
     done < "$run/changed"
     echo "Changed since $against ($(git rev-parse --short "$base")), uncommitted files included: $count; workers: $workers"
   else
@@ -196,6 +205,7 @@ if [ -n "$everything" ]; then for name in "${CHECKS[@]}"; do chosen[$name]=1; do
 
 waiting=() left_out=()
 for name in "${CHECKS[@]}"; do
+  if [ "$name" = guides ] && [ -n "${chosen[backend]:-}" ]; then continue; fi
   if [ -n "${chosen[$name]:-}" ]; then waiting+=("$name"); else left_out+=("$name"); fi
 done
 

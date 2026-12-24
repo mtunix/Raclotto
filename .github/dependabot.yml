@@ -38,7 +38,7 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # TS 7's native compiler has no JS API yet (see CLAUDE.md).
+      # TS 7's native compiler has no JS API yet (see front/CLAUDE.md).
       - dependency-name: typescript
         update-types: [version-update:semver-major]
       # babel-plugin-react-compiler 1.0 misreads Babel 8's AST and silently skips most components.
