@@ -1,9 +1,9 @@
 """The guides for agents name only what exists: paths, modules, npm scripts and ADRs.
 
-They are the CLAUDE.md files, the project's skills and docs/operations.md. Only what is marked as code counts, and
-of that only what is plainly a path: it ends in a known extension or a slash, or starts with a folder that is there.
-What holds a placeholder (`<key>`, `...`, `$name`) is left alone. A path may start at the repository's root or at the
-folders its guide says; a glob needs one match.
+They are the CLAUDE.md files, the project's skills and docs/operations.md; the shared settings are read too. Only
+what is marked as code counts, and of that only what is plainly a path: it ends in a known extension or a slash, or
+starts with a folder that is there. What holds a placeholder (`<key>`, `...`, `$name`) is left alone. A path may
+start at the repository's root or at the folders its guide says; a glob needs one match.
 """
 
 import json
@@ -48,6 +48,10 @@ PLACEHOLDER = re.compile(r"[<>$…]|\.\.\.")
 def guides() -> dict[str, tuple[str, ...]]:
     skills = sorted((ROOT / ".claude").glob("skills/**/*.md"))
     return {**GUIDES, **{skill.relative_to(ROOT).as_posix(): SKILL_BASES for skill in skills}}
+
+
+def npm_scripts() -> set[str]:
+    return set(json.loads((ROOT / "front/package.json").read_text())["scripts"])
 
 
 def code_in(text: str) -> Iterator[str]:
@@ -104,12 +108,19 @@ def missing(text: str, bases: tuple[str, ...], scripts: set[str]) -> list[str]:
 
 class GuidesTest(unittest.TestCase):
     def test_they_name_only_what_exists(self):
-        scripts = set(json.loads((ROOT / "front/package.json").read_text())["scripts"])
         for guide, bases in guides().items():
             with self.subTest(guide):
                 self.assertEqual(
-                    missing((ROOT / guide).read_text(), bases, scripts), [], f"{guide} names what isn't there"
+                    missing((ROOT / guide).read_text(), bases, npm_scripts()), [], f"{guide} names what isn't there"
                 )
+
+    def test_the_shared_settings_name_only_what_exists(self):
+        settings = json.loads((ROOT / ".claude/settings.json").read_text())
+        hooks = [hook for groups in settings["hooks"].values() for group in groups for hook in group["hooks"]]
+        named = [rule.removeprefix("Bash(").removesuffix(")") for rule in settings["permissions"]["allow"]]
+        named += [arg.removeprefix("${CLAUDE_PROJECT_DIR}/") for hook in hooks for arg in hook["args"]]
+
+        self.assertEqual(missing("\n".join(f"`{name}`" for name in named), (), npm_scripts()), [])
 
     def test_the_root_guide_stays_short(self):
         size = (ROOT / "CLAUDE.md").stat().st_size

@@ -88,6 +88,12 @@ narration of your own edit (`# changed this to fix the filter`), rationale essay
 repeat the signature, `:param:` blocks. A module docstring may explain the module's concept; anything
 longer belongs in `docs/`. Tone: plain and declarative, no hedging, no "note that", no exclamation marks.
 
+## Claude Code
+
+Start it at the repository's root: only there it reads `.claude/settings.json`. That allows the checks above
+without asking, and its hooks install what a new checkout lacks, in the background, format each Python file
+you edit and refuse edits of generated files.
+
 ## Agent skills
 
 - **Issue tracker:** GitHub Issues on `mtunix/Raclotto`, via `gh`: `docs/agents/issue-tracker.md`.
