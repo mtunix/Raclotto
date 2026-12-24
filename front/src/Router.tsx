@@ -1,5 +1,6 @@
-import {createBrowserRouter} from "react-router";
+import {createBrowserRouter, Navigate} from "react-router";
 import ErrorPage from "./shared/ErrorPage/ErrorPage";
+import {lazyPage} from "./shared/ErrorPage/lazyPage";
 import App from "./App";
 import {StartScreen} from "./shared/StartScreen/StartScreen";
 import {MainScreen} from "./shared/MainScreen/MainScreen";
@@ -23,27 +24,25 @@ export const RaclottoRouter = createBrowserRouter([
             },
             {
                 path: "register",
-                lazy: {Component: async () => (await import("./features/auth/components/RegisterView")).RegisterView},
+                lazy: lazyPage(async () => (await import("./features/auth/components/RegisterView")).RegisterView),
                 errorElement: <ErrorPage/>,
             },
             {
                 path: "join/:code",
-                lazy: {Component: async () => (await import("./features/auth/components/JoinView")).JoinView},
+                lazy: lazyPage(async () => (await import("./features/auth/components/JoinView")).JoinView),
                 errorElement: <ErrorPage/>,
             },
             {
                 path: "rules",
-                lazy: {Component: async () => (await import("./shared/Rules/RulesView")).RulesView},
+                lazy: lazyPage(async () => (await import("./shared/Rules/RulesView")).RulesView),
                 errorElement: <ErrorPage/>,
             },
             {
                 path: "recap/:sessionKey",
-                lazy: {
-                    element: async () => {
-                        const {RecapView} = await import("./features/recap/RecapView");
-                        return <ProtectedRoute><RecapView/></ProtectedRoute>;
-                    },
-                },
+                lazy: lazyPage(async () => {
+                    const {RecapView} = await import("./features/recap/RecapView");
+                    return () => <ProtectedRoute><RecapView/></ProtectedRoute>;
+                }),
                 errorElement: <ErrorPage/>,
             },
             {
@@ -70,42 +69,42 @@ export const RaclottoRouter = createBrowserRouter([
                         children: [
                             {
                                 index: true,
-                                element: <></>, // Empty fragment for base route
+                                element: <Navigate to="generate" replace/>,
                                 errorElement: <ErrorPage/>,
                             },
                             {
                                 path: "dashboard",
-                                lazy: {Component: async () => (await import("./features/dashboard/components/Dashboard")).Dashboard},
+                                lazy: lazyPage(async () => (await import("./features/dashboard/components/Dashboard")).Dashboard),
                                 errorElement: <ErrorPage/>,
                             },
                             {
                                 path: "generate",
-                                lazy: {Component: async () => (await import("./features/generation/GenerateView/GenerateView")).GenerateView},
+                                lazy: lazyPage(async () => (await import("./features/generation/GenerateView/GenerateView")).GenerateView),
                                 errorElement: <ErrorPage/>,
                             },
                             {
                                 path: "history",
-                                lazy: {Component: async () => (await import("./features/history/components/HistoryView")).HistoryView},
+                                lazy: lazyPage(async () => (await import("./features/history/components/HistoryView")).HistoryView),
                                 errorElement: <ErrorPage/>,
                             },
                             {
                                 path: "add",
-                                lazy: {Component: async () => (await import("./features/ingredients/components/KitchenManagement")).KitchenManagement},
+                                lazy: lazyPage(async () => (await import("./features/ingredients/components/KitchenManagement")).KitchenManagement),
                                 errorElement: <ErrorPage/>,
                             },
                             {
                                 path: "settings",
-                                lazy: {Component: async () => (await import("./features/settings/SettingsView")).SettingsView},
+                                lazy: lazyPage(async () => (await import("./features/settings/SettingsView")).SettingsView),
                                 errorElement: <ErrorPage/>,
                             },
                             {
                                 path: "achievements",
-                                lazy: {Component: async () => (await import("./features/achievements/AchievementView")).AchievementView},
+                                lazy: lazyPage(async () => (await import("./features/achievements/AchievementView")).AchievementView),
                                 errorElement: <ErrorPage/>,
                             },
                             {
                                 path: "profile/:userId?",
-                                lazy: {Component: async () => (await import("./features/profile/ProfileView")).ProfileView},
+                                lazy: lazyPage(async () => (await import("./features/profile/ProfileView")).ProfileView),
                                 errorElement: <ErrorPage/>,
                             },
                         ]

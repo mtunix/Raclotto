@@ -58,8 +58,8 @@ export async function createSession(page: Page, prefix = "E2E"): Promise<Session
   await page.goto("/");
   await page.getByPlaceholder(t("session.sessionNamePlaceholder")).fill(name);
   await page.getByRole("button", { name: t("common.create") }).click();
-  await page.waitForURL(/\/\d+$/);
-  const id = Number(new URL(page.url()).pathname.slice(1));
+  await page.waitForURL(/\/\d+\/add$/);
+  const id = Number(new URL(page.url()).pathname.split("/")[1]);
   const session = await (await api(page)).get<Session>(`/sessions/${id}`);
   return { id, key: session.key, name };
 }

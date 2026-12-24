@@ -89,7 +89,7 @@ const PAGE_TITLES: [string, string][] = [
     ["/profile", "profile.title"],
 ];
 
-/** The title of the session's page at `path`; its start page has none. */
+/** The title of the session's page at `path`; the address of the session alone has none, it leads on to rolling. */
 function pageTitle(path: string, t: TFunction): string | undefined {
     const match = PAGE_TITLES.find(([segment]) => path.includes(segment));
     return match && t(match[1]);

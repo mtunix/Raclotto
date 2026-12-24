@@ -163,7 +163,7 @@ describe('SessionSelector', () => {
         expect(screen.getByText('common.create').closest('button')).toBeDisabled();
     });
 
-    it('creates a session under the trimmed name and opens it once the session lists show it', async () => {
+    it('creates a session under the trimmed name and opens its ingredients once the session lists show it', async () => {
         const created: SessionDto = { ...session, id: 7, key: 'new', name: 'Friday' };
         fake.on('POST', '/sessions', created);
         renderRoute(<SessionSelector />, { sharedCache: true });
@@ -172,7 +172,7 @@ describe('SessionSelector', () => {
         fireEvent.change(screen.getByPlaceholderText('session.sessionNamePlaceholder'), { target: { value: '  Friday ' } });
         fireEvent.click(screen.getByText('common.create'));
 
-        await waitFor(() => expect(currentPath()).toBe(`/${created.id}`));
+        await waitFor(() => expect(currentPath()).toBe(`/${created.id}/add`));
         expect(fake.last('POST', '/sessions')?.body).toEqual({ name: 'Friday' });
         expect(listedAfter('/sessions')).toBe(true);
     });

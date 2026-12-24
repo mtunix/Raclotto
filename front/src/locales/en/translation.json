@@ -590,6 +590,11 @@
     "no_data_available": {
       "title": "No Data Available",
       "message": "No data is currently available."
+    },
+    "page_not_loaded": {
+      "title": "Page not loaded",
+      "message": "The connection may be gone, or there is a new version of Raclotto.",
+      "reload": "Reload"
     }
   },
   "recap": {

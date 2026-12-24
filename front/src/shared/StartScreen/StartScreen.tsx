@@ -155,7 +155,7 @@ export function SessionSelector() {
         if (sessionName.trim().length === 0) {
             return;
         }
-        void run(() => sessionLifecycle.create(sessionName.trim()).then((session) => navigate(`/${session.id}`)), {
+        void run(() => sessionLifecycle.create(sessionName.trim()).then((session) => navigate(`/${session.id}/add`)), {
             failed: t("session.createFailed"),
         });
     }
