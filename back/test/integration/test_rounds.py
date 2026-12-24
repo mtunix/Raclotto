@@ -254,7 +254,7 @@ class ServedTest(RoundTest):
         with self.recorded_statements() as statements:
             self.rounds().roll(self.host, self.session, new_id(), [user.id for user in users], OPTIONS)
 
-        self.assertLess(len(statements), 550)
+        self.assert_at_most(549, statements)
 
 
 class SkippedTest(RoundTest):

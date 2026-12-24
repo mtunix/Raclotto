@@ -98,7 +98,7 @@ class TestAchievementApi(AppTest):
             self.statuses(user)
 
         # 14 today; loading the user's pans twice, or each pan's session eagerly, goes over.
-        self.assertLessEqual(len(statements), 16, "\n".join(statements))
+        self.assert_at_most(16, statements)
 
     def test_progress_after_three_ratings(self):
         self.rate_distinct_pans(3)

@@ -1,9 +1,7 @@
 import base64
-from collections.abc import Iterator
-from contextlib import contextmanager
 from datetime import timedelta
 
-from sqlalchemy import event, select
+from sqlalchemy import select
 
 from back.src.auth.throttle import PhotoLimit
 from back.src.driver.database import db
@@ -37,20 +35,6 @@ class TestPanApi(AppTest):
         """The user, loaded into an emptied session so a request loads everything else itself."""
         db.session.expunge_all()
         return db.session.get_one(User, user_id)
-
-    @contextmanager
-    def count_selects(self) -> Iterator[list[str]]:
-        statements: list[str] = []
-
-        def record(conn, cursor, statement, *args):
-            if statement.lstrip().upper().startswith("SELECT"):
-                statements.append(statement)
-
-        event.listen(db.engine, "before_cursor_execute", record)
-        try:
-            yield statements
-        finally:
-            event.remove(db.engine, "before_cursor_execute", record)
 
     def test_list_pages_newest_first(self):
         pans = [self.make_pan(self.ana, self.s1, [self.potato], minutes_ago=m) for m in (5, 4, 3, 2, 1)]
@@ -151,15 +135,15 @@ class TestPanApi(AppTest):
             self.make_pan(user, self.s1, [self.potato])
 
         ana = self.alone(self.ana.id)
-        with self.count_selects() as one_pan:
+        with self.recorded_statements(("SELECT",)) as one_pan:
             self.page(ana, session_key="s1", limit=1)
         ana = self.alone(self.ana.id)
-        with self.count_selects() as six_pans:
+        with self.recorded_statements(("SELECT",)) as six_pans:
             page = self.page(ana, session_key="s1")
 
         self.assertEqual(len(page.items), 6)
         self.assertEqual({p.author.name if p.author else None for p in page.items}, {"ana", "ben", "carl"})
-        self.assertEqual(len(six_pans), len(one_pan), "\n".join(six_pans))
+        self.assert_no_growth(one_pan, six_pans)
 
     def test_sessions_the_authors_never_joined_load_together(self):
         for key in ("s3", "s4", "s5", "s6"):

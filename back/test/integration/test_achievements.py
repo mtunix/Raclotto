@@ -19,7 +19,7 @@ from back.src.interactor.pan_roll import PanRoll, RollOptions
 from back.src.interactor.sessions import Sessions
 from back.src.repository.achievement_repository import AchievementRepository
 from back.src.repository.user_achievement_progress_repository import UserAchievementProgressRepository
-from back.test.support import AppTest
+from back.test.support import AppTest, Statements
 
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
 DUEL = "Zeit für ein D- D- D- Duell!"
@@ -203,14 +203,14 @@ class TestAchievements(AppTest):
         ana_id = self.ana.id
         evaluators = dict(EVALUATORS)
 
-        def count_statements() -> int:
+        def sent() -> Statements:
             db.session.expunge_all()
             ana = db.session.get_one(User, ana_id)
             with self.recorded_statements() as statements:
                 Achievements(evaluators=evaluators).statuses(ana)
-            return len(statements)
+            return statements
 
-        before = count_statements()
+        before = sent()
 
         extras = [Achievement(key=f"extra_{n}", title=f"extra {n}", value=1, hidden=False) for n in range(20)]
         evaluators.update((f"extra_{n}", evaluators["first_blood"]) for n in range(20))
@@ -219,7 +219,7 @@ class TestAchievements(AppTest):
         holder.achievements.extend(extras[:10])
         db.session.commit()
 
-        self.assertEqual(count_statements(), before)
+        self.assert_no_growth(before, sent())
 
     def king_of_the_sauce(self, user):
         return next(s for s in self.achievements.statuses(user) if s.achievement.key == "king_of_the_sauce")
