@@ -14,6 +14,7 @@ import type { UserSummaryDto } from './userSummaryDto';
 export interface PanDto {
   author: UserSummaryDto | null;
   cheese_level: number | null;
+  cheese_on_strike: boolean;
   highlights: PanDtoHighlightsItem[];
   id: number;
   ingredient_of_the_hour: boolean;

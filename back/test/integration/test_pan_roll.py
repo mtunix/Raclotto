@@ -3,6 +3,7 @@ import unittest
 from datetime import datetime
 
 from back.src.driver.database import db
+from back.src.dto.event import PanSwapEventDto
 from back.src.dto.pan import PanDto, RollOutcomeDto
 from back.src.dto.user import UserSummaryDto
 from back.src.entity.event import Event
@@ -421,7 +422,7 @@ class TestRollRoutes(AppTest):
         self.assertGreater(outcome.reward.xp_gained, 0)
         self.assertIn("first_blood", [a.key for a in outcome.achievements])
         # The session's first roll picks its first ingredient of the hour.
-        self.assertEqual([event.event_type for event in outcome.events], ["ingredient_of_the_hour"])
+        self.assertEqual([event.root.event_type for event in outcome.events], ["ingredient_of_the_hour"])
 
     def test_every_roll_route_names_the_author(self):
         for path, body in (
@@ -516,10 +517,9 @@ class TestRollRoutes(AppTest):
         outcome = self.assert_outcome(self.roll("/pans/generate", {"num_fill": 1, "num_sauce": 1}, user=ben))
 
         [event] = outcome.events
-        self.assertEqual(event.event_type, "pan_swap")
-        assert event.data is not None
-        self.assertEqual(event.data["pan2_user_name"], "ana")
-        self.assertEqual(event.data["pan1_id"], outcome.pan.id)
+        assert isinstance(event.root, PanSwapEventDto) and event.root.data is not None
+        self.assertEqual(event.root.data["pan2_user_name"], "ana")
+        self.assertEqual(event.root.data["pan1_id"], outcome.pan.id)
 
     def test_roll_errors_map_to_http_errors(self):
         missing = self.roll("/pans/generate", {}, session_key="nope")

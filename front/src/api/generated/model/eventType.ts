@@ -8,7 +8,7 @@
 /**
  * The types the backend evaluates; only these can be configured, and the frontend translates each.
  *
- * Responses carry any stored type, since the old API saved configs for any.
+ * Configs answer with any stored type, since the old API saved them for any.
  */
 export type EventType = typeof EventType[keyof typeof EventType];
 

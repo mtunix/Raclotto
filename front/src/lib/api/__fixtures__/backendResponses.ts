@@ -30,18 +30,19 @@ export const rollOutcome: RollOutcomeDto = {
   ],
   "events": [
     {
-      "created_at": "2026-12-24T20:03:49.754652+01:00",
+      "created_at": "2026-12-25T00:05:06.381780+01:00",
       "data": {
         "pan1_id": 2,
-        "pan1_name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+        "pan1_name": "Kuschelige Raclotto-Pfanne",
         "pan1_user_id": 1,
         "pan1_user_name": "Ada",
         "pan2_id": 1,
-        "pan2_name": "Launische Raclotto-Pfanne",
+        "pan2_name": "Frostige Raclotto-Pfanne",
         "pan2_user_id": 2,
         "pan2_user_name": "Ben",
         "time_window_minutes": 10
       },
+      "ends_at": "2026-12-25T00:15:06.381780+01:00",
       "event_type": "pan_swap",
       "id": 2,
       "session_id": 1
@@ -55,9 +56,10 @@ export const rollOutcome: RollOutcomeDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+      "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
     },
-    "cheese_level": 5,
+    "cheese_level": 9,
+    "cheese_on_strike": false,
     "highlights": [
       "ingredient_of_the_hour",
       "pan_swap"
@@ -135,7 +137,7 @@ export const rollOutcome: RollOutcomeDto = {
         "wildcard": false
       }
     ],
-    "name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+    "name": "Kuschelige Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -158,7 +160,7 @@ export const rollOutcome: RollOutcomeDto = {
     "session_creator_id": 1,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-24T20:03:49.742630+01:00",
+    "timestamp": "2026-12-25T00:05:06.369694+01:00",
     "user_id": 1
   },
   "reward": {
@@ -208,9 +210,10 @@ export const handPickedOutcome: RollOutcomeDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+      "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
     },
     "cheese_level": 0,
+    "cheese_on_strike": false,
     "highlights": [],
     "id": 3,
     "ingredient_of_the_hour": false,
@@ -285,7 +288,7 @@ export const handPickedOutcome: RollOutcomeDto = {
         "wildcard": false
       }
     ],
-    "name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+    "name": "Kuschelige Raclotto-Pfanne",
     "photo": null,
     "preparation_type": null,
     "preparation_type_id": null,
@@ -298,7 +301,7 @@ export const handPickedOutcome: RollOutcomeDto = {
     "session_creator_id": 1,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-24T20:03:50.637698+01:00",
+    "timestamp": "2026-12-25T00:05:07.371116+01:00",
     "user_id": 1
   },
   "reward": {
@@ -349,9 +352,10 @@ export const panPage: PanPageDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+        "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
       },
-      "cheese_level": 5,
+      "cheese_level": 9,
+      "cheese_on_strike": false,
       "highlights": [
         "ingredient_of_the_hour",
         "pan_swap"
@@ -429,7 +433,7 @@ export const panPage: PanPageDto = {
           "wildcard": false
         }
       ],
-      "name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+      "name": "Kuschelige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": {
         "id": 1,
@@ -460,7 +464,7 @@ export const panPage: PanPageDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T20:03:49.742630+01:00",
+      "timestamp": "2026-12-25T00:05:06.369694+01:00",
       "user_id": 1
     }
   ],
@@ -484,7 +488,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+      "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
     },
     {
       "border_effect": "none",
@@ -499,7 +503,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
 };
 
 export const loginResult: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5ODc0MzgzMCwiaWF0IjoxNzk4MTM5MDMwfQ.l0VdaPTFS6Dz73xK-TwK_ekv9hdWpFslp4uloJGmXTI",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5ODc1ODMwNiwiaWF0IjoxNzk4MTUzNTA2fQ.AdlFE1sHwDoO-xLX5cEa6bk9gqpoC08rpqYvUB1lUww",
   "user": {
     "add_ingredient_of_the_hour": false,
     "allergen_notice_due": false,
@@ -536,7 +540,7 @@ export const loginResult: AuthResultDto = {
       "required_experience": 250
     },
     "nuts": true,
-    "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw",
+    "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA",
     "shellfish": true,
     "vegan": true,
     "vegetarian": true
@@ -579,7 +583,7 @@ export const me: MeDto = {
     "required_experience": 250
   },
   "nuts": true,
-  "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw",
+  "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA",
   "shellfish": true,
   "vegan": true,
   "vegetarian": true
@@ -890,7 +894,7 @@ export const userProfile: UserProfileDto = {
     "name": "level.kartoffelPionier",
     "required_experience": 250
   },
-  "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+  "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
 };
 
 export const userStats: UserStatsDto = {
@@ -953,9 +957,10 @@ export const userStats: UserStatsDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+      "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
     },
-    "cheese_level": 5,
+    "cheese_level": 9,
+    "cheese_on_strike": false,
     "highlights": [
       "ingredient_of_the_hour",
       "pan_swap"
@@ -1033,7 +1038,7 @@ export const userStats: UserStatsDto = {
         "wildcard": false
       }
     ],
-    "name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+    "name": "Kuschelige Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -1064,7 +1069,7 @@ export const userStats: UserStatsDto = {
     "session_creator_id": 1,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-24T20:03:49.742630+01:00",
+    "timestamp": "2026-12-25T00:05:06.369694+01:00",
     "user_id": 1
   },
   "most_pans_session": {
@@ -1079,20 +1084,20 @@ export const userStats: UserStatsDto = {
 };
 
 export const invite: InviteDto = {
-  "created_at": "2026-12-24T20:03:50.165217+01:00",
-  "expires_at": "2026-12-31T20:03:50.163585+01:00",
+  "created_at": "2026-12-25T00:05:06.949894+01:00",
+  "expires_at": "2027-01-01T00:05:06.948458+01:00",
   "id": 1,
   "is_used": false,
-  "token": "3XOfPfwD-H0GUvHUcleXqaKTf_fiDmchkP_Q1lc7Akc",
+  "token": "RUUhCSRU-yeQBWHVaGu8c0oUQb0184Ji-0fVGW3pGUU",
   "used_at": null
 };
 
 export const inviteLookup: InviteLookupDto = {
-  "expires_at": "2026-12-31T20:03:50.163585+01:00"
+  "expires_at": "2027-01-01T00:05:06.948458+01:00"
 };
 
 export const registration: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5ODc0MzgzMSwiaWF0IjoxNzk4MTM5MDMxfQ.HrAY5ioagcwFzTBOEWtGxE6RaNAiCHbqBdncQcvAgfM",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5ODc1ODMwNywiaWF0IjoxNzk4MTUzNTA3fQ.ejhISh9-Yd_Y_KPHtD8YkiSGBI0NCLr_4SgZRsKkxgc",
   "user": {
     "add_ingredient_of_the_hour": false,
     "allergen_notice_due": false,
@@ -1140,18 +1145,18 @@ export const session: SessionDto = {
   "active": true,
   "created_by_user_id": 1,
   "id": 1,
-  "join_code": "l8vUbToucUrX",
+  "join_code": "QGS_I_mb3dBS",
   "key": "s1",
   "name": "s1",
   "party": null,
-  "timestamp": "2026-12-24T20:03:49.554100+01:00"
+  "timestamp": "2026-12-25T00:05:06.104033+01:00"
 };
 
 export const partySession: SessionDto = {
   "active": true,
   "created_by_user_id": 1,
   "id": 1,
-  "join_code": "l8vUbToucUrX",
+  "join_code": "QGS_I_mb3dBS",
   "key": "s1",
   "name": "s1",
   "party": {
@@ -1168,12 +1173,12 @@ export const partySession: SessionDto = {
         "active": false,
         "created_by_user_id": 1,
         "id": 2,
-        "key": "4633bce3-42eb-4f87-bd05-c04fa0e0a012",
+        "key": "b34cd1df-0f72-4d58-a43b-33c417b45991",
         "name": "Garden"
       }
     ]
   },
-  "timestamp": "2026-12-24T20:03:49.554100+01:00"
+  "timestamp": "2026-12-25T00:05:06.104033+01:00"
 };
 
 export const sessions: SessionDto[] = [
@@ -1181,11 +1186,11 @@ export const sessions: SessionDto[] = [
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "l8vUbToucUrX",
+    "join_code": "QGS_I_mb3dBS",
     "key": "s1",
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-24T20:03:49.554100+01:00"
+    "timestamp": "2026-12-25T00:05:06.104033+01:00"
   }
 ];
 
@@ -1317,7 +1322,7 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "gluten": false,
     "histamine": false,
     "id": 4,
-    "label_version": "2026-12-24T19:03:50.208591",
+    "label_version": "2026-12-24T23:05:06.991007",
     "lactose": false,
     "meat": false,
     "name": "Leek",
@@ -1910,28 +1915,30 @@ export const leaderboard: LeaderboardEntryDto[] = [
 
 export const events: EventDto[] = [
   {
-    "created_at": "2026-12-24T20:03:49.754652+01:00",
+    "created_at": "2026-12-25T00:05:06.381780+01:00",
     "data": {
       "pan1_id": 2,
-      "pan1_name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+      "pan1_name": "Kuschelige Raclotto-Pfanne",
       "pan1_user_id": 1,
       "pan1_user_name": "Ada",
       "pan2_id": 1,
-      "pan2_name": "Launische Raclotto-Pfanne",
+      "pan2_name": "Frostige Raclotto-Pfanne",
       "pan2_user_id": 2,
       "pan2_user_name": "Ben",
       "time_window_minutes": 10
     },
+    "ends_at": "2026-12-25T00:15:06.381780+01:00",
     "event_type": "pan_swap",
     "id": 2,
     "session_id": 1
   },
   {
-    "created_at": "2026-12-24T20:03:49.618509+01:00",
+    "created_at": "2026-12-25T00:05:06.195351+01:00",
     "data": {
-      "ingredient_id": 2,
-      "ingredient_name": "Pork"
+      "ingredient_id": 1,
+      "ingredient_name": "Potato"
     },
+    "ends_at": null,
     "event_type": "ingredient_of_the_hour",
     "id": 1,
     "session_id": 1
@@ -1966,28 +1973,30 @@ export const stats: StatsDto = {
   },
   "events": [
     {
-      "created_at": "2026-12-24T20:03:49.754652+01:00",
+      "created_at": "2026-12-25T00:05:06.381780+01:00",
       "data": {
         "pan1_id": 2,
-        "pan1_name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+        "pan1_name": "Kuschelige Raclotto-Pfanne",
         "pan1_user_id": 1,
         "pan1_user_name": "Ada",
         "pan2_id": 1,
-        "pan2_name": "Launische Raclotto-Pfanne",
+        "pan2_name": "Frostige Raclotto-Pfanne",
         "pan2_user_id": 2,
         "pan2_user_name": "Ben",
         "time_window_minutes": 10
       },
+      "ends_at": "2026-12-25T00:15:06.381780+01:00",
       "event_type": "pan_swap",
       "id": 2,
       "session_id": 1
     },
     {
-      "created_at": "2026-12-24T20:03:49.618509+01:00",
+      "created_at": "2026-12-25T00:05:06.195351+01:00",
       "data": {
-        "ingredient_id": 2,
-        "ingredient_name": "Pork"
+        "ingredient_id": 1,
+        "ingredient_name": "Potato"
       },
+      "ends_at": null,
       "event_type": "ingredient_of_the_hour",
       "id": 1,
       "session_id": 1
@@ -2003,14 +2012,14 @@ export const stats: StatsDto = {
     },
     {
       "ingredient": {
-        "name": "Potato",
+        "name": "Pork",
         "type": 1
       },
       "pan_count": 2
     },
     {
       "ingredient": {
-        "name": "Pork",
+        "name": "Potato",
         "type": 1
       },
       "pan_count": 1
@@ -2071,9 +2080,10 @@ export const stats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+        "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
       },
-      "cheese_level": 5,
+      "cheese_level": 9,
+      "cheese_on_strike": false,
       "highlights": [
         "ingredient_of_the_hour",
         "pan_swap"
@@ -2151,7 +2161,7 @@ export const stats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+      "name": "Kuschelige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": {
         "id": 1,
@@ -2182,7 +2192,7 @@ export const stats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T20:03:49.742630+01:00",
+      "timestamp": "2026-12-25T00:05:06.369694+01:00",
       "user_id": 1
     },
     {
@@ -2196,6 +2206,7 @@ export const stats: StatsDto = {
         "profile_picture": null
       },
       "cheese_level": 0,
+      "cheese_on_strike": false,
       "highlights": [
         "pan_swap"
       ],
@@ -2210,18 +2221,18 @@ export const stats: StatsDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 1,
+          "id": 2,
           "lactose": false,
-          "meat": false,
-          "name": "Potato",
+          "meat": true,
+          "name": "Pork",
           "nuts": false,
           "session_id": 1,
           "shellfish": false,
-          "spicy": 0,
+          "spicy": 2,
           "sweet": false,
           "traits": [],
           "type": 1,
-          "vegan": true,
+          "vegan": false,
           "vegetarian": false,
           "wildcard": false
         },
@@ -2249,7 +2260,7 @@ export const stats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Launische Raclotto-Pfanne",
+      "name": "Frostige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2262,7 +2273,7 @@ export const stats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T20:03:49.607971+01:00",
+      "timestamp": "2026-12-25T00:05:06.184670+01:00",
       "user_id": 2
     }
   ],
@@ -2277,18 +2288,18 @@ export const stats: StatsDto = {
         "fructose": false,
         "gluten": false,
         "histamine": false,
-        "id": 2,
+        "id": 1,
         "lactose": false,
-        "meat": true,
-        "name": "Pork",
+        "meat": false,
+        "name": "Potato",
         "nuts": false,
         "session_id": 1,
         "shellfish": false,
-        "spicy": 2,
+        "spicy": 0,
         "sweet": false,
         "traits": [],
         "type": 1,
-        "vegan": false,
+        "vegan": true,
         "vegetarian": false,
         "wildcard": false
       },
@@ -2316,7 +2327,7 @@ export const stats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+        "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
       },
       "xp": 48
     },
@@ -2346,51 +2357,47 @@ export const partyStats: StatsDto = {
   },
   "events": [
     {
-      "created_at": "2026-12-24T20:03:50.824502+01:00",
+      "created_at": "2026-12-25T00:05:07.543605+01:00",
       "data": {
         "ingredient_id": 7,
         "ingredient_name": "potato "
       },
+      "ends_at": null,
       "event_type": "ingredient_of_the_hour",
       "id": 3,
       "session_id": 2
     },
     {
-      "created_at": "2026-12-24T20:03:49.754652+01:00",
+      "created_at": "2026-12-25T00:05:06.381780+01:00",
       "data": {
         "pan1_id": 2,
-        "pan1_name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+        "pan1_name": "Kuschelige Raclotto-Pfanne",
         "pan1_user_id": 1,
         "pan1_user_name": "Ada",
         "pan2_id": 1,
-        "pan2_name": "Launische Raclotto-Pfanne",
+        "pan2_name": "Frostige Raclotto-Pfanne",
         "pan2_user_id": 2,
         "pan2_user_name": "Ben",
         "time_window_minutes": 10
       },
+      "ends_at": "2026-12-25T00:15:06.381780+01:00",
       "event_type": "pan_swap",
       "id": 2,
       "session_id": 1
     },
     {
-      "created_at": "2026-12-24T20:03:49.618509+01:00",
+      "created_at": "2026-12-25T00:05:06.195351+01:00",
       "data": {
-        "ingredient_id": 2,
-        "ingredient_name": "Pork"
+        "ingredient_id": 1,
+        "ingredient_name": "Potato"
       },
+      "ends_at": null,
       "event_type": "ingredient_of_the_hour",
       "id": 1,
       "session_id": 1
     }
   ],
   "ingredients_most_used": [
-    {
-      "ingredient": {
-        "name": "Potato",
-        "type": 1
-      },
-      "pan_count": 4
-    },
     {
       "ingredient": {
         "name": "Aioli",
@@ -2403,7 +2410,14 @@ export const partyStats: StatsDto = {
         "name": "Pork",
         "type": 1
       },
-      "pan_count": 2
+      "pan_count": 3
+    },
+    {
+      "ingredient": {
+        "name": "Potato",
+        "type": 1
+      },
+      "pan_count": 3
     }
   ],
   "ingredients_top_rated": [
@@ -2464,6 +2478,7 @@ export const partyStats: StatsDto = {
         "profile_picture": null
       },
       "cheese_level": 0,
+      "cheese_on_strike": false,
       "highlights": [],
       "id": 4,
       "ingredient_of_the_hour": false,
@@ -2492,7 +2507,7 @@ export const partyStats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Tollk\u00fchne Raclotto-Pfanne",
+      "name": "\u00dcppige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2505,7 +2520,7 @@ export const partyStats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 2,
       "session_name": "Garden",
-      "timestamp": "2026-12-24T20:03:50.813971+01:00",
+      "timestamp": "2026-12-25T00:05:07.537346+01:00",
       "user_id": 2
     },
     {
@@ -2516,9 +2531,10 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/BXVjphhjfjhp1GvEP90BhA"
+        "profile_picture": "/api/pictures/i3ECybgYH-AN1UjvQ8TKPQ"
       },
       "cheese_level": 0,
+      "cheese_on_strike": false,
       "highlights": [],
       "id": 3,
       "ingredient_of_the_hour": false,
@@ -2593,7 +2609,7 @@ export const partyStats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+      "name": "Kuschelige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2606,7 +2622,7 @@ export const partyStats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T20:03:50.637698+01:00",
+      "timestamp": "2026-12-25T00:05:07.371116+01:00",
       "user_id": 1
     },
     {
@@ -2617,9 +2633,10 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/BXVjphhjfjhp1GvEP90BhA"
+        "profile_picture": "/api/pictures/i3ECybgYH-AN1UjvQ8TKPQ"
       },
-      "cheese_level": 5,
+      "cheese_level": 9,
+      "cheese_on_strike": false,
       "highlights": [
         "ingredient_of_the_hour",
         "pan_swap"
@@ -2697,7 +2714,7 @@ export const partyStats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+      "name": "Kuschelige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": {
         "id": 1,
@@ -2728,7 +2745,7 @@ export const partyStats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T20:03:49.742630+01:00",
+      "timestamp": "2026-12-25T00:05:06.369694+01:00",
       "user_id": 1
     },
     {
@@ -2742,6 +2759,7 @@ export const partyStats: StatsDto = {
         "profile_picture": null
       },
       "cheese_level": 0,
+      "cheese_on_strike": false,
       "highlights": [
         "pan_swap"
       ],
@@ -2756,18 +2774,18 @@ export const partyStats: StatsDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 1,
+          "id": 2,
           "lactose": false,
-          "meat": false,
-          "name": "Potato",
+          "meat": true,
+          "name": "Pork",
           "nuts": false,
           "session_id": 1,
           "shellfish": false,
-          "spicy": 0,
+          "spicy": 2,
           "sweet": false,
           "traits": [],
           "type": 1,
-          "vegan": true,
+          "vegan": false,
           "vegetarian": false,
           "wildcard": false
         },
@@ -2795,7 +2813,7 @@ export const partyStats: StatsDto = {
           "wildcard": false
         }
       ],
-      "name": "Launische Raclotto-Pfanne",
+      "name": "Frostige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2808,7 +2826,7 @@ export const partyStats: StatsDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T20:03:49.607971+01:00",
+      "timestamp": "2026-12-25T00:05:06.184670+01:00",
       "user_id": 2
     }
   ],
@@ -2823,18 +2841,18 @@ export const partyStats: StatsDto = {
         "fructose": false,
         "gluten": false,
         "histamine": false,
-        "id": 2,
+        "id": 1,
         "lactose": false,
-        "meat": true,
-        "name": "Pork",
+        "meat": false,
+        "name": "Potato",
         "nuts": false,
         "session_id": 1,
         "shellfish": false,
-        "spicy": 2,
+        "spicy": 0,
         "sweet": false,
         "traits": [],
         "type": 1,
-        "vegan": false,
+        "vegan": true,
         "vegetarian": false,
         "wildcard": false
       },
@@ -2880,7 +2898,7 @@ export const partyStats: StatsDto = {
         "active": false,
         "created_by_user_id": 1,
         "id": 2,
-        "key": "4633bce3-42eb-4f87-bd05-c04fa0e0a012",
+        "key": "b34cd1df-0f72-4d58-a43b-33c417b45991",
         "name": "Garden"
       },
       "xp": 15
@@ -2898,7 +2916,7 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/BXVjphhjfjhp1GvEP90BhA"
+        "profile_picture": "/api/pictures/i3ECybgYH-AN1UjvQ8TKPQ"
       },
       "xp": 48
     },
@@ -2922,7 +2940,7 @@ export const partyStats: StatsDto = {
 
 export const ingredientOfTheHour: IngredientOfTheHourDto = {
   "bonus_xp": 15,
-  "chosen_at": "2026-12-24T20:03:49.618509+01:00",
+  "chosen_at": "2026-12-25T00:05:06.195351+01:00",
   "ingredient": {
     "allergens_checked": false,
     "applicable": true,
@@ -2933,19 +2951,19 @@ export const ingredientOfTheHour: IngredientOfTheHourDto = {
     "fructose": false,
     "gluten": false,
     "histamine": false,
-    "id": 2,
+    "id": 1,
     "label_version": "2025-12-01T00:00:00",
     "lactose": false,
-    "meat": true,
-    "name": "Pork",
+    "meat": false,
+    "name": "Potato",
     "nuts": false,
     "session_id": 1,
     "shellfish": false,
-    "spicy": 2,
+    "spicy": 0,
     "sweet": false,
     "traits": [],
     "type": 1,
-    "vegan": false,
+    "vegan": true,
     "vegetarian": false,
     "wildcard": false
   }
@@ -2962,7 +2980,7 @@ export const joinResult: JoinResultDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "l8vUbToucUrX",
+    "join_code": "QGS_I_mb3dBS",
     "key": "s1",
     "name": "s1",
     "party": {
@@ -2979,14 +2997,14 @@ export const joinResult: JoinResultDto = {
           "active": false,
           "created_by_user_id": 1,
           "id": 2,
-          "key": "4633bce3-42eb-4f87-bd05-c04fa0e0a012",
+          "key": "b34cd1df-0f72-4d58-a43b-33c417b45991",
           "name": "Garden"
         }
       ]
     },
-    "timestamp": "2026-12-24T20:03:49.554100+01:00"
+    "timestamp": "2026-12-25T00:05:06.104033+01:00"
   },
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5ODc0MzgzMSwiaWF0IjoxNzk4MTM5MDMxfQ.QdCQujguAB91MW-6Id8lxnwx8SVdPOBpUyCM4T96dKY",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5ODc1ODMwNywiaWF0IjoxNzk4MTUzNTA3fQ.mCwm3Xl8G9K7hw5-KNXL_cDNPLxZUeaJtcx_NIPjPcc",
   "user": {
     "add_ingredient_of_the_hour": false,
     "allergen_notice_due": false,
@@ -3081,9 +3099,10 @@ export const sessionRecap: SessionRecapDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+      "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
     },
-    "cheese_level": 5,
+    "cheese_level": 9,
+    "cheese_on_strike": false,
     "highlights": [
       "ingredient_of_the_hour",
       "pan_swap"
@@ -3161,7 +3180,7 @@ export const sessionRecap: SessionRecapDto = {
         "wildcard": false
       }
     ],
-    "name": "Mittern\u00e4chtliche Raclotto-Pfanne",
+    "name": "Kuschelige Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -3192,7 +3211,7 @@ export const sessionRecap: SessionRecapDto = {
     "session_creator_id": 1,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-24T20:03:49.742630+01:00",
+    "timestamp": "2026-12-25T00:05:06.369694+01:00",
     "user_id": 1
   },
   "boldest_pan": {
@@ -3207,6 +3226,7 @@ export const sessionRecap: SessionRecapDto = {
         "profile_picture": null
       },
       "cheese_level": 0,
+      "cheese_on_strike": false,
       "highlights": [
         "pan_swap"
       ],
@@ -3221,18 +3241,18 @@ export const sessionRecap: SessionRecapDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 1,
+          "id": 2,
           "lactose": false,
-          "meat": false,
-          "name": "Potato",
+          "meat": true,
+          "name": "Pork",
           "nuts": false,
           "session_id": 1,
           "shellfish": false,
-          "spicy": 0,
+          "spicy": 2,
           "sweet": false,
           "traits": [],
           "type": 1,
-          "vegan": true,
+          "vegan": false,
           "vegetarian": false,
           "wildcard": false
         },
@@ -3260,7 +3280,7 @@ export const sessionRecap: SessionRecapDto = {
           "wildcard": false
         }
       ],
-      "name": "Launische Raclotto-Pfanne",
+      "name": "Frostige Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -3273,7 +3293,7 @@ export const sessionRecap: SessionRecapDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T20:03:49.607971+01:00",
+      "timestamp": "2026-12-25T00:05:06.184670+01:00",
       "user_id": 2
     },
     "xp": 20
@@ -3287,24 +3307,24 @@ export const sessionRecap: SessionRecapDto = {
       "fructose": false,
       "gluten": false,
       "histamine": false,
-      "id": 1,
+      "id": 2,
       "lactose": false,
-      "meat": false,
-      "name": "Potato",
+      "meat": true,
+      "name": "Pork",
       "nuts": false,
       "session_id": 1,
       "shellfish": false,
-      "spicy": 0,
+      "spicy": 2,
       "sweet": false,
       "traits": [],
       "type": 1,
-      "vegan": true,
+      "vegan": false,
       "vegetarian": false,
       "wildcard": false
     },
     "pan_count": 2
   },
-  "last_pan_at": "2026-12-24T20:03:49.742630+01:00",
+  "last_pan_at": "2026-12-25T00:05:06.369694+01:00",
   "pan_count": 2,
   "participants": [
     {
@@ -3318,7 +3338,7 @@ export const sessionRecap: SessionRecapDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+        "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
       },
       "xp": 48
     },
@@ -3343,11 +3363,11 @@ export const sessionRecap: SessionRecapDto = {
     "active": true,
     "created_by_user_id": 1,
     "id": 1,
-    "join_code": "l8vUbToucUrX",
+    "join_code": "QGS_I_mb3dBS",
     "key": "s1",
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-24T20:03:49.554100+01:00"
+    "timestamp": "2026-12-25T00:05:06.104033+01:00"
   },
   "worst_pan": null
 };
@@ -3361,7 +3381,7 @@ export const imageGenerationUnavailable: ImageGenerationDto = {
 };
 
 export const generatedPicture: GeneratedPictureDto = {
-  "created_at": "2026-12-24T20:03:50.747105+01:00",
+  "created_at": "2026-12-25T00:05:07.475590+01:00",
   "id": 2,
   "image_base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGM4AQAAygDJmcpdfgAAAABJRU5ErkJggg==",
   "level_id": 2,
@@ -3370,7 +3390,7 @@ export const generatedPicture: GeneratedPictureDto = {
 
 export const pictureHistory: ProfilePictureDto[] = [
   {
-    "created_at": "2026-12-24T20:03:50.747105+01:00",
+    "created_at": "2026-12-25T00:05:07.475590+01:00",
     "id": 2,
     "is_candidate": true,
     "level": {
@@ -3381,15 +3401,15 @@ export const pictureHistory: ProfilePictureDto[] = [
       "required_experience": 100
     },
     "level_id": 2,
-    "profile_picture": "/api/pictures/BXVjphhjfjhp1GvEP90BhA"
+    "profile_picture": "/api/pictures/i3ECybgYH-AN1UjvQ8TKPQ"
   },
   {
-    "created_at": "2026-12-24T20:03:49.560363+01:00",
+    "created_at": "2026-12-25T00:05:06.112308+01:00",
     "id": 1,
     "is_candidate": false,
     "level": null,
     "level_id": null,
-    "profile_picture": "/api/pictures/l44wfp6ysEf2XKEZFJvWSw"
+    "profile_picture": "/api/pictures/oxIYb-a5F-uSvqVFc3j1eA"
   }
 ];
 
@@ -3402,7 +3422,7 @@ export const users: UserAccountDto[] = [
     "id": 1,
     "is_admin": false,
     "name": "Ada",
-    "profile_picture": "/api/pictures/BXVjphhjfjhp1GvEP90BhA"
+    "profile_picture": "/api/pictures/i3ECybgYH-AN1UjvQ8TKPQ"
   },
   {
     "border_effect": "none",
@@ -3459,6 +3479,7 @@ export const tableRound: RoundDto = {
         "profile_picture": null
       },
       "cheese_level": 0,
+      "cheese_on_strike": false,
       "highlights": [
         "ingredient_of_the_hour"
       ],
@@ -3558,7 +3579,7 @@ export const tableRound: RoundDto = {
           "wildcard": false
         }
       ],
-      "name": "Schrullige Raclotto-Pfanne",
+      "name": "Opulente Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -3571,7 +3592,7 @@ export const tableRound: RoundDto = {
       "session_creator_id": 1,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-24T20:03:51.521292+01:00",
+      "timestamp": "2026-12-25T00:05:08.207373+01:00",
       "user_id": 2
     }
   ],
@@ -3592,7 +3613,7 @@ export const tableRound: RoundDto = {
 };
 
 export const roundEvent: EventDto = {
-  "created_at": "2026-12-24T20:03:51.612255+01:00",
+  "created_at": "2026-12-25T00:05:08.279587+01:00",
   "data": {
     "count": 1,
     "pans": [
@@ -3604,6 +3625,7 @@ export const roundEvent: EventDto = {
     "round_id": "a-round-of-the-fixtures",
     "user_name": "Ada"
   },
+  "ends_at": null,
   "event_type": "round",
   "id": 4,
   "session_id": 1

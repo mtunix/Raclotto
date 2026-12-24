@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Flex, Tag, Typography } from "antd";
-import { CloseOutlined, CrownOutlined, FireOutlined, RiseOutlined, TeamOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { CloseOutlined, CrownOutlined, FireOutlined, RiseOutlined, TeamOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { EventType, IngredientType } from "../../../api/generated/model";
+import { IngredientType } from "../../../api/generated/model";
 import type { EventDto, PanDto, SessionSummaryDto } from "../../../api/generated/model";
 import { formatNumber, useLanguage } from "../../../lib/language";
 import { displayName } from "../../../shared/displayName";
-import { eventMessage } from "../../../shared/EventDisplay/sessionEvents";
+import { eventMessage, feedIcon } from "../../../shared/EventDisplay/eventKinds";
 import { IngredientDisplay } from "../../../shared/IngredientDisplay/IngredientDisplay";
 import { UserAvatar } from "../../../shared/UserAvatar/UserAvatar";
 import type { Celebration } from "../panCelebration";
@@ -72,8 +72,7 @@ function CelebratedPan({ celebration: { pan, events }, place, levelUp }: {
             )}
             {events.map((event) => (
                 <Text key={event.id} strong className="pan-celebration-event">
-                    {event.event_type === EventType.ingredient_of_the_hour ? <FireOutlined /> : <ThunderboltOutlined />}{" "}
-                    {eventMessage(event, t)}
+                    {feedIcon(event)} {eventMessage(event, t)}
                 </Text>
             ))}
             <Ingredients pan={pan} onHidden={setHidden} />

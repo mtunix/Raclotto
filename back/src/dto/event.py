@@ -1,12 +1,25 @@
+from collections.abc import Mapping
 from enum import StrEnum
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal, get_args
 
-from pydantic import Field, model_validator
+from pydantic import Field, RootModel, model_validator
 
 from back.src.dto.base import RequestDto, ResponseDto, Timestamp, omittable
 from back.src.dto.ingredient import IngredientForUserDto
+from back.src.entity.event import Event
 from back.src.interactor.diet import Diet
-from back.src.interactor.events import MAX_FREQUENCY_MINUTES
+from back.src.interactor.event_data import (
+    AllergenAddedData,
+    CheeseStrikeData,
+    GoldenPanData,
+    IngredientOfTheHourData,
+    PanSwapData,
+    RoundData,
+    SauceRouletteData,
+    TwinPanData,
+    read,
+)
+from back.src.interactor.events import MAX_FREQUENCY_MINUTES, ends_at
 from back.src.interactor.ingredient_of_the_hour import Pick
 from back.src.interactor.levels import INGREDIENT_OF_THE_HOUR_BONUS
 
@@ -14,7 +27,7 @@ from back.src.interactor.levels import INGREDIENT_OF_THE_HOUR_BONUS
 class EventType(StrEnum):
     """The types the backend evaluates; only these can be configured, and the frontend translates each.
 
-    Responses carry any stored type, since the old API saved configs for any.
+    Configs answer with any stored type, since the old API saved them for any.
     """
 
     pan_swap = "pan_swap"
@@ -36,22 +49,108 @@ class SharedEventType(StrEnum):
 Frequency = Annotated[int, Field(ge=0, le=MAX_FREQUENCY_MINUTES)]
 
 
-class EventDto(ResponseDto):
+class _EventDto(ResponseDto):
+    """``data`` is what the type says about it (`interactor/event_data.py`); null if what is stored doesn't fit."""
+
     id: int
     session_id: int
-    event_type: str
-    # Whatever the event's evaluator stored; the frontend fills it into its text for the type. pan_swap:
-    # pan1_id, pan1_name, pan1_user_id, pan1_user_name, pan2_id, pan2_name, pan2_user_id, pan2_user_name,
-    # time_window_minutes;
-    # ingredient_of_the_hour: ingredient_id, ingredient_name; twin_pan: pan1_id, pan1_user_name,
-    # pan1_session_name, pan2_id, pan2_user_name, pan2_session_name, time_window_minutes; golden_pan:
-    # user_id, user_name and, once someone got it, claimed_by_user_name; cheese_strike: minutes, from
-    # created_at; sauce_roulette: like pan_swap, without the window. round, which is no EventType since nothing
-    # configures it: user_name (who rolled it), count, and pans, a list of user_id and pan_id. allergen_added,
-    # which is none either and only its reader gets: ingredient_name, allergens, pan_name and, if the pan is that
-    # of somebody without a phone, eater_name.
-    data: dict[str, Any] | None
     created_at: Timestamp
+    # When a trade can't be made any more or a strike is over; null for an event that no clock ends.
+    ends_at: Timestamp | None
+
+
+class PanSwapEventDto(_EventDto):
+    event_type: Literal["pan_swap"]
+    data: PanSwapData | None
+
+
+class IngredientOfTheHourEventDto(_EventDto):
+    event_type: Literal["ingredient_of_the_hour"]
+    data: IngredientOfTheHourData | None
+
+
+class TwinPanEventDto(_EventDto):
+    event_type: Literal["twin_pan"]
+    data: TwinPanData | None
+
+
+class GoldenPanEventDto(_EventDto):
+    event_type: Literal["golden_pan"]
+    data: GoldenPanData | None
+
+
+class CheeseStrikeEventDto(_EventDto):
+    event_type: Literal["cheese_strike"]
+    data: CheeseStrikeData | None
+
+
+class SauceRouletteEventDto(_EventDto):
+    event_type: Literal["sauce_roulette"]
+    data: SauceRouletteData | None
+
+
+class RoundEventDto(_EventDto):
+    """A round somebody rolled; no `EventType`, since nothing configures it."""
+
+    event_type: Literal["round"]
+    data: RoundData | None
+
+
+class AllergenAddedEventDto(_EventDto):
+    """A warning only its reader gets (ADR 0019); no `EventType` either."""
+
+    event_type: Literal["allergen_added"]
+    data: AllergenAddedData | None
+
+
+class UnknownEventDto(_EventDto):
+    """A stored event of a type nothing announces any more."""
+
+    event_type: Literal["unknown"]
+    data: None
+
+
+_AnyEventDto = (
+    PanSwapEventDto
+    | IngredientOfTheHourEventDto
+    | TwinPanEventDto
+    | GoldenPanEventDto
+    | CheeseStrikeEventDto
+    | SauceRouletteEventDto
+    | RoundEventDto
+    | AllergenAddedEventDto
+    | UnknownEventDto
+)
+
+
+def _of_field(variant: type[_EventDto], name: str) -> Any:
+    return get_args(variant.model_fields[name].annotation)[0]
+
+
+# The shape of each type's data, as the variants above declare it.
+_SHAPES: Mapping[str, type[Any]] = {
+    _of_field(variant, "event_type"): _of_field(variant, "data")
+    for variant in get_args(_AnyEventDto)
+    if variant is not UnknownEventDto
+}
+
+
+class EventDto(RootModel[Annotated[_AnyEventDto, Field(discriminator="event_type")]]):
+    """A session event, one variant for each type."""
+
+    @classmethod
+    def of(cls, event: Event) -> EventDto:
+        shape = _SHAPES.get(event.event_type)
+        return cls.model_validate(
+            {
+                "id": event.id,
+                "session_id": event.session_id,
+                "created_at": event.created_at,
+                "ends_at": ends_at(event),
+                "event_type": event.event_type if shape is not None else "unknown",
+                "data": read(event, shape) if shape is not None else None,
+            }
+        )
 
 
 class EventConfigDto(ResponseDto):

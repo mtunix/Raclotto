@@ -58,7 +58,6 @@ export function BanditView(props: BanditViewProps) {
                 open={spinning || result !== null}
                 spinning={spinning}
                 pan={result?.pan ?? null}
-                wantedCheese={rollCheese}
                 reels={bandit.reels}
                 rating={roll.rating}
                 onRate={roll.rate}

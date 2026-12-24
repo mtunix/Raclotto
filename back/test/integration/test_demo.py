@@ -14,6 +14,8 @@ from back.src import demo
 from back.src.driver.app import App
 from back.src.driver.clock import DEFAULT_TIMEZONE, use_timezone
 from back.src.driver.database import db
+from back.src.dto.event import EventDto
+from back.src.entity.event import Event
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
@@ -123,6 +125,16 @@ class DemoTest(unittest.TestCase):
             <= {event.event_type for event in dashboard.events}
         )
         self.assertTrue(Stats().of(ALL_TIME).leaderboard)
+
+    def test_whatever_was_announced_says_what_its_type_promises(self):
+        events = db.session.scalars(select(Event)).all()
+
+        told = [EventDto.of(event).root for event in events]
+
+        self.assertEqual([event.event_type for event in told], [event.event_type for event in events])
+        for event in told:
+            with self.subTest(event_type=event.event_type):
+                self.assertIsNotNone(event.data)
 
     def test_last_weeks_session_is_closed_with_a_recap(self):
         session = self.session("Probeessen")

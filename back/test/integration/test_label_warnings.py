@@ -7,11 +7,12 @@ from back.src.driver.database import db
 from back.src.entity.event import Event
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
+from back.src.interactor.event_evaluators.trades import told_to_take_from, trade_between
 from back.src.interactor.events import Events
 from back.src.interactor.ingredient_catalog import CatalogItem, IngredientCatalog
 from back.src.interactor.label_warnings import LabelWarnings
 from back.src.interactor.sessions import Sessions
-from back.test.support import AppTest
+from back.test.support import AppTest, trade_data
 
 
 class LabelWarningsTest(AppTest):
@@ -100,15 +101,26 @@ class LabelWarningsTest(AppTest):
 
                 self.assertEqual([warning["pan_name"] for warning in self.warnings(self.nora)], ["pan"])
 
+    def test_a_trade_counts_by_its_ids_whatever_else_is_missing(self):
+        anas = self.make_pan(self.ana, self.session, [self.aioli], minutes_ago=2)
+        noras = self.make_pan(self.nora, self.session, [self.leek], minutes_ago=1)
+        self.announce_trade("pan_swap", anas, noras)
+        [swap] = db.session.query(Event).all()
+        swap.data = {key: value for key, value in (swap.data or {}).items() if key.endswith("_id")}
+        db.session.commit()
+
+        self.assertEqual(told_to_take_from(anas), {self.nora.id})
+        self.assertIsNone(trade_between(anas, noras))
+
     def announce_trade(self, event_type: str, first: Pan, second: Pan) -> None:
-        data = {
-            "pan1_id": first.id,
-            "pan1_user_id": first.user_id,
-            "pan2_id": second.id,
-            "pan2_user_id": second.user_id,
-        }
         db.session.add(
-            Event(session_id=self.session.id, event_type=event_type, message="", data=data, created_at=datetime.now())
+            Event(
+                session_id=self.session.id,
+                event_type=event_type,
+                message="",
+                data=trade_data(first, second),
+                created_at=datetime.now(),
+            )
         )
         db.session.commit()
 

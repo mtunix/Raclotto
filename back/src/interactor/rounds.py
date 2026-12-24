@@ -22,6 +22,7 @@ from enum import Enum
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievements import Achievements
+from back.src.interactor.event_data import RoundData, ServedPan, read
 from back.src.interactor.events import Events
 from back.src.interactor.pan_roll import PanRoll, RollError, RollOptions, RollOutcome
 from back.src.interactor.sessions import refuse_if_closed
@@ -115,15 +116,14 @@ class Rounds:
     def served(self, session: RaclottoSession, round_id: str) -> list[int] | None:
         """The ids of those the round with this id got a pan; None if it wasn't rolled."""
         event = self._announced.with_data(session.id, EVENT_TYPE, "round_id", round_id)
-        if event is None or event.data is None:
-            return None
-        return [pan["user_id"] for pan in event.data["pans"]]
+        data = read(event, RoundData) if event is not None else None
+        return [pan["user_id"] for pan in data["pans"]] if data is not None else None
 
     def _announce(self, manager: User, session: RaclottoSession, round_id: str, outcomes: list[RollOutcome]) -> None:
-        pans = [{"user_id": outcome.pan.user_id, "pan_id": outcome.pan.id} for outcome in outcomes]
+        pans = [ServedPan(user_id=outcome.pan.user_id, pan_id=outcome.pan.id) for outcome in outcomes]
         self._events.announce(
             session,
             EVENT_TYPE,
             f"{manager.name} rolled a round: {len(pans)} pans.",
-            {"user_name": manager.name, "count": len(pans), "pans": pans, "round_id": round_id},
+            RoundData(user_name=manager.name, count=len(pans), pans=pans, round_id=round_id),
         )

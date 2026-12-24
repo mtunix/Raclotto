@@ -166,6 +166,105 @@
         "title": "AchievementStatusDto",
         "type": "object"
       },
+      "AllergenAddedData": {
+        "properties": {
+          "allergens": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Allergens",
+            "type": "array"
+          },
+          "eater_name": {
+            "title": "Eater Name",
+            "type": "string"
+          },
+          "ingredient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredient Name"
+          },
+          "pan_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan Name"
+          }
+        },
+        "required": [
+          "ingredient_name",
+          "allergens",
+          "pan_name"
+        ],
+        "title": "AllergenAddedData",
+        "type": "object"
+      },
+      "AllergenAddedEventDto": {
+        "description": "A warning only its reader gets (ADR 0019); no `EventType` either.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AllergenAddedData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "allergen_added",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "AllergenAddedEventDto",
+        "type": "object"
+      },
       "ApiErrorCode": {
         "description": "What went wrong, for clients to tell errors apart; the frontend translates each one.",
         "enum": [
@@ -403,6 +502,73 @@
           "new_password"
         ],
         "title": "ChangePasswordBody",
+        "type": "object"
+      },
+      "CheeseStrikeData": {
+        "properties": {
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "title": "CheeseStrikeData",
+        "type": "object"
+      },
+      "CheeseStrikeEventDto": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheeseStrikeData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "cheese_strike",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "CheeseStrikeEventDto",
         "type": "object"
       },
       "ClaimAccountBody": {
@@ -737,49 +903,54 @@
         "type": "object"
       },
       "EventDto": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
+        "description": "A session event, one variant for each type.",
+        "discriminator": {
+          "mapping": {
+            "allergen_added": "#/components/schemas/AllergenAddedEventDto",
+            "cheese_strike": "#/components/schemas/CheeseStrikeEventDto",
+            "golden_pan": "#/components/schemas/GoldenPanEventDto",
+            "ingredient_of_the_hour": "#/components/schemas/IngredientOfTheHourEventDto",
+            "pan_swap": "#/components/schemas/PanSwapEventDto",
+            "round": "#/components/schemas/RoundEventDto",
+            "sauce_roulette": "#/components/schemas/SauceRouletteEventDto",
+            "twin_pan": "#/components/schemas/TwinPanEventDto",
+            "unknown": "#/components/schemas/UnknownEventDto"
           },
-          "data": {
-            "anyOf": [
-              {
-                "additionalProperties": true,
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Data"
-          },
-          "event_type": {
-            "title": "Event Type",
-            "type": "string"
-          },
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "session_id": {
-            "title": "Session Id",
-            "type": "integer"
-          }
+          "propertyName": "event_type"
         },
-        "required": [
-          "id",
-          "session_id",
-          "event_type",
-          "data",
-          "created_at"
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/PanSwapEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/IngredientOfTheHourEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/TwinPanEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/GoldenPanEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/CheeseStrikeEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/SauceRouletteEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/RoundEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/AllergenAddedEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/UnknownEventDto"
+          }
         ],
-        "title": "EventDto",
-        "type": "object"
+        "title": "EventDto"
       },
       "EventType": {
-        "description": "The types the backend evaluates; only these can be configured, and the frontend translates each.\n\nResponses carry any stored type, since the old API saved configs for any.",
+        "description": "The types the backend evaluates; only these can be configured, and the frontend translates each.\n\nConfigs answer with any stored type, since the old API saved them for any.",
         "enum": [
           "pan_swap",
           "ingredient_of_the_hour",
@@ -978,6 +1149,82 @@
           "created_at"
         ],
         "title": "GeneratedPictureDto",
+        "type": "object"
+      },
+      "GoldenPanData": {
+        "properties": {
+          "claimed_by_user_name": {
+            "title": "Claimed By User Name",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "user_name"
+        ],
+        "title": "GoldenPanData",
+        "type": "object"
+      },
+      "GoldenPanEventDto": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GoldenPanData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "golden_pan",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "GoldenPanEventDto",
         "type": "object"
       },
       "HealthDto": {
@@ -1472,6 +1719,31 @@
         "title": "IngredientImportDto",
         "type": "object"
       },
+      "IngredientOfTheHourData": {
+        "properties": {
+          "ingredient_id": {
+            "title": "Ingredient Id",
+            "type": "integer"
+          },
+          "ingredient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredient Name"
+          }
+        },
+        "required": [
+          "ingredient_id",
+          "ingredient_name"
+        ],
+        "title": "IngredientOfTheHourData",
+        "type": "object"
+      },
       "IngredientOfTheHourDto": {
         "description": "A session's ingredient of the hour; null until a roll picks one, and once it runs out.",
         "properties": {
@@ -1508,6 +1780,60 @@
           "bonus_xp"
         ],
         "title": "IngredientOfTheHourDto",
+        "type": "object"
+      },
+      "IngredientOfTheHourEventDto": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientOfTheHourData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "ingredient_of_the_hour",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "IngredientOfTheHourEventDto",
         "type": "object"
       },
       "IngredientRatingDto": {
@@ -2216,6 +2542,10 @@
             ],
             "title": "Cheese Level"
           },
+          "cheese_on_strike": {
+            "title": "Cheese On Strike",
+            "type": "boolean"
+          },
           "highlights": {
             "items": {
               "enum": [
@@ -2365,6 +2695,7 @@
           "cheese_level",
           "rolled_preparation_type",
           "rolled_cheese",
+          "cheese_on_strike",
           "ingredient_of_the_hour",
           "rating",
           "ratings",
@@ -2457,6 +2788,125 @@
           "has_more"
         ],
         "title": "PanPageDto",
+        "type": "object"
+      },
+      "PanSwapData": {
+        "properties": {
+          "pan1_id": {
+            "title": "Pan1 Id",
+            "type": "integer"
+          },
+          "pan1_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan1 Name"
+          },
+          "pan1_user_id": {
+            "title": "Pan1 User Id",
+            "type": "integer"
+          },
+          "pan1_user_name": {
+            "title": "Pan1 User Name",
+            "type": "string"
+          },
+          "pan2_id": {
+            "title": "Pan2 Id",
+            "type": "integer"
+          },
+          "pan2_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan2 Name"
+          },
+          "pan2_user_id": {
+            "title": "Pan2 User Id",
+            "type": "integer"
+          },
+          "pan2_user_name": {
+            "title": "Pan2 User Name",
+            "type": "string"
+          },
+          "time_window_minutes": {
+            "title": "Time Window Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pan1_id",
+          "pan2_id",
+          "pan1_user_id",
+          "pan2_user_id",
+          "pan1_user_name",
+          "pan2_user_name",
+          "time_window_minutes"
+        ],
+        "title": "PanSwapData",
+        "type": "object"
+      },
+      "PanSwapEventDto": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanSwapData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "pan_swap",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "PanSwapEventDto",
         "type": "object"
       },
       "ParticipantRecapDto": {
@@ -3106,6 +3556,37 @@
         "title": "RollRoundBody",
         "type": "object"
       },
+      "RoundData": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "pans": {
+            "items": {
+              "$ref": "#/components/schemas/ServedPan"
+            },
+            "title": "Pans",
+            "type": "array"
+          },
+          "round_id": {
+            "title": "Round Id",
+            "type": "string"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_name",
+          "count",
+          "pans",
+          "round_id"
+        ],
+        "title": "RoundData",
+        "type": "object"
+      },
       "RoundDto": {
         "properties": {
           "pans": {
@@ -3128,6 +3609,175 @@
           "skipped"
         ],
         "title": "RoundDto",
+        "type": "object"
+      },
+      "RoundEventDto": {
+        "description": "A round somebody rolled; no `EventType`, since nothing configures it.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RoundData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "round",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "RoundEventDto",
+        "type": "object"
+      },
+      "SauceRouletteData": {
+        "properties": {
+          "pan1_id": {
+            "title": "Pan1 Id",
+            "type": "integer"
+          },
+          "pan1_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan1 Name"
+          },
+          "pan1_user_id": {
+            "title": "Pan1 User Id",
+            "type": "integer"
+          },
+          "pan1_user_name": {
+            "title": "Pan1 User Name",
+            "type": "string"
+          },
+          "pan2_id": {
+            "title": "Pan2 Id",
+            "type": "integer"
+          },
+          "pan2_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pan2 Name"
+          },
+          "pan2_user_id": {
+            "title": "Pan2 User Id",
+            "type": "integer"
+          },
+          "pan2_user_name": {
+            "title": "Pan2 User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pan1_id",
+          "pan2_id",
+          "pan1_user_id",
+          "pan2_user_id",
+          "pan1_user_name",
+          "pan2_user_name"
+        ],
+        "title": "SauceRouletteData",
+        "type": "object"
+      },
+      "SauceRouletteEventDto": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SauceRouletteData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "sauce_roulette",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "SauceRouletteEventDto",
         "type": "object"
       },
       "SaveEventConfigBody": {
@@ -3289,6 +3939,24 @@
           "name"
         ],
         "title": "SeatGuestBody",
+        "type": "object"
+      },
+      "ServedPan": {
+        "properties": {
+          "pan_id": {
+            "title": "Pan Id",
+            "type": "integer"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "pan_id"
+        ],
+        "title": "ServedPan",
         "type": "object"
       },
       "SessionDto": {
@@ -3661,6 +4329,152 @@
           "token"
         ],
         "title": "TokenDto",
+        "type": "object"
+      },
+      "TwinPanData": {
+        "properties": {
+          "pan1_id": {
+            "title": "Pan1 Id",
+            "type": "integer"
+          },
+          "pan1_session_name": {
+            "title": "Pan1 Session Name",
+            "type": "string"
+          },
+          "pan1_user_name": {
+            "title": "Pan1 User Name",
+            "type": "string"
+          },
+          "pan2_id": {
+            "title": "Pan2 Id",
+            "type": "integer"
+          },
+          "pan2_session_name": {
+            "title": "Pan2 Session Name",
+            "type": "string"
+          },
+          "pan2_user_name": {
+            "title": "Pan2 User Name",
+            "type": "string"
+          },
+          "time_window_minutes": {
+            "title": "Time Window Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pan1_id",
+          "pan2_id",
+          "pan1_user_name",
+          "pan1_session_name",
+          "pan2_user_name",
+          "pan2_session_name",
+          "time_window_minutes"
+        ],
+        "title": "TwinPanData",
+        "type": "object"
+      },
+      "TwinPanEventDto": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TwinPanData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "twin_pan",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "TwinPanEventDto",
+        "type": "object"
+      },
+      "UnknownEventDto": {
+        "description": "A stored event of a type nothing announces any more.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "title": "Data",
+            "type": "null"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "unknown",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "UnknownEventDto",
         "type": "object"
       },
       "UpdateEventConfigBody": {

@@ -43,6 +43,8 @@ class PanDto(ResponseDto):
     cheese_level: int | None
     rolled_preparation_type: bool
     rolled_cheese: bool
+    # Asked for cheese, and a strike kept it off.
+    cheese_on_strike: bool
     # Rolled with the session's ingredient of the hour in it, for bonus XP.
     ingredient_of_the_hour: bool
     # Average of `ratings`, 0 when there are none.
@@ -85,6 +87,7 @@ class PanDto(ResponseDto):
             cheese_level=pan.cheese_level,
             rolled_preparation_type=pan.rolled_preparation_type,
             rolled_cheese=pan.rolled_cheese,
+            cheese_on_strike=pan.cheese_on_strike,
             ingredient_of_the_hour=pan.ingredient_of_the_hour,
             rating=pan.rating,
             ratings=[RatingDto.model_validate(rating) for rating in pan.ratings],
@@ -144,7 +147,7 @@ class RollOutcomeDto(ResponseDto):
             pan=PanDto.of(outcome.pan, roller),
             reward=RewardDto.of(outcome.reward),
             achievements=[AchievementDto.model_validate(a) for a in outcome.achievements],
-            events=[EventDto.model_validate(e) for e in outcome.events],
+            events=[EventDto.of(e) for e in outcome.events],
         )
 
 

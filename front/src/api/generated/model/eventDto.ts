@@ -4,12 +4,17 @@
  * Raclotto API
  * OpenAPI spec version: 1.0.0
  */
-import type { EventDtoData } from './eventDtoData';
+import type { AllergenAddedEventDto } from './allergenAddedEventDto';
+import type { CheeseStrikeEventDto } from './cheeseStrikeEventDto';
+import type { GoldenPanEventDto } from './goldenPanEventDto';
+import type { IngredientOfTheHourEventDto } from './ingredientOfTheHourEventDto';
+import type { PanSwapEventDto } from './panSwapEventDto';
+import type { RoundEventDto } from './roundEventDto';
+import type { SauceRouletteEventDto } from './sauceRouletteEventDto';
+import type { TwinPanEventDto } from './twinPanEventDto';
+import type { UnknownEventDto } from './unknownEventDto';
 
-export interface EventDto {
-  created_at: string;
-  data: EventDtoData;
-  event_type: string;
-  id: number;
-  session_id: number;
-}
+/**
+ * A session event, one variant for each type.
+ */
+export type EventDto = PanSwapEventDto | IngredientOfTheHourEventDto | TwinPanEventDto | GoldenPanEventDto | CheeseStrikeEventDto | SauceRouletteEventDto | RoundEventDto | AllergenAddedEventDto | UnknownEventDto;

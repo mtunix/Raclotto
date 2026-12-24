@@ -6,11 +6,13 @@ from datetime import datetime, timedelta
 
 from back.src.driver.clock import use_timezone
 from back.src.driver.database import db
+from back.src.dto.event import EventDto
 from back.src.entity.event import Event
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
 from back.src.interactor.cheese_strike import CheeseStrike
+from back.src.interactor.event_data import CheeseStrikeData
 from back.src.interactor.event_evaluator import ChanceEvaluator, EventEvaluator, Triggered
 from back.src.interactor.event_evaluators.cheese_strike_evaluator import CheeseStrikeEvaluator
 from back.src.interactor.event_evaluators.golden_pan_evaluator import GoldenPanEvaluator
@@ -26,7 +28,7 @@ from back.src.interactor.pans import Pans
 from back.src.interactor.session_recap import SessionRecaps
 from back.src.interactor.sessions import Sessions
 from back.src.interactor.stats import SessionScope, Stats
-from back.test.support import AppTest
+from back.test.support import AppTest, trade_data
 
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
 
@@ -47,14 +49,14 @@ class Surprise(ChanceEvaluator):
     chance = 1 / 4
 
     def surprise(self, fact: PanRolled) -> Triggered:
-        return Triggered("Surprise")
+        return Triggered("Surprise", CheeseStrikeData(minutes=1))
 
 
 class Always(EventEvaluator):
     event_type = "always"
 
     def evaluate(self, fact) -> Triggered:
-        return Triggered("It happened")
+        return Triggered("It happened", CheeseStrikeData(minutes=1))
 
 
 class ChaosTest(AppTest):
@@ -280,11 +282,17 @@ class CheeseStrikeTest(ChaosTest):
         self.now += timedelta(seconds=1)
         after = self.roll(self.ben, options=self.CHEESE)
 
-        # As a pan that never asked for cheese.
+        # As a pan that never asked for cheese, but it says why.
         for pan in (struck.pan, bandit.pan):
-            self.assertEqual((pan.cheese_level, pan.rolled_cheese), (0, False))
-        self.assertTrue(after.pan.rolled_cheese)
+            self.assertEqual((pan.cheese_level, pan.rolled_cheese, pan.cheese_on_strike), (0, False, True))
+        for pan in (first.pan, after.pan):
+            self.assertEqual((pan.rolled_cheese, pan.cheese_on_strike), (True, False))
         self.assertLess(struck.reward.xp_gained, after.reward.xp_gained)
+
+    def test_a_strike_has_nothing_to_keep_from_a_pan_that_asked_for_no_cheese(self):
+        self.announce("cheese_strike", {"minutes": 15})
+
+        self.assertFalse(self.roll(self.ana).pan.cheese_on_strike)
 
     def test_no_second_strike_during_one(self):
         self.warm_up()
@@ -342,7 +350,7 @@ class SauceRouletteTest(ChaosTest):
         """The roulette alone, without its cooldown."""
         fact = self.fact(user, *ingredients)
         triggered = SauceRouletteEvaluator(luck or Luck()).evaluate(fact)
-        return [] if triggered is None else [self.announce("sauce_roulette", triggered.data)]
+        return [] if triggered is None else [self.announce("sauce_roulette", dict(triggered.data))]
 
     def test_a_roll_that_makes_a_trade_finds_nothing_by_chance(self):
         self.make_pan(self.ben, self.session, [self.salsa])
@@ -359,6 +367,7 @@ class SauceRouletteTest(ChaosTest):
 
         assert event.data is not None
         self.assertEqual((event.event_type, event.data["pan2_id"]), ("sauce_roulette", bens.id))
+        self.assertIsNotNone(EventDto.of(event).root.data)
         self.assertEqual((event.data["pan1_user_name"], event.data["pan2_user_name"]), ("ana", "ben"))
         self.assertEqual(PanHighlights().of([bens])[bens.id], ["sauce_roulette"])
 
@@ -436,7 +445,7 @@ class SauceRouletteTest(ChaosTest):
             with self.subTest(event_type):
                 anas = self.make_pan(self.ana, self.session, [self.pesto], minutes_ago=2)
                 bens = self.make_pan(self.ben, self.session, [self.salsa], minutes_ago=1)
-                traded = self.announce(event_type, {"pan1_id": bens.id, "pan2_id": anas.id})
+                traded = self.announce(event_type, trade_data(bens, anas))
 
                 self.assertEqual(self.roulette(self.nora, self.aioli), [])
                 self.assertEqual(Events([PanSwapEvaluator()]).record(self.fact(self.nora, self.aioli)), [])

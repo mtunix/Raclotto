@@ -1,6 +1,7 @@
 import random
 
 from back.src.interactor.cheese_strike import DURATION, EVENT_TYPE, CheeseStrike
+from back.src.interactor.event_data import CheeseStrikeData
 from back.src.interactor.event_evaluator import ChanceEvaluator, Triggered
 from back.src.interactor.facts import PanRolled
 
@@ -19,4 +20,4 @@ class CheeseStrikeEvaluator(ChanceEvaluator):
         if self._strike.on(fact.session):
             return None
         minutes = int(DURATION.total_seconds() // 60)
-        return Triggered(f"Cheese strike! No rolled cheese for {minutes} minutes.", {"minutes": minutes})
+        return Triggered(f"Cheese strike! No rolled cheese for {minutes} minutes.", CheeseStrikeData(minutes=minutes))

@@ -76,7 +76,7 @@ it("shows a pan a round got the user, with its level-up, only when nothing else 
 
     const served = run({ type: "served", pan: reached });
 
-    expect(served).toEqual({ phase: "result", pan: reached, leveledUp: true, levelUpId: 4, served: true });
+    expect(served).toEqual({ phase: "result", pan: reached, leveledUp: true, levelUpId: 4 });
     expect(rollSession(served, close)).toEqual({ phase: "picture", levelUpId: 4 });
     expect(run({ type: "served", pan: { ...pan, reached_level: null } })).toMatchObject({ leveledUp: false, levelUpId: undefined });
     const rolling = run({ type: "roll", animated: true });

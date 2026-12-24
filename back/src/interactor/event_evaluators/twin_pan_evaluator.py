@@ -2,6 +2,7 @@ from datetime import datetime, timedelta
 
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.pan import Pan
+from back.src.interactor.event_data import TwinPanData
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.facts import Fact, PanRolled
 from back.src.interactor.ingredient_names import same_name
@@ -52,13 +53,13 @@ class TwinPanEvaluator(EventEvaluator):
             f"Twin pans! {roller.name} in {fact.session.name} and {partner.name} in {twin.session.name} "
             f"rolled the same fills within {minutes} minutes of each other."
         )
-        data = {
-            "pan1_id": pan.id,
-            "pan1_user_name": roller.name,
-            "pan1_session_name": fact.session.name,
-            "pan2_id": twin.id,
-            "pan2_user_name": partner.name,
-            "pan2_session_name": twin.session.name,
-            "time_window_minutes": minutes,
-        }
+        data = TwinPanData(
+            pan1_id=pan.id,
+            pan1_user_name=roller.name,
+            pan1_session_name=fact.session.name,
+            pan2_id=twin.id,
+            pan2_user_name=partner.name,
+            pan2_session_name=twin.session.name,
+            time_window_minutes=minutes,
+        )
         return [Triggered(message=message, data=data), Triggered(message=message, data=data, session=twin.session)]

@@ -88,7 +88,7 @@ it("rolls the pan for the columns, then shows it once they stop", async () => {
 });
 
 it("says when the pan is golden, and when a cheese strike kept its cheese from it", async () => {
-    fake.on("POST", "/pans/generate/bandit", { ...rollOutcome, pan: { ...pan, highlights: ["golden_pan"], rolled_cheese: false } });
+    fake.on("POST", "/pans/generate/bandit", { ...rollOutcome, pan: { ...pan, highlights: ["golden_pan"], rolled_cheese: false, cheese_on_strike: true } });
 
     const dialog = await spin();
 

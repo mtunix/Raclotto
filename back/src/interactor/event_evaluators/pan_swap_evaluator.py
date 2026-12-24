@@ -1,3 +1,4 @@
+from back.src.interactor.event_data import PanSwapData
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.event_evaluators.trades import PAN_SWAP, WINDOW, rolled_around, trade_between
 from back.src.interactor.facts import Fact, PanRolled
@@ -21,5 +22,5 @@ class PanSwapEvaluator(EventEvaluator):
                 f"Swap your pans! {trade.roller.name} and {trade.partner.name} "
                 f"created pans within {minutes} minutes of each other."
             ),
-            data={**trade.data, "time_window_minutes": minutes},
+            data=PanSwapData(**trade.data, time_window_minutes=minutes),
         )

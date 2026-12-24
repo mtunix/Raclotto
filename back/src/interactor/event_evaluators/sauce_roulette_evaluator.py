@@ -1,5 +1,6 @@
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
+from back.src.interactor.event_data import SauceRouletteData
 from back.src.interactor.event_evaluator import ChanceEvaluator, Triggered
 from back.src.interactor.event_evaluators.trades import SAUCE_ROULETTE, Trade, rolled_around, trade_between
 from back.src.interactor.facts import PanRolled
@@ -23,7 +24,10 @@ class SauceRouletteEvaluator(ChanceEvaluator):
         if not trades:
             return None
         trade = self._rng.choice(trades)
-        return Triggered(f"Sauce roulette! {trade.roller.name} and {trade.partner.name} swap sauces.", trade.data)
+        return Triggered(
+            message=f"Sauce roulette! {trade.roller.name} and {trade.partner.name} swap sauces.",
+            data=SauceRouletteData(**trade.data),
+        )
 
     @staticmethod
     def _newest_of_each(pan: Pan) -> list[Pan]:

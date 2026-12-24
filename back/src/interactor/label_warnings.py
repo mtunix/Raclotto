@@ -17,6 +17,7 @@ from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.diet import Diet
+from back.src.interactor.event_data import AllergenAddedData
 from back.src.interactor.event_evaluators.trades import told_to_take_from
 from back.src.interactor.events import Events
 from back.src.repository.pan_repository import PanRepository
@@ -66,7 +67,7 @@ class LabelWarnings:
         allergens = Diet.of(eater).avoided_among(added)
         if not allergens:
             return
-        data = {"ingredient_name": ingredient.name, "allergens": list(allergens), "pan_name": pan.name}
+        data = AllergenAddedData(ingredient_name=ingredient.name, allergens=list(allergens), pan_name=pan.name)
         if eater.seated:
             data["eater_name"] = eater.name
         for reader in self._readers(session, eater):

@@ -49,6 +49,14 @@ class _SchemaGenerator(GenerateJsonSchema):
         json_schema["x-enum-varnames"] = [member.name for member in schema["members"]]
         return json_schema
 
+    def field_is_required(
+        self, field: core_schema.ModelField | core_schema.DataclassField | core_schema.TypedDictField, total: bool
+    ) -> bool:
+        # A DTO's default is always sent, but nothing fills in the NotRequired key an event's data lacks.
+        if field["type"] == "typed-dict-field":
+            return field.get("required", total)
+        return super().field_is_required(field, total)
+
 
 @dataclass(frozen=True)
 class _Operation:

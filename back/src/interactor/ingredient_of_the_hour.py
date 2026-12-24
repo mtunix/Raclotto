@@ -20,6 +20,7 @@ from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.interactor.drawable import Drawable
+from back.src.interactor.event_data import IngredientOfTheHourData, read
 from back.src.interactor.ingredient_names import same_name
 from back.src.repository.event_repository import EventRepository
 
@@ -38,12 +39,10 @@ class IngredientOfTheHour:
 
     def current(self, session: RaclottoSession) -> Pick | None:
         event = self._events.latest(session.id, EVENT_TYPE)
-        if event is None or not event.data:
+        data = read(event, IngredientOfTheHourData) if event is not None else None
+        if event is None or data is None:
             return None
-        ingredient_id = event.data.get("ingredient_id")
-        if not isinstance(ingredient_id, int):
-            return None
-        drawable = Drawable(session).by_ids([ingredient_id], IngredientType.FILL)
+        drawable = Drawable(session).by_ids([data["ingredient_id"]], IngredientType.FILL)
         return Pick(ingredient=drawable[0], chosen_at=event.created_at) if drawable else None
 
     @staticmethod

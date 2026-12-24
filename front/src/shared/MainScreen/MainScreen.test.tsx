@@ -3,7 +3,8 @@ import { type RouteObject } from 'react-router';
 import { useAppStore } from '../../AppSlice';
 import { useAuthStore } from '../../AuthSlice';
 import type { SessionDto } from '../../api/generated/model';
-import { events as recorded, me, roundEvent, session } from '../../lib/api/__fixtures__/backendResponses';
+import { events as recorded, me, session } from '../../lib/api/__fixtures__/backendResponses';
+import { announcedAt, sessionEvent } from '../../lib/api/__fixtures__/sessionEvents';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { renderRoutes, settle } from '../../testUtils';
@@ -13,7 +14,8 @@ import { MainScreen } from './MainScreen';
 let fake: FakeTransport;
 let previous: Transport;
 // Announced just now: a trade is over after ten minutes.
-const events = recorded.map((event) => ({ ...event, created_at: new Date().toISOString() }));
+const events = recorded.map((event) => announcedAt(new Date().toISOString(), event));
+const swap = events.find((event) => event.event_type === 'pan_swap')!;
 let pendingEvents = events;
 const hourEvent = events.find((event) => event.event_type === 'ingredient_of_the_hour')!;
 
@@ -105,7 +107,7 @@ it('announces the ingredient of the hour once as a toast and keeps it out of the
 
 it('keeps a cheese strike in view beside the newest event, with no way to dismiss it, and drops one that is over', async () => {
     const current = inSession();
-    const strike = { ...events[0], id: 900, event_type: 'cheese_strike', data: { minutes: 15 }, created_at: new Date().toISOString() };
+    const strike = sessionEvent('cheese_strike', { minutes: 15 }, { id: 900 });
     pendingEvents = [strike, events[0]];
     renderRoutes(routes, `/${current.id}`, { sharedCache: true });
 
@@ -113,15 +115,15 @@ it('keeps a cheese strike in view beside the newest event, with no way to dismis
     expect(screen.getByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
     expect(screen.getAllByText('events.dismiss')).toHaveLength(1);
 
-    pendingEvents = [{ ...strike, created_at: '2026-01-01T20:00:00+01:00' }];
+    pendingEvents = [announcedAt('2026-01-01T20:00:00+01:00', strike)];
     fireEvent.click(screen.getByText('events.dismiss'));
     await waitFor(() => expect(screen.queryAllByRole('status')).toEqual([]));
 });
 
 it('keeps a trade of the user in view though a golden pan came after it', async () => {
     useAuthStore.setState({ user: me });
-    const golden = { ...events[0], id: 901, event_type: 'golden_pan', data: { user_id: me.id + 1, user_name: 'Ada' } };
-    pendingEvents = [golden, { ...events[0], data: { ...events[0].data, pan2_user_id: me.id } }];
+    const golden = sessionEvent('golden_pan', { user_id: me.id + 1, user_name: 'Ada' }, { id: 901 });
+    pendingEvents = [golden, { ...swap, data: { ...swap.data!, pan2_user_id: me.id } }];
     const current = inSession();
     renderRoutes(routes, `/${current.id}`, { sharedCache: true });
 
@@ -129,9 +131,9 @@ it('keeps a trade of the user in view though a golden pan came after it', async 
 });
 
 it('warns of every allergen somebody added to a pan of theirs, above the other notice and until each is dismissed', async () => {
-    const added = (id: number, ingredient_name: string) => ({
-        ...events[0], id, event_type: 'allergen_added', data: { ingredient_name, allergens: ['egg'], pan_name: 'Crispy' },
-    });
+    const added = (id: number, ingredient_name: string) => sessionEvent(
+        'allergen_added', { ingredient_name, allergens: ['egg'], pan_name: 'Crispy' }, { id },
+    );
     pendingEvents = [events[0], added(902, 'Aioli'), added(901, 'Quiche')];
     fake.on('POST', '/events/902/dismiss', undefined);
     const current = inSession();
@@ -146,9 +148,7 @@ it('warns of every allergen somebody added to a pan of theirs, above the other n
 });
 
 it('says on the dashboard, which the table may see, only that there is a message', async () => {
-    pendingEvents = [{
-        ...events[0], id: 902, event_type: 'allergen_added', data: { ingredient_name: 'Aioli', allergens: ['egg'], pan_name: 'Crispy', eater_name: 'Oma' },
-    }];
+    pendingEvents = [sessionEvent('allergen_added', { ingredient_name: 'Aioli', allergens: ['egg'], pan_name: 'Crispy', eater_name: 'Oma' }, { id: 902 })];
     const current = inSession();
     renderRoutes(routes, `/${current.id}/dashboard`, { sharedCache: true });
 
@@ -239,21 +239,21 @@ describe('the notice about new allergens', () => {
 });
 
 it("leads whoever a round got a pan to that pan", async () => {
-    const [{ user_id, pan_id }] = roundEvent.data?.pans as { user_id: number; pan_id: number }[];
-    useAuthStore.setState({ user: { ...me, id: user_id } });
-    pendingEvents = [roundEvent];
+    const round = sessionEvent('round', { round_id: 'round', user_name: 'Ada', count: 1, pans: [{ user_id: 5, pan_id: 70 }] });
+    useAuthStore.setState({ user: { ...me, id: 5 } });
+    pendingEvents = [round];
     const current = inSession();
     const { router } = renderRoutes(routes, `/${current.id}`, { sharedCache: true });
 
     expect(await screen.findByText('events.round.ready')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'events.round.show' }));
 
-    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: `/${current.id}/generate`, search: `?pan=${pan_id}` }));
+    await waitFor(() => expect(router.state.location).toMatchObject({ pathname: `/${current.id}/generate`, search: '?pan=70' }));
 });
 
 it("puts older rounds away with the one dismissed, so the notice changes", async () => {
     useAuthStore.setState({ user: { ...me, id: 7 } });
-    const round = (id: number, panId: number) => ({ ...roundEvent, id, data: { ...roundEvent.data, pans: [{ user_id: 7, pan_id: panId }] } });
+    const round = (id: number, panId: number) => sessionEvent('round', { round_id: 'round', user_name: 'Ada', count: 1, pans: [{ user_id: 7, pan_id: panId }] }, { id });
     pendingEvents = [round(9, 90), round(8, 80)];
     for (const id of [8, 9]) {
         fake.on('POST', `/events/${id}/dismiss`, () => {

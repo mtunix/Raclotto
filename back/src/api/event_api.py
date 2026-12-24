@@ -65,7 +65,7 @@ class EventApi(BaseApi):
     def get_events(self, query: SessionKeyQuery) -> list[EventDto]:
         """List a session's events the signed-in user has not dismissed, newest first."""
         events = self.events.pending(self._session(query.session_key), get_current_user())
-        return [EventDto.model_validate(event) for event in events]
+        return [EventDto.of(event) for event in events]
 
     @BaseApi.endpoint(
         "/ingredient-of-the-hour",

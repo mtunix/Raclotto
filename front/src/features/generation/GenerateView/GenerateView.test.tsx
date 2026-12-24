@@ -3,7 +3,6 @@ import { useAuthStore } from '../../../AuthSlice';
 import { ApiErrorCode, type RollOutcomeDto } from '../../../api/generated/model';
 import {
     availableCounts,
-    events,
     generatedPicture,
     imageGeneration,
     imageGenerationUnavailable,
@@ -13,6 +12,7 @@ import {
     rollOutcome,
     session,
 } from '../../../lib/api/__fixtures__/backendResponses';
+import { announcedAt, sessionEvent } from '../../../lib/api/__fixtures__/sessionEvents';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { currentPath, renderInSession, settle } from '../../../testUtils';
@@ -120,7 +120,7 @@ it('rolls a preparation type and cheese level when asked to', async () => {
 });
 
 describe('during a cheese strike', () => {
-    const strike = { ...events[0], event_type: 'cheese_strike', data: { minutes: 15 } };
+    const strike = sessionEvent('cheese_strike', { minutes: 15 });
     const cheeseSwitch = () => within(screen.getByText('generate.rollCheese').closest('label')!).getByRole('switch');
 
     beforeEach(() => useIngredientStore.setState({ ingredientCount: 1 }));
@@ -132,7 +132,7 @@ describe('during a cheese strike', () => {
         fireEvent.click(screen.getByText('generate.rollCheese'));
         expect(cheeseSwitch()).toBeChecked();
 
-        act(() => called([{ ...strike, created_at: new Date().toISOString() }]));
+        act(() => called([announcedAt(new Date().toISOString(), strike)]));
 
         expect(await screen.findByText('generate.cheeseStrikeUntil')).toBeInTheDocument();
         expect(cheeseSwitch()).toHaveAccessibleName(/^generate\.rollCheese\s*generate\.cheeseStrikeUntil$/);
@@ -141,7 +141,7 @@ describe('during a cheese strike', () => {
     });
 
     it('a roll still asks for the cheese the user wanted, and its result says why there is none', async () => {
-        const struck = { ...noLevelUp, pan: { ...pan, rolled_cheese: false, cheese_level: 0 } };
+        const struck = { ...noLevelUp, pan: { ...pan, rolled_cheese: false, cheese_level: 0, cheese_on_strike: true } };
         fake.on('GET', '/events', []).on('POST', '/pans/generate', struck);
         await renderView();
         fireEvent.click(screen.getByText('generate.rollCheese'));
@@ -153,7 +153,7 @@ describe('during a cheese strike', () => {
     });
 
     it('nothing remains of one that is over', async () => {
-        fake.on('GET', '/events', [{ ...strike, created_at: '2026-01-01T20:00:00+01:00' }]);
+        fake.on('GET', '/events', [announcedAt('2026-01-01T20:00:00+01:00', strike)]);
         await renderView();
         await waitFor(() => expect(fake.last('GET', '/events')).toBeDefined());
         await settle();

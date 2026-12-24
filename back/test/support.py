@@ -26,7 +26,14 @@ from back.src.entity.invite_token import InviteToken
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
+from back.src.interactor.event_evaluators.trades import Trade
 from back.src.repository.level_repository import LevelRepository
+
+
+def trade_data(first: Pan, second: Pan) -> dict[str, Any]:
+    """What an event says that told the two pans' authors to trade."""
+    giver, taker = (db.session.get_one(User, pan.user_id) for pan in (first, second))
+    return dict(Trade(first, giver, second, taker).data)
 
 
 class ConfigTest(ConfigInMemory):

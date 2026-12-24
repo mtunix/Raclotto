@@ -26,7 +26,7 @@ export type RollState =
   | { phase: "idle" }
   | { phase: "rolling"; animationDone: boolean; levelUpId?: number; before: Rollable }
   | { phase: "revealing"; pan: PanDto; leveledUp: boolean; levelUpId?: number }
-  | { phase: "result"; pan: PanDto; leveledUp: boolean; levelUpId?: number; served?: true }
+  | { phase: "result"; pan: PanDto; leveledUp: boolean; levelUpId?: number }
   | { phase: "picture"; levelUpId: number };
 
 type Rollable = Extract<RollState, { phase: "idle" | "result" }>;
@@ -67,7 +67,7 @@ export function rollSession(state: RollState, event: RollEvent): RollState {
     case "served": {
       if (state.phase !== "idle") return state;
       const level = event.pan.reached_level;
-      return { phase: "result", pan: event.pan, leveledUp: level !== null, levelUpId: level?.id, served: true };
+      return { phase: "result", pan: event.pan, leveledUp: level !== null, levelUpId: level?.id };
     }
     case "animationDone":
       if (state.phase === "rolling") return { ...state, animationDone: true };

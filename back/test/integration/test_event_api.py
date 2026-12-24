@@ -2,12 +2,13 @@ from datetime import datetime, timedelta
 
 from pydantic import TypeAdapter
 
+from back.src.driver.clock import use_timezone
 from back.src.driver.database import db
-from back.src.dto.event import EventConfigDto, EventDto
+from back.src.dto.event import EventConfigDto, EventDto, TwinPanEventDto
 from back.src.entity.event import Event
 from back.src.entity.event_config import EventConfig
 from back.src.interactor.parties import Parties
-from back.test.support import AppTest
+from back.test.support import AppTest, trade_data
 
 
 class EventApiTest(AppTest):
@@ -25,8 +26,10 @@ class EventApiTest(AppTest):
             data={
                 "pan1_id": 1,
                 "pan1_user_name": "ana",
+                "pan1_session_name": "kitchen",
                 "pan2_id": 2,
                 "pan2_user_name": "ben",
+                "pan2_session_name": "garden",
                 "time_window_minutes": 10,
             },
             created_at=datetime.now() - timedelta(minutes=minutes_ago),
@@ -64,8 +67,49 @@ class EventApiTest(AppTest):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual([e["id"] for e in response.json], [newer.id, older.id])
-        self.assertEqual(set(response.json[0]), set(EventDto.model_fields))
+        self.assertEqual(set(response.json[0]), set(TwinPanEventDto.model_fields))
         self.assertEqual(response.json[0]["data"]["pan2_user_name"], "ben")
+
+    def test_only_a_trade_and_a_strike_say_when_they_end(self):
+        called_at = datetime.now().astimezone().replace(microsecond=0)
+        pans = [self.make_pan(user, self.session, [], minutes_ago=1) for user in (self.ana, self.ben)]
+        for event_type, minutes in (
+            ("pan_swap", 10),
+            ("sauce_roulette", 10),
+            ("cheese_strike", 15),
+            ("twin_pan", None),
+        ):
+            with self.subTest(event_type):
+                event = Event(session_id=self.session.id, event_type=event_type, message="", data=trade_data(*pans))
+                event.created_at = called_at.replace(tzinfo=None)
+                db.session.add(event)
+                db.session.commit()
+
+                [told] = self.call("GET", "/events", self.ana, query={"session_key": "s1"}).json
+
+                ends_at = datetime.fromisoformat(told["ends_at"]) if told["ends_at"] else None
+                self.assertEqual(ends_at, called_at + timedelta(minutes=minutes) if minutes else None)
+                db.session.delete(event)
+                db.session.commit()
+
+    def test_a_strike_ends_by_the_clock_although_that_goes_back_meanwhile(self):
+        self.addCleanup(use_timezone, self.app.config["TIMEZONE"])
+        use_timezone("Europe/Berlin")
+        called_at = datetime(2026, 10, 25, 2, 55)
+        db.session.add(
+            Event(
+                session_id=self.session.id,
+                event_type="cheese_strike",
+                message="",
+                data={"minutes": 15},
+                created_at=called_at,
+            )
+        )
+        db.session.commit()
+
+        [told] = self.call("GET", "/events", self.ana, query={"session_key": "s1"}).json
+
+        self.assertEqual(told["ends_at"], "2026-10-25T02:10:00+01:00")
 
     def test_dismissing_hides_the_event_from_that_user_only(self):
         event = self.make_event()
@@ -74,7 +118,7 @@ class EventApiTest(AppTest):
 
         self.assertEqual((response.status_code, response.get_data()), (204, b""))
         self.assertEqual(self.events(self.ana), [])
-        self.assertEqual([e.id for e in self.events(self.ben)], [event.id])
+        self.assertEqual([e.root.id for e in self.events(self.ben)], [event.id])
 
     def test_dismissing_twice_or_an_unknown_event_is_404(self):
         event = self.make_event()

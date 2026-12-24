@@ -32,7 +32,7 @@ class RevalidationTest(AppTest):
             session_id=self.session.id,
             event_type="ingredient_of_the_hour",
             message="",
-            data={"ingredient_id": self.fill.id},
+            data={"ingredient_id": self.fill.id, "ingredient_name": self.fill.name},
         )
         db.session.add(self.hour)
         db.session.commit()

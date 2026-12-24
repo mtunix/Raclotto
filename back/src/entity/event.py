@@ -18,7 +18,7 @@ class Event(Base):
     session_id: Mapped[int] = mapped_column(ForeignKey("session.id"))
     event_type: Mapped[str]
     message: Mapped[str]
-    data: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # Additional event data (pan IDs, user names, etc.)
+    data: Mapped[dict[str, Any] | None] = mapped_column(JSON)  # In the shape of its type (`interactor/event_data.py`).
     # The one user who may ever see it; null: the whole session.
     only_for_user_id: Mapped[int | None] = mapped_column(
         ForeignKey("user.id", name="fk_event_only_for_user_id_user"), default=None

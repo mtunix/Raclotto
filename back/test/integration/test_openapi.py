@@ -467,10 +467,22 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         self.assertEqual(set(status["properties"]) - set(plain["properties"]), {"unlocked", "progress"})
         self.assertEqual(set(status["required"]), set(status["properties"]))
 
-    def test_only_known_event_types_are_configured_but_any_stored_one_is_returned(self):
+    def test_every_event_type_has_a_variant_that_says_what_its_data_is(self):
+        variants = self.schemas["EventDto"]["discriminator"]["mapping"]
+        configured = set(self.schemas["EventType"]["enum"])
+
+        self.assertEqual(set(variants), configured | {"round", "allergen_added", "unknown"})
+
+        golden = self.schemas["GoldenPanEventDto"]
+        self.assertEqual(golden["properties"]["event_type"]["const"], "golden_pan")
+        self.assertEqual(golden["properties"]["data"]["anyOf"][0], {"$ref": "#/components/schemas/GoldenPanData"})
+        # Nobody may count on what comes later or old rows lack.
+        self.assertEqual(self.schemas["GoldenPanData"]["required"], ["user_id", "user_name"])
+        self.assertNotIn("pan1_name", self.schemas["PanSwapData"]["required"])
+
+    def test_only_known_event_types_are_configured_but_a_config_of_any_stored_one_is_returned(self):
         stored = {"title": "Event Type", "type": "string"}
 
-        self.assertEqual(self.schemas["EventDto"]["properties"]["event_type"], stored)
         self.assertEqual(self.schemas["EventConfigDto"]["properties"]["event_type"], stored)
         self.assertEqual(
             self.schemas["SaveEventConfigBody"]["properties"]["event_type"], {"$ref": "#/components/schemas/EventType"}

@@ -226,7 +226,7 @@ class MigrateTest(unittest.TestCase):
         )
         self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
 
-    def test_the_pans_of_a_database_from_before_hand_picking_count_as_rolled_and_not_golden(self):
+    def test_the_pans_of_a_database_from_before_hand_picking_count_as_rolled_and_neither_golden_nor_struck(self):
         old_database(
             Path(self.dir.name) / "raclotto.db",
             """
@@ -242,7 +242,7 @@ class MigrateTest(unittest.TestCase):
 
         migrate(db)
 
-        self.assertEqual(self.query("SELECT name, hand_picked, golden FROM pan"), [("old", 0, 0)])
+        self.assertEqual(self.query("SELECT name, hand_picked, golden, cheese_on_strike FROM pan"), [("old", 0, 0, 0)])
         self.assertEqual(self.query("SELECT user_id, last_pan_deleted_at FROM user_sessions"), [(1, None)])
         self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
 

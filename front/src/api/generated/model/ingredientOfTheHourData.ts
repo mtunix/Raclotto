@@ -5,4 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export type EventDtoData = { [key: string]: unknown } | null;
+export interface IngredientOfTheHourData {
+  ingredient_id: number;
+  ingredient_name: string | null;
+}

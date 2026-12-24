@@ -21,7 +21,7 @@ import {
 } from "../../api/generated/endpoints/sessions/sessions";
 import { useGetStats } from "../../api/generated/endpoints/stats/stats";
 import { useGetUserProfile, useGetUserStats } from "../../api/generated/endpoints/users/users";
-import { EventType, type PanDto } from "../../api/generated/model";
+import type { PanDto } from "../../api/generated/model";
 import {
     achievementStatuses,
     availableCounts,
@@ -44,6 +44,7 @@ import {
     userProfile,
     userStats,
 } from "./__fixtures__/backendResponses";
+import { sessionEvent } from "./__fixtures__/sessionEvents";
 import { type Change, onChange, report } from "./changes";
 import { FakeTransport } from "./fakeTransport";
 import { setTransport, type Transport } from "./transport";
@@ -94,7 +95,6 @@ const cached = {
 type Cached = keyof typeof cached;
 
 const rolled = { ...rollOutcome, pan: { ...rollOutcome.pan, user_id: author } };
-const [event] = rollOutcome.events;
 
 const table: [string, Change, Cached[]][] = [
     [
@@ -107,7 +107,7 @@ const table: [string, Change, Cached[]][] = [
         {
             type: "panRolled",
             sessionKey: key,
-            outcome: { ...rolled, events: [{ ...event, event_type: EventType.ingredient_of_the_hour }] },
+            outcome: { ...rolled, events: [sessionEvent("ingredient_of_the_hour", null)] },
         },
         [
             "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "session", "sessions",
@@ -116,7 +116,7 @@ const table: [string, Change, Cached[]][] = [
     ],
     [
         "a roll with another event",
-        { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [{ ...event, event_type: EventType.pan_swap }] } },
+        { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [sessionEvent("pan_swap", null)] } },
         ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "session", "sessions", "events"],
     ],
     [

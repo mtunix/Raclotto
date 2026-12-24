@@ -1,11 +1,11 @@
 import { act, renderHook } from "@testing-library/react";
-import { events, partyStats, roundEvent, stats } from "../../lib/api/__fixtures__/backendResponses";
+import { partyStats, stats } from "../../lib/api/__fixtures__/backendResponses";
+import { sessionEvent, tradeData } from "../../lib/api/__fixtures__/sessionEvents";
 import type { EventDto, PanDto } from "../../api/generated/model";
 import { NOTHING_CELEBRATED, celebrations, usePanCelebration, type CelebrationState } from "./panCelebration";
 
 const START = new Date("2026-12-24T19:00:00").getTime();
 const [plain] = stats.pans;
-const [event] = events;
 const home = plain.session_id;
 
 /** A pan rolled `second` seconds into the evening; its id is that second, unless given. */
@@ -17,9 +17,8 @@ const pan = (second: number, overrides: Partial<PanDto> = {}): PanDto => ({
     reached_level: null,
     ...overrides,
 });
-const eventAt = (second: number, overrides: Partial<EventDto> = {}): EventDto => ({
-    ...event, id: 1000 + second, session_id: home, created_at: new Date(START + second * 1000).toISOString(), ...overrides,
-});
+const eventAt = (second: number, { id = 1000 + second, session_id = home }: { id?: number; session_id?: number } = {}): EventDto =>
+    sessionEvent("pan_swap", tradeData(), { id, session_id, created_at: new Date(START + second * 1000).toISOString() });
 
 interface Answer { events?: EventDto[]; at?: number; scope?: string; places?: typeof stats.places; celebrate?: boolean; count?: number }
 
@@ -188,10 +187,11 @@ it("shows a scope's celebration only there and while enabled, and not again late
 });
 
 describe("a round", () => {
-    const roundAt = (second: number, ids: number[], id = 77): EventDto => ({
-        ...roundEvent, id, session_id: home, created_at: new Date(START + second * 1000).toISOString(),
-        data: { user_name: "Ada", count: ids.length, pans: ids.map((pan_id) => ({ user_id: 1, pan_id })) },
-    });
+    const roundAt = (second: number, ids: number[], id = 77): EventDto => sessionEvent(
+        "round",
+        { round_id: "round", user_name: "Ada", count: ids.length, pans: ids.map((pan_id) => ({ user_id: 1, pan_id })) },
+        { id, session_id: home, created_at: new Date(START + second * 1000).toISOString() },
+    );
 
     it("is announced for three seconds before the first of its pans, once", () => {
         const pans = [...old, pan(3), pan(4), pan(5)];

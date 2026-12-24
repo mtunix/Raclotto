@@ -10,6 +10,7 @@ import {
   session,
   stats,
 } from "../../../lib/api/__fixtures__/backendResponses";
+import { sessionEvent, tradeData } from "../../../lib/api/__fixtures__/sessionEvents";
 import type { GetStatsParams, PanDto, SessionDto, StatsDto } from "../../../api/generated/model";
 import { FakeTransport } from "../../../lib/api/fakeTransport";
 import { setViewportWidth } from "../../../testUtils";
@@ -364,8 +365,7 @@ describe("celebrating a roll", () => {
   it("shows the pan's ingredients, preparation and cheese, and the event its roll caused", async () => {
     await open();
     const pan = rolled(1, { rolled_cheese: true, cheese_level: 7, highlights: ["golden_pan"] });
-    const [event] = stats.events;
-    fake.on("GET", "/stats", { ...now(pan), events: [{ ...event, event_type: "pan_swap", created_at: pan.timestamp }] });
+    fake.on("GET", "/stats", { ...now(pan), events: [sessionEvent("pan_swap", tradeData(), { created_at: pan.timestamp, session_id: pan.session_id })] });
     await pass(5);
 
     const card = within(celebrated() as HTMLElement);
@@ -381,7 +381,7 @@ describe("celebrating a roll", () => {
     await open();
     const pan = rolled(1);
     const claimed = { user_id: 1, user_name: "Emil", claimed_by_user_name: "Finn" };
-    fake.on("GET", "/stats", { ...now(pan), events: [{ ...stats.events[0], event_type: "golden_pan", data: claimed, created_at: pan.timestamp }] });
+    fake.on("GET", "/stats", { ...now(pan), events: [sessionEvent("golden_pan", claimed, { created_at: pan.timestamp, session_id: pan.session_id })] });
     await pass(5);
 
     expect(celebrated()).toHaveTextContent("events.types.golden_pan.message");

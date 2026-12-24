@@ -34,6 +34,8 @@ class Pan(DomainMixin, Base):
     cheese_level: Mapped[int | None] = mapped_column(default=0)
     rolled_preparation_type: Mapped[bool] = mapped_column(default=False)
     rolled_cheese: Mapped[bool] = mapped_column(default=False)
+    # Asked for cheese, and a strike kept it off.
+    cheese_on_strike: Mapped[bool] = mapped_column(default=False, server_default=false())
     # Rolled with the session's ingredient of the hour in it; earns bonus XP.
     ingredient_of_the_hour: Mapped[bool] = mapped_column(default=False, server_default=false())
     # Made from chosen ingredients instead of rolled; earns no XP.

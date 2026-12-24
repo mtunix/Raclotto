@@ -15,6 +15,7 @@ from back.src.entity.user_achievement_progress import UserAchievementProgress
 from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audience, History
 from back.src.interactor.achievements import Achievements
 from back.src.interactor.cheese_strike import CheeseStrike
+from back.src.interactor.event_data import CheeseStrikeData
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.event_evaluators.cheese_strike_evaluator import CheeseStrikeEvaluator
 from back.src.interactor.event_evaluators.golden_pan_evaluator import GoldenPanEvaluator
@@ -417,6 +418,7 @@ class ChaosInARoundTest(RoundTest):
         round_ = self.roll(*self.users, evaluators=[CheeseStrikeEvaluator(Lucky(), strike)], options=options)
 
         self.assertEqual([o.pan.rolled_cheese for o in round_.outcomes], [True] * 5 + [False] * 2)
+        self.assertEqual([o.pan.cheese_on_strike for o in round_.outcomes], [False] * 5 + [True] * 2)
 
     def test_a_pan_of_the_round_is_swapped_only_once(self):
         # Without the hour between swaps, which would end them after the first.
@@ -434,7 +436,7 @@ class ChaosInARoundTest(RoundTest):
             event_type = "always"
 
             def evaluate(self, fact) -> Triggered:
-                return Triggered("It happened")
+                return Triggered("It happened", CheeseStrikeData(minutes=1))
 
         self.roll(*self.users, evaluators=[Always()])
 

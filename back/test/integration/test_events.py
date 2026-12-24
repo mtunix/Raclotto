@@ -7,6 +7,7 @@ from back.src.entity.event import Event
 from back.src.entity.event_config import EventConfig
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.pan import Pan
+from back.src.interactor.event_data import CheeseStrikeData
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.event_evaluators.pan_swap_evaluator import PanSwapEvaluator
 from back.src.interactor.event_evaluators.twin_pan_evaluator import TwinPanEvaluator
@@ -15,14 +16,14 @@ from back.src.interactor.facts import Fact, PanRolled, SessionClosed
 from back.src.interactor.ingredient_catalog import IngredientCatalog
 from back.src.interactor.pans import Pans
 from back.src.interactor.parties import Parties
-from back.test.support import AppTest
+from back.test.support import AppTest, trade_data
 
 
 class Always(EventEvaluator):
     event_type = "always"
 
     def evaluate(self, fact: Fact) -> Triggered | None:
-        return Triggered("It happened", {"n": 1})
+        return Triggered("It happened", CheeseStrikeData(minutes=1))
 
 
 class Broken(EventEvaluator):
@@ -87,7 +88,7 @@ class EventsTest(AppTest):
         assert stored is not None
         self.assertEqual(
             (stored.session_id, stored.event_type, stored.message, stored.data, stored.created_at),
-            (self.session.id, "always", "It happened", {"n": 1}, self.clock.now),
+            (self.session.id, "always", "It happened", {"minutes": 1}, self.clock.now),
         )
 
     def test_evaluators_only_hear_the_facts_they_react_to(self):
@@ -295,7 +296,7 @@ class PanSwapTest(AppTest):
                 session_id=self.session.id,
                 event_type="pan_swap",
                 message="",
-                data={"pan1_id": pan.id, "pan2_id": 99},
+                data=trade_data(pan, self.make_pan(self.make_user("cleo"), self.session, [])),
                 created_at=datetime(2026, 10, 25, 2, 1),
             )
         )
@@ -406,7 +407,7 @@ class Shared(EventEvaluator):
     def evaluate(self, fact: Fact) -> list[Triggered]:
         party = fact.session.party
         places = party.sessions if party is not None else [fact.session]
-        return [Triggered("Everywhere", {"n": 1}, session=place) for place in places]
+        return [Triggered("Everywhere", CheeseStrikeData(minutes=1), session=place) for place in places]
 
 
 class PartyEventsTest(AppTest):

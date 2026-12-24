@@ -28,10 +28,10 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
   fallback in code. Dates go through `formatDate` / `formatDateTime`, numbers through `formatNumber` / `formatRating`
   (antd's `Statistic`: `numberFormatter`), all in `lib/language.ts`.
 - What the backend names by an identifier is translated here: achievements by `key` (`shared/achievementText.ts`),
-  events by `event_type` and `data` (`eventMessage`, `shared/EventDisplay/sessionEvents.ts`), errors by `code`
+  events by `event_type` and `data` (`shared/EventDisplay/eventKinds.tsx`, one entry for each type), errors by `code`
   (`failureMessage`, `lib/api/failedRequest.ts`).
 - `locales/translations.test.ts` checks the keys, the texts of identifiers and that none promises an ingredient is
-  safe; neither the formatting nor that `eventMessage` handles a new event.
+  safe; not the formatting.
 
 ## Code
 

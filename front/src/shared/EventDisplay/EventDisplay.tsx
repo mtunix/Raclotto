@@ -1,21 +1,13 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button, message } from "antd";
-import { BellOutlined, CloseOutlined, CopyOutlined, CrownOutlined, FireOutlined, RetweetOutlined, StopOutlined, SwapOutlined, TeamOutlined, WarningOutlined } from "@ant-design/icons";
+import { BellOutlined, CloseOutlined, StopOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { EventType, type EventDto } from "../../api/generated/model";
+import type { EventDto } from "../../api/generated/model";
 import { useAuthStore } from "../../AuthSlice";
 import { formatTime, useLanguage } from "../../lib/language";
-import { allergenWarnings, dismissSessionEvent, eventMessage, isAnnouncedOnce, noticedEvent, noticeMessage, roundPanOf, useCheeseStrike, useCurrentEvents } from "./sessionEvents";
+import { eventIcon, eventMessage, isAnnouncedOnce, noticeMessage } from "./eventKinds";
+import { allergenWarnings, dismissSessionEvent, noticedEvent, roundPanOf, useCheeseStrike, useCurrentEvents } from "./sessionEvents";
 import "./EventDisplay.css";
-
-const ICONS: Partial<Record<string, ReactNode>> = {
-    [EventType.pan_swap]: <SwapOutlined />,
-    [EventType.ingredient_of_the_hour]: <FireOutlined />,
-    [EventType.twin_pan]: <CopyOutlined />,
-    [EventType.golden_pan]: <CrownOutlined />,
-    [EventType.cheese_strike]: <StopOutlined />,
-    [EventType.sauce_roulette]: <RetweetOutlined />,
-};
 
 type EventDisplayProps = {
     events: EventDto[];
@@ -66,19 +58,19 @@ export function EventDisplay({ events, onDismiss, onShowPan, onShowPrivately }: 
                 <Notice warns icon={<BellOutlined />} text={t("events.allergenAdded.hidden")} onShow={onShowPrivately} showLabel={t("events.allergenAdded.show")} />
             )}
             {!onShowPrivately && warnings.map((warning) => (
-                <Notice key={warning.id} warns icon={<WarningOutlined />} text={noticeMessage(warning, t)} onDismiss={() => onDismiss(warning.id)} />
+                <Notice key={warning.id} warns icon={eventIcon(warning)} text={noticeMessage(warning, t)} onDismiss={() => onDismiss(warning.id)} />
             ))}
             {event && (
                 <Notice
                     key={event.id}
-                    icon={served === undefined ? (ICONS[event.event_type] ?? <BellOutlined />) : <TeamOutlined />}
+                    icon={eventIcon(event)}
                     text={noticeMessage(event, t)}
                     onShow={served === undefined ? undefined : () => onShowPan(served)}
                     onDismiss={() => onDismiss(event.id)}
                 />
             )}
             {strikeEnd !== null && (
-                <Notice icon={ICONS[EventType.cheese_strike]} text={t("events.cheeseStrikeUntil", { time: formatTime(strikeEnd, language) })} />
+                <Notice icon={<StopOutlined />} text={t("events.cheeseStrikeUntil", { time: formatTime(strikeEnd, language) })} />
             )}
         </>
     );
@@ -101,7 +93,7 @@ export function useEventToasts(sessionKey: string, events: EventDto[]) {
         }
         void message.open({
             type: "info",
-            icon: <span className="event-toast-icon">{ICONS[newest.event_type] ?? <BellOutlined />}</span>,
+            icon: <span className="event-toast-icon">{eventIcon(newest)}</span>,
             content: eventMessage(newest, t),
             duration: 6,
         });

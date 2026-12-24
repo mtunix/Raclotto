@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { Flex, Rate, Tag, Typography } from "antd";
-import { CrownOutlined, FireOutlined, ThunderboltOutlined } from "@ant-design/icons";
+import { CrownOutlined, FireOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import { EventType, IngredientType } from "../../../api/generated/model";
+import { IngredientType } from "../../../api/generated/model";
 import type { EventDto, PanDto, SessionSummaryDto } from "../../../api/generated/model";
 import { formatNumber, formatWhen, useLanguage } from "../../../lib/language";
-import { eventOutcome } from "../../../shared/EventDisplay/sessionEvents";
+import { eventOutcome, feedIcon } from "../../../shared/EventDisplay/eventKinds";
 import { IngredientDisplay } from "../../../shared/IngredientDisplay/IngredientDisplay";
 import { displayName } from "../../../shared/displayName";
 import { feedItems } from "../dashboardFeed";
@@ -90,12 +90,12 @@ function PanFeedItem({ pan, place, now }: { pan: PanDto; place?: SessionSummaryD
 function EventFeedItem({ event, place, now }: { event: EventDto; place?: SessionSummaryDto; now: number }) {
     const { t } = useTranslation();
     const language = useLanguage();
-    const hour = event.event_type === EventType.ingredient_of_the_hour;
+    const hour = event.event_type === "ingredient_of_the_hour";
 
     return (
         <li className={`dashboard-feed-item dashboard-feed-event ${hour ? "dashboard-feed-event-hour" : ""}`}>
             <span className="dashboard-feed-event-icon" aria-hidden>
-                {hour ? <FireOutlined /> : <ThunderboltOutlined />}
+                {feedIcon(event)}
             </span>
             <Flex justify="space-between" align="baseline" gap={8} wrap="wrap" className="dashboard-feed-content">
                 <Flex align="center" gap={8} wrap="wrap">

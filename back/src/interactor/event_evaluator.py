@@ -1,11 +1,12 @@
 import random
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import timedelta
-from typing import Any, ClassVar
+from typing import ClassVar
 
 from back.src.entity.raclotto_session import RaclottoSession
+from back.src.interactor.event_data import EventData
 from back.src.interactor.facts import Fact, PanRolled
 from back.src.repository.pan_repository import PanRepository
 
@@ -18,7 +19,7 @@ class Triggered:
     """
 
     message: str
-    data: dict[str, Any] = field(default_factory=dict)
+    data: EventData
     session: RaclottoSession | None = None
 
 

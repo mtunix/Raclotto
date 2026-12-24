@@ -134,7 +134,7 @@ class StatsTest(AppTest):
 
     def test_each_place_has_its_own_ingredient_of_the_hour(self):
         party = self.party()
-        self.event(self.s2, 5, "ingredient_of_the_hour", {"ingredient_id": self.corn.id})
+        self.event(self.s2, 5, "ingredient_of_the_hour", {"ingredient_id": self.corn.id, "ingredient_name": "Corn"})
 
         places = Stats().of(PartyScope(party.id)).places
 
@@ -208,7 +208,7 @@ class StatsTest(AppTest):
 
     def test_reading_writes_nothing(self):
         party = self.party()
-        self.event(self.s2, 5, "ingredient_of_the_hour", {"ingredient_id": self.corn.id})
+        self.event(self.s2, 5, "ingredient_of_the_hour", {"ingredient_id": self.corn.id, "ingredient_name": "Corn"})
 
         with self.recorded_writes() as writes:
             Stats().of(SessionScope("s1"))

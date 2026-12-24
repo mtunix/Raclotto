@@ -19,13 +19,13 @@ Nothing says why two pans were not traded, or no longer, which would tell the ta
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Any
 
 from back.src.driver.clock import as_utc
 from back.src.entity.event import Event
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
 from back.src.interactor.diet import Diet
+from back.src.interactor.event_data import PanPair, TradeData, TradeIds, read
 from back.src.repository.event_repository import EventRepository
 from back.src.repository.pan_repository import PanRepository
 from back.src.repository.session_repository import SessionRepository
@@ -47,17 +47,17 @@ class Trade:
     partner: User
 
     @property
-    def data(self) -> dict[str, int | str | None]:
-        return {
-            "pan1_id": self.pan.id,
-            "pan1_name": self.pan.name,
-            "pan1_user_id": self.roller.id,
-            "pan1_user_name": self.roller.name,
-            "pan2_id": self.other.id,
-            "pan2_name": self.other.name,
-            "pan2_user_id": self.partner.id,
-            "pan2_user_name": self.partner.name,
-        }
+    def data(self) -> TradeData:
+        return TradeData(
+            pan1_id=self.pan.id,
+            pan1_name=self.pan.name,
+            pan1_user_id=self.roller.id,
+            pan1_user_name=self.roller.name,
+            pan2_id=self.other.id,
+            pan2_name=self.other.name,
+            pan2_user_id=self.partner.id,
+            pan2_user_name=self.partner.name,
+        )
 
 
 def rolled_around(pan: Pan) -> list[Pan]:
@@ -86,10 +86,10 @@ def standing(events: Iterable[Event]) -> list[Event]:
 
 
 def _stands(event: Event, newest: set[int]) -> bool:
-    data = event.data or {}
-    ids = [pan_id for pan_id in (data.get("pan1_id"), data.get("pan2_id")) if isinstance(pan_id, int)]
+    pair = read(event, PanPair)
+    ids = [pair["pan1_id"], pair["pan2_id"]] if pair is not None else []
     # First, as it settles all but the latest trades without a query.
-    if len(ids) < 2 or not newest.issuperset(ids):
+    if not ids or not newest.issuperset(ids):
         return False
     pans = PanRepository().by_ids(ids)
     announced_at = as_utc(event.created_at.replace(fold=1))
@@ -113,35 +113,32 @@ def told_to_take_from(pan: Pan) -> set[int]:
     """The ids of those a trade gave food of the pan to, whether or not they took it."""
     takers = set()
     for data in _announced_since(pan):
-        if data.get("pan1_id") == pan.id:
-            takers.add(data.get("pan2_user_id"))
-        elif data.get("pan2_id") == pan.id:
-            takers.add(data.get("pan1_user_id"))
-    return {user_id for user_id in takers if isinstance(user_id, int)}
+        if data["pan1_id"] == pan.id:
+            takers.add(data["pan2_user_id"])
+        elif data["pan2_id"] == pan.id:
+            takers.add(data["pan1_user_id"])
+    return takers
 
 
 def _traded(pan: Pan) -> bool:
     return any(_names(data, pan) for data in _announced_since(pan))
 
 
-def _announced_since(pan: Pan) -> list[dict[str, Any]]:
+def _announced_since(pan: Pan) -> list[TradeIds]:
     """What the session's trades since the pan was rolled say."""
     rolled_at = as_utc(pan.timestamp)
     return [
-        event.data
+        data
         for event in EventRepository().of_types([pan.session_id], TRADES)
         # An older event is about a deleted pan whose id SQLite reused. Of the hour that comes twice in autumn
         # the second: rather one trade too few.
-        if event.data and as_utc(event.created_at.replace(fold=1)) >= rolled_at
+        if as_utc(event.created_at.replace(fold=1)) >= rolled_at and (data := read(event, TradeIds)) is not None
     ]
 
 
-def _names(data: dict[str, Any], pan: Pan) -> bool:
+def _names(data: TradeIds, pan: Pan) -> bool:
     """The pan, or its author with another one: with that deleted, this older pan isn't what they hold."""
-    return pan.id in (data.get("pan1_id"), data.get("pan2_id")) or pan.user_id in (
-        data.get("pan1_user_id"),
-        data.get("pan2_user_id"),
-    )
+    return pan.id in (data["pan1_id"], data["pan2_id"]) or pan.user_id in (data["pan1_user_id"], data["pan2_user_id"])
 
 
 def _superseded(pan: Pan) -> bool:

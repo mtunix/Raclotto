@@ -14,8 +14,6 @@ interface BanditResultModalProps {
     spinning: boolean;
     /** The rolled pan once the reels stopped. */
     pan: PanDto | null;
-    /** Whether the roll asked for cheese; only a strike keeps it from the pan. */
-    wantedCheese: boolean;
     /** Only for the spin; the result shows the pan's own ingredients. */
     reels: Reel[];
     rating: number;
@@ -27,7 +25,7 @@ interface BanditResultModalProps {
 /** The reels while they spin, then the pan they stopped on: its name, rating and another spin. */
 export function BanditResultModal(props: BanditResultModalProps) {
     const { t } = useTranslation();
-    const { open, spinning, pan, wantedCheese, reels, rating, onRate, onSpinAgain, onClose } = props;
+    const { open, spinning, pan, reels, rating, onRate, onSpinAgain, onClose } = props;
 
     return (
         <Modal
@@ -62,7 +60,7 @@ export function BanditResultModal(props: BanditResultModalProps) {
                                     {pan.ingredient_of_the_hour && (
                                         <Text className="bandit-result-prep"><FireOutlined /> {t("ingredientOfTheHour.inThisPan")}</Text>
                                     )}
-                                    {wantedCheese && !pan.rolled_cheese && (
+                                    {pan.cheese_on_strike && (
                                         <Text className="bandit-result-prep"><StopOutlined /> {t("generate.cheeseStruck")}</Text>
                                     )}
                                 </Col>

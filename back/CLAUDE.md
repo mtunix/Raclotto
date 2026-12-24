@@ -83,6 +83,8 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 - An achievement's rule reads what an ingredient is from its traits (`Ingredient.counts_as`), never from its
   allergens or name.
 - An event that tells people to hand each other food asks `trade_between`, never a diet itself.
+- What an event says is declared once, in `interactor/event_data.py`, and read with `read`. Stored rows outlive it: a new
+  field is `NotRequired`, a renamed one needs a revision (ADR 0022).
 
 ## Conventions
 
@@ -122,6 +124,7 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | `pan_history.py`, `pan_highlights.py` | Which pans, sorted and paged in SQL? What stands out about them? |
 | `levels.py`, `card_frames.py` | What XP does a pan earn, which level is that, what does it unlock? |
 | `facts.py`, `achievements.py`, `events.py` | What happened, who earned what by it, what is announced? |
+| `event_data.py` | What does each type of event say? |
 | `golden_pan.py`, `cheese_strike.py`, `ingredient_of_the_hour.py` | What does an earlier event change about this roll? |
 | `event_evaluators/trades.py` | May these two hand each other food? May they still? |
 | `label_warnings.py` | Who has to hear of an allergen somebody added? |

@@ -2,6 +2,7 @@ import random
 
 from back.src.entity.ingredient import Ingredient
 from back.src.entity.raclotto_session import RaclottoSession
+from back.src.interactor.event_data import IngredientOfTheHourData
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.facts import Fact, PanRolled
 from back.src.interactor.ingredient_of_the_hour import EVENT_TYPE, IngredientOfTheHour
@@ -37,6 +38,6 @@ class IngredientOfTheHourEvaluator(EventEvaluator):
     def _announce(ingredient: Ingredient, session: RaclottoSession | None) -> Triggered:
         return Triggered(
             message=f"Ingredient of the hour: {ingredient.name}",
-            data={"ingredient_id": ingredient.id, "ingredient_name": ingredient.name},
+            data=IngredientOfTheHourData(ingredient_id=ingredient.id, ingredient_name=ingredient.name),
             session=session,
         )

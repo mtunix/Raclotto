@@ -91,7 +91,7 @@ class TestNullNames(AppTest):
 
 
 class TestLegacyEventTypes(AppTest):
-    """The old API saved configs for any event type; events of other types or shapes read as they are."""
+    """The old API saved configs for any event type; an event nobody can read is told without its data."""
 
     def setUp(self):
         super().setUp()
@@ -115,8 +115,12 @@ class TestLegacyEventTypes(AppTest):
         response = self.call("POST", "/events/configs", self.ana, body={"event_type": "rain", "enabled": True})
         self.assertEqual(response.status_code, 400, response.json)
 
-    def test_events_of_unknown_types_or_shapes_are_listed(self):
-        for event_type, data in (("rain", None), ("rain", {"mm": 3}), ("twin_pan", {"pan1_id": 1})):
+    def test_events_of_unknown_types_or_shapes_are_listed_without_their_data(self):
+        half = {"ingredient_id": "3", "ingredient_name": "Leek"}
+        for event_type, data in (
+            *(("rain", None), ("rain", {"mm": 3}), ("unknown", {"mm": 3})),
+            *(("twin_pan", {"pan1_id": 1}), ("ingredient_of_the_hour", half), ("allergen_added", None)),
+        ):
             db.session.add(
                 Event(
                     session_id=self.session.id, event_type=event_type, message="m", data=data, created_at=datetime.now()
@@ -129,8 +133,23 @@ class TestLegacyEventTypes(AppTest):
         self.assertEqual(response.status_code, 200, response.json)
         self.assertCountEqual(
             [(e["event_type"], e["data"]) for e in response.json],
-            [("rain", None), ("rain", {"mm": 3}), ("twin_pan", {"pan1_id": 1})],
+            [("unknown", None)] * 3 + [("twin_pan", None), ("ingredient_of_the_hour", None), ("allergen_added", None)],
         )
+
+    def test_a_trade_from_before_events_named_the_pans_keeps_its_data_and_a_field_that_went_is_left_out(self):
+        old = {
+            **{"pan1_id": 1, "pan1_user_id": 1, "pan1_user_name": "ana"},
+            **{"pan2_id": 2, "pan2_user_id": 2, "pan2_user_name": "ben"},
+            "time_window_minutes": 10,
+        }
+        swap = Event(session_id=self.session.id, event_type="pan_swap", message="m", data={**old, "mood": "good"})
+        db.session.add(swap)
+        db.session.commit()
+
+        # Everybody may see the feed, also of a trade long over.
+        [told] = self.call("GET", "/stats", self.ana, query={"session_key": "s1"}).json["events"]
+
+        self.assertEqual((told["event_type"], told["data"]), ("pan_swap", old))
 
 
 class TestResponseBuiltBeforeCommit(AppTest):

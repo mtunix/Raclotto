@@ -23,7 +23,7 @@ flush; the endpoint commits the request's transaction (ADR 0008).
 import logging
 import random
 from collections.abc import Callable, Mapping, Sequence
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from back.src.driver.database import db
@@ -32,13 +32,15 @@ from back.src.entity.event_config import EventConfig
 from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
+from back.src.interactor.cheese_strike import DURATION as STRIKE_LASTS
+from back.src.interactor.event_data import EventData
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.event_evaluators.cheese_strike_evaluator import CheeseStrikeEvaluator
 from back.src.interactor.event_evaluators.golden_pan_evaluator import GoldenPanEvaluator
 from back.src.interactor.event_evaluators.ingredient_of_the_hour_evaluator import IngredientOfTheHourEvaluator
 from back.src.interactor.event_evaluators.pan_swap_evaluator import PanSwapEvaluator
 from back.src.interactor.event_evaluators.sauce_roulette_evaluator import SauceRouletteEvaluator
-from back.src.interactor.event_evaluators.trades import TRADES, standing
+from back.src.interactor.event_evaluators.trades import TRADES, WINDOW, standing
 from back.src.interactor.event_evaluators.twin_pan_evaluator import TwinPanEvaluator
 from back.src.interactor.facts import Fact
 from back.src.repository.event_config_repository import EventConfigRepository
@@ -50,6 +52,18 @@ logger = logging.getLogger(__name__)
 SHARED_EVENT_TYPES = frozenset({IngredientOfTheHourEvaluator.event_type, TwinPanEvaluator.event_type})
 # What later rolls depend on after the announcement.
 LASTING_EVENT_TYPES = frozenset({GoldenPanEvaluator.event_type, CheeseStrikeEvaluator.event_type})
+
+
+def ends_at(event: Event) -> datetime | None:
+    """When a trade can't be made any more or a strike is over; None for an event that no clock ends.
+
+    Only the browser can go by it, as an unchanged answer isn't sent again (ADR 0013).
+    """
+    lasts = WINDOW if event.event_type in TRADES else None
+    if event.event_type == CheeseStrikeEvaluator.event_type:
+        lasts = STRIKE_LASTS
+    # In UTC, or one just before the clock goes back would last an hour longer.
+    return event.created_at.astimezone(UTC) + lasts if lasts is not None else None
 
 
 class NotSharedError(ValueError):
@@ -111,7 +125,7 @@ class Events:
                     session_id=target.id,
                     event_type=evaluator.event_type,
                     message=announcement.message,
-                    data=announcement.data,
+                    data=dict(announcement.data),
                     created_at=now,
                 )
                 db.session.add(event)
@@ -125,7 +139,7 @@ class Events:
         session: RaclottoSession,
         event_type: str,
         message: str,
-        data: dict[str, Any],
+        data: EventData,
         only_for: User | None = None,
     ) -> Event:
         """Store an event that always happens, whatever the configs say; nobody but ``only_for`` ever hears of it."""
@@ -133,7 +147,7 @@ class Events:
             session_id=session.id,
             event_type=event_type,
             message=message,
-            data=data,
+            data=dict(data),
             created_at=self._clock(),
             only_for_user_id=only_for.id if only_for is not None else None,
         )

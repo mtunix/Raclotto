@@ -11,6 +11,7 @@ from collections.abc import Collection
 from typing import Literal, get_args
 
 from back.src.entity.pan import Pan
+from back.src.interactor.event_data import PanPair, read
 from back.src.repository.event_repository import EventRepository
 
 PanHighlight = Literal["top_rated", "ingredient_of_the_hour", "pan_swap", "twin_pan", "golden_pan", "sauce_roulette"]
@@ -36,9 +37,9 @@ class PanHighlights:
         if not session_ids:
             return paired
         for event in self._events.of_types(session_ids, _PAIRING_EVENTS):
-            data = event.data or {}
-            ids = (data.get("pan1_id"), data.get("pan2_id"))
-            paired[event.event_type].update(pan_id for pan_id in ids if isinstance(pan_id, int))
+            pair = read(event, PanPair)
+            if pair is not None:
+                paired[event.event_type].update((pair["pan1_id"], pair["pan2_id"]))
         return paired
 
 

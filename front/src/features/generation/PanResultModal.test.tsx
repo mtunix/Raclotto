@@ -181,9 +181,15 @@ it('closes from its button and its close icon', async () => {
     expect(onClose).toHaveBeenCalledTimes(2);
 });
 
-it('says that the pan is golden, and nothing of a strike when no cheese was wanted', () => {
+it('says that the pan is golden, and nothing of a strike that kept no cheese from it', () => {
     renderModal({ initialPan: { ...pan, highlights: ['golden_pan'], rolled_cheese: false } });
 
     expect(screen.getByText('generate.goldenPan')).toBeInTheDocument();
     expect(screen.queryByText('generate.cheeseStruck')).not.toBeInTheDocument();
+});
+
+it('says that a strike kept the cheese from the pan, whoever rolled it', () => {
+    renderModal({ initialPan: { ...pan, rolled_cheese: false, cheese_on_strike: true } });
+
+    expect(screen.getByText('generate.cheeseStruck')).toBeInTheDocument();
 });

@@ -1,3 +1,4 @@
+from back.src.interactor.event_data import GoldenPanData
 from back.src.interactor.event_evaluator import ChanceEvaluator, Triggered
 from back.src.interactor.facts import PanRolled
 from back.src.interactor.golden_pan import EVENT_TYPE, GoldenPan
@@ -16,5 +17,5 @@ class GoldenPanEvaluator(ChanceEvaluator):
             return None
         return Triggered(
             f"Golden pan! Whoever rolls next after {fact.user.name} earns double XP.",
-            {"user_id": fact.user.id, "user_name": fact.user.name},
+            GoldenPanData(user_id=fact.user.id, user_name=fact.user.name),
         )

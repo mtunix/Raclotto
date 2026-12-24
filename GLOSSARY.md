@@ -311,7 +311,8 @@ An achievement its holder loses again when the evaluator no longer finds it earn
 An announcement to a session's table that fires on a fact; each user can dismiss it for themselves.
 Most only announce something; a golden pan and a cheese strike last (`LASTING_EVENT_TYPES`), until someone
 rolls the pan or the time is up, or until the type is switched off.
-Code: `Event`, `EventDto`, `EventType`, `Events`.
+What it says beside its message depends on its type; one the app no longer knows is told as `unknown`.
+Code: `Event`, `EventDto`, `EventType`, `Events`, `event_data.py`, `eventKinds.tsx`.
 _Avoid_: notification
 
 **Label warning**:
@@ -333,8 +334,8 @@ Code: `golden_pan`, `GoldenPan`, `Pan.golden`.
 
 **Cheese strike**:
 An event of chance: for 15 minutes a roll that asks for cheese gets none, nor its bonus. Ingredients that are
-cheese are drawn as ever.
-Code: `cheese_strike`, `CheeseStrike`, `useCheeseStrike`.
+cheese are drawn as ever. The pan remembers that a strike kept its cheese off, so whoever got it is told, in a round too.
+Code: `cheese_strike`, `CheeseStrike`, `Pan.cheese_on_strike`, `useCheeseStrike`.
 
 **Sauce roulette**:
 An event of chance and a trade: the roller and, by lot, somebody whose newest pan is less than 10 minutes old
@@ -348,7 +349,7 @@ hasn't changed since the pan was rolled. A pan is traded only once, by either ev
 before its author last deleted a pan in the session: that one may still be on their plate. Phones announce it for 10 minutes, and only while all of this still holds and
 both pans are their authors' newest. Nobody is told why a trade didn't happen or is over. The stored pans stay as
 rolled.
-Code: `trade_between`, `standing`, `useCurrentEvents`, `Diet.allows_from`.
+Code: `trade_between`, `standing`, `ends_at`, `useCurrentEvents`, `Diet.allows_from`.
 
 **Pan swap**:
 An event and a trade: two different users rolled pans within 10 minutes of each other and swap them. Only

@@ -35,7 +35,12 @@ class EveryGetTest(AppTest):
         PanPhotos().put(pan, PLAIN)
         rating = Rating(rating=4, user_id=ben.id, pan_id=pan.id, session_id=s1.id)
         picture = ProfilePictureHistory(user_id=self.ana.id, profile_picture="data:image/png;base64,iVBORw0KGgo=")
-        hour = Event(session_id=s1.id, event_type="ingredient_of_the_hour", message="", data={"ingredient_id": fill.id})
+        hour = Event(
+            session_id=s1.id,
+            event_type="ingredient_of_the_hour",
+            message="",
+            data={"ingredient_id": fill.id, "ingredient_name": fill.name},
+        )
         db.session.add_all([rating, picture, hour, PreparationType(name="Pancake", session_id=s1.id)])
         db.session.add(EventConfig(event_type="pan_swap", session_id=s1.id, enabled=True))
         db.session.add(EventConfig(event_type="ingredient_of_the_hour", party=party, enabled=True))

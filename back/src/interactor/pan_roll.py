@@ -184,7 +184,8 @@ class PanRoll:
         hand_picked = options.ingredient_ids is not None
         with_pick = pick is not None and not hand_picked and pick.ingredient in ingredients
         prep_type_id, rolled_prep_type = self._preparation_type(session, options)
-        roll_cheese = options.roll_cheese and not self._cheese_on_strike(session)
+        cheese_on_strike = options.roll_cheese and self._cheese_on_strike(session)
+        roll_cheese = options.roll_cheese and not cheese_on_strike
         cheese_level = self._rng.randint(0, 9) if roll_cheese else None
         golden = not hand_picked and self._events.enabled(session, GOLDEN_PAN) and self._golden_pan.claim(session, user)
 
@@ -200,6 +201,7 @@ class PanRoll:
             cheese_level=cheese_level,
             rolled_preparation_type=rolled_prep_type,
             rolled_cheese=roll_cheese,
+            cheese_on_strike=cheese_on_strike,
             golden=golden,
             roll_id=roll_id,
         )

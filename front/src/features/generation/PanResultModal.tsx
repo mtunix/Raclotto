@@ -22,8 +22,6 @@ interface PanResultModalProps {
   onRating: (rating: number) => void;
   /** Says so in the banner. */
   hasLeveledUp?: boolean;
-  /** Whether the roll asked for cheese; only a strike keeps it from the pan. */
-  wantedCheese?: boolean;
 }
 
 export function PanResultModal({
@@ -33,7 +31,6 @@ export function PanResultModal({
   onClose,
   onRating,
   hasLeveledUp = false,
-  wantedCheese = false,
 }: PanResultModalProps) {
   const { t } = useTranslation();
   const [visibleIngredients, setVisibleIngredients] = useState<Set<number>>(
@@ -83,7 +80,6 @@ export function PanResultModal({
   if (!pan) return null;
 
   const golden = pan.highlights.includes("golden_pan");
-  const struck = wantedCheese && !pan.rolled_cheese;
   const revealOrder = [
     ...pan.ingredients.filter((i) => i.type === IngredientType.FILL),
     ...pan.ingredients.filter((i) => i.type === IngredientType.SAUCE),
@@ -109,7 +105,7 @@ export function PanResultModal({
         <Title level={2} className="roll-result-name">
           {displayName(pan.name, t)}
         </Title>
-        {(hasLeveledUp || golden || pan.ingredient_of_the_hour || struck) && (
+        {(hasLeveledUp || golden || pan.ingredient_of_the_hour || pan.cheese_on_strike) && (
           <div className="roll-result-badges">
             {hasLeveledUp && (
               <Tag color="gold" icon={<RiseOutlined />} variant="filled">
@@ -126,7 +122,7 @@ export function PanResultModal({
                 {t("ingredientOfTheHour.inThisPan")}
               </Tag>
             )}
-            {struck && (
+            {pan.cheese_on_strike && (
               <Tag icon={<StopOutlined />} variant="filled">
                 {t("generate.cheeseStruck")}
               </Tag>
