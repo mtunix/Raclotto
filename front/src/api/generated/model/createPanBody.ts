@@ -12,4 +12,5 @@ export interface CreatePanBody {
   /** @minItems 1 */
   ingredients: number[];
   name?: string | null;
+  roll_id?: string | null;
 }

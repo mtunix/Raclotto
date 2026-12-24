@@ -7,6 +7,7 @@
 
 export interface RollBanditPanBody {
   roll_cheese?: boolean;
+  roll_id?: string | null;
   roll_prep_type?: boolean;
   /** @minimum 1 */
   total_columns: number;

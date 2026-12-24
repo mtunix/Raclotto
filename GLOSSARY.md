@@ -68,7 +68,7 @@ _Avoid_: invite (that is for an account)
 
 **Guest**:
 A user who joined through a join link with only a name: no password, so they can't sign in again
-until they keep the account by setting one (claiming it).
+until they keep the account by setting one (claiming it). Only a join whose answer got lost is asked for again.
 Code: `User.password` null, `MeDto.is_guest`, `Accounts.claim`. UI: "Keep account".
 
 **Seated guest**:

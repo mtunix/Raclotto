@@ -151,7 +151,7 @@ it('rolls a copy of a pan after asking, which earns no XP', async () => {
     await waitFor(() => expect(fake.last('POST', '/pans')).toBeDefined());
     const request = fake.last('POST', '/pans');
     expect(request?.query).toEqual({ session_key: current.key });
-    expect(request?.body).toEqual({ name: newest.name, ingredients: newest.ingredients.map((i) => i.id) });
+    expect(request?.body).toEqual({ name: newest.name, ingredients: newest.ingredients.map((i) => i.id), roll_id: expect.any(String) as string });
     expect(await screen.findByText('history.panCloned')).toBeInTheDocument();
     expect(useAuthStore.getState().user?.experience_points).toBe(me.experience_points);
     expect(useAppStore.getState().xpNotification.visible).toBe(false);

@@ -59,5 +59,10 @@ export function failureMessage(error: unknown, t: Translate, fallback: string): 
   return isKnownCode(code) ? t(`apiError.${code}`) : t("apiError.unknown");
 }
 
+/** Why a link could not be looked up, when that says nothing about the link: too many tries, or `fallback`. */
+export function linkNotChecked(error: unknown, t: Translate, fallback: string): string {
+  return failedStatus(error) === 429 ? t(`apiError.${ApiErrorCode.too_many_requests}`) : fallback;
+}
+
 /** Shortest password the backend accepts for a new account or a password change. */
 export const MIN_PASSWORD_LENGTH = 8;

@@ -114,6 +114,9 @@ class PanRepository(BaseRepository[Pan]):
             .all()
         )
 
+    def by_roll_id(self, user_id: int, roll_id: str) -> Pan | None:
+        return db.session.query(Pan).filter_by(user_id=user_id, roll_id=roll_id).one_or_none()
+
     def by_ids(self, ids: Collection[int]) -> list[Pan]:
         """Loaded together; unknown ids are left out."""
         return db.session.query(Pan).filter(Pan.id.in_(ids)).all()

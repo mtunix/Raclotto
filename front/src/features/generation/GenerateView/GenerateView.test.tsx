@@ -95,7 +95,7 @@ it('rolls a pan with the chosen counts, shows it and applies the reward', async 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(pan.name as string)).toBeInTheDocument();
     expect(fake.last('POST', '/pans/generate')?.query).toEqual({ session_key: session.key });
-    expect(fake.last('POST', '/pans/generate')?.body).toEqual({ num_fill: 2, num_sauce: 0, roll_cheese: false });
+    expect(fake.last('POST', '/pans/generate')?.body).toEqual({ num_fill: 2, num_sauce: 0, roll_cheese: false, roll_id: expect.any(String) as string });
     expect(useAuthStore.getState().user?.experience_points).toBe(rollOutcome.reward.xp_after);
     expect(useIngredientStore.getState().ingredientCount).toBe(2);
 });
@@ -115,6 +115,7 @@ it('rolls a preparation type and cheese level when asked to', async () => {
         num_sauce: 0,
         roll_prep_type: true,
         roll_cheese: true,
+        roll_id: expect.any(String) as string,
     });
 });
 
@@ -227,6 +228,24 @@ it('returns to the controls when the roll fails', async () => {
     expect(screen.getByText('generate.generateButton')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(useAuthStore.getState().user).toEqual(me);
+});
+
+it('asks for the same pan again when the answer to a roll got lost', async () => {
+    fake.on('POST', '/pans/generate', () => {
+        throw new Error('Network Error');
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    useIngredientStore.setState({ ingredientCount: 1 });
+    await renderView();
+    const rolls = () => fake.requests.filter(({ path }) => path === '/pans/generate').map(({ body }) => (body as { roll_id: string }).roll_id);
+
+    await generate();
+    fake.on('POST', '/pans/generate', noLevelUp);
+    await generate();
+
+    const [first, again] = rolls();
+    expect(first).toHaveLength(32);
+    expect(again).toBe(first);
 });
 
 it('says how much nobody checked for allergens and leads to where that is done', async () => {

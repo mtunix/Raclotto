@@ -80,6 +80,20 @@ class Levels:
             next_level=self._next(level),
         )
 
+    def awarded(self, user: User, pan: Pan) -> Reward:
+        """What ``award`` returned for ``pan``, provided it was the last to earn ``user`` anything."""
+        progress = self.progress_of(user)
+        xp_after = int(user.experience_points or 0)
+        xp_before = max(xp_after - _xp_for(pan), 0)
+        reached = pan.reached_level_id is not None
+        return Reward(
+            xp_before=xp_before,
+            xp_after=xp_after,
+            previous_level=self._levels.by_experience(xp_before) if reached else progress.level,
+            level=progress.level,
+            next_level=progress.next_level,
+        )
+
     def xp_for(self, pan: Pan) -> int:
         """The XP ``pan`` earns its author."""
         return _xp_for(pan)

@@ -303,6 +303,39 @@ class MigrateTest(unittest.TestCase):
         connection.close()
         self.assertEqual((events, dismissals), ([(1, "old")], [(1,)]))
 
+    def test_pans_from_before_have_no_roll_id_and_a_downgrade_keeps_them(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(
+            path,
+            """
+            INSERT INTO user (id, name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose,
+                gluten, language, is_admin, token_version, experience_points)
+                VALUES (1, 'ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 500);
+            INSERT INTO session (id, key, name, timestamp, active) VALUES (1, 's1', 's1', '2025-12-24', 1);
+            INSERT INTO pan (id, name, user_id, session_id, timestamp, rolled_preparation_type, rolled_cheese,
+                snacked)
+                VALUES (1, 'old', 1, 1, '2025-12-24', 0, 0, 0), (2, 'older', 1, 1, '2025-12-24', 0, 0, 0);
+            """,
+        )
+
+        upgrade(path, "b7e3f1a59c24")
+
+        with sqlite3.connect(path) as connection:
+            pans = connection.execute("SELECT id, roll_id FROM pan ORDER BY id").fetchall()
+            users = connection.execute("SELECT id, join_id_hash FROM user").fetchall()
+            connection.execute("UPDATE pan SET roll_id = 'once' WHERE id = 1")
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute("UPDATE pan SET roll_id = 'once' WHERE id = 2")
+        connection.close()
+        self.assertEqual((pans, users), ([(1, None), (2, None)], [(1, None)]))
+
+        downgrade(path, "a4c9d2e71b36")
+
+        with sqlite3.connect(path) as connection:
+            pans = connection.execute("SELECT name FROM pan ORDER BY id").fetchall()
+        connection.close()
+        self.assertEqual(pans, [("old",), ("older",)])
+
     def test_a_pan_gains_the_level_it_reached_unknown_for_the_old_ones(self):
         path = Path(self.dir.name) / "raclotto.db"
         old_database(

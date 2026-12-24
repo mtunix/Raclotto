@@ -122,7 +122,7 @@ export const useLookupInvite = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Join an active session as a guest and sign in; too many wrong codes pause the address.
+ * @summary Join an active session as a guest, once per id, and sign in; too many wrong codes pause the address.
  */
 export const joinAsGuest = (
     joinBody: JoinBody,
@@ -147,7 +147,7 @@ export const getJoinAsGuestMutationKey = () => [`/auth/join`] as const;
 export type JoinAsGuestMutationResult = NonNullable<Awaited<ReturnType<typeof joinAsGuest>>>
 
 /**
- * @summary Join an active session as a guest and sign in; too many wrong codes pause the address.
+ * @summary Join an active session as a guest, once per id, and sign in; too many wrong codes pause the address.
  */
 export const useJoinAsGuest = <TError = ErrorType<ErrorResponseDto>>(
    options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof joinAsGuest>>, TError, Key, JoinBody, Awaited<ReturnType<typeof joinAsGuest>>> & { swrKey?: string }, }

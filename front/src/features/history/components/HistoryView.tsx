@@ -21,6 +21,7 @@ import { ratePan } from "../../rating/ratePan";
 import {SortingControls} from "./SortingControls";
 import {FilterControls} from "./FilterControls";
 import {displayName} from "../../../shared/displayName";
+import {askOnce} from "../../../lib/api/askOnce";
 import {onErrorRetry} from "../../../lib/api/swrHooks";
 import {useChange} from "../../../lib/api/useChange";
 import {formatDateTime, formatWhen, useLanguage} from "../../../lib/language";
@@ -72,9 +73,10 @@ export function HistoryView() {
 
     function onClonePan(pan: PanDto) {
         setCloningPanId(pan.id);
+        const asked = { name: pan.name, ingredients: pan.ingredients.map((ing) => ing.id) };
         void cloneRoll
             .roll(
-                () => createPan({ name: pan.name, ingredients: pan.ingredients.map((ing) => ing.id) }, { session_key: sessionKey }),
+                () => askOnce(["clone", sessionKey, pan.id, asked], (roll_id) => createPan({ ...asked, roll_id }, { session_key: sessionKey })),
                 { animated: false, failure: "history.panCloneFailed", showFailure: setRefusal },
             )
             .then((cloned) => {

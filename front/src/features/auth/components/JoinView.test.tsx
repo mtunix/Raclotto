@@ -44,6 +44,7 @@ it('joins as a guest with a name and the diet picked, then opens the session', a
     expect(fake.last('POST', '/auth/join')?.body).toEqual({
         join_code: CODE,
         name: 'Eve',
+        join_id: expect.any(String) as string,
         ...DEFAULT_DIET_PREFERENCES,
         fish: true,
         nuts: false,
@@ -74,6 +75,41 @@ it('says when the link is not valid', async () => {
 
     expect(await screen.findByText('join.invalidLink')).toBeInTheDocument();
     expect(screen.queryByLabelText('auth.name')).not.toBeInTheDocument();
+});
+
+it.each([
+    ['too many attempts', failure(429), 'apiError.api_error_code.too_many_requests'],
+    ['no connection', () => { throw new Error('Network Error'); }, 'join.notChecked'],
+])('does not call the link invalid after %s, and looks again', async (_, answer, text) => {
+    fake.on('GET', `/auth/join/${encodeURIComponent(CODE)}`, answer);
+    open();
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByText('join.invalidLink')).not.toBeInTheDocument();
+
+    fake.on('GET', `/auth/join/${encodeURIComponent(CODE)}`, joinLookup);
+    fireEvent.click(screen.getByRole('button', { name: 'join.checkAgain' }));
+
+    expect(await screen.findByLabelText('auth.name')).toBeInTheDocument();
+});
+
+it('joins again as the same guest when the answer got lost, whatever the diet is by then', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fake.on('POST', '/auth/join', () => { throw new Error('Network Error'); });
+    open();
+    const joined = () => fake.requests.filter(({ path }) => path === '/auth/join').map(({ body }) => body as { join_id: string; nuts: boolean });
+    fireEvent.change(await screen.findByLabelText('auth.name'), { target: { value: 'Eve' } });
+    fireEvent.click(screen.getByRole('button', { name: 'join.join' }));
+    expect(await screen.findByText('join.failed')).toBeInTheDocument();
+
+    fake.on('POST', '/auth/join', joinResult);
+    fireEvent.click(screen.getByText('tags.nuts'));
+    fireEvent.click(await screen.findByRole('button', { name: 'join.join' }));
+
+    await waitFor(() => expect(currentPath()).toBe(`/${joinResult.session.id}/generate`));
+    const [first, again] = joined();
+    expect(again.join_id).toBe(first.join_id);
+    expect([first.nuts, again.nuts]).toEqual([true, false]);
 });
 
 it('takes no guests into a closed session', async () => {

@@ -357,7 +357,9 @@ class RefusedTest(RoundTest):
         class BreaksAtTheSeventh(PanRoll):
             rolls = 0
 
-            def roll(self, user: User, session_key: str, options: RollOptions) -> RollOutcome:
+            def roll(
+                self, user: User, session_key: str, options: RollOptions, roll_id: str | None = None
+            ) -> RollOutcome:
                 self.rolls += 1
                 if self.rolls == 7:
                     raise RuntimeError("broken")

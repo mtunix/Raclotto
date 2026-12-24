@@ -6,7 +6,7 @@ from typing import Annotated
 from pydantic import AfterValidator, Field, StringConstraints, field_validator
 
 from back.src.dto.achievement import AchievementDto
-from back.src.dto.base import MAX_NAME_LENGTH, Name, RequestDto, ResponseDto, Timestamp
+from back.src.dto.base import MAX_NAME_LENGTH, Name, RequestDto, RequestId, ResponseDto, Timestamp
 from back.src.dto.event import EventDto
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.level import LevelDto
@@ -181,19 +181,20 @@ class EarlierRoundDto(ResponseDto):
     user_ids: list[int]
 
 
-# Made up by the client.
-RoundId = Annotated[str, StringConstraints(min_length=16, max_length=64)]
-
-
 class RollQuery(RequestDto):
     session_key: str = Field(min_length=1)
 
 
 class RoundQuery(RollQuery):
-    round_id: RoundId
+    round_id: RequestId
 
 
-class RollPanBody(RequestDto):
+class RollOnceBody(RequestDto):
+    # Asked for again with it, the roll answers with the pan it rolled; missing on pages from before.
+    roll_id: RequestId | None = None
+
+
+class ClassicRollBody(RequestDto):
     num_fill: int = Field(default=3, ge=0)
     num_sauce: int = Field(default=2, ge=0)
     preparation_type_id: int | None = None
@@ -201,11 +202,15 @@ class RollPanBody(RequestDto):
     roll_cheese: bool = False
 
 
-class RollRoundBody(RollPanBody):
+class RollPanBody(ClassicRollBody, RollOnceBody):
+    pass
+
+
+class RollRoundBody(ClassicRollBody):
     """One pan of this kind for each of these members of the session."""
 
     # The same when it asks again because the answer got lost: 409 `round_already_rolled`.
-    round_id: RoundId
+    round_id: RequestId
     user_ids: list[int] = Field(min_length=1, max_length=MAX_ROUND)
 
     @field_validator("user_ids")
@@ -216,13 +221,13 @@ class RollRoundBody(RollPanBody):
         return user_ids
 
 
-class RollBanditPanBody(RequestDto):
+class RollBanditPanBody(RollOnceBody):
     total_columns: int = Field(ge=1)
     roll_prep_type: bool = False
     roll_cheese: bool = False
 
 
-class CreatePanBody(RequestDto):
+class CreatePanBody(RollOnceBody):
     """A hand-picked pan; ingredients outside the session are ignored."""
 
     ingredients: list[int] = Field(min_length=1)

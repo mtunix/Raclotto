@@ -8,7 +8,7 @@ import { ProfilePictureManager } from "../../../shared/ProfilePictureManager";
 import { useAuthStore } from "../../../AuthSlice";
 import { normalizeDiet } from "../../../model/diet";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
-import { MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
+import { failedStatus, linkNotChecked, MIN_PASSWORD_LENGTH } from "../../../lib/api/failedRequest";
 import { useChange } from "../../../lib/api/useChange";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./auth.css";
@@ -53,8 +53,13 @@ export function RegisterView() {
         })
         .catch((err: unknown) => {
           console.error("Failed to load invite by token:", err);
-          if (!cancelled) {
+          if (cancelled) return;
+          if (failedStatus(err) === 400) {
             setError(t("auth.inviteTokenInvalid"));
+          } else {
+            // It may be right all the same.
+            form.setFieldsValue({ token });
+            setError(linkNotChecked(err, t, t("auth.inviteNotChecked")));
           }
         })
         .finally(() => {

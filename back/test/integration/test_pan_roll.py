@@ -8,7 +8,7 @@ from back.src.dto.user import UserSummaryDto
 from back.src.entity.event import Event
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.pan import Pan
-from back.src.entity.user import user_sessions
+from back.src.entity.user import User, user_sessions
 from back.src.interactor.achievements import Achievements
 from back.src.interactor.ingredient_of_the_hour import EVENT_TYPE
 from back.src.interactor.pan_names import SUFFIXES
@@ -444,6 +444,43 @@ class TestRollRoutes(AppTest):
                         border_effect="none",
                     ),
                 )
+
+    def test_a_roll_asked_for_again_by_its_id_is_the_same_pan_and_earns_once(self):
+        for path, body in (
+            ("/pans/generate", {"num_fill": 1, "num_sauce": 0}),
+            ("/pans/generate/bandit", {"total_columns": 1}),
+            ("/pans", {"ingredients": [self.pork.id]}),
+        ):
+            with self.subTest(path):
+                asked = {**body, "roll_id": f"a-roll-of-the-test-{path}"}
+                first, again = self.roll(path, asked).json, self.roll(path, asked).json
+                xp = db.session.get_one(User, self.user.id, populate_existing=True).experience_points
+
+                self.assertEqual(again["pan"]["id"], first["pan"]["id"])
+                self.assertEqual(again["reward"], first["reward"])
+                self.assertEqual(again["reward"]["xp_after"], xp)
+                self.assertNotEqual(self.roll(path, body).json["pan"]["id"], first["pan"]["id"])
+
+    def test_a_roll_asked_for_again_tells_of_the_level_it_reached_even_once_the_session_closed(self):
+        ben = self.make_user("ben", experience_points=95)
+        body = {"num_fill": 1, "num_sauce": 0, "roll_id": "a-roll-of-the-test"}
+        first = self.roll("/pans/generate", body, ben).json
+        self.assertTrue(first["reward"]["leveled_up"])
+        self.session.active = False
+        db.session.commit()
+
+        again = self.roll("/pans/generate", body, ben)
+
+        self.assertEqual((again.status_code, again.json["reward"]), (200, first["reward"]), again.json)
+        self.assertEqual(db.session.query(Pan).filter_by(user_id=ben.id).count(), 1)
+
+    def test_a_roll_id_names_only_ones_own_roll(self):
+        body = {"num_fill": 1, "num_sauce": 0, "roll_id": "a-roll-of-the-test"}
+        ben = self.make_user("ben")
+
+        pans = [self.roll("/pans/generate", body, user).json["pan"] for user in (self.user, ben)]
+
+        self.assertEqual([pan["user_id"] for pan in pans], [self.user.id, ben.id])
 
     def test_classic_roll_defaults_to_three_fills_and_two_sauces(self):
         outcome = self.assert_outcome(self.roll("/pans/generate", {}))

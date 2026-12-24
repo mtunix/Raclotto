@@ -6,7 +6,7 @@ from flask import Flask
 from back.src.api.base_api import BaseApi, TypedEndpoint, init_api_rules
 from back.src.api.openapi import build_openapi
 from back.src.auth.middleware import require_auth
-from back.src.auth.throttle import GenerationLimit
+from back.src.auth.throttle import MAX_WRONG_LINKS, GenerationLimit
 from back.src.driver.database import db
 from back.src.dto.base import RequestDto, ResponseDto
 from back.src.entity.preparation_type import PreparationType
@@ -154,14 +154,16 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
         self.assertEqual({r.status_code for r in responses}, self.declared[operation_id], operation_id)
 
     def test_lookup_invite(self):
-        self.assert_answers("lookupInvite", *[self.call("GET", "/auth/invite/nope") for _ in range(6)])
+        self.assert_answers(
+            "lookupInvite", *[self.call("GET", "/auth/invite/nope") for _ in range(MAX_WRONG_LINKS + 1)]
+        )
 
     def test_register(self):
         body = {"token": "nope", "email": "eve@example.com", "name": "eve", "password": "longenough"}
         self.assert_answers(
             "register",
             self.call("POST", "/auth/register", body={}),
-            *[self.call("POST", "/auth/register", body=body) for _ in range(6)],
+            *[self.call("POST", "/auth/register", body=body) for _ in range(MAX_WRONG_LINKS + 1)],
         )
 
     def test_login(self):

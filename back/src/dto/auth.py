@@ -1,6 +1,6 @@
 from pydantic import Field
 
-from back.src.dto.base import Name, RequestDto, ResponseDto
+from back.src.dto.base import Name, RequestDto, RequestId, ResponseDto
 from back.src.dto.session import SessionDto
 from back.src.dto.user import DietBody, MeDto, UploadedPicture
 
@@ -43,6 +43,8 @@ class JoinBody(DietBody):
     join_code: str = Field(min_length=1)
     name: Name
     profile_picture: UploadedPicture | None = None
+    # Only whoever joined with it gets their guest again; missing on pages from before.
+    join_id: RequestId | None = None
 
 
 class JoinLookupDto(ResponseDto):

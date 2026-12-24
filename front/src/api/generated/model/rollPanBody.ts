@@ -12,5 +12,6 @@ export interface RollPanBody {
   num_sauce?: number;
   preparation_type_id?: number | null;
   roll_cheese?: boolean;
+  roll_id?: string | null;
   roll_prep_type?: boolean;
 }

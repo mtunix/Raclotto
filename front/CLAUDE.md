@@ -14,6 +14,8 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
   `pending`. Views never write their own `.catch` toast.
 - **A roll's outcome is applied, not refetched:** roll through `useRollSession`
   (`features/generation/rollSession.ts`), never by fetching the user again and comparing XP.
+- **What must not happen twice goes through `askOnce`** (`lib/api/askOnce.ts`, ADR 0021): rolls and joins, whose answer
+  may get lost.
 - **The signed-in user lives only in `AuthSlice.ts`;** nothing caches `/auth/me`. **The current session is the one the
   URL names:** read it with `useCurrentSession()`, change its life through `sessionLifecycle`
   (`shared/currentSession.tsx`).

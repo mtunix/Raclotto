@@ -381,6 +381,39 @@ class SqliteConcurrencyTest(ServerTest):
         with app.app_context():
             self.assertEqual(db.session.query(Pan).count(), 1 + 2 * len(user_ids) + 3)
 
+    def test_a_roll_and_a_join_asked_for_several_times_at_once_happen_once(self):
+        app = self.build()
+        [user_id] = self.seed(app, 1)
+        with app.app_context():
+            code = db.session.get_one(RaclottoSession, 1).join_code
+        roll = ("/api/pans/generate?session_key=s1", {"roll_id": "a-roll-of-the-test"}, self.headers(user_id))
+        join: tuple[str, dict, dict] = (
+            "/api/auth/join",
+            {"join_code": code, "name": "eve", "join_id": "a-join-of-the-test"},
+            {},
+        )
+        requests = [roll, join] * 4
+        ready = threading.Barrier(len(requests))
+        answers: list[tuple[int, int]] = []
+
+        def send(path: str, body: dict, headers: dict) -> None:
+            client = app.test_client()
+            ready.wait()
+            response = client.post(path, json=body, headers=headers)
+            answer = response.get_json()
+            answers.append((response.status_code, (answer.get("pan") or answer.get("user"))["id"]))
+
+        threads = [threading.Thread(target=send, args=request) for request in requests]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+
+        with app.app_context():
+            [pan] = db.session.query(Pan).all()
+            [eve] = db.session.query(User).filter_by(name="eve").all()
+            self.assertEqual(sorted(answers), sorted([(200, pan.id), (200, eve.id)] * 4))
+
     def test_nobody_ever_reads_half_a_round(self):
         app = self.build()
         user_ids = self.seed(app, 4)

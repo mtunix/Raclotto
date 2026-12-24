@@ -48,6 +48,8 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(unique=True)
     # None for a guest, who signed in through a session's join link and can't sign in again.
     password: Mapped[str | None]
+    # Of the id a guest's device joined with, which gets it this guest again (``Accounts.join_as_guest``).
+    join_id_hash: Mapped[str | None]
     # Added to a session by whoever manages it, without a phone (``Accounts.seat``). A guest with a phone isn't one.
     seated: Mapped[bool] = mapped_column(default=False, server_default=false())
 

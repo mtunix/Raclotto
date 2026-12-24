@@ -5,6 +5,7 @@ import { findRound, rollRound } from "../../api/generated/endpoints/pans/pans";
 import { seatGuest, useListSeatedGuests } from "../../api/generated/endpoints/sessions/sessions";
 import { useGetStats } from "../../api/generated/endpoints/stats/stats";
 import { ApiErrorCode, type RollPanBody, type RoundDto, type SeatGuestBody, type SessionDto, type UserSummaryDto } from "../../api/generated/model";
+import { newId } from "../../lib/api/askOnce";
 import { report } from "../../lib/api/changes";
 import { failedCode } from "../../lib/api/failedRequest";
 import { onErrorRetry } from "../../lib/api/swrHooks";
@@ -96,9 +97,7 @@ function unanswered(sessionKey: string): Asked | undefined {
 }
 
 function ask(sessionKey: string, userIds: number[], options: RollPanBody): Asked {
-  // Not `randomUUID`, which a page served without HTTPS doesn't have.
-  const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const asked = { id, userIds, options };
+  const asked = { id: newId(), userIds, options };
   askedHere.set(sessionKey, asked);
   try {
     sessionStorage.setItem(askedKey(sessionKey), JSON.stringify(asked));

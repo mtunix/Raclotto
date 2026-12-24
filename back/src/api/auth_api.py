@@ -5,7 +5,7 @@ from flask import current_app, request
 from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, ErrorSpec
 from back.src.auth.jwt import generate_token
 from back.src.auth.middleware import get_current_user, require_auth
-from back.src.auth.throttle import login_throttle
+from back.src.auth.throttle import LoginThrottle, link_throttle, login_throttle
 from back.src.dto.auth import (
     AuthResultDto,
     ChangePasswordBody,
@@ -35,8 +35,8 @@ def _me(user: User) -> MeDto:
     return MeDto.of(user, Levels().progress_of(user))
 
 
-def _refuse_if_paused(key: str, attempts: str) -> None:
-    wait = login_throttle().retry_after(key)
+def _refuse_if_paused(throttle: LoginThrottle, key: str, attempts: str) -> None:
+    wait = throttle.retry_after(key)
     if wait is not None:
         raise ApiError(
             ApiErrorCode.too_many_requests,
@@ -46,9 +46,13 @@ def _refuse_if_paused(key: str, attempts: str) -> None:
         )
 
 
+# Per address alone: whoever guesses links tries many of them.
 def _invite_key() -> str:
-    # Per address alone: whoever guesses tokens tries many of them.
     return f"invite|{request.remote_addr}"
+
+
+def _join_key() -> str:
+    return f"join|{request.remote_addr}"
 
 
 # What a token guess runs into; a taken name is not one.
@@ -122,14 +126,14 @@ class AuthApi(BaseApi):
     )
     def register(self, body: RegisterBody) -> AuthResultDto:
         """Register a new user with an invite token and sign them in; too many wrong tokens pause the address."""
-        _refuse_if_paused(_invite_key(), "invite tokens")
+        _refuse_if_paused(link_throttle(), _invite_key(), "invite tokens")
         try:
             user = Accounts().register(
                 body.token, body.name, body.email, body.password, body.profile_picture, body.diet()
             )
         except AccountError as e:
             if e.kind in _INVITE_GUESSES:
-                login_throttle().failed(_invite_key())
+                link_throttle().failed(_invite_key())
             raise
         return AuthResultDto(token=_token(user), user=_me(user))
 
@@ -143,11 +147,11 @@ class AuthApi(BaseApi):
     )
     def lookup_join_code(self, join_code: str) -> JoinLookupDto:
         """Look up the session a join link opens; too many wrong codes pause the address."""
-        _refuse_if_paused(_invite_key(), "join links")
+        _refuse_if_paused(link_throttle(), _join_key(), "join links")
         try:
             session = Accounts().joinable_session(join_code)
         except AccountError:
-            login_throttle().failed(_invite_key())
+            link_throttle().failed(_join_key())
             raise
         return JoinLookupDto(session_id=session.id, session_name=session.name, active=session.active)
 
@@ -161,13 +165,15 @@ class AuthApi(BaseApi):
         raises={**_JOIN_ERRORS, **_PICTURE_ERRORS},
     )
     def join(self, body: JoinBody) -> JoinResultDto:
-        """Join an active session as a guest and sign in; too many wrong codes pause the address."""
-        _refuse_if_paused(_invite_key(), "join links")
+        """Join an active session as a guest, once per id, and sign in; too many wrong codes pause the address."""
+        _refuse_if_paused(link_throttle(), _join_key(), "join links")
         try:
-            user, session = Accounts().join_as_guest(body.join_code, body.name, body.profile_picture, body.diet())
+            user, session = Accounts().join_as_guest(
+                body.join_code, body.name, body.profile_picture, body.diet(), body.join_id
+            )
         except AccountError as e:
             if e.kind == AccountError.Kind.UNKNOWN_JOIN_CODE:
-                login_throttle().failed(_invite_key())
+                link_throttle().failed(_join_key())
             raise
         return JoinResultDto(token=_token(user), user=_me(user), session=SessionDto.of(session, user))
 
@@ -194,7 +200,7 @@ class AuthApi(BaseApi):
         """Sign in with name or email and password; too many failures from one address pause the account there."""
         throttle = login_throttle()
         key = f"{request.remote_addr}|{body.name_or_email.casefold()}"
-        _refuse_if_paused(key, "sign-ins")
+        _refuse_if_paused(throttle, key, "sign-ins")
         try:
             user = Accounts().sign_in(body.name_or_email, body.password)
         except AccountError:
@@ -219,11 +225,11 @@ class AuthApi(BaseApi):
     )
     def get_invite(self, token: str) -> InviteLookupDto:
         """Look up an unused invite for the registration page; too many wrong tokens pause the address."""
-        _refuse_if_paused(_invite_key(), "invite tokens")
+        _refuse_if_paused(link_throttle(), _invite_key(), "invite tokens")
         try:
             invite = Accounts().usable_invite(token)
         except AccountError:
-            login_throttle().failed(_invite_key())
+            link_throttle().failed(_invite_key())
             raise
         return InviteLookupDto.model_validate(invite)
 

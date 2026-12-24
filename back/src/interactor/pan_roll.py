@@ -12,6 +12,8 @@ adjective unique within the session while the word list lasts. A rolled
 pan claims the golden pan that waits for its roller (``GoldenPan``), and
 gets no cheese during a strike (``CheeseStrike``). A closed
 session refuses the roll before anything is written (``RollError.Kind.SESSION_CLOSED``).
+Asked for again by its id, a roll whose answer got lost answers with the
+same pan and rolls nothing (ADR 0021).
 ``roll`` flushes but never commits: the request's transaction holds all of
 it, so a failure anywhere, building the response included, leaves nothing
 behind. Randomness, the events' included, comes from an injectable
@@ -164,10 +166,14 @@ class PanRoll:
         self._levels = Levels()
         self._membership = Sessions(achievements=self._achievements)
 
-    def roll(self, user: User, session_key: str, options: RollOptions) -> RollOutcome:
+    def roll(self, user: User, session_key: str, options: RollOptions, roll_id: str | None = None) -> RollOutcome:
+        """``roll_id`` is made up by whoever asks and names the roll when they ask again."""
         session = self._sessions.by_key(session_key)
         if not session:
             raise RollError(RollError.Kind.SESSION_NOT_FOUND, "The specified session does not exist")
+        earlier = self._pans.by_roll_id(user.id, roll_id) if roll_id is not None else None
+        if earlier is not None:
+            return RollOutcome(pan=earlier, reward=self._levels.awarded(user, earlier))
         try:
             refuse_if_closed(session)
         except ClosedSessionError as e:
@@ -195,6 +201,7 @@ class PanRoll:
             rolled_preparation_type=rolled_prep_type,
             rolled_cheese=roll_cheese,
             golden=golden,
+            roll_id=roll_id,
         )
         db.session.add(pan)
         db.session.flush()

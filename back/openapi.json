@@ -562,6 +562,20 @@
             ],
             "default": null,
             "title": "Name"
+          },
+          "roll_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Roll Id"
           }
         },
         "required": [
@@ -1693,6 +1707,20 @@
             "minLength": 1,
             "title": "Join Code",
             "type": "string"
+          },
+          "join_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Join Id"
           },
           "lactose": {
             "default": null,
@@ -2898,6 +2926,20 @@
             "title": "Roll Cheese",
             "type": "boolean"
           },
+          "roll_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Roll Id"
+          },
           "roll_prep_type": {
             "default": false,
             "title": "Roll Prep Type",
@@ -2979,6 +3021,20 @@
             "default": false,
             "title": "Roll Cheese",
             "type": "boolean"
+          },
+          "roll_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Roll Id"
           },
           "roll_prep_type": {
             "default": false,
@@ -4673,7 +4729,7 @@
             "description": "Too Many Requests"
           }
         },
-        "summary": "Join an active session as a guest and sign in; too many wrong codes pause the address.",
+        "summary": "Join an active session as a guest, once per id, and sign in; too many wrong codes pause the address.",
         "tags": [
           "auth"
         ]

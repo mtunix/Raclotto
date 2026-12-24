@@ -3,7 +3,7 @@
     invite = Accounts().invite(creator, valid_days=7)
     invite = Accounts().usable_invite(token)
     user = Accounts().register(token, name, email, password, picture, {"nuts": False})
-    user, session = Accounts().join_as_guest(join_code, name, picture, {"nuts": False})
+    user, session = Accounts().join_as_guest(join_code, name, picture, {"nuts": False}, join_id)
     user = Accounts().seat(manager, session, name, {"meat": True, "nuts": False, ...})
     Accounts().claim(guest, password, email)
     user = Accounts().sign_in(name_or_email, password)
@@ -16,7 +16,8 @@
 An invite is usable by whoever has its link until it is used or expires. Only its creator can
 revoke it, until it is used. A session's join code makes anyone a guest member of that session
 while it is active (``refuse_if_closed``): an account without a password, so it can't sign in
-again until its owner claims it by setting one. Whoever manages a session seats somebody without a
+again until its owner claims it by setting one. A join whose answer got lost is asked for again by
+its id and gets the same guest (ADR 0021). Whoever manages a session seats somebody without a
 phone: a guest member nobody gets a token for, so only a round rolls for them (``Rounds``). Seating the same
 person again, there or at another of the manager's sessions, states their diet anew (ADR 0018). A new
 user starts at the lowest level, with the diet they chose from the first moment on, so no roll
@@ -28,6 +29,8 @@ Changing the password bumps the user's token version, which signs out every othe
 
 from collections.abc import Mapping
 from enum import Enum
+from hashlib import sha256
+from hmac import compare_digest
 from typing import Any
 
 from back.src.auth.password import hash_password, verify_password
@@ -45,6 +48,10 @@ from back.src.interactor.sessions import Sessions, refuse_if_closed
 from back.src.repository.invite_token_repository import InviteTokenRepository
 from back.src.repository.session_repository import SessionRepository
 from back.src.repository.user_repository import UserRepository
+
+
+def _hashed(join_id: str) -> str:
+    return sha256(join_id.encode()).hexdigest()
 
 
 class AccountError(Exception):
@@ -132,20 +139,43 @@ class Accounts:
         return session
 
     def join_as_guest(
-        self, join_code: str, name: str, picture: str | None, diet: Mapping[str, bool] | None = None
+        self,
+        join_code: str,
+        name: str,
+        picture: str | None,
+        diet: Mapping[str, bool] | None = None,
+        join_id: str | None = None,
     ) -> tuple[User, RaclottoSession]:
-        """A new guest, already a member of the active session ``join_code`` opens."""
-        refuse_if_closed(self.joinable_session(join_code))
+        """A new guest, already a member of the active session ``join_code`` opens.
+
+        ``join_id`` is made up by the guest's device: joining again with it and the same name, because the answer
+        got lost, is the same guest with the diet stated now.
+        """
+        session = self.joinable_session(join_code)
+        refuse_if_closed(session)
+        joined = self._joined_with(name, join_id)
+        if joined is not None:
+            self.update_profile(joined, dict(diet or {}))
+            self._sessions.join(joined, session)
+            return joined, session
         clean = self._cleaned(picture)
         # Again: it may have been closed while the picture was cleaned.
         session = self.joinable_session(join_code)
         refuse_if_closed(session)
         user = self.create_user(name, None, None)
+        user.join_id_hash = _hashed(join_id) if join_id is not None else None
         self.update_profile(user, dict(diet or {}))
         if clean is not None:
             self._pictures.add(user, clean)
         self._sessions.join(user, session)
         return user, session
+
+    def _joined_with(self, name: str, join_id: str | None) -> User | None:
+        """The guest of this name if ``join_id`` is theirs; nobody once they have a password."""
+        guest = self._users.by_name(name)
+        if join_id is None or guest is None or guest.password is not None or guest.join_id_hash is None:
+            return None
+        return guest if compare_digest(guest.join_id_hash, _hashed(join_id)) else None
 
     def seat(
         self,

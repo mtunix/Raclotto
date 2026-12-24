@@ -3,6 +3,7 @@ import { Tabs } from "antd";
 import { BanditView } from "../BanditView";
 import { rollPan } from "../../../api/generated/endpoints/pans/pans";
 import { useListIngredients } from "../../../api/generated/endpoints/ingredients/ingredients";
+import { askOnce } from "../../../lib/api/askOnce";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { useTranslation } from "react-i18next";
 import { GenerationAnimation } from "../animations/GenerationAnimation";
@@ -48,19 +49,16 @@ export function GenerateView() {
   const availableIngredients = ingredients.filter((i) => i.available && i.applicable !== false);
 
   function onGenerateClicked() {
+    const asked = {
+      num_fill: counts.fill.count,
+      num_sauce: counts.sauce.count,
+      ...(rollPreparationType ? { roll_prep_type: true } : {}),
+      roll_cheese: rollCheese,
+    };
     animation.start();
     void panRoll
       .roll(
-        () =>
-          rollPan(
-            {
-              num_fill: counts.fill.count,
-              num_sauce: counts.sauce.count,
-              ...(rollPreparationType ? { roll_prep_type: true } : {}),
-              roll_cheese: rollCheese,
-            },
-            { session_key: sessionKey },
-          ),
+        () => askOnce(["roll", sessionKey, asked], (roll_id) => rollPan({ ...asked, roll_id }, { session_key: sessionKey })),
         { animated: true, failure: "generate.rollFailed" },
       )
       .then((pan) => {

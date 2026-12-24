@@ -1,6 +1,6 @@
 # Keep the login throttle in memory
 
-- Status: accepted
+- Status: accepted; invite links superseded by [0020](0020-let-an-address-try-many-links.md)
 - Date: 2026-11-19 (`67e96f8` Restrict changes to owners and admins and harden sign-in)
 
 ## Context

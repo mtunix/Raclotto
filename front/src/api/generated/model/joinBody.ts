@@ -16,6 +16,7 @@ export interface JoinBody {
   histamine?: boolean;
   /** @minLength 1 */
   join_code: string;
+  join_id?: string | null;
   lactose?: boolean;
   meat?: boolean;
   /**

@@ -8,6 +8,9 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 
 MAX_NAME_LENGTH = 100
 
+# Made up by the client and the same when it asks again because the answer got lost (ADR 0021).
+RequestId = Annotated[str, StringConstraints(min_length=16, max_length=64)]
+
 # A name a user gives a user, session, pan, ingredient or preparation type. Only requests are held to
 # it: responses return whatever is stored, older and longer names included.
 Name = Annotated[str, StringConstraints(min_length=1, max_length=MAX_NAME_LENGTH)]

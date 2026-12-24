@@ -5,6 +5,7 @@ from back.src.api.guard import guarded, permissions, within
 from back.src.auth.middleware import get_current_user, require_auth
 from back.src.auth.throttle import photo_limit
 from back.src.dto.pan import (
+    ClassicRollBody,
     CreatePanBody,
     EarlierRoundDto,
     ListPansQuery,
@@ -13,6 +14,7 @@ from back.src.dto.pan import (
     PanPageDto,
     PutPanPhotoBody,
     RollBanditPanBody,
+    RollOnceBody,
     RollOutcomeDto,
     RollPanBody,
     RollQuery,
@@ -73,9 +75,9 @@ class PanApi(BaseApi):
         self.sessions = SessionRepository()
         self.users = UserRepository()
 
-    def _roll(self, query: RollQuery, options: RollOptions) -> RollOutcomeDto:
+    def _roll(self, query: RollQuery, body: RollOnceBody, options: RollOptions) -> RollOutcomeDto:
         user = get_current_user()
-        return RollOutcomeDto.of(PanRoll().roll(user, query.session_key, options), user)
+        return RollOutcomeDto.of(PanRoll().roll(user, query.session_key, options, body.roll_id), user)
 
     def _pan(self, pan_id: int) -> Pan:
         return found(self.repository.by_id(pan_id), "Pan")
@@ -84,7 +86,7 @@ class PanApi(BaseApi):
         return PanDto.of(pan, self.users.by_id(pan.user_id))
 
     @staticmethod
-    def _classic(body: RollPanBody) -> RollOptions:
+    def _classic(body: ClassicRollBody) -> RollOptions:
         return RollOptions(
             num_fill=body.num_fill,
             num_sauce=body.num_sauce,
@@ -105,7 +107,7 @@ class PanApi(BaseApi):
     @require_auth
     def generate(self, query: RollQuery, body: RollPanBody) -> RollOutcomeDto:
         """Roll a pan with a fixed number of fills and sauces."""
-        return self._roll(query, self._classic(body))
+        return self._roll(query, body, self._classic(body))
 
     @BaseApi.endpoint(
         "/round",
@@ -157,6 +159,7 @@ class PanApi(BaseApi):
         """Roll a pan with a random fill/sauce split (bandit mode)."""
         return self._roll(
             query,
+            body,
             RollOptions(
                 total_columns=body.total_columns,
                 roll_preparation_type=body.roll_prep_type,
@@ -176,7 +179,7 @@ class PanApi(BaseApi):
     @require_auth
     def create_pan(self, query: RollQuery, body: CreatePanBody) -> RollOutcomeDto:
         """Create a pan from hand-picked ingredients."""
-        return self._roll(query, RollOptions(ingredient_ids=body.ingredients, name=body.name or None))
+        return self._roll(query, body, RollOptions(ingredient_ids=body.ingredients, name=body.name or None))
 
     @BaseApi.endpoint("", ["GET"], query=ListPansQuery, response=PanPageDto, operation_id="listPans")
     @require_auth

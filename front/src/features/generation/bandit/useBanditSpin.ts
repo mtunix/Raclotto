@@ -1,5 +1,6 @@
 import { rollBanditPan } from "../../../api/generated/endpoints/pans/pans";
 import type { IngredientDto } from "../../../api/generated/model";
+import { askOnce } from "../../../lib/api/askOnce";
 import { useRollSession } from "../rollSession";
 import { useBanditReels } from "./useBanditReels";
 
@@ -19,17 +20,15 @@ export function useBanditSpin(sessionKey: string, items: IngredientDto[], option
     async function spin() {
         if (spinning || items.length === 0) return;
         const dealt = deal(items, options.columns);
+        const asked = {
+            total_columns: options.columns,
+            roll_prep_type: options.rollPreparationType,
+            roll_cheese: options.rollCheese,
+        };
 
         // The modal opens with the roll; the reels spin once the pan is known.
         const pan = await panRoll.roll(
-            () => rollBanditPan(
-                {
-                    total_columns: options.columns,
-                    roll_prep_type: options.rollPreparationType,
-                    roll_cheese: options.rollCheese,
-                },
-                { session_key: sessionKey },
-            ),
+            () => askOnce(["bandit", sessionKey, asked], (roll_id) => rollBanditPan({ ...asked, roll_id }, { session_key: sessionKey })),
             { animated: true, failure: "generate.banditError" },
         );
         if (!pan) return;

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, ForeignKey, ScalarSelect, Table, false, func, select
+from sqlalchemy import Column, ForeignKey, Index, ScalarSelect, Table, false, func, select
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
@@ -25,6 +25,7 @@ pan_ingredients = Table(
 
 class Pan(DomainMixin, Base):
     __tablename__ = "pan"
+    __table_args__ = (Index("ix_pan_user_id_roll_id", "user_id", "roll_id", unique=True),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"))
@@ -41,6 +42,9 @@ class Pan(DomainMixin, Base):
     golden: Mapped[bool] = mapped_column(default=False, server_default=false())
     # The level this roll took its author to; null if none, or if rolled before that was recorded.
     reached_level_id: Mapped[int | None] = mapped_column(ForeignKey("level.id", name="fk_pan_reached_level_id_level"))
+
+    # Names the roll when its author asks again; null if they gave none, as for a round's pans.
+    roll_id: Mapped[str | None]
 
     ingredients: Mapped[list[Ingredient]] = relationship(
         "Ingredient", secondary=pan_ingredients, back_populates="pans", lazy="selectin"

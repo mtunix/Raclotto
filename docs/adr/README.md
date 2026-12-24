@@ -11,7 +11,7 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0002](0002-achievements-and-events-react-to-facts.md) | Achievements and events react to facts, inside the caller's transaction | accepted; transaction part superseded by 0008 | 2026-11-18 |
 | [0003](0003-generate-the-api-client-from-typed-endpoints.md) | Generate the API client from typed endpoint declarations | accepted | 2026-11-18 |
 | [0004](0004-the-database-migrates-itself-at-startup.md) | The database migrates itself at startup | accepted | 2026-11-18 |
-| [0005](0005-keep-the-login-throttle-in-memory.md) | Keep the login throttle in memory | accepted | 2026-11-19 |
+| [0005](0005-keep-the-login-throttle-in-memory.md) | Keep the login throttle in memory | accepted; invite links superseded by 0020 | 2026-11-19 |
 | [0006](0006-build-the-frontend-with-vite-vitest-and-playwright.md) | Build the frontend with Vite, Vitest and Playwright | accepted | 2026-11-19 |
 | [0007](0007-take-the-sqlite-write-lock-at-the-start-of-every-transaction.md) | Take SQLite's write lock at the start of every transaction | accepted; foreign keys superseded by 0009, GET and HEAD by 0012 | 2026-11-19 |
 | [0008](0008-one-transaction-per-request-committed-at-the-endpoint.md) | One transaction per request, committed at the endpoint | accepted; a GET's lock and writes superseded by 0012 | 2026-11-20 |
@@ -26,3 +26,5 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0017](0017-take-the-metadata-out-of-profile-pictures.md) | Take the metadata out of profile pictures | accepted | 2026-12-24 |
 | [0018](0018-let-whoever-manages-a-session-roll-for-its-members.md) | Let whoever manages a session roll for its members | accepted | 2026-12-24 |
 | [0019](0019-warn-whoever-has-a-pan-of-an-allergen-added-to-it.md) | Warn whoever has a pan of an allergen added to it | accepted | 2026-12-24 |
+| [0020](0020-let-an-address-try-many-links.md) | Let an address try many links | accepted | 2026-12-24 |
+| [0021](0021-name-a-roll-and-a-join-so-they-happen-once.md) | Name a roll and a join, so they happen once | accepted | 2026-12-24 |

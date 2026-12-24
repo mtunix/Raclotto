@@ -39,3 +39,44 @@ test("a guest joins by the session's link, rolls, and keeps the account", async 
   await expect(guest.getByText(t("session.createNew"))).toBeVisible();
   await guest.close();
 });
+
+test("a join and a roll whose answers got lost happen once", async ({ page, browser }) => {
+  const session = await createSession(page);
+  await addIngredients(page, session, PANTRY);
+  await page.goto(`/${session.id}`);
+  await page.getByRole("button", { name: t("join.inviteToTable") }).first().click();
+  const link = (await page.getByRole("dialog").locator(".join-qr-link-text").textContent()) ?? "";
+  const guest = await browser.newPage({ storageState: { cookies: [], origins: [] } });
+  /** Lets the server do its work once, but not the page hear of it; the answer lost. */
+  const loseAnswer = (path: RegExp) =>
+    new Promise<{ user: { id: number }; pan: { id: number } }>((resolve) => {
+      void guest.route(path, async (route) => {
+        resolve((await (await route.fetch()).json()) as { user: { id: number }; pan: { id: number } });
+        await route.abort();
+      }, { times: 1 });
+    });
+  const answer = async (path: RegExp) => (await guest.waitForResponse(path)).json() as Promise<{ user: { id: number }; pan: { id: number } }>;
+
+  await guest.goto(link);
+  await guest.getByPlaceholder(t("auth.namePlaceholder")).fill(`guest${Date.now().toString(36)}`);
+  const join = guest.getByRole("button", { name: t("join.join") });
+  const lostJoin = loseAnswer(/\/auth\/join$/);
+  await join.click();
+  await expect(guest.getByText(t("join.failed"))).toBeVisible();
+  const joined = answer(/\/auth\/join$/);
+  await join.click();
+  await expect(guest).toHaveURL(new RegExp(`/${session.id}/generate$`));
+  expect((await joined).user.id).toBe((await lostJoin).user.id);
+
+  await guest.getByRole("button", { name: t("rules.gotIt") }).click();
+  await guest.getByRole("button", { name: t("generate.increase") }).first().click();
+  const roll = guest.getByRole("button", { name: t("generate.generateButton") });
+  const lostRoll = loseAnswer(/\/pans\/generate/);
+  await roll.click();
+  await expect(guest.getByText(t("generate.rollFailed"))).toBeVisible();
+  const rolled = answer(/\/pans\/generate/);
+  await roll.click();
+  await expect(guest.getByRole("dialog").filter({ hasText: t("generate.rateThisPan") })).toBeVisible({ timeout: 15_000 });
+  expect((await rolled).pan.id).toBe((await lostRoll).pan.id);
+  await guest.close();
+});

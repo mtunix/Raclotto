@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { joinAsGuest, lookupJoinCode } from "../../../api/generated/endpoints/auth/auth";
 import type { JoinLookupDto } from "../../../api/generated/model";
 import { useAuthStore } from "../../../AuthSlice";
+import { askOnce } from "../../../lib/api/askOnce";
+import { failedStatus, linkNotChecked } from "../../../lib/api/failedRequest";
 import { useChange } from "../../../lib/api/useChange";
 import { LoadingPage } from "../../../shared/Loading/Loading";
 import { DietPicker } from "../../../shared/DietPicker/DietPicker";
@@ -14,7 +16,7 @@ import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "./auth.css";
 
 
-type Lookup = { state: "loading" } | { state: "invalid" } | { state: "found"; session: JoinLookupDto };
+type Lookup = { state: "loading" } | { state: "invalid" } | { state: "unchecked"; why: string } | { state: "found"; session: JoinLookupDto };
 
 /** Where a session's join link leads: guests join with a name, signed-in users go straight to the session. */
 export function JoinView() {
@@ -26,6 +28,7 @@ export function JoinView() {
   const [lookup, setLookup] = useState<Lookup>({ state: "loading" });
   const { pending: joining, run } = useChange();
   const [error, setError] = useState<string | null>(null);
+  const [checks, setChecks] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,23 +42,34 @@ export function JoinView() {
         }
         setLookup({ state: "found", session });
       })
-      .catch(() => {
-        if (!cancelled) setLookup({ state: "invalid" });
+      .catch((failed: unknown) => {
+        if (cancelled) return;
+        if (failedStatus(failed) === 400) setLookup({ state: "invalid" });
+        else setLookup({ state: "unchecked", why: linkNotChecked(failed, t, t("join.notChecked")) });
       });
     return () => {
       cancelled = true;
     };
-  }, [code, isAuthenticated, navigate]);
+  }, [code, isAuthenticated, navigate, checks, t]);
 
-  function onFinish({ name }: { name: string }) {
+  function checkAgain() {
+    setLookup({ state: "loading" });
+    setChecks((count) => count + 1);
+  }
+
+  function onFinish(values: { name: string }) {
+    const name = values.name.trim();
     setError(null);
     void run(
       () =>
-        joinAsGuest({ join_code: code, name: name.trim(), ...normalizeDiet(prefs) }).then((result) => {
+        // The diet isn't part of the question: joining again states it anew.
+        askOnce(["join", code, name], (join_id) =>
+          joinAsGuest({ join_code: code, name, join_id, ...normalizeDiet(prefs) }),
+        ).then((result) => {
           useAuthStore.getState().login(result.token, result.user);
           return navigate(`/${result.session.id}/generate`);
         }),
-      { failed: t("join.failed"), byStatus: { 429: t("auth.tooManyAttempts") }, showFailure: setError },
+      { failed: t("join.failed"), showFailure: setError },
     );
   }
 
@@ -74,6 +88,20 @@ export function JoinView() {
       {t("join.haveAccount")}
     </Button>
   );
+
+  if (lookup.state === "unchecked") {
+    return (
+      <div className="auth-page">
+        <Card title={t("join.title")} className="auth-card">
+          <Alert type="warning" showIcon title={lookup.why} className="mb-16" />
+          <Button type="primary" block size="large" onClick={checkAgain}>
+            {t("join.checkAgain")}
+          </Button>
+          {signInInstead}
+        </Card>
+      </div>
+    );
+  }
 
   if (lookup.state === "invalid" || !lookup.session.active) {
     return (

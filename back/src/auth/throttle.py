@@ -1,7 +1,9 @@
 """Throttles: what one key did within a sliding window, and how long it waits once it did too much.
 
 The login throttle refuses more sign-ins after too many failed ones for one account from one address.
-Invite tokens share it: wrong tokens count per address alone (``invite|<address>``).
+
+The link throttle does the same for wrong invite tokens and, counted apart, wrong join codes, per address alone:
+everybody at a table shares one, so it takes many of them (ADR 0020).
 
     throttle = LoginThrottle()
     throttle.retry_after(key)   # None, or how long until the next attempt counts
@@ -29,6 +31,8 @@ from flask import current_app
 
 MAX_FAILURES = 5
 WINDOW = timedelta(minutes=15)
+# Nobody guesses a link, and old ones may still hang on a wall.
+MAX_WRONG_LINKS = 50
 MAX_GENERATIONS = 5
 GENERATION_WINDOW = timedelta(hours=1)
 MAX_PHOTOS = 30
@@ -145,6 +149,12 @@ class PhotoLimit(SlidingWindow):
 def login_throttle() -> LoginThrottle:
     """The current app's throttle, made on first use."""
     throttle: LoginThrottle = current_app.extensions.setdefault("login_throttle", LoginThrottle())
+    return throttle
+
+
+def link_throttle() -> LoginThrottle:
+    """The current app's throttle on wrong invite and join links, made on first use."""
+    throttle: LoginThrottle = current_app.extensions.setdefault("link_throttle", LoginThrottle(MAX_WRONG_LINKS))
     return throttle
 
 

@@ -116,6 +116,18 @@ it('says when the invite link is not valid and leaves the fields open', async ()
     expect(field('auth.inviteToken')).toHaveValue('');
 });
 
+it.each([
+    ['too many attempts', failure(429), 'apiError.api_error_code.too_many_requests'],
+    ['no connection', () => { throw new Error('Network Error'); }, 'auth.inviteNotChecked'],
+])('does not call the invite invalid after %s, and keeps its token to try', async (_, answer, text) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fake.on('GET', '/auth/invite/good', answer);
+    renderRoutes(routes, '/register?token=good');
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(field('auth.inviteToken')).toHaveValue('good');
+});
+
 it('sends nothing while the passwords differ', async () => {
     renderRoutes(routes, '/register');
 

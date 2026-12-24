@@ -3,6 +3,7 @@ from unittest.mock import patch
 import jwt
 
 from back.src.auth.password import hash_password
+from back.src.auth.throttle import MAX_WRONG_LINKS
 from back.src.driver.database import db
 from back.src.dto.auth import AuthResultDto, JoinLookupDto, JoinResultDto, TokenDto
 from back.src.dto.user import MeDto
@@ -432,14 +433,28 @@ class TestInviteGuessing(AuthTest):
         body = {"token": token, "email": email, "name": "ben", "password": "pw-12345"}
         return self.client.post("/api/auth/register", json=body, environ_base={"REMOTE_ADDR": address})
 
-    def test_five_wrong_tokens_pause_lookup_and_registration_from_that_address(self):
+    def test_a_few_wrong_links_stop_nobody_at_the_table(self):
+        """Everybody on the host's network has the same address."""
+        session = self.make_session("s1", creator=self.ana)
+        address = {"REMOTE_ADDR": "10.0.0.1"}
+        for _ in range(MAX_WRONG_LINKS):
+            self.lookup_from("10.0.0.1", "nope")
+        for _ in range(MAX_WRONG_LINKS - 1):
+            self.client.get("/api/auth/join/nope", environ_base=address)
+
+        response = self.client.get(f"/api/auth/join/{session.join_code}", environ_base=address)
+
+        self.assertGreaterEqual(MAX_WRONG_LINKS, 30)
+        self.assertEqual(response.status_code, 200, response.json)
+
+    def test_many_wrong_tokens_pause_lookup_and_registration_from_that_address(self):
         invite = self.make_invite(self.ana)
-        statuses = [self.lookup_from("10.0.0.1", "nope").status_code for _ in range(3)]
+        statuses = [self.lookup_from("10.0.0.1", "nope").status_code for _ in range(MAX_WRONG_LINKS - 2)]
         statuses += [self.register_from("10.0.0.1", "nope").status_code for _ in range(2)]
 
         lookup, register = self.lookup_from("10.0.0.1", invite.token), self.register_from("10.0.0.1", invite.token)
 
-        self.assertEqual(statuses, [400] * 5)
+        self.assertEqual(statuses, [400] * MAX_WRONG_LINKS)
         self.assertEqual((lookup.status_code, register.status_code), (429, 429), (lookup.json, register.json))
         self.assertEqual(register.json["errors"][0]["code"], "api_error_code.too_many_requests")
         self.assertEqual(self.lookup_from("10.0.0.2", invite.token).status_code, 200)
@@ -460,16 +475,16 @@ class TestInviteGuessing(AuthTest):
                     )
 
                 with patch("back.src.interactor.accounts.ProfilePictures.clean") as clean:
-                    refused = [send(wrong) for _ in range(5)]
+                    refused = [send(wrong) for _ in range(MAX_WRONG_LINKS)]
                 clean.assert_not_called()
                 self.assertEqual(
                     [(r.status_code, r.json["errors"][0]["code"]) for r in refused],
-                    [(400, "api_error_code.invalid_token")] * 5,
+                    [(400, "api_error_code.invalid_token")] * MAX_WRONG_LINKS,
                 )
                 self.assertEqual(send(wrong | right).status_code, 429)
 
     def test_a_taken_name_is_not_a_guess(self):
-        for _ in range(5):
+        for _ in range(MAX_WRONG_LINKS):
             self.register_from("10.0.0.1", self.make_invite(self.ana).token, email="ana@example.com")
 
         self.assertEqual(self.register_from("10.0.0.1", self.make_invite(self.ana).token).status_code, 200)
@@ -531,13 +546,34 @@ class TestGuestJoin(AuthTest):
             ],
         )
 
-    def test_wrong_codes_pause_the_address(self):
-        for _ in range(5):
+    def test_many_wrong_codes_pause_the_address(self):
+        for _ in range(MAX_WRONG_LINKS):
             self.client.get("/api/auth/join/nope", environ_base={"REMOTE_ADDR": "10.0.0.1"})
 
         response = self.client.get(f"/api/auth/join/{self.session.join_code}", environ_base={"REMOTE_ADDR": "10.0.0.1"})
 
         self.assertEqual(response.status_code, 429, response.json)
+
+    def test_joining_again_after_a_lost_answer_is_the_same_guest_with_the_diet_stated_last(self):
+        first = self.join(join_id="a-join-of-the-test", nuts=True).json
+
+        again = self.join(join_id="a-join-of-the-test", nuts=False)
+
+        self.assertEqual(again.status_code, 200, again.json)
+        self.assertEqual((again.json["user"]["id"], again.json["user"]["nuts"]), (first["user"]["id"], False))
+        self.assertEqual(self.me_with(again.json["token"]).json["name"], "ben")
+        self.assertEqual(db.session.query(User).filter_by(name="ben").count(), 1)
+
+    def test_nobody_becomes_a_guest_without_the_id_they_joined_with(self):
+        guest = self.stored(self.join(join_id="a-join-of-the-test").json["user"]["id"])
+        cleo = self.join(name="cleo")
+        self.assertEqual(cleo.status_code, 200, cleo.json)
+
+        for body in ({}, {"join_id": "another-id-of-the-test"}, {"name": "cleo", "join_id": "a-join-of-the-test"}):
+            with self.subTest(body):
+                self.assertEqual(self.join(**body).status_code, 400)
+        self.call("POST", "/auth/claim", guest, body={"password": "pw-12345"})
+        self.assertEqual(self.join(join_id="a-join-of-the-test").status_code, 400)
 
     def test_a_guest_may_not_invite(self):
         guest = self.stored(JoinResultDto.model_validate(self.join().json).user.id)
