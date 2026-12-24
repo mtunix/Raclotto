@@ -38,7 +38,10 @@ renamed, closed, reopened or deleted only by its creator or an admin, and only a
 global settings. An admin grants or revokes admin for other users under Settings → Admins; nobody
 changes their own, so there is always an admin left.
 
-The checks CI runs:
+`./check.sh` runs the checks CI runs that your changes since `origin/dev` can break, side by side,
+and ends with one verdict; `./check.sh --all` runs all of them. It prints the output of a check only
+if it fails, uses half the cores (`--workers N` for another number), and changes none of your files.
+The single commands behind it:
 
 ```bash
 venv/bin/python -m unittest discover -s back/test -t .      # backend tests
