@@ -19,7 +19,7 @@
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "antd": "^6.1.2",
-    "axios": "^1.13.2",
+    "axios": "^1.22.0",
     "babel-jest": "^30.2.0",
     "babel-loader": "^10.0.0",
     "bfj": "^9.1.2",
