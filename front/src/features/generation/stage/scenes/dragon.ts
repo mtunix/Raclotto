@@ -164,7 +164,9 @@ export const dragon: Scene = {
 
       const comes = easeOut(ramp(t, 0.02, 0.4));
       const back = easeInOut(ramp(r, 0.62, 1.1));
-      const resting = { x: side * lerp(20, 27, back), y: lerp(-22, Math.max(-64, 6 - halfHeight), back) };
+      // Above the pan on a phone, beside it where there is room.
+      const [aside, above] = halfWidth < 80 ? [27, -64] : [80, -26];
+      const resting = { x: side * lerp(20, aside, back), y: lerp(-22, above, back) };
       const head = {
         x: lerp(side * (halfWidth + 50), resting.x, comes) + side * (breath * 7 - blow * 9) + cough,
         y: resting.y - breath * 8 + blow * 8 + Math.sin(t * 3) * 0.8 - (1 - comes) * 20,
@@ -178,7 +180,7 @@ export const dragon: Scene = {
 
       // The body is one long strip, folded; it gets longer as it reaches out.
       const tail = { x: side * (halfWidth + 24), y: lerp(8, -18, back) };
-      const knee = { x: side * lerp(halfWidth * 0.95, 56, 0.6), y: head.y - 26 - breath * 8 };
+      const knee = { x: head.x * 0.45 + side * (halfWidth + 24) * 0.55, y: head.y - 26 - breath * 8 };
       const on = (u: number) => ({ x: (1 - u) ** 2 * tail.x + 2 * u * (1 - u) * knee.x + u * u * (head.x + side * 2), y: (1 - u) ** 2 * tail.y + 2 * u * (1 - u) * knee.y + u * u * (head.y + 1) });
       for (let i = 0; i < LINKS; i++) {
         const [from, to] = [on(i / LINKS), on((i + 1) / LINKS)];
