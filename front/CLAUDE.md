@@ -95,7 +95,7 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 
 | Path | What it holds |
 |---|---|
-| `index.tsx`, `App.tsx`, `Router.tsx` | Start, frame and routes |
+| `main.ts`, `index.tsx`, `App.tsx`, `Router.tsx` | Start, frame and routes |
 | `lib/api/` | The seam to the backend, reported changes, SWR's retries, failures, the server's clock |
 | `lib/language.ts`, `i18n.ts`, `AntdLocale.tsx` | The language shown, and everything formatted in it |
 | `model/` | Diet and allergens, traits, permissions, levels, card frames, limits |

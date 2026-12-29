@@ -6,7 +6,7 @@ import { neutralFills, neutralSauces } from "./drawings/neutral";
 import * as pantry from "./drawings/pantry";
 import * as sauces from "./drawings/sauces";
 import * as vegetables from "./drawings/vegetables";
-import { drawingOf, type Pictured } from "./ingredientArt";
+import { drawingOf, type Pictured } from "./drawingOf";
 
 const { SAUCE } = IngredientType;
 const VEGAN = { vegan: true };

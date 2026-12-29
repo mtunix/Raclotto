@@ -1,6 +1,6 @@
 import type { IngredientDto } from "../../../api/generated/model";
 import type { Drawing } from "../../../shared/ingredientArt/drawing";
-import { drawingOf } from "../../../shared/ingredientArt/ingredientArt";
+import { drawingOf } from "../../../shared/ingredientArt/drawingOf";
 import { mapPath } from "../../../shared/ingredientArt/path";
 import { cut, put } from "../../../shared/ingredientArt/shapes";
 import type { BoxPlan, Place, Row } from "./boxPlan";

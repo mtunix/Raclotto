@@ -1,4 +1,4 @@
-import { type Pictured, drawingOf } from "./ingredientArt";
+import { type Pictured, drawingOf } from "./drawingOf";
 import { PaperPicture } from "./PaperPicture";
 
 /** The ingredient's picture as decoration: its name has to stand beside it. */

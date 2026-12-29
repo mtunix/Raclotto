@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { IngredientDto } from "../../../api/generated/model";
 import { whenIdle } from "../../../lib/whenIdle";
-import { drawingOf } from "../../../shared/ingredientArt/ingredientArt";
+import { drawingOf } from "../../../shared/ingredientArt/drawingOf";
 import type { RollSession } from "../rollSession";
 import type { Theatre } from "../stage/theatre";
 

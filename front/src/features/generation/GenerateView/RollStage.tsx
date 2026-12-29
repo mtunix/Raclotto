@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { IngredientDto } from "../../../api/generated/model";
 import type { Drawing } from "../../../shared/ingredientArt/drawing";
-import { drawingOf } from "../../../shared/ingredientArt/ingredientArt";
+import { drawingOf } from "../../../shared/ingredientArt/drawingOf";
 import { PaperPicture } from "../../../shared/ingredientArt/PaperPicture";
 import { put } from "../../../shared/ingredientArt/shapes";
 import { PAN, PAN_UNIT, PIECE, seat } from "../stage/panArt";
