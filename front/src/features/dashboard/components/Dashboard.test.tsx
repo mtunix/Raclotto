@@ -309,6 +309,8 @@ describe("celebrating a roll", () => {
   const now = (...pans: PanDto[]): StatsDto => ({ ...stats, pans: [...pans.reverse(), ...stats.pans], events: [] });
   const celebrated = () => document.querySelector<HTMLElement>(".dashboard .pan-celebration-card");
   const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
+  /** One poll, and as long as the phones play the roll. */
+  const HEARD_AND_HELD = 10;
 
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
@@ -321,11 +323,11 @@ describe("celebrating a roll", () => {
     expect(celebrated()).toBeNull();
   }
 
-  it("shows it within one refresh, inside the dashboard, for five seconds", async () => {
+  it("shows it one refresh and the phones' reveal later, inside the dashboard, for five seconds", async () => {
     await open();
 
     fake.on("GET", "/stats", now(rolled(1)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
 
     expect(celebrated()).toHaveTextContent("Fresh 1");
     await pass(4.8);
@@ -334,13 +336,51 @@ describe("celebrating a roll", () => {
     expect(celebrated()).toBeNull();
   });
 
+  it("gives nothing of it away while the phones play it, and then shows everything at once", async () => {
+    await open();
+    const pan = rolled(1);
+    const [leader, ...others] = stats.standings;
+    fake.on("GET", "/stats", {
+      ...now(pan),
+      events: [sessionEvent("golden_pan", { user_id: 1, user_name: "Emil" }, { created_at: pan.timestamp, session_id: pan.session_id })],
+      counters: { ...stats.counters, pan_count: 777 },
+      standings: [{ ...leader, xp: 98_765 }, ...others],
+      ingredients_most_used: [{ ...stats.ingredients_most_used[0], pan_count: 555 }],
+    });
+    const before = document.querySelector(".dashboard")?.textContent;
+
+    await pass(9.8);
+    expect(fake.requests.filter((request) => request.path === "/stats").length).toBeGreaterThan(1);
+    expect(document.querySelector(".dashboard")?.textContent).toBe(before);
+
+    await pass(0.2);
+    expect(celebrated()).toHaveTextContent("Fresh 1");
+    expect(feed()).toHaveTextContent("Fresh 1");
+    expect(feed()).toHaveTextContent("events.types.golden_pan.message");
+    expect(screen.getByText("777")).toBeInTheDocument();
+    expect(screen.getByText(/^98.?765 XP$/)).toBeInTheDocument();
+  });
+
+  it("holds back a new ingredient of the hour as well", async () => {
+    await open();
+    const next = { ...ingredientOfTheHour, chosen_at: rolled(1).timestamp, bonus_xp: 4321 };
+    fake.on("GET", "/events/ingredient-of-the-hour", next);
+    const hour = () => document.querySelector(".ingredient-of-the-hour");
+
+    await pass(34.8);
+    expect(hour()).not.toBeNull();
+    expect(hour()).not.toHaveTextContent(/4.?321/);
+    await pass(0.3);
+    expect(hour()).toHaveTextContent(/4.?321/);
+  });
+
   it("titles a round before its pans, with who rolled it and how many", async () => {
     await open();
     const pan = rolled(1);
     const round = { ...roundEvent, session_id: pan.session_id, created_at: rolled(2).timestamp };
 
     fake.on("GET", "/stats", { ...now(pan), events: [{ ...round, data: { ...round.data, pans: [{ user_id: 1, pan_id: pan.id }] } }] });
-    await pass(5);
+    await pass(HEARD_AND_HELD);
 
     expect(celebrated()).toHaveTextContent("events.round.title");
     expect(celebrated()).toHaveTextContent("events.round.message");
@@ -353,7 +393,7 @@ describe("celebrating a roll", () => {
     await open();
     const levelUp = rolled(1, { reached_level: newest.reached_level });
     fake.on("GET", "/stats", now(levelUp));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
     fake.on("GET", "/stats", now({ ...levelUp, rating: 4 }));
 
     await pass(7.8);
@@ -366,7 +406,7 @@ describe("celebrating a roll", () => {
     await open();
     const pan = rolled(1, { rolled_cheese: true, cheese_level: 7, highlights: ["golden_pan"] });
     fake.on("GET", "/stats", { ...now(pan), events: [sessionEvent("pan_swap", tradeData(), { created_at: pan.timestamp, session_id: pan.session_id })] });
-    await pass(5);
+    await pass(HEARD_AND_HELD);
 
     const card = within(celebrated() as HTMLElement);
     expect(pan.ingredients.length).toBeGreaterThan(1);
@@ -382,7 +422,7 @@ describe("celebrating a roll", () => {
     const pan = rolled(1);
     const claimed = { user_id: 1, user_name: "Emil", claimed_by_user_name: "Finn" };
     fake.on("GET", "/stats", { ...now(pan), events: [sessionEvent("golden_pan", claimed, { created_at: pan.timestamp, session_id: pan.session_id })] });
-    await pass(5);
+    await pass(HEARD_AND_HELD);
 
     expect(celebrated()).toHaveTextContent("events.types.golden_pan.message");
     expect(celebrated()).not.toHaveTextContent("events.goldenPanClaimed");
@@ -398,7 +438,7 @@ describe("celebrating a roll", () => {
 
     const pan = rolled(3600, { session_id: garden.id });
     fake.on("GET", "/stats", { ...partyStats, pans: [pan, ...partyStats.pans] });
-    await pass(5);
+    await pass(HEARD_AND_HELD);
 
     expect(celebrated()?.querySelector(".dashboard-place")).toHaveTextContent(garden.name);
   });
@@ -406,7 +446,7 @@ describe("celebrating a roll", () => {
   it("leaves the focus on the close button from one pan to the next", async () => {
     await open();
     fake.on("GET", "/stats", now(rolled(1), rolled(2)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
     const close = screen.getByRole("button", { name: "common.close" });
     close.focus();
 
@@ -425,7 +465,7 @@ describe("celebrating a roll", () => {
   ])("leaves Escape to an open %s", async (_, overlay) => {
     await open();
     fake.on("GET", "/stats", now(rolled(1)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
     const above = render(overlay);
     await pass(0.5);
 
@@ -441,7 +481,7 @@ describe("celebrating a roll", () => {
     await open();
     const dialog = render(<Modal open transitionName="" maskTransitionName="" title="Overlay" />);
     fake.on("GET", "/stats", now(rolled(1)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
     fill(document.querySelector(".dashboard"));
 
     fireEvent.keyDown(document.body, { key: "Escape" });
@@ -450,7 +490,7 @@ describe("celebrating a roll", () => {
     fill(null);
     dialog.rerender(<Modal open={false} transitionName="" maskTransitionName="" title="Overlay" />);
     fake.on("GET", "/stats", now(rolled(1), rolled(8)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
     expect(document.querySelector("[role=dialog]")).not.toBeNull();
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(celebrated()).toBeNull();
@@ -461,7 +501,7 @@ describe("celebrating a roll", () => {
     await pass(90);
 
     fake.on("GET", "/stats", now(rolled(1)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
 
     expect(celebrated()).toHaveTextContent("Fresh 1");
   });
@@ -472,7 +512,7 @@ describe("celebrating a roll", () => {
     expect(status).toBeEmptyDOMElement();
 
     fake.on("GET", "/stats", now(rolled(1, { reached_level: newest.reached_level })));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
 
     expect(status).toHaveTextContent("dashboard.levelUp");
     expect(within(celebrated() as HTMLElement).getByText("dashboard.levelUp")).toBeInTheDocument();
@@ -485,7 +525,7 @@ describe("celebrating a roll", () => {
   ])("goes with everything queued on %s", async (_, dismiss) => {
     await open();
     fake.on("GET", "/stats", now(rolled(1), rolled(2)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
     expect(celebrated()).toHaveTextContent("Fresh 1");
 
     dismiss();
@@ -500,7 +540,7 @@ describe("celebrating a roll", () => {
     await open();
 
     fake.on("GET", "/stats", now(rolled(1)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
 
     expect(within(feed()).getByText("Fresh 1")).toBeInTheDocument();
     expect(celebrated()).toBeNull();
@@ -511,7 +551,7 @@ describe("celebrating a roll", () => {
     await open();
     fill(document.querySelector(".dashboard"));
     fake.on("GET", "/stats", now(rolled(1)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
     expect(celebrated()).toHaveTextContent("Fresh 1");
 
     fill(null);
@@ -526,7 +566,7 @@ describe("celebrating a roll", () => {
     await pass(0.1);
 
     fake.on("GET", "/stats", now(rolled(1)));
-    await pass(5);
+    await pass(HEARD_AND_HELD);
 
     expect(within(feed()).getByText("Fresh 1")).toBeInTheDocument();
     expect(celebrated()).toBeNull();

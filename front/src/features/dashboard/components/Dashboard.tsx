@@ -4,10 +4,9 @@ import { CompressOutlined, ExpandOutlined, FullscreenExitOutlined, FullscreenOut
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../AuthSlice";
 import { useAppStore } from "../../../AppSlice";
-import { useGetStats } from "../../../api/generated/endpoints/stats/stats";
-import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { effectiveScope, scopesOf, statsParams, type DashboardScope } from "../dashboardScope";
+import { useHeldStats } from "../heldStats";
 import { usePanCelebration } from "../panCelebration";
 import { useFullscreen } from "../useFullscreen";
 import { useWakeLock } from "../useWakeLock";
@@ -22,8 +21,6 @@ import { StandingsCard } from "./StandingsCard";
 import "./Dashboard.css";
 import { useCurrentSession } from "../../../shared/currentSession";
 
-const POLL = { onErrorRetry, refreshInterval: 5000, revalidateOnFocus: true, revalidateOnReconnect: true };
-
 const SCOPE_LABELS: Record<DashboardScope, string> = {
     session: "dashboard.session",
     party: "dashboard.party",
@@ -32,7 +29,8 @@ const SCOPE_LABELS: Record<DashboardScope, string> = {
 
 /**
  * The session, its party or all time at a glance, made to run on a screen at the table: a live feed,
- * tonight's standings and how to join. One polled request per scope feeds every card.
+ * tonight's standings and how to join. One polled request per scope feeds every card, and all of them wait until the
+ * phones have played a new roll (`useHeldStats`).
  */
 export function Dashboard() {
     const { t } = useTranslation();
@@ -51,7 +49,7 @@ export function Dashboard() {
     // Not on a phone, unless it fills the screen: there the card would cover the page someone is reading.
     const wide = Grid.useBreakpoint().lg ?? false;
     const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), tonight && (fullscreen || wide));
-    const { data: stats } = useGetStats(params, { swr: { ...POLL, onSuccess: answered } });
+    const stats = useHeldStats(params, answered);
     const places = scope === "party" ? stats?.places.map((place) => place.session) : undefined;
     const joinCode = tonight ? session.join_code : undefined;
 
@@ -94,7 +92,7 @@ export function Dashboard() {
                 <Flex vertical gap={16}>
                     <CountersCard counters={stats?.counters} favorite={stats?.ingredients_most_used[0]} />
                     {scope === "party" && stats && <HeadToHeadCard places={stats.places} />}
-                    <IngredientOfTheHourCard sessionKey={session.key} />
+                    <IngredientOfTheHourCard sessionKey={session.key} onBigScreen />
                 </Flex>
             )}
 

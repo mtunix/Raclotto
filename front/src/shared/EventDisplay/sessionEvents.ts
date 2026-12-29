@@ -4,6 +4,7 @@ import type { AllergenAddedEventDto, EventDto } from "../../api/generated/model"
 import { report } from "../../lib/api/changes";
 import { serverNow } from "../../lib/api/serverClock";
 import { onErrorRetry } from "../../lib/api/swrHooks";
+import { HELD_MS } from "../heldBack";
 import { isNoticed, tradedPanOf } from "./eventKinds";
 
 /** The session's events the signed-in user has not dismissed, newest first; polled every 10 seconds. */
@@ -88,6 +89,23 @@ export function useCurrentEvents(events: EventDto[]): EventDto[] {
     );
     const ended = new Set(over.split(","));
     return events.filter(({ id }) => !ended.has(String(id)));
+}
+
+/** Until the dashboard shows a pan: a poll of 5 seconds until it hears of it, what it holds it back, and some for the way. */
+const TOLD_LATER_MS = 7_000 + HELD_MS;
+
+/**
+ * `events` without those so new that the pan behind them may not be on the dashboard yet, while `onDashboard`. A warning
+ * of an allergen waits for nothing.
+ */
+export function useToldEvents(events: EventDto[], onDashboard: boolean): EventDto[] {
+    const waiting = onDashboard ? events.filter(({ event_type }) => event_type !== "allergen_added") : [];
+    const due = waiting.map(({ id, created_at }) => ({ id, at: new Date(created_at).getTime() + TOLD_LATER_MS }));
+    const early = useSyncExternalStore(due.length === 0 ? never : everySecond, () =>
+        due.filter(({ at }) => serverNow() < at).map(({ id }) => id).join(),
+    );
+    const untold = new Set(early.split(","));
+    return events.filter(({ id }) => !untold.has(String(id)));
 }
 
 /** Until when the cheese is on strike, as a timestamp; null if it isn't. */
