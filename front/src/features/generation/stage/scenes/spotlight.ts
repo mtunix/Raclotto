@@ -1,7 +1,7 @@
 import type { Drawing } from "../../../../shared/ingredientArt/drawing";
 import { cut, dots, oval, pen, pin, put, star, tape, tear, thread } from "../../../../shared/ingredientArt/shapes";
 import { type Ending, PAPERED, endingOf, handOver } from "../endings";
-import { TAU, clamp, easeIn, easeOut, hump, lerp, ramp, ring, shuffled } from "../motion";
+import { type Chance, TAU, clamp, easeIn, easeOut, hump, lerp, ramp, ring, shuffled } from "../motion";
 import { HOME, settled } from "../pan";
 import { COLORS } from "../props";
 import { HANDS } from "../puppets";
@@ -159,6 +159,9 @@ const ENCORE: Ending = {
 const ENDINGS = [ENCORE, PAPERED];
 const [, PORTER, , DRESSER] = HANDS;
 
+/** Two an evening are enough to be wrong with. */
+const sceneryOf = (rnd: Chance) => shuffled(rnd, SCENERY.length, 40).slice(0, 2).map((i) => SCENERY[i]);
+
 /** How long each piece of scenery stays before somebody has had enough of it. */
 const STAY = 0.92;
 const FIRST = 0.98;
@@ -169,13 +172,13 @@ export const spotlight: Scene = {
   cue: 1.4,
   beat: 0,
   reveal: 2.0,
-  props: [FRAME, AUDIENCE, CURTAIN, ...SCENERY, STICK, THREAD, ...Object.values(MOUSE), PORTER.palm, PORTER.fist, PORTER.arm, DRESSER.palm, DRESSER.fist, DRESSER.arm, HANDS[0].palm, HANDS[0].fist],
+  props: (rnd) => [FRAME, AUDIENCE, CURTAIN, ...sceneryOf(rnd), STICK, THREAD, ...Object.values(MOUSE), PORTER.palm, PORTER.fist, PORTER.arm, DRESSER.palm, DRESSER.fist, DRESSER.arm, HANDS[0].palm, HANDS[0].fist],
   endings: ENDINGS,
   look: () => ({ mood: "cream", pattern: "plain", set: HOUSE }),
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);
-    const order = shuffled(rnd, SCENERY.length, 40);
+    const scenery = sceneryOf(rnd);
     const side = rnd(3) < 0.5 ? -1 : 1;
     const at = [-25, 1, 26].map((x, i) => x + (rnd(10 + i) - 0.5) * 6);
     return (p, m) => {
@@ -204,10 +207,10 @@ export const spotlight: Scene = {
         p.pop();
       }
       if (r < 0.5) {
-        const behind = SCENERY[order[turn % order.length]];
+        const behind = scenery[turn % scenery.length];
         const lift = r < 0 ? 0 : pulled(ramp(r, 0, 0.32));
         p.sprite(behind, 0, lift + ring(last - 0.3, 20, 7) * (turn ? 1.6 : 0));
-        if (turn > 0 && last < 0.34) p.sprite(SCENERY[order[(turn - 1) % order.length]], 0, pulled(last / 0.34));
+        if (turn > 0 && last < 0.34) p.sprite(scenery[(turn - 1) % scenery.length], 0, pulled(last / 0.34));
       }
 
       // The actors, who would like to begin. They turn round for each new view.
