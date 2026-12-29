@@ -157,7 +157,7 @@ const ENCORE: Ending = {
   },
 };
 const ENDINGS = [ENCORE, PAPERED];
-const [, PORTER, , DRESSER] = HANDS;
+const [, PORTER, WAITER, DRESSER] = HANDS;
 
 /** Two an evening are enough to be wrong with. */
 const sceneryOf = (rnd: Chance) => shuffled(rnd, SCENERY.length, 40).slice(0, 2).map((i) => SCENERY[i]);
@@ -172,7 +172,7 @@ export const spotlight: Scene = {
   cue: 1.4,
   beat: 0,
   reveal: 2.0,
-  props: (rnd) => [FRAME, AUDIENCE, CURTAIN, ...sceneryOf(rnd), STICK, THREAD, ...Object.values(MOUSE), PORTER.palm, PORTER.fist, PORTER.arm, DRESSER.palm, DRESSER.fist, DRESSER.arm, HANDS[0].palm, HANDS[0].fist],
+  props: (rnd) => [FRAME, AUDIENCE, CURTAIN, ...sceneryOf(rnd), STICK, THREAD, ...Object.values(MOUSE), PORTER.palm, PORTER.fist, PORTER.arm, DRESSER.palm, DRESSER.fist, DRESSER.arm, WAITER.palm, WAITER.fist],
   endings: ENDINGS,
   look: () => ({ mood: "cream", pattern: "plain", set: HOUSE }),
   stage: (rnd, pool) => {
@@ -250,6 +250,7 @@ export const spotlight: Scene = {
       const down = (i: number) => clamp((r - starts(i)) / 0.44);
       const hung: (readonly [x: number, y: number])[] = [];
       handOver(p, m, ending, {
+        hand: WAITER,
         full: 1.46,
         below: { x: side * -3, y: 49, scale: 0.96, turn: side * 0.05 },
         come: 0.5,

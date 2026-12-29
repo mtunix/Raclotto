@@ -19,6 +19,7 @@ const STEP = TAU / SIDES;
 const wide = (r: number) => Math.tan(STEP / 2) * r;
 
 const WHITE = "#FBF5E6";
+const CLOTH = "#4F7F96";
 const stripes = (from: number, count: number, step: number, draw: (x: number, i: number) => Drawing) => Array.from({ length: count }, (_, i) => draw(from + i * step, i)).flat();
 
 const ticket = (x: number, y: number, degrees: number, color: string) => put([
@@ -48,15 +49,15 @@ const FETE = cutout(() => [
     cut("-20,-6! -4,-6! -4,10! -20,10!", COLORS.night, { lift: 0.4 }),
   ], 204, -142, 1, 3),
   // The table, with a cloth that has seen some fetes.
-  cut("-262,112! 262,104! 268,456! -266,462!", COLORS.red, { lift: 2.4, stray: 1.4 }),
+  cut("-262,112! 262,104! 268,456! -266,462!", CLOTH, { lift: 2.4, stray: 1.4 }),
   ...stripes(-262, 11, 50, (x, i) => [cut(`${x},112! ${x + 50},112! ${x + 48},132 ${x + 26},150 ${x + 3},134`, i % 2 ? WHITE : "#EFDDB8", { lift: 1.2 })]),
   ...ticket(-168, 344, -14, COLORS.cheese),
   ...ticket(-128, 372, 9, COLORS.pink),
   ...ticket(176, 392, 24, COLORS.cheese),
   // The awning, in front of all that.
-  ...stripes(-268, 8, 68, (x, i) => [cut(`${x},-470! ${x + 69},-470! ${x + 68},-306! ${x + 56},-284 ${x + 34},-274 ${x + 11},-285 ${x},-306!`, i % 2 ? WHITE : COLORS.red, { lift: 1.8, stray: 0.8 })]),
+  ...stripes(-268, 8, 68, (x, i) => [cut(`${x},-470! ${x + 69},-470! ${x + 68},-306! ${x + 56},-284 ${x + 34},-274 ${x + 11},-285 ${x},-306!`, i % 2 ? WHITE : CLOTH, { lift: 1.8, stray: 0.8 })]),
   thread("-250,-262 -130,-232 0,-222 130,-236 252,-268", 2, COLORS.choc),
-  ...[-206, -158, -104, -44, 22, 88, 146, 200].flatMap((x, i) => put([cut("-15,-3! 16,-4! 2,32!", [COLORS.red, COLORS.cheese, WHITE, COLORS.blue][i % 4], { lift: 1.4 })], x, -224 - (x / 34) ** 2 * 1.05, 1, -x / 15)),
+  ...[-206, -158, -104, -44, 22, 88, 146, 200].flatMap((x, i) => put([cut("-15,-3! 16,-4! 2,32!", [CLOTH, COLORS.cheese, WHITE, COLORS.brick][i % 4], { lift: 1.4 })], x, -224 - (x / 34) ** 2 * 1.05, 1, -x / 15)),
   ...tape(-236, -262, -30, 44),
   ...tape(238, -266, 24, 44),
   // A phone sees no further; on a wide table there is more of the raffle.
@@ -64,7 +65,7 @@ const FETE = cutout(() => [
   ...ticket(-428, -44, -12, COLORS.cheese),
   ...put(pencil(), -400, 170, 1, -62),
   ...ticket(404, 96, -20, COLORS.cheese),
-  ...put(snippets(COLORS.red, WHITE, COLORS.red, COLORS.kraft), 398, -120, 1.2),
+  ...put(snippets(CLOTH, WHITE, CLOTH, COLORS.kraft), 398, -120, 1.2),
 ], { lift: 3 });
 
 const STAND = cutout(() => [
@@ -81,9 +82,9 @@ const BACK = cutout(() => [
 const trapezoid = (reach: number) => `${-wide(INNER) - 2},${INNER - reach}! ${wide(INNER) + 2},${INNER - reach}! ${wide(OUTER) + 1},${OUTER - reach}! ${-wide(OUTER) - 1},${OUTER - reach}!`;
 /** One of its sides, below the hub; each has a knob, as nobody could agree which is the door. */
 const side = (color: string, knob: string) => cutout(() => [cut(trapezoid(0), color, { stray: 0.8 }), cut(oval(4, (INNER + OUTER) / 2, 7), knob, { lift: 1.6, stray: 0.6 })], { lift: 1.4 });
-const PAINT = [side(COLORS.red, COLORS.cheese), side(WHITE, COLORS.red)] as const;
+const PAINT = [side(CLOTH, COLORS.cheese), side(COLORS.kraft, COLORS.brick)] as const;
 /** The same as a door, hinged at the left of its upper edge. */
-const DOORS = [COLORS.red, WHITE].map((color, i) => cutout(() => put([cut(trapezoid(INNER), "#A9713B", { paper: "card", lift: 1 }), cut(trapezoid(INNER), color, { stray: 0.8, lift: 0.6 }), cut(oval(4, 25, 7), i ? COLORS.red : COLORS.cheese, { lift: 1.6 })], wide(INNER), 0), { lift: 4 }));
+const DOORS = [CLOTH, COLORS.kraft].map((color, i) => cutout(() => put([cut(trapezoid(INNER), "#A9713B", { paper: "card", lift: 1 }), cut(trapezoid(INNER), color, { stray: 0.8, lift: 0.6 }), cut(oval(4, 25, 7), i ? COLORS.brick : COLORS.cheese, { lift: 1.6 })], wide(INNER), 0), { lift: 4 }));
 /** The bar the axle goes through. */
 const BAR = cutout(() => [
   cut(`${-INNER - 16},-13! ${INNER + 14},-15! ${INNER + 17},12! ${-INNER - 13},14!`, COLORS.stick, { paper: "wood", turn: 90 }),
