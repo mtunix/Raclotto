@@ -49,6 +49,9 @@ class SauceRouletteData(TradeData):
 
 
 class TwinPanData(PanPair):
+    # Missing in events from before they told either of the two so.
+    pan1_user_id: NotRequired[int]
+    pan2_user_id: NotRequired[int]
     pan1_user_name: str
     pan1_session_name: str
     pan2_user_name: str
@@ -79,7 +82,8 @@ class ServedPan(TypedDict):
 
 
 class RoundData(TypedDict):
-    # Who rolled it.
+    # Who rolled it; the id is missing in events from before they told that person so.
+    user_id: NotRequired[int]
     user_name: str
     count: int
     # In the order they were rolled.

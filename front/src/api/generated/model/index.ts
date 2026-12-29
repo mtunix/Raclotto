@@ -36,6 +36,7 @@ export * from './errorResponseDto';
 export * from './eventConfigDto';
 export * from './eventDto';
 export * from './eventType';
+export * from './eventTypeDto';
 export * from './exportIngredientsParams';
 export * from './findRoundParams';
 export * from './frameOptionDto';

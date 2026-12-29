@@ -177,6 +177,30 @@ it('says on the dashboard, which the table may see, only that there is a message
     expect(screen.getByText('pans')).toBeInTheDocument();
 });
 
+it('tells the user in the second person of what is about them, but not on the dashboard, which speaks to the table', async () => {
+    useAuthStore.setState({ user: me });
+    const created_at = new Date(Date.now() - 60_000).toISOString();
+    pendingEvents = [sessionEvent('golden_pan', { user_id: me.id, user_name: 'Ada' }, { id: 903, created_at })];
+    const current = inSession();
+    const { router } = renderRoutes(routes, `/${current.id}/history`, { sharedCache: true });
+    expect(await screen.findByText('events.yours.golden_pan')).toBeInTheDocument();
+
+    await act(() => router.navigate(`/${current.id}/dashboard`));
+
+    expect(screen.getByText('events.types.golden_pan.message')).toBeInTheDocument();
+});
+
+it('keeps an event from the table for as long as its pan is kept from the dashboard', async () => {
+    const current = inSession();
+    pendingEvents = [announcedAt(new Date().toISOString(), swap)];
+    const { router } = renderRoutes(routes, `/${current.id}/history`, { sharedCache: true });
+    expect(await screen.findByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
+
+    await act(() => router.navigate(`/${current.id}/dashboard`));
+
+    expect(screen.queryByText(/^events\.types\.pan_swap\.message/)).not.toBeInTheDocument();
+});
+
 it('reminds a guest to keep their account and leads to the settings', async () => {
     useAuthStore.setState({ user: { ...me, is_guest: true } });
     const current = inSession();

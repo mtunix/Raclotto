@@ -14,23 +14,23 @@ export interface NamedFood {
     colour?: Colour;
 }
 
-/** One spelling for "Käse", "Kaese" and "Kase", in lower case, with single spaces for all else. */
-export function fold(text: string): string {
-    return text
+/** One spelling for "Käse", "Kaese" and "Kase", in lower case. */
+const spelled = (text: string) =>
+    text
         .toLowerCase()
         .replace(/ß/g, "ss")
         .normalize("NFD")
         .replace(/\p{M}/gu, "")
         .replace(/([aou])e/g, "$1")
-        .replace(/sauces?\b|sossen\b|sose\b/g, "sosse")
-        .replace(/[^a-z]+/g, " ")
-        .trim();
-}
+        .replace(/sauces?\b|sossen\b|sose\b/g, "sosse");
+
+/** Its words in that spelling, with single spaces between them. */
+export const fold = (text: string) => spelled(text).replace(/[^a-z]+/g, " ").trim();
 
 const anyOf = (words: string) => words.replaceAll(" ", "|");
 
 const PLANT_BASED = new RegExp(
-    `veg(an|etar|gi|ie)|pflanzlich|\\bplant|soja|soya|\\bsoy\\b|seitan|tofu|lupin|ersatz|alternativ|imitat|substitute|\\bmock|\\bfake|meatless|fleischlos|(meat|dairy|egg|milk|fleisch|milch|ei) ?(frei|free)|(${
+    `veg(an|etar|gi|ie)|pflanzlich|\\bplant|soja|soya|\\bsoy\\b|seitan|tofu|lupin|ersatz|alternativ|imitat|substitute|\\bmock|\\bfake|meatless|fleischlos|(meat|dairy|egg|milk|fleisch|milch|ei) ?(frei|free)(e[rsnm]?)?\\b|(${
         anyOf("hafer oat mandel almond cashew reis rice erbsen pea kokos coconut")}) ?(milch|milk|drink|sahne|cream|kase|cheese)`,
 );
 const DENIAL = /\b(kein|keine|keinen|nicht|no|not)\b|^(ohne|without)\b/;
@@ -38,6 +38,9 @@ const ASIDES = /\([^)]*\)|\[[^\]]*\]/g;
 const LIST = /[,;/&+]|\s(?:und|and|oder|or)\s/i;
 /** From here on a name only describes: "Thunfisch in Öl", "Brot mit Käse". */
 const DESCRIPTION = /\s(?:mit|with|in|im|aus|vom|von|from|ohne|without|auf|on|zum|zur|für|for)\s.*/i;
+
+/** What it comes with tells neither its colour nor what it is made of. */
+const COMPANY = /\s(?:mit|with|in|im)\s.*/i;
 
 const COLOURS: readonly (readonly [Colour, RegExp])[] = [
     ["red", /\b(rot|red)(e[rsnm]?)?\b/],
@@ -68,12 +71,12 @@ const WHOLE = new Map<string, Food[]>();
 const WORDS = new Map<string, Food[]>();
 const WORD_ENDS = new Set<string>();
 
+/** Words are kept without spaces, since "Kidney Bohnen" and "Kidneybohnen" are the same. */
 function learn(words: string, food?: Food) {
-    for (const entry of words.split(", ")) {
+    for (const entry of spelled(words).replaceAll(" ", "").split(",")) {
         const [, sign, stem, endings] = /^([-=]?)([^/]+)(.*)$/.exec(entry) ?? [];
         for (const ending of endings.split("/")) {
-            // Without spaces, since "Kidney Bohnen" and "Kidneybohnen" are the same.
-            const word = fold(stem + ending).replaceAll(" ", "");
+            const word = stem + ending;
             const index = sign === "=" ? WHOLE : WORDS;
             const known = index.get(word) ?? [];
             index.set(word, food && !known.includes(food) ? [...known, food] : known);
@@ -136,8 +139,9 @@ export function foodNamed(name: string): NamedFood | null {
     if (DENIAL.test(folded)) return null;
     const meaning = onlyMeaningOf(name.replace(ASIDES, " "));
     if (!meaning) return null;
-    const colours = COLOURS.filter(([, word]) => word.test(folded));
+    const itself = fold(name.replace(COMPANY, ""));
+    const colours = COLOURS.filter(([, word]) => word.test(itself));
     // "Paprika rot-gelb" has no one colour.
     const colour = colours.length === 1 ? colours[0][0] : undefined;
-    return { ...meaning, plantBased: PLANT_BASED.test(folded), colour };
+    return { ...meaning, plantBased: PLANT_BASED.test(itself), colour };
 }

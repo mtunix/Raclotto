@@ -114,8 +114,8 @@ export function celebrations(state: CelebrationState, action: CelebrationAction)
 }
 
 /**
- * The pan to celebrate now, while `enabled`. `answered` takes every finished request for `scope`'s stats
- * (SWR's `onSuccess`): an unchanged answer never re-renders, but tells that nothing was missed.
+ * The pan to celebrate now, while `enabled`. `answered` takes every answer with `scope`'s stats once it may be shown
+ * (`useHeldStats`): an unchanged one never re-renders, but tells that nothing was missed.
  */
 export function usePanCelebration(scope: string, enabled: boolean) {
     const [state, dispatch] = useReducer(celebrations, NOTHING_CELEBRATED);

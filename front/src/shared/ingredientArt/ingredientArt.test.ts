@@ -19,8 +19,8 @@ const ingredient = (name: string, its: Partial<Pictured>): Pictured => ({
 });
 
 const NAMES = new Map<Drawing, string>([
-    ...Object.entries({ ...vegetables, ...fruit, ...animals, ...pantry, ...sauces }).map(([name, drawing]) => [drawing, name] as const),
-    ...[...neutralFills, ...neutralSauces].map((drawing) => [drawing, "neutral"] as const),
+    ...Object.entries({ ...vegetables, ...fruit, ...animals, ...pantry, ...sauces }).map(([name, draw]) => [draw(), name] as const),
+    ...[...neutralFills, ...neutralSauces].map((draw) => [draw(), "neutral"] as const),
 ]);
 const shown = (name: string, its: Partial<Pictured>) => NAMES.get(drawingOf(ingredient(name, its)));
 
@@ -69,6 +69,9 @@ describe("the picture of an ingredient", () => {
         ["Thunfisch in Öl", FISH, "tuna"],
         ["Brot mit Käse", VEGETARIAN, "bread"],
         ["Datteln im Speckmantel", MEAT, "baconDates"],
+        ["Hähnchen in Sojasoße", MEAT, "chicken"],
+        ["Käse mit roten Zwiebeln", VEGETARIAN, "cheese"],
+        ["Eier aus Freilandhaltung", VEGETARIAN, "boiledEgg"],
         ["Omas Tomatendip", { ...VEGAN, type: SAUCE }, "redSauce"],
         // A colour it is given
         ["Paprika gelb", VEGAN, "pepperYellow"],
@@ -167,8 +170,8 @@ describe("the picture of an ingredient", () => {
     });
 
     it("tells unknown fills from unknown sauces, and shows each the same way every time", () => {
-        expect(neutralFills).toContain(drawingOf(ingredient("Omas Geheimnis", VEGAN)));
-        expect(neutralSauces).toContain(drawingOf(ingredient("Omas Geheimnis", { ...VEGAN, type: SAUCE })));
+        expect(neutralFills.map((draw) => draw())).toContain(drawingOf(ingredient("Omas Geheimnis", VEGAN)));
+        expect(neutralSauces.map((draw) => draw())).toContain(drawingOf(ingredient("Omas Geheimnis", { ...VEGAN, type: SAUCE })));
         expect(drawingOf(ingredient("Omas Geheimnis", VEGAN))).toBe(drawingOf(ingredient("Omas Geheimnis", VEGAN)));
         expect(new Set(["a", "b", "c", "d"].map((name) => drawingOf(ingredient(name, VEGAN)))).size).toBe(neutralFills.length);
     });

@@ -8,9 +8,11 @@
 export interface TwinPanData {
   pan1_id: number;
   pan1_session_name: string;
+  pan1_user_id?: number;
   pan1_user_name: string;
   pan2_id: number;
   pan2_session_name: string;
+  pan2_user_id?: number;
   pan2_user_name: string;
   time_window_minutes: number;
 }

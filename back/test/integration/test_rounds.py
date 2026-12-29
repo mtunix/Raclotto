@@ -118,6 +118,8 @@ class ServedTest(RoundTest):
         """Random tables, with every event on, against a second writing of the rule; trades included."""
         rng = random.Random(20261224)
         served = skipped = trades = 0
+        for trade in ("pan_swap", "sauce_roulette"):
+            Events().configure(trade, enabled=True, frequency_minutes=0)
         for table in range(12):
             session = self.make_session(f"table {table}", creator=self.host)
             for n in range(rng.randint(3, 14)):
@@ -297,7 +299,7 @@ class SkippedTest(RoundTest):
         (event,) = self.announced()
         data = dict(event.data or {})
         self.assertTrue(data.pop("round_id"))
-        self.assertEqual(data, {"user_name": "host", "count": 1, "pans": pans})
+        self.assertEqual(data, {"user_id": self.host.id, "user_name": "host", "count": 1, "pans": pans})
         self.assertNotIn("ben", event.message)
 
     def test_every_round_is_announced_after_its_pans_and_whatever_is_switched_off(self):
@@ -377,13 +379,6 @@ class RefusedTest(RoundTest):
         self.assertEqual({(u.experience_points, len(u.achievements)) for u in users}, {(0, 0)})
 
 
-class Lucky(random.Random):
-    """Every event asked for by chance comes."""
-
-    def random(self) -> float:
-        return 0.0
-
-
 class ChaosInARoundTest(RoundTest):
     """What the events do is theirs to test; here, that a round's rolls follow one another as any others."""
 
@@ -393,7 +388,7 @@ class ChaosInARoundTest(RoundTest):
         self.users = [self.member(name) for name in "abcdefg"]
 
     def test_a_golden_pan_found_in_the_round_goes_to_the_next_in_it(self):
-        round_ = self.roll(*self.users, evaluators=[GoldenPanEvaluator(Lucky())])
+        round_ = self.roll(*self.users, evaluators=[GoldenPanEvaluator()])
 
         # The fifth pan of the session is the first that may turn one up.
         self.assertEqual([o.pan.golden for o in round_.outcomes], [False] * 5 + [True, False])
@@ -415,13 +410,13 @@ class ChaosInARoundTest(RoundTest):
         strike = CheeseStrike(lambda: datetime.now())
         options = RollOptions(num_fill=1, num_sauce=1, roll_cheese=True)
 
-        round_ = self.roll(*self.users, evaluators=[CheeseStrikeEvaluator(Lucky(), strike)], options=options)
+        round_ = self.roll(*self.users, evaluators=[CheeseStrikeEvaluator(strike)], options=options)
 
         self.assertEqual([o.pan.rolled_cheese for o in round_.outcomes], [True] * 5 + [False] * 2)
         self.assertEqual([o.pan.cheese_on_strike for o in round_.outcomes], [False] * 5 + [True] * 2)
 
     def test_a_pan_of_the_round_is_swapped_only_once(self):
-        # Without the hour between swaps, which would end them after the first.
+        # Without the pause between swaps, which would end them after the first.
         Events().configure("pan_swap", enabled=True, frequency_minutes=0)
 
         round_ = self.roll(*self.users[:6], evaluators=[PanSwapEvaluator()])
@@ -479,7 +474,7 @@ class RoundApiTest(RoundTest):
             self.assertNotIn('"unchecked"', answer)
             self.assertNotIn("tolerat", answer)
         (event,) = self.call("GET", "/events", ana, query={"session_key": self.session.key}).json[:1]
-        self.assertEqual(set(event["data"]), {"user_name", "count", "pans", "round_id"})
+        self.assertEqual(set(event["data"]), {"user_id", "user_name", "count", "pans", "round_id"})
         self.assertEqual([entry["user_id"] for entry in event["data"]["pans"]], [ana.id])
 
     def test_only_whoever_manages_the_session_rolls_a_round(self):

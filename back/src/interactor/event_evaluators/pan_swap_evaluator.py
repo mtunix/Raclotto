@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from back.src.interactor.event_data import PanSwapData
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.event_evaluators.trades import PAN_SWAP, WINDOW, rolled_around, trade_between
@@ -8,6 +10,8 @@ class PanSwapEvaluator(EventEvaluator):
     """Two users rolled pans within ``WINDOW`` of each other: they swap pans, if ``trade_between`` lets them."""
 
     event_type = PAN_SWAP
+    cooldown = timedelta(minutes=30)
+    weight = 2
 
     def evaluate(self, fact: Fact) -> Triggered | None:
         if not isinstance(fact, PanRolled):

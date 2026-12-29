@@ -249,10 +249,11 @@
       "nameTooLong": "Der Name darf höchstens {{max}} Zeichen lang sein"
     },
     "eventSettings": "Ereignisse",
-    "eventSettingsDescription": "Lege fest, welche Ereignisse in dieser Session vorkommen und wie oft.",
+    "eventSettingsDescription": "Lege fest, welche Ereignisse in dieser Session vorkommen und wie viel Zeit mindestens vergeht, bis dasselbe wieder kommt. Wann genau und welches, entscheidet der Zufall.",
     "globalDefault": "Globale Standardeinstellung",
-    "frequencyMinutes": "Häufigkeit (Minuten)",
-    "optional": "Optional",
+    "shortestPause": "Kürzeste Pause",
+    "minutes": "Min.",
+    "ownPause": "Voreingestellt: {{count}} Min.",
     "changePassword": "Passwort ändern",
     "currentPassword": "Aktuelles Passwort",
     "newPassword": "Neues Passwort",
@@ -331,6 +332,15 @@
     "traded": {
       "pan_swap": "Pfannen-Tausch: {{first}} und {{second}} waren dran.",
       "sauce_roulette": "Saucen-Roulette: {{first}} und {{second}} waren dran."
+    },
+    "yours": {
+      "pan_swap_one": "Tausch deine Pfanne mit {{name}}! Ihr habt beide innerhalb von {{count}} Minute gezogen.",
+      "pan_swap_other": "Tausch deine Pfanne mit {{name}}! Ihr habt beide innerhalb von {{count}} Minuten gezogen.",
+      "sauce_roulette": "Saucen-Roulette! Tausch deine Saucen mit {{name}}.",
+      "twin_pan_one": "Zwillingspfannen! Du und {{name}} ({{place}}) habt innerhalb von {{count}} Minute dieselben Füllungen gezogen.",
+      "twin_pan_other": "Zwillingspfannen! Du und {{name}} ({{place}}) habt innerhalb von {{count}} Minuten dieselben Füllungen gezogen.",
+      "golden_pan": "Goldene Pfanne! Wer nach dir als Nächstes zieht, bekommt doppelte XP.",
+      "round": "Du hast eine Runde gezogen. Deine Pfanne ist da!"
     },
     "tradedPans": "Gemeint sind „{{first}}“ und „{{second}}“.",
     "goldenPanClaimed": "Goldene Pfanne! Nach {{finder}} zog {{name}} und bekam doppelte XP.",
