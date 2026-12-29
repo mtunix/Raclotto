@@ -31,19 +31,33 @@ const STALL = cutout(() => [
   cut("-246,-302! 34,-310! 36,-292! -244,-284!", "#B4581B", { lift: 1.6 }),
   cut("16,-300! 34,-302! 40,44! 22,46!", "#B4581B", { lift: 1.6 }),
   cut("-250,-292! -232,-294! -228,50! -246,52!", "#B4581B", { lift: 1.6 }),
-  // What there is today, in a hand not even the cook can read.
-  ...[[96, -168, 4], [148, -160, -3], [206, -172, 2]].flatMap(([x, y, degrees], i) => put([
-    cut("-19,-70! 20,-72! 19,68! -18,71!", i === 1 ? COLORS.red : COLORS.cream, { lift: 1.6 }),
-    ...alike(...["-10,-40 -4,-44 2,-38 10,-42", "-9,-24 -2,-28 4,-22 8,-25", "-10,34 -3,30 4,36 10,31", "-8,50 0,46 5,51"].map((line) => [pen(line, 3, i === 1 ? COLORS.cream : COLORS.choc)])),
-    cut("-12,2! 12,1! 7,16 -7,17!", i === 1 ? COLORS.cream : COLORS.brick, { lift: 0.6 }),
-    ...pin(0, -62, 4),
-  ], x, y, 1, degrees)),
   // The awning, whose fringe has been through some weather.
   ...inTurns(2, [-222, -148, -74, 0, 74, 148, 222].map((x, i) => [cut(`${x - 38},-452! ${x + 38},-453! ${x + 37},-366 ${x},${-346 + (i % 3) * 3} ${x - 37},-366!`, i % 2 ? COLORS.cream : COLORS.brick, { lift: 2.6 })])),
   thread("-262,-312 -130,-288 0,-283 130,-290 262,-314", 2.6, COLORS.choc),
   // The counter: two crates and a board.
   cut("-256,176! 254,168! 252,430! -254,436!", "#B4581B", { lift: 2 }),
   ...alike(...["-250,250 250,244", "-250,338 250,332"].map((slat) => [pen(slat, 3, "#8E4111")])),
+  // The sign painter was paid in noodles.
+  ...put([
+    cut("-46,-54! 45,-57! 48,55! -45,58!", COLORS.cream, { lift: 1.8 }),
+    ...alike(...["-14,-14 -20,-26 -10,-36", "4,-16 -2,-28 8,-40"].map((steam) => [pen(steam, 3, "#B5A583")])),
+    cut("-30,2 -24,-10 -12,-4 -4,-14 8,-6 18,-13 30,2!", COLORS.cheese, { lift: 0.8 }),
+    cut("-37,-1! 37,-3! 28,26 14,36! -14,37! -28,25", COLORS.blue, { lift: 1.4 }),
+    ...pin(0, -47, 4),
+  ], -148, 262, 1, -4),
+  ...put([
+    cut("-45,-56! 47,-54! 45,57! -47,54!", COLORS.butter, { lift: 1.8 }),
+    cut("-24,-22 -8,-28 10,-16 20,6 34,28! 8,20 -10,6", COLORS.red, { lift: 1.4 }),
+    cut("-34,-34 -20,-36 -6,-28 -14,-18 -27,-16", COLORS.green, { lift: 1 }),
+    ...pin(1, -46, 4),
+  ], -8, 268, 1, 3),
+  ...put([
+    cut("-46,-55! 46,-57! 47,54! -44,57!", COLORS.cream, { lift: 1.8 }),
+    cut("18,2! 38,-18! 34,2 39,22!", "#4F8583", { lift: 0.8 }),
+    cut("-38,3 -22,-16 2,-19 24,2 2,22 -22,20", "#7FA3AC", { lift: 1.4 }),
+    cut(oval(-24, -2, 4.4), COLORS.dark, { stray: 0.3 }),
+    ...pin(-1, -47, 4),
+  ], 134, 260, 1, -2),
   cut("-268,152! 264,144! 266,182! -266,190!", "#C99055", { paper: "wood", lift: 3.4 }),
   // Chilli in a glass; somebody has warned everybody.
   cut("196,96! 236,94! 238,150! 194,152!", "#D6E4E2", { lift: 2, opacity: 0.9 }),
@@ -87,22 +101,26 @@ const SHIRT = cutout(() => [
   cut("-52,74! 50,70! 66,234! -68,238!", COLORS.cream, { lift: 1.6 }),
   thread("-50,76 -28,4", 5, COLORS.cream, 1),
   thread("48,72 28,2", 5, COLORS.cream, 1),
+  // Orders, all of them for today.
+  ...put([cut("-18,-26! 17,-27! 18,24! -17,25!", "#FBF3DF", { lift: 1 }), ...alike(...["-11,-18 9,-19", "-11,-9 5,-10", "-11,0 8,-1"].map((order) => [pen(order, 2.4)]))], 4, 146, 1, 7),
   cut("-30,150! 30,147! 28,196 0,204 -28,198!", "#E6D7B8", { lift: 1 }),
   ...alike(...["-24,104 -12,110", "18,120 26,116", "-40,222 -30,216"].map((stain) => [pen(stain, 5, COLORS.rind)])),
+  // A towel, for the hands and for everything else.
+  cut("30,-2! 64,2 72,16! 78,106! 44,110! 40,24!", "#DDE6E2", { lift: 1.8 }),
+  ...alike(...["43,84 76,80", "44,95 77,91"].map((stripe) => [pen(stripe, 4, COLORS.brick)])),
   // The other hand is on the hip, where it belongs.
   cut("70,18 96,20 142,92 146,112 96,164 76,158 110,108 62,46", COLORS.night, { lift: 1.6 }),
   cut("70,146 96,140 108,160 90,178 70,172", SKIN, { lift: 1.6 }),
 ], { lift: 4 });
 const HEAD = cutout(() => [
   cut("30,-128 52,-152 82,-140 84,-110 60,-98 38,-106", COLORS.dark, { lift: 1.4 }),
-  thread("32,-94 100,-158", 5, COLORS.stick, 2),
+  // Hair has to be up in a kitchen, says the rule. It says nothing about how.
+  ...put([cut("-8,-24! 1,-25! 2,24! -5,25!", COLORS.brick, { lift: 1.4 }), cut("2,-25! 10,-24! 7,25! 0,24!", "#D9693F", { lift: 1.4 }), pen("-8,-3 9,-4", 4, COLORS.steel)], 58, -122, 1, 48),
   cut("-22,8! 22,6! 20,-34! -20,-34!", SHADOW, { lift: 1 }),
   cut("-62,-66 -58,-104 -30,-128 14,-130 52,-112 64,-72 54,-34 20,-14 -20,-14 -52,-32", SKIN, { lift: 2, stray: 1.4 }),
   cut("-66,-78! -62,-112 -30,-138 18,-140 58,-116 68,-78! 40,-92 0,-96 -40,-92", COLORS.dark, { lift: 1.4 }),
-  cut("-68,-94! -30,-106 20,-108 67,-94! 68,-76! 20,-89 -28,-88 -68,-75!", COLORS.cream, { lift: 1.8 }),
-  cut("-64,-90! -96,-98 -92,-80! -66,-80!", COLORS.cream, { lift: 1.4 }),
   cut(oval(64, -54, 10, 13), SHADOW, { lift: 1 }),
-  cut(oval(64, -38, 6), COLORS.cheese, { lift: 1.4, stray: 0.5 }),
+  ...put([cut("-34,-4! 26,-5! 26,5! -34,4!", COLORS.cheese, { lift: 1.6, stray: 0.4 }), cut("26,-5! 40,0! 26,5!", COLORS.cream, { lift: 0.4 }), cut("-42,-4! -33,-4! -33,4! -42,4!", COLORS.pink, { lift: 0.6 })], 62, -72, 1, 158),
   cut(oval(-24, -58, 15, 16), "#FBF3DF", { lift: 1, stray: 0.6 }),
   cut(oval(20, -60, 17, 18), "#FBF3DF", { lift: 1, stray: 0.6 }),
   cut("-8,-56 6,-56 10,-38 -2,-32 -12,-38", "#DBAC82", { lift: 1.6 }),
