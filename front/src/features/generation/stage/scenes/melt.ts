@@ -7,6 +7,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { HANDS } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** A mouse switches on the heater, and the cheese comes down as a slide. It had only wanted a taste. */
@@ -18,7 +19,7 @@ const GRILL = cutout(() => [
   ...put([cut("-258,-450! 262,-446! 256,436! -262,430!", GREY, { lift: 2, stray: 1.4 })], 0, 0, 0.97, -0.6),
   // The plate everything lands on, with what earlier rounds left there.
   tear("-254,196! -80,186! 96,192! 254,182! 252,424! -254,420!", "#756961", 1.8, { lift: 2 }),
-  ...["-226,226 -90,220 40,224", "80,222 160,216 230,219", "-210,398 -60,404 90,398", "150,396 196,392"].map((line) => pen(line, 2, "#574D47")),
+  ...alike(...["-226,226 -90,220 40,224", "80,222 160,216 230,219", "-210,398 -60,404 90,398", "150,396 196,392"].map((line) => [pen(line, 2, "#574D47")])),
   cut("-196,330 -176,312 -148,318 -140,338 -164,350 -190,346", COLORS.cheese, { lift: 1 }),
   cut("170,356 186,344 206,350 204,368 180,372", COLORS.rind, { lift: 1 }),
   // The housing: a biscuit tin in its second life.
@@ -26,10 +27,10 @@ const GRILL = cutout(() => [
   cut("-226,-414! 228,-420! 224,-384! -224,-378!", "#D9693F", { lift: 0.7 }),
   cut("-244,-304! 246,-312! 244,-284! -240,-276!", COLORS.steel, { paper: "foil", lift: 1.4 }),
   cut(oval(-178, -344, 30, 29), COLORS.cream, { lift: 1.6, stray: 0.6 }),
-  ...["-200,-344 -194,-344", "-178,-366 -178,-360", "-156,-344 -162,-344", "-194,-360 -190,-356", "-163,-360 -167,-356"].map((mark) => pen(mark, 2.6)),
+  ...alike(...["-200,-344 -194,-344", "-178,-366 -178,-360", "-156,-344 -162,-344", "-194,-360 -190,-356", "-163,-360 -167,-356"].map((mark) => [pen(mark, 2.6)])),
   cut("-182,-342! -160,-358! -174,-338!", COLORS.red, { lift: 1.2, stray: 0.4 }),
   ...pin(-178, -344, 5),
-  ...[60, 96, 132].map((x, i) => cut(`${x - 5},-366! ${x + 6},-367! ${x + 5},${-326 + i * 2}! ${x - 4},-325!`, COLORS.dark, { lift: 0.4 })),
+  ...alike(...[60, 96, 132].map((x, i) => [cut(`${x - 5},-366! ${x + 6},-367! ${x + 5},${-326 + i * 2}! ${x - 4},-325!`, COLORS.dark, { lift: 0.4 })])),
   ...tape(228, -368, 82, 64),
   ...put(pencil(), -400, -60, 1, -76),
   ...put(snippets(COLORS.cheese, COLORS.rind, COLORS.butter, COLORS.brick), 400, 90, 1.2),
@@ -106,7 +107,7 @@ const HEAD = cutout(() => [
   cut(oval(-74, -13, 8, 7), COLORS.red, { lift: 1.4, stray: 0.5 }),
   cut(oval(-32, -24, 9, 10), "#FBF3DF", { lift: 0.8, stray: 0.4 }),
   cut(oval(-35, -23, 5), COLORS.dark, { lift: 0.4, stray: 0.3 }),
-  ...["-58,-2 -84,8 -102,8", "-54,2 -76,18 -92,22"].map((whisker) => thread(whisker, 1.5, COLORS.cream, 1)),
+  ...alike(...["-58,-2 -84,8 -102,8", "-54,2 -76,18 -92,22"].map((whisker) => [thread(whisker, 1.5, COLORS.cream, 1)])),
 ], { lift: 5 });
 const MOUTH = cutout(() => [cut("-14,-6! 12,-8! 8,8 -4,13 -13,6", "#5A1F1A", { lift: 0.4 }), cut("-10,-7! -2,-8! -3,3! -9,3!", COLORS.cream, { lift: 0.6, stray: 0.4 })], { lift: 0.4 });
 const PAW = cutout(() => [cut("-10,-8 0,-12 46,-9 54,0 46,9 0,11 -10,8", "#B3AAA2"), cut("42,-10 58,-9 62,2 54,11 42,9!", COLORS.pink, { lift: 0.8 })], { lift: 4 });

@@ -8,6 +8,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { HANDS, touch } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** Somebody deals, and has more cards up the sleeve than on the table. Then a hand comes down hard. */
@@ -20,7 +21,7 @@ const CARD = "-66,-92! 64,-94! 67,90! -64,93!";
 const cardBack = (fill: string): Drawing => [
   cut(CARD, COLORS.cream, { lift: 1.4, stray: 0.6 }),
   cut("-54,-80! 53,-82! 55,78! -52,81!", fill, { lift: 0.4, stray: 0.5 }),
-  ...["-52,-44 -18,-80", "-52,12 34,-80", "-52,66 54,-42", "-12,80 54,14", "-52,34 -8,80", "-52,-22 46,79", "-30,-80 54,6", "26,-80 54,-50"].map((line) => pen(line, 2.4, COLORS.butter)),
+  ...alike(...["-52,-44 -18,-80", "-52,12 34,-80", "-52,66 54,-42", "-12,80 54,14", "-52,34 -8,80", "-52,-22 46,79", "-30,-80 54,6", "26,-80 54,-50"].map((line) => [pen(line, 2.4, COLORS.butter)])),
 ];
 
 const table = (back: string) => cutout(() => [
@@ -43,7 +44,7 @@ const table = (back: string) => cutout(() => [
   // Who owes whom, in strokes.
   ...put([
     tear("-50,-40! 48,-46! 52,42! -46,48!", COLORS.cream, 1.8, { paper: "squared", lift: 1.4 }),
-    ...["-32,-24 -34,4", "-22,-25 -23,3", "-12,-26 -12,2", "-1,-26 -2,2", "-40,-6 6,-16", "20,-26 18,2", "-30,16 -31,36", "-18,15 -20,36"].map((stroke) => pen(stroke, 3)),
+    ...alike(...["-32,-24 -34,4", "-22,-25 -23,3", "-12,-26 -12,2", "-1,-26 -2,2", "-40,-6 6,-16", "20,-26 18,2", "-30,16 -31,36", "-18,15 -20,36"].map((stroke) => [pen(stroke, 3)])),
   ], -170, 322, 0.96, -11),
   ...tape(-170, 280, -8, 50),
   ...put(pencil(), 420, -30, 1, 100),
@@ -66,10 +67,10 @@ const ACE = cutout(() => [cut(CARD, "#FBF3DF", { lift: 1, stray: 0.6 }), ...hear
 const SLEEVE = cutout(() => [
   cut("-76,-6! -88,-520! 96,-520! 82,-2!", "#7B3247", { lift: 2, stray: 1.3 }),
   pen("40,-20 48,-250 52,-510", 2.4, "#5A2233"),
-  ...[-30, -56, -82].map((y) => cut(oval(-54, y, 9, 8.6), COLORS.cheese, { lift: 1.4, stray: 0.5 })),
+  ...alike(...[-30, -56, -82].map((y) => [cut(oval(-54, y, 9, 8.6), COLORS.cheese, { lift: 1.4, stray: 0.5 })])),
   // Mended at the elbow.
   cut("-36,-300! 40,-306! 46,-206! -30,-200!", COLORS.kraft, { lift: 1 }),
-  ...["-30,-292 -24,-288", "-4,-298 4,-296", "28,-296 32,-288", "38,-262 32,-256", "38,-226 34,-220", "16,-210 8,-206", "-18,-208 -22,-214", "-32,-242 -26,-248"].map((stitch) => pen(stitch, 2.6, COLORS.cream)),
+  ...alike(...["-30,-292 -24,-288", "-4,-298 4,-296", "28,-296 32,-288", "38,-262 32,-256", "38,-226 34,-220", "16,-210 8,-206", "-18,-208 -22,-214", "-32,-242 -26,-248"].map((stitch) => [pen(stitch, 2.6, COLORS.cream)])),
 ], { lift: 7, coarse: 0.75 });
 
 const [PLAYER, , CHEAT, HOLDER] = HANDS;

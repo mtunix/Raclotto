@@ -6,7 +6,8 @@ import { COLORS, PIN, pencil, snippets } from "../props";
 import { COATS, catHead, catTail, coatSprites, limb } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
-import { castOf } from "./kit";
+import { alike } from "./alike";
+import { castOf, inTurns } from "./kit";
 
 /** A fine house, a waiter with his nose in the air, and under the cloche is not what was ordered. */
 
@@ -28,7 +29,7 @@ const DINING_ROOM = cutout(() => [
   cut(oval(172, -168, 37, 47), "#5C4A3C", { lift: 0.5 }),
   cut("146,-140 152,-180 172,-200 194,-186 200,-150 188,-126 160,-126", "#BD8B52", { lift: 1 }),
   cut("150,-134! 172,-126! 194,-136! 190,-122! 156,-120!", COLORS.cream, { lift: 0.8 }),
-  ...["163,-168 164,-167", "181,-170 182,-169"].map((eye) => pen(eye, 5)),
+  ...alike(...["163,-168 164,-167", "181,-170 182,-169"].map((eye) => [pen(eye, 5)])),
   pen("158,-154 166,-150 172,-153 179,-149 187,-153", 3),
   // Two lights, both a little out of true.
   thread("-196,-446 -194,-380", 2.4, "#B99A5E"),
@@ -38,7 +39,7 @@ const DINING_ROOM = cutout(() => [
   // The cloth, ironed by nobody.
   cut("-264,128! 262,120! 258,440! -262,446!", COLORS.cream, { lift: 4, stray: 1.2 }),
   flat("M-262 128L260 121L260 134L-262 142Z", "#fffdf5"),
-  ...["-196,170 -204,300 -192,430", "-72,190 -66,320 -78,436", "84,180 78,300 90,430", "204,164 212,300 202,428"].map((fold) => pen(fold, 2.4, "#D3C4A4")),
+  ...alike(...["-196,170 -204,300 -192,430", "-72,190 -66,320 -78,436", "84,180 78,300 90,430", "204,164 212,300 202,428"].map((fold) => [pen(fold, 2.4, "#D3C4A4")])),
   cut("-256,398! 256,392! 256,404! -256,410!", "#B99A5E", { lift: 0.4 }),
   cut("-236,163! 238,158! 214,182 -210,186!", "#A9A8A4", { paper: "foil", stray: 0.6, lift: 3 }),
   ...put(pencil(), 408, 110, 1, 80),
@@ -78,7 +79,7 @@ const HEAD = cutout(() => [
   thread("40,-106 58,-60 48,-6", 2, "#B99A5E", 1),
   cut(oval(26, -120, 21, 21), "#C9A95F", { lift: 1.2, stray: 0.4, holes: oval(26, -120, 15.5, 15.5) }),
   cut("-10,-136! 6,-138! 20,-88 10,-74 -14,-73 -22,-86!", "#CF9869", { lift: 2 }),
-  ...["-10,-81 -9,-80", "6,-82 7,-81"].map((nostril) => pen(nostril, 6)),
+  ...alike(...["-10,-81 -9,-80", "6,-82 7,-81"].map((nostril) => [pen(nostril, 6)])),
   cut("-2,-66! -22,-70 -44,-60 -56,-72! -50,-48 -26,-44 -2,-54 22,-46 48,-52 54,-76! 42,-62 20,-71!", COLORS.dark, { lift: 1.6 }),
   pen("-10,-37 0,-34 12,-39", 3),
 ], { lift: 5 });
@@ -95,7 +96,7 @@ const LOWER = cutout(() => [cut("-22,-20 0,-26 160,-19 172,0 160,19 0,25 -22,18"
 const GLOVE = cutout(() => [
   cut("-30,-52! 34,-54! 32,-14 24,14 -22,16 -34,-14", "#EDE6D6", { lift: 1.4 }),
   cut("-38,-66! 40,-70! 42,-44! -36,-40!", COLORS.cream, { lift: 1.8 }),
-  ...[-22, -7, 8, 22].map((x, i) => cut(`${x - 8},-18 ${x + 7},-20 ${x + 8},${16 - (i % 2) * 4} ${x},${24 - (i % 2) * 5} ${x - 8},${15 - (i % 2) * 4}`, i % 2 ? "#F7F1E3" : "#EDE6D6", { lift: 1.2 })),
+  ...inTurns(2, [-22, -7, 8, 22].map((x, i) => [cut(`${x - 8},-18 ${x + 7},-20 ${x + 8},${16 - (i % 2) * 4} ${x},${24 - (i % 2) * 5} ${x - 8},${15 - (i % 2) * 4}`, i % 2 ? "#F7F1E3" : "#EDE6D6", { lift: 1.2 })])),
 ], { lift: 7 });
 const NAPKIN = cutout(() => [cut("-40,-14! 44,-18! 52,120 36,128 18,112 -4,130 -24,114 -44,126!", "#FBF6E8", { lift: 1 }), pen("-16,0 -20,96", 2.2, "#D3C4A4"), pen("14,0 18,92", 2.2, "#D3C4A4")], { lift: 7 });
 const WAITER = [JACKET, HEAD, BROWS, HAIR, UPPER, LOWER, PIN, GLOVE, NAPKIN];

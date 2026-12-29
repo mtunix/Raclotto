@@ -1,12 +1,13 @@
 import { cut, oval, pen, pin, put, tear, thread } from "../../../../shared/ingredientArt/shapes";
-import { CARRIED, type Ending, PAPERED, endingOf, handOver } from "../endings";
+import { CARRIED, type Ending, endingOf, handOver } from "../endings";
 import { between, easeInOut, easeOut, hump, lerp, ramp, ring, shuffled } from "../motion";
 import { HOME, settled } from "../pan";
 import { COLORS, PIN, pencil, snippets } from "../props";
 import { HANDS, limb } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
-import { castOf } from "./kit";
+import { alike } from "./alike";
+import { castOf, inTurns } from "./kit";
 
 /** The cook throws everything into the air and gets it all back. All but one, which hangs in the lanterns and takes its time. */
 
@@ -22,10 +23,10 @@ const STALL = cutout(() => [
   // At the back one looks out into the night, and into other people's kitchens.
   cut("-238,-292! 26,-300! 30,40! -234,48!", COLORS.night, { lift: 0.7 }),
   cut("-236,-120! -196,-124! -194,-170! -132,-174! -130,-96! -84,-100! -82,-196! -30,-200! -28,-70! 28,-74! 30,40! -234,48!", "#1F2B40", { lift: 0.7 }),
-  ...["-182,-150", "-158,-152", "-181,-118", "-66,-172", "-46,-138", "-66,-104", "-110,-66", "-216,-88", "0,-44", "-158,-84"].map((place, i) => {
+  ...inTurns(3, ["-182,-150", "-158,-152", "-181,-118", "-66,-172", "-46,-138", "-66,-104", "-110,-66", "-216,-88", "0,-44", "-158,-84"].map((place, i) => {
     const [x, y] = place.split(",").map(Number);
-    return cut(`${x - 7},${y - 9}! ${x + 7},${y - 10}! ${x + 7},${y + 9}! ${x - 6},${y + 10}!`, i % 3 ? COLORS.butter : COLORS.rind, { lift: 0.3 });
-  }),
+    return [cut(`${x - 7},${y - 9}! ${x + 7},${y - 10}! ${x + 7},${y + 9}! ${x - 6},${y + 10}!`, i % 3 ? COLORS.butter : COLORS.rind, { lift: 0.3 })];
+  })),
   cut("-206,-262 -190,-276 -170,-276 -184,-262 -184,-240 -168,-228 -190,-226 -206,-240", COLORS.cream, { lift: 1.2 }),
   cut("-246,-302! 34,-310! 36,-292! -244,-284!", "#B4581B", { lift: 1.6 }),
   cut("16,-300! 34,-302! 40,44! 22,46!", "#B4581B", { lift: 1.6 }),
@@ -33,16 +34,16 @@ const STALL = cutout(() => [
   // What there is today, in a hand not even the cook can read.
   ...[[96, -168, 4], [148, -160, -3], [206, -172, 2]].flatMap(([x, y, degrees], i) => put([
     cut("-19,-70! 20,-72! 19,68! -18,71!", i === 1 ? COLORS.red : COLORS.cream, { lift: 1.6 }),
-    ...["-10,-40 -4,-44 2,-38 10,-42", "-9,-24 -2,-28 4,-22 8,-25", "-10,34 -3,30 4,36 10,31", "-8,50 0,46 5,51"].map((line) => pen(line, 3, i === 1 ? COLORS.cream : COLORS.choc)),
+    ...alike(...["-10,-40 -4,-44 2,-38 10,-42", "-9,-24 -2,-28 4,-22 8,-25", "-10,34 -3,30 4,36 10,31", "-8,50 0,46 5,51"].map((line) => [pen(line, 3, i === 1 ? COLORS.cream : COLORS.choc)])),
     cut("-12,2! 12,1! 7,16 -7,17!", i === 1 ? COLORS.cream : COLORS.brick, { lift: 0.6 }),
     ...pin(0, -62, 4),
   ], x, y, 1, degrees)),
   // The awning, whose fringe has been through some weather.
-  ...[-222, -148, -74, 0, 74, 148, 222].map((x, i) => cut(`${x - 38},-452! ${x + 38},-453! ${x + 37},-366 ${x},${-346 + (i % 3) * 3} ${x - 37},-366!`, i % 2 ? COLORS.cream : COLORS.brick, { lift: 2.6 })),
+  ...inTurns(2, [-222, -148, -74, 0, 74, 148, 222].map((x, i) => [cut(`${x - 38},-452! ${x + 38},-453! ${x + 37},-366 ${x},${-346 + (i % 3) * 3} ${x - 37},-366!`, i % 2 ? COLORS.cream : COLORS.brick, { lift: 2.6 })])),
   thread("-262,-312 -130,-288 0,-283 130,-290 262,-314", 2.6, COLORS.choc),
   // The counter: two crates and a board.
   cut("-256,176! 254,168! 252,430! -254,436!", "#B4581B", { lift: 2 }),
-  ...["-250,250 250,244", "-250,338 250,332"].map((slat) => pen(slat, 3, "#8E4111")),
+  ...alike(...["-250,250 250,244", "-250,338 250,332"].map((slat) => [pen(slat, 3, "#8E4111")])),
   cut("-268,152! 264,144! 266,182! -266,190!", "#C99055", { paper: "wood", lift: 3.4 }),
   // Chilli in a glass; somebody has warned everybody.
   cut("196,96! 236,94! 238,150! 194,152!", "#D6E4E2", { lift: 2, opacity: 0.9 }),
@@ -58,9 +59,9 @@ const STALL = cutout(() => [
 const lantern = (fill: string, rib: string) => cutout(() => [
   cut("-14,-1! 14,-2! 13,9! -13,10!", COLORS.choc, { lift: 1 }),
   cut("-16,8! 16,7! 38,28 42,48 32,72 14,86! -14,87! -33,72 -42,48 -36,26", fill, { lift: 1.6, stray: 1.2 }),
-  ...["-36,30 0,35 37,28", "-41,48 0,54 42,47", "-34,67 0,72 33,66"].map((fold) => pen(fold, 2.6, rib)),
+  ...alike(...["-36,30 0,35 37,28", "-41,48 0,54 42,47", "-34,67 0,72 33,66"].map((fold) => [pen(fold, 2.6, rib)])),
   cut("-14,84! 14,83! 12,94! -12,95!", COLORS.choc, { lift: 1 }),
-  ...["-6,95 -7,112", "1,95 1,116", "7,95 8,110"].map((tassel) => thread(tassel, 2.4, COLORS.butter, 1)),
+  ...alike(...["-6,95 -7,112", "1,95 1,116", "7,95 8,110"].map((tassel) => [thread(tassel, 2.4, COLORS.butter, 1)])),
 ], { lift: 6 });
 const LANTERNS = [lantern(COLORS.red, "#8F2A1D"), lantern(COLORS.butter, "#C78A1C")] as const;
 
@@ -87,7 +88,7 @@ const SHIRT = cutout(() => [
   thread("-50,76 -28,4", 5, COLORS.cream, 1),
   thread("48,72 28,2", 5, COLORS.cream, 1),
   cut("-30,150! 30,147! 28,196 0,204 -28,198!", "#E6D7B8", { lift: 1 }),
-  ...["-24,104 -12,110", "18,120 26,116", "-40,222 -30,216"].map((stain) => pen(stain, 5, COLORS.rind)),
+  ...alike(...["-24,104 -12,110", "18,120 26,116", "-40,222 -30,216"].map((stain) => [pen(stain, 5, COLORS.rind)])),
   // The other hand is on the hip, where it belongs.
   cut("70,18 96,20 142,92 146,112 96,164 76,158 110,108 62,46", COLORS.night, { lift: 1.6 }),
   cut("70,146 96,140 108,160 90,178 70,172", SKIN, { lift: 1.6 }),
@@ -113,14 +114,15 @@ const HMM = cutout(() => [pen("-12,4 -2,-2 8,3 16,-2", 4.4)], { lift: 0 });
 const UPPER = cutout(() => [cut("-20,-20 0,-25 100,-19 116,0 100,19 0,24 -20,18", COLORS.night, { lift: 2, stray: 1.2 })], { lift: 6 });
 const LOWER = cutout(() => [
   cut("-14,-14 0,-17 96,-15 124,-22 138,-6 132,18 110,22 94,14 0,16 -14,12", SKIN, { stray: 1.2 }),
-  ...["118,-18 124,-4", "128,-14 132,0"].map((knuckle) => pen(knuckle, 2.6, "#8E6040")),
+  ...alike(...["118,-18 124,-4", "128,-14 132,0"].map((knuckle) => [pen(knuckle, 2.6, "#8E6040")])),
   cut("-22,-21! 34,-20! 36,19! -20,20!", "#3D5070", { lift: 1.2 }),
 ], { lift: 7 });
 const ARM = [20, 23] as const;
 
 /** Left on the counter, while the cook gets a new hat. */
 const CROWNED: Ending = { props: [], home: { ...HOME, x: -6, y: 15, scale: 1.12, turn: -0.05 }, under: () => {}, over: () => {} };
-const ENDINGS = [CROWNED, PAPERED, CROWNED, CARRIED];
+/** None lays anything over the lanterns, as somebody is still hanging there. */
+const ENDINGS = [CROWNED, CARRIED, CROWNED];
 const [, , HOLDER] = HANDS;
 
 const START = 0.57;
@@ -144,8 +146,8 @@ export const wok: Scene = {
   look: () => ({ mood: "ember", pattern: "plain", set: STALL }),
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
-    const crowned = endingOf(rnd, ENDINGS) === CROWNED;
     const ending = endingOf(rnd, ENDINGS);
+    const crowned = ending === CROWNED;
     const count = 4;
     const lazy = rnd(3) < 0.5 ? 2 : 6;
     const breeze = rnd(4) * 6;

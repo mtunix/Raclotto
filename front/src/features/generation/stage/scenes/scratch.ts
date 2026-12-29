@@ -8,6 +8,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { DOG, HANDS, type Hand, dachshund, touch } from "../puppets";
 import type { Scene } from "../scene";
 import { type Sprite, cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** Scratch cards somebody made at home. Nearly, says the first one. The next has a pan on it. */
@@ -40,7 +41,7 @@ const KIOSK = cutout(() => [
   // A saucer for the change, and other people's luck.
   cut(oval(-166, 352, 66, 46), "#5D437B", { lift: 2, stray: 1.2 }),
   cut(oval(-166, 350, 52, 34), "#69508A", { lift: 0.6 }),
-  ...[[-184, 344], [-152, 358], [-164, 338]].flatMap(([x, y]) => [cut(oval(x, y, 15, 14), GOLD, { paper: "foil", lift: 1.2, stray: 0.5 })]),
+  ...alike(...[[-184, 344], [-152, 358], [-164, 338]].map(([x, y]) => [cut(oval(x, y, 15, 14), GOLD, { paper: "foil", lift: 1.2, stray: 0.5 })])),
   ...crumpled(196, 366, 0.9, 20),
   ...crumpled(136, 396, 0.66, 140),
   ...tape(-232, -414, -40),

@@ -7,6 +7,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { HANDS } from "../puppets";
 import type { Scene } from "../scene";
 import { type Sprite, cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** The toaster means well. All that goes in sticks to the ceiling, until it goes up there itself to fetch it. */
@@ -21,7 +22,7 @@ const KITCHEN = cutout(() => [
   ...put([cut("-260,-440! 258,-446! 256,436! -262,430!", MINT, { lift: 2, stray: 1.4 })], 0, 0, 0.97, 0.5),
   // Tiles, as far as somebody had the patience.
   ...[84, 140, 196].map((y, i) => pen(`-248,${y} 0,${y + 3} 246,${y - 2}`, 2.4, i % 2 ? SHADE : "#8FC0AB")),
-  ...["-190,82 -192,250", "-128,84 -126,252", "-62,85 -64,252", "2,86 4,252", "70,84 68,250", "134,82 136,250", "198,80 196,250"].map((joint) => pen(joint, 2.4, "#8FC0AB")),
+  ...alike(...["-190,82 -192,250", "-128,84 -126,252", "-62,85 -64,252", "2,86 4,252", "70,84 68,250", "134,82 136,250", "198,80 196,250"].map((joint) => [pen(joint, 2.4, "#8FC0AB")])),
   cut("-190,86! -129,88! -128,139! -191,138!", COLORS.cream, { lift: 0.5 }),
   cut("5,143! 68,142! 69,195! 4,197!", COLORS.cream, { lift: 0.5 }),
   cut("136,85! 196,82! 195,137! 137,139!", "#E7A98F", { lift: 0.5 }),
@@ -42,7 +43,7 @@ const KITCHEN = cutout(() => [
   // The ceiling has seen breakfasts before.
   cut("-262,-450! 260,-454! 258,-262! -260,-258!", COLORS.cream, { lift: 2.6 }),
   cut("-262,-284! 260,-290! 259,-258! -261,-252!", "#E2D3B4", { lift: 1.6 }),
-  ...["-172,-326 -150,-344 -122,-334 -118,-312 -146,-302", "44,-352 70,-362 84,-344 62,-330", "176,-318 196,-330 214,-316 194,-304"].map((spot) => cut(spot, "#E6CF9C", { lift: 0, opacity: 0.75 })),
+  ...alike(...["-172,-326 -150,-344 -122,-334 -118,-312 -146,-302", "44,-352 70,-362 84,-344 62,-330", "176,-318 196,-330 214,-316 194,-304"].map((spot) => [cut(spot, "#E6CF9C", { lift: 0, opacity: 0.75 })])),
   // The worktop: a shelf from a wardrobe.
   cut("-262,262! 260,254! 262,300! -260,306!", "#C08A54", { paper: "wood", lift: 3.4 }),
   cut("-256,304! 256,298! 254,424! -258,430!", COLORS.cream, { lift: 1.4 }),
@@ -66,12 +67,12 @@ const BACK = cutout(() => [
   cut("-92,-162! 96,-165! 98,-140! -94,-138!", COLORS.dark, { lift: 0.4 }),
 ], { lift: 5 });
 const front = (fill: string, stripe: string) => cutout(() => [
-  ...[-92, 92].map((x) => cut(`${x - 17},-14! ${x + 17},-14! ${x + 14},4! ${x - 14},4!`, COLORS.red, { lift: 1, stray: 0.6 })),
+  ...alike(...[-92, 92].map((x) => [cut(`${x - 17},-14! ${x + 17},-14! ${x + 14},4! ${x - 14},4!`, COLORS.red, { lift: 1, stray: 0.6 })])),
   cut("-134,-146! 132,-152! 142,-10! -138,-4!", fill, { paper: "card", lift: 3, stray: 1.4, holes: box(108, -124, 13, 88, 5) }),
   cut("-137,-58! 139,-64! 140,-34! -138,-28!", stripe, { lift: 1 }),
   cut("-122,-158! 124,-163! 126,-134! -124,-130!", COLORS.steel, { paper: "foil", lift: 1.4 }),
   cut(oval(-84, -92, 25, 24), COLORS.cream, { lift: 1.6, stray: 0.7 }),
-  ...["-104,-92 -99,-92", "-97,-107 -94,-103", "-84,-112 -84,-107", "-71,-107 -74,-103"].map((mark) => pen(mark, 2.4)),
+  ...alike(...["-104,-92 -99,-92", "-97,-107 -94,-103", "-84,-112 -84,-107", "-71,-107 -74,-103"].map((mark) => [pen(mark, 2.4)])),
   // The far end, where only charcoal comes out.
   cut("-70,-104 -60,-94 -64,-80 -74,-86!", COLORS.red, { lift: 0.4 }),
   cut("-87,-88! -70,-100! -81,-84!", COLORS.dark, { lift: 1.2, stray: 0.4 }),

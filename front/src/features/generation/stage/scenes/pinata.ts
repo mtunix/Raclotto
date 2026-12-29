@@ -8,7 +8,8 @@ import { COLORS, snippets } from "../props";
 import { HANDS } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
-import { castOf } from "./kit";
+import { alike } from "./alike";
+import { castOf, inTurns } from "./kit";
 
 /** The donkey of crêpe paper would rather not. It dodges twice; then its rear legs decide to leave. */
 
@@ -16,8 +17,8 @@ const MAGENTA = "#BE3F78";
 const WALL = "#ECB73F";
 
 /** A strip of crêpe paper, cut into a fringe along its lower edge. */
-function fringe(left: number, right: number, y: number, fill: string, high = 27): Shape {
-  const teeth = Math.round((right - left) / 11);
+function fringe(left: number, right: number, y: number, fill: string, high = 27, tooth = 11): Shape {
+  const teeth = Math.round((right - left) / tooth);
   const wide = (right - left) / teeth;
   let d = `M${left} ${y}L${right} ${y - 2}`;
   for (let i = teeth; i > 0; i--) {
@@ -39,20 +40,20 @@ const COURTYARD = cutout(() => [
   ...put([cut("-262,-446! 256,-452! 260,430! -258,436!", WALL, { lift: 2, stray: 1.4 })], 0, -4, 0.97, 0.7),
   // The plaster has come off there.
   tear("112,-96! 176,-112! 236,-78! 246,-18! 180,8! 126,-22!", "#D79A34", 2.4, { lift: 0.6 }),
-  ...["136,-72 164,-76 166,-58 138,-54", "174,-78 208,-80 210,-60 176,-59", "152,-44 186,-48 188,-28 154,-24", "196,-48 228,-48 228,-28 197,-26"].map((brick) => cut(brick.replace(/ |$/g, "! ").trim(), COLORS.brick, { lift: 0.6 })),
+  ...alike(...["136,-72 164,-76 166,-58 138,-54", "174,-78 208,-80 210,-60 176,-59", "152,-44 186,-48 188,-28 154,-24", "196,-48 228,-48 228,-28 197,-26"].map((brick) => [cut(brick.replace(/ |$/g, "! ").trim(), COLORS.brick, { lift: 0.6 })])),
   // A window with its shutters, where somebody has flowers.
   cut("-222,-236! -112,-240! -110,-96! -220,-92!", COLORS.night, { lift: 0.8 }),
   pen("-166,-236 -165,-96", 5, COLORS.cream),
   pen("-220,-168 -112,-171", 5, COLORS.cream),
   cut("-252,-246! -210,-238! -212,-94! -254,-84!", "#3E8B8A", { lift: 2.6 }),
   cut("-122,-242! -82,-252! -78,-88! -122,-98!", "#3E8B8A", { lift: 2.6 }),
-  ...[-204, -166, -128].flatMap((y) => [pen(`-246,${y} -216,${y + 3}`, 2.4, "#2A6665"), pen(`-116,${y + 3} -88,${y - 1}`, 2.4, "#2A6665")]),
+  ...alike(...[-204, -166, -128].map((y) => [pen(`-246,${y} -216,${y + 3}`, 2.4, "#2A6665"), pen(`-116,${y + 3} -88,${y - 1}`, 2.4, "#2A6665")])),
   cut("-242,-94! -94,-99! -92,-80! -240,-76!", COLORS.cream, { lift: 3 }),
   // The floor, in tiles nobody measured.
   tear("-254,262! -90,256! 40,266! 168,258! 256,264! 254,432! -256,436!", "#C7603B", 1.8, { lift: 2 }),
-  ...["-248,316 0,322 250,312", "-250,374 10,378 250,370", "-150,264 -190,430", "-52,262 -68,432", "46,268 50,430", "142,264 172,428"].map((joint) => pen(joint, 2.4, "#9C4527")),
+  ...alike(...["-248,316 0,322 250,312", "-250,374 10,378 250,370", "-150,264 -190,430", "-52,262 -68,432", "46,268 50,430", "142,264 172,428"].map((joint) => [pen(joint, 2.4, "#9C4527")])),
   // The neighbour's agave.
-  ...[[-44, 0.9], [38, 1.05], [-6, 1.3]].flatMap(([degrees, scale]) => leaf(202, 262, degrees, scale)),
+  ...alike(...[[-44, 0.9], [38, 1.05], [-6, 1.3]].map(([degrees, scale]) => leaf(202, 262, degrees, scale))),
   cut("164,252! 242,248! 232,322! 176,324!", COLORS.cream, { lift: 2.4 }),
   thread("-262,-404 -130,-366 0,-352 130,-364 262,-398", 2.4, COLORS.choc),
   ...[[-206, -390, 14], [-128, -368, 9], [-46, -356, 2], [38, -354, -2], [122, -364, -8], [204, -384, -14]].flatMap(([x, y, degrees], i) => flag(x, y, [MAGENTA, COLORS.cream, COLORS.red, "#3E8B8A"][i % 4], degrees)),
@@ -62,7 +63,7 @@ const COURTYARD = cutout(() => [
 const POT = cutout(() => [
   ...leaf(-4, -30, -24, 0.7),
   ...leaf(6, -30, 20, 0.8),
-  ...[[-22, -72], [4, -88], [24, -66]].flatMap(([x, y]) => [cut(oval(x, y, 13, 12), MAGENTA, { lift: 1.6 }), cut(oval(x + 1, y, 4.6), COLORS.cheese, { lift: 0.5 })]),
+  ...alike(...[[-22, -72], [4, -88], [24, -66]].map(([x, y]) => [cut(oval(x, y, 13, 12), MAGENTA, { lift: 1.6 }), cut(oval(x + 1, y, 4.6), COLORS.cheese, { lift: 0.5 })])),
   cut("-26,-38! 27,-40! 20,2! -18,3!", COLORS.brick, { lift: 2 }),
   cut("-31,-46! 31,-49! 31,-34! -30,-31!", "#D0693F", { lift: 1.2 }),
 ]);
@@ -93,7 +94,7 @@ const HEAD = cutout(() => [
   fringe(-34, 40, -30, COLORS.cream),
   fringe(-36, 38, -8, "#3E8B8A"),
   // The mane stands up, as it was folded.
-  ...[[-20, -128], [-34, -100], [-42, -70], [-46, -38]].map(([x, y], i) => cut(`${x},${y - 14}! ${x + 26},${y - 4}! ${x + 28},${y + 20}! ${x - 4},${y + 14 + i}!`, i % 2 ? COLORS.cheese : COLORS.cream, { lift: 1.4 })),
+  ...inTurns(2, [[-20, -128], [-34, -100], [-42, -70], [-46, -38]].map(([x, y], i) => [cut(`${x},${y - 14}! ${x + 26},${y - 4}! ${x + 28},${y + 20}! ${x - 4},${y + 14 + i}!`, i % 2 ? COLORS.cheese : COLORS.cream, { lift: 1.4 })])),
   cut("92,-114 122,-108 150,-88 148,-58 122,-44 94,-54 86,-82", COLORS.cream, { lift: 1.6 }),
   pen("134,-88 138,-83", 6),
   cut(oval(56, -100, 21, 22), "#FBF3DF", { lift: 1.2, stray: 0.6 }),
@@ -111,7 +112,7 @@ const PLASTER = cutout(() => [...tape(0, 0, 58, 96), ...tape(2, 2, 108, 88)], { 
 const ROPE = cutout(() => [cut("-3,4! 3,4! 4,-300! 2,-640! -3,-640! -4,-300!", COLORS.stick, { stray: 0.6 }), cut("-9,-2! 8,-4! 9,10! -8,11!", COLORS.kraft, { lift: 1.4 })], { lift: 8 });
 const STICK = cutout(() => [
   cut("-8,34! 8,34! 7,-306! -7,-307!", COLORS.stick, { stray: 0.7 }),
-  ...[-292, -246, -200, -154].map((y, i) => cut(`-10,${y - 4}! 9,${y - 14}! 10,${y + 8}! -9,${y + 18}!`, i % 2 ? COLORS.cheese : COLORS.red, { lift: 0.8 })),
+  ...inTurns(2, [-292, -246, -200, -154].map((y, i) => [cut(`-10,${y - 4}! 9,${y - 14}! 10,${y + 8}! -9,${y + 18}!`, i % 2 ? COLORS.cheese : COLORS.red, { lift: 0.8 })])),
 ], { lift: 6 });
 
 interface Mood {
@@ -150,7 +151,7 @@ function donkey(p: Picture, { tucked, dangle, look, smug, nod }: Mood, halves: "
 
 const MAT = cutout(() => [
   tear("-250,-176! 246,-186! 252,170! -246,180!", COLORS.cheese, 1.8, { lift: 1 }),
-  ...[-170, -118, 118].map((y, i) => fringe(-240, 240, y, i % 2 ? COLORS.cream : MAGENTA, 46)).reverse(),
+  ...[-170, -118, 118].map((y, i) => fringe(-240, 240, y, i % 2 ? COLORS.cream : MAGENTA, 46, 20)).reverse(),
 ], { coarse: 0.65, lift: 4 });
 /** It is back on its rope in no time, held together by tape, and has opinions. */
 const PATCHED: Ending = {

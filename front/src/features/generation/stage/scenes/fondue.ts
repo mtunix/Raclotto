@@ -7,6 +7,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { HANDS, type Hand } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** Three long forks, and whoever loses something in the pot owes a forfeit. All three do. */
@@ -16,7 +17,7 @@ const RED = "#C4392F";
 const HUT = cutout(() => [
   ...put([cut("-262,-446! 256,-450! 260,100! -258,108!", "#A9713F", { lift: 2, stray: 1.3 })], 0, 0, 0.98, 0.4),
   ...[-376, -300, -78, 0].map((y, i) => pen(`-254,${y} -80,${y + (i % 2 ? 4 : -3)} 250,${y + 1}`, 3, "#7E4F29")),
-  ...["-226,-410 -214,-404 -224,-396", "212,-350 224,-342 214,-334", "-214,-40 -200,-34 -212,-26", "196,40 208,46"].map((knot) => pen(knot, 3, "#7E4F29")),
+  ...alike(...["-226,-410 -214,-404 -224,-396", "212,-350 224,-342 214,-334", "-214,-40 -200,-34 -212,-26", "196,40 208,46"].map((knot) => [pen(knot, 3, "#7E4F29")])),
   // Outside it is cold, which will matter.
   cut("-172,-312! 118,-318! 122,-130! -168,-124!", COLORS.cream, { lift: 1.6 }),
   cut("-160,-302! 106,-307! 110,-141! -157,-135!", "#8FB3C0", { lift: 0.5 }),
@@ -24,7 +25,7 @@ const HUT = cutout(() => [
   cut("-46,-256! -24,-284! 0,-250! -14,-256! -24,-244! -34,-258!", "#F2EEE4", { lift: 0.5 }),
   cut("-128,-233! -112,-254! -97,-237! -112,-234!", "#F2EEE4", { lift: 0.5 }),
   tear("-160,-168! -90,-182! -10,-166! 60,-178! 110,-164! 110,-141! -157,-135!", "#F2EEE4", 1.6, { lift: 1 }),
-  ...[[-128, -166, 1], [84, -160, 0.85]].flatMap(([x, y, scale]) => put([cut("-22,0! 0,-26! 22,0!", COLORS.green, { lift: 1 }), cut("-17,-18! 0,-46! 16,-18!", "#6E8F52", { lift: 0.8 })], x, y, scale)),
+  ...alike(...[[-128, -166, 1], [84, -160, 0.85]].map(([x, y, scale]) => put([cut("-22,0! 0,-26! 22,0!", COLORS.green, { lift: 1 }), cut("-17,-18! 0,-46! 16,-18!", "#6E8F52", { lift: 0.8 })], x, y, scale))),
   // The wall has a cuckoo-less clock and a pair of skis nobody has claimed since.
   ...put([
     cut("-9,-150! 7,-151! 8,120! -8,121!", COLORS.cheese, { lift: 2 }),
@@ -47,7 +48,7 @@ const HUT = cutout(() => [
 
 const SHUTTER = cutout(() => [
   cut("-40,-104! 40,-108! 42,104! -41,108!", COLORS.green, { lift: 2.4 }),
-  ...[-82, -64, 48, 68, 88].map((y) => pen(`-30,${y} 30,${y - 2}`, 3, "#46612F")),
+  ...alike(...[-82, -64, 48, 68, 88].map((y) => [pen(`-30,${y} 30,${y - 2}`, 3, "#46612F")])),
   cut("0,-26! 12,-42 28,-34 26,-16 0,10! -26,-14 -28,-34 -12,-42", RED, { lift: 0.8 }),
 ], { lift: 4 });
 const SILL = cutout(() => [
@@ -61,7 +62,7 @@ const BACK = cutout(() => [
   cut(oval(0, 3, 118, 28), COLORS.cheese, { lift: 0.4 }),
   cut(oval(-52, -4, 22, 8), COLORS.butter, { lift: 0.4 }),
   cut(oval(46, 4, 15, 6), COLORS.butter, { lift: 0.4 }),
-  ...["-88,6 -80,8 -72,6", "10,-10 18,-8 26,-10", "78,-6 84,-4 90,-6"].map((bubble) => pen(bubble, 2.4, "#C78A1C")),
+  ...alike(...["-88,6 -80,8 -72,6", "10,-10 18,-8 26,-10", "78,-6 84,-4 90,-6"].map((bubble) => [pen(bubble, 2.4, "#C78A1C")])),
 ], { lift: 5 });
 const FRONT = cutout(() => [
   // What keeps it warm: a tea light in a sardine tin.
@@ -95,7 +96,7 @@ const RUNNER = cutout(() => [
   cut("-6,-20! 26,-34 44,-56 54,-50! 46,-26 18,-6!", "#D99E7E", { lift: 1 }),
   cut("-26,-34 0,-42 24,-32 26,10 22,40! -24,42! -28,4", "#E3AC8C", { lift: 1.6 }),
   cut("-28,22! 26,20! 28,52! 4,54! 0,42! -6,56! -30,54!", RED, { lift: 1.2 }),
-  ...["-20,34 -19,35", "-2,32 -1,33", "16,34 17,35", "-12,46 -11,47", "14,46 15,47"].map((dot) => pen(dot, 4.4, COLORS.cream)),
+  ...alike(...["-20,34 -19,35", "-2,32 -1,33", "16,34 17,35", "-12,46 -11,47", "14,46 15,47"].map((dot) => [pen(dot, 4.4, COLORS.cream)])),
   pen("-8,-14 -6,-12", 3, "#B97A5C"),
   cut("-20,-28! -50,-18 -58,-44 -46,-48! -38,-32 -14,-14!", "#E3AC8C", { lift: 1.6 }),
   cut("-24,-66 -20,-92 6,-98 26,-84 26,-56 6,-40 -14,-46", "#E3AC8C", { lift: 1.6 }),
