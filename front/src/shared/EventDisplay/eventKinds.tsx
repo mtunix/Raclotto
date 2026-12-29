@@ -21,6 +21,8 @@ type EventKind<Data> = {
     announcement: Say<Data>;
     /** What the notice says, if not the announcement. */
     notice?: Say<Data>;
+    /** What it says to somebody it is about, in the second person; undefined to anyone else. */
+    yours?: (data: Data, t: Translate, userId: number) => string | undefined;
     /** What became of it, for the list of what happened, if not the announcement; undefined while nothing did. */
     outcome?: (data: Data, t: Translate) => string | undefined;
     /** Its text if the backend couldn't read what it stored, if not the generic one. */
@@ -39,6 +41,19 @@ type TradeData = PanSwapData | SauceRouletteData;
 /** The announcement of a trade with the pans it is about, as somebody may have two in front of them. */
 function withPans(announcement: string, { pan1_name: first, pan2_name: second }: TradeData, t: Translate): string {
     return first && second ? `${announcement} ${t("events.tradedPans", { first, second })}` : announcement;
+}
+
+/** The user's side of an event between two and the other's; undefined if they aren't in it, or are both. */
+function sidesOf<Side>({ pan1_user_id, pan2_user_id }: { pan1_user_id?: number; pan2_user_id?: number }, userId: number, first: Side, second: Side) {
+    if (pan1_user_id === pan2_user_id) return undefined;
+    if (pan1_user_id === userId) return { own: first, other: second };
+    return pan2_user_id === userId ? { own: second, other: first } : undefined;
+}
+
+/** What a trade says to one of the two: with whom, and both pans, their own first. */
+function yourTrade(data: TradeData, userId: number, t: Translate, say: (name: string) => string): string | undefined {
+    const sides = sidesOf(data, userId, { name: data.pan1_user_name, pan: data.pan1_name }, { name: data.pan2_user_name, pan: data.pan2_name });
+    return sides && withPans(say(sides.other.name), { ...data, pan1_name: sides.own.pan, pan2_name: sides.other.pan }, t);
 }
 
 const givenPan = (data: TradeData, userId: number): number | undefined => {
@@ -64,6 +79,8 @@ const KINDS: { [Type in EventType]: EventKind<NonNullable<EventOf<Type>["data"]>
         },
         // The announcement calls for a swap, which may be over or no longer allowed.
         outcome: ({ pan1_user_name: first, pan2_user_name: second }, t) => t("events.traded.pan_swap", { first, second }),
+        yours: (data, t, userId) =>
+            yourTrade(data, userId, t, (name) => t("events.yours.pan_swap", { name, count: data.time_window_minutes })),
         gives: givenPan,
     },
     sauce_roulette: {
@@ -74,6 +91,7 @@ const KINDS: { [Type in EventType]: EventKind<NonNullable<EventOf<Type>["data"]>
             return withPans(t("events.types.sauce_roulette.message", { first, second }), data, t);
         },
         outcome: ({ pan1_user_name: first, pan2_user_name: second }, t) => t("events.traded.sauce_roulette", { first, second }),
+        yours: (data, t, userId) => yourTrade(data, userId, t, (name) => t("events.yours.sauce_roulette", { name })),
         gives: givenPan,
     },
     twin_pan: {
@@ -87,6 +105,12 @@ const KINDS: { [Type in EventType]: EventKind<NonNullable<EventOf<Type>["data"]>
                 secondPlace: data.pan2_session_name,
                 count: data.time_window_minutes,
             }),
+        yours: (data, t, userId) => {
+            const sides = sidesOf(
+                data, userId, { name: data.pan1_user_name, place: data.pan1_session_name }, { name: data.pan2_user_name, place: data.pan2_session_name },
+            );
+            return sides && t("events.yours.twin_pan", { ...sides.other, count: data.time_window_minutes });
+        },
     },
     ingredient_of_the_hour: {
         icon: <FireOutlined />,
@@ -99,6 +123,7 @@ const KINDS: { [Type in EventType]: EventKind<NonNullable<EventOf<Type>["data"]>
         announcement: ({ user_name: name }, t) => t("events.types.golden_pan.message", { name }),
         outcome: ({ user_name: finder, claimed_by_user_name: name }, t) =>
             name === undefined ? undefined : t("events.goldenPanClaimed", { finder, name }),
+        yours: ({ user_id: finder }, t, userId) => (finder === userId ? t("events.yours.golden_pan") : undefined),
         settled: ({ claimed_by_user_name: name }) => name !== undefined,
     },
     cheese_strike: {
@@ -112,6 +137,7 @@ const KINDS: { [Type in EventType]: EventKind<NonNullable<EventOf<Type>["data"]>
         announcement: ({ user_name: name, count }, t) => t("events.round.message", { name, count }),
         // Only whoever got a pan in it is shown the notice.
         notice: ({ user_name: name }, t) => t("events.round.ready", { name }),
+        yours: ({ user_id: host }, t, userId) => (host === userId ? t("events.yours.round") : undefined),
     },
     allergen_added: {
         icon: <WarningOutlined />,
@@ -142,10 +168,14 @@ export function eventOutcome(event: EventDto, t: Translate): string {
     return (data !== null && kind.outcome?.(data, t)) || eventMessage(event, t);
 }
 
-/** What the notice says: to whoever got a pan in a round, that it is there; else the announcement. */
-export function noticeMessage(event: EventDto, t: Translate): string {
+/**
+ * What the notice says to the user: in the second person if the event is about them, to whoever got a pan in a round that
+ * it is there; else the announcement. Without a user it speaks of everybody in the third.
+ */
+export function noticeMessage(event: EventDto, t: Translate, userId?: number): string {
     const { kind, data } = kindOf(event);
-    return (data !== null && kind.notice?.(data, t)) || eventMessage(event, t);
+    if (data === null) return eventMessage(event, t);
+    return (userId !== undefined && kind.yours?.(data, t, userId)) || kind.notice?.(data, t) || kind.announcement(data, t);
 }
 
 export const eventIcon = ({ event_type }: EventDto): ReactNode => KINDS[event_type].icon;

@@ -146,6 +146,11 @@ class PanRepository(BaseRepository[Pan]):
             .all()
         )
 
+    def cheese_rolled_since(self, session_id: int, since: datetime) -> bool:
+        """Whether a pan rolled in the session from ``since`` on got cheese by a roll."""
+        rolled = select(Pan.id).where(Pan.session_id == session_id, Pan.timestamp >= since, Pan.rolled_cheese)
+        return db.session.scalar(rolled.limit(1)) is not None
+
     def of_sessions(self, session_ids: Collection[int]) -> list[Pan]:
         """Every pan of these sessions, oldest first."""
         return db.session.query(Pan).filter(Pan.session_id.in_(session_ids)).order_by(Pan.timestamp, Pan.id).all()

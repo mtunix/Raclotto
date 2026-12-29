@@ -14,7 +14,10 @@ type EventDisplayProps = {
     onDismiss: (eventId: number) => void;
     /** Opens the pan a round served the user. */
     onShowPan: (panId: number) => void;
-    /** Given where the table may be looking on: says only that there is an allergen warning, and leads to where it is shown. */
+    /**
+     * Given where the table may be looking on, whom no event addresses as "you" there: says only that there is an allergen
+     * warning, and leads to where it is shown.
+     */
     onShowPrivately?: () => void;
 };
 
@@ -64,7 +67,7 @@ export function EventDisplay({ events, onDismiss, onShowPan, onShowPrivately }: 
                 <Notice
                     key={event.id}
                     icon={eventIcon(event)}
-                    text={noticeMessage(event, t)}
+                    text={onShowPrivately ? eventMessage(event, t) : noticeMessage(event, t, userId)}
                     onShow={served === undefined ? undefined : () => onShowPan(served)}
                     onDismiss={() => onDismiss(event.id)}
                 />

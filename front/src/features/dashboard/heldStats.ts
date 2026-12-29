@@ -1,0 +1,20 @@
+import { useGetStats } from "../../api/generated/endpoints/stats/stats";
+import type { GetStatsParams, StatsDto } from "../../api/generated/model";
+import { onErrorRetry } from "../../lib/api/swrHooks";
+import { useHeldBack } from "../../shared/heldBack";
+
+const POLL = { onErrorRetry, refreshInterval: 5000, revalidateOnFocus: true, revalidateOnReconnect: true };
+
+/** What an answer may give away. Not the id alone: the next pan gets the id of a deleted newest one. */
+const newsIn = ({ pans, events }: StatsDto): string[] => [
+    ...pans.map((pan) => `pan-${pan.id}-${pan.timestamp}`),
+    // Twin pans tell of a pan rolled elsewhere, which this view may not list.
+    ...events.map((event) => `event-${event.id}-${event.created_at}`),
+];
+
+/** The polled stats, held back while the phones play a new roll. `onShown` takes every answer once it may be shown. */
+export function useHeldStats(params: GetStatsParams | undefined, onShown: (stats: StatsDto) => void): StatsDto | undefined {
+    const { answered, held } = useHeldBack(JSON.stringify(params ?? null), newsIn, onShown);
+    const { data } = useGetStats(params, { swr: { ...POLL, onSuccess: answered } });
+    return held(data);
+}

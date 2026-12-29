@@ -1,7 +1,8 @@
-import { Card, Switch, InputNumber, Space, Typography, Divider, Alert, Tag } from "antd";
+import { Card, Switch, Space, Typography, Divider, Alert, Tag } from "antd";
 import { useTranslation } from "react-i18next";
 import { useCurrentSession } from "../../../shared/currentSession";
 import { useEventConfigEditor } from "../eventConfigEditor";
+import { EventPauseField } from "./EventPauseField";
 import { PartyEventSettingsCard } from "./PartyEventSettingsCard";
 import { SaveBar } from "./SettingsField";
 import "../SettingsView.css";
@@ -24,7 +25,7 @@ export function EventSettingsSection() {
                     <Text>{t("common.loading")}</Text>
                 ) : (
                     <>
-                        {rows.map(({ type, enabled, frequency_minutes, byParty }, index) => {
+                        {rows.map(({ type, enabled, frequency_minutes, ownPause, byParty }, index) => {
                             const displayName = t(`events.types.${type}.name`);
                             const locked = saving || readOnly || byParty;
 
@@ -45,22 +46,13 @@ export function EventSettingsSection() {
                                         </div>
                                         
                                         {enabled && (
-                                            <div>
-                                                <div className="mb-8">
-                                                    <Text className="settings-event-text">{t("settings.frequencyMinutes")}</Text>
-                                                </div>
-                                                <InputNumber
-                                                    min={1}
-                                                    max={60}
-                                                    value={frequency_minutes}
-                                                    onChange={(value) => change(type, { frequency_minutes: value })}
-                                                    disabled={locked}
-                                                    aria-label={`${displayName}: ${t("settings.frequencyMinutes")}`}
-                                                    size="large"
-                                                    className="full-width"
-                                                    placeholder={t("settings.optional")}
-                                                />
-                                            </div>
+                                            <EventPauseField
+                                                event={displayName}
+                                                value={frequency_minutes}
+                                                ownPause={ownPause}
+                                                disabled={locked}
+                                                onChange={(value) => change(type, { frequency_minutes: value })}
+                                            />
                                         )}
                                     </Space>
                                     {index < rows.length - 1 && <Divider className="mt-24" />}

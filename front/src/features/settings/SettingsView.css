@@ -175,12 +175,6 @@
     font-size: var(--rc-font-size-sm);
 }
 
-.settings-events-title {
-    font-size: var(--rc-font-size-xl);
-    font-weight: 600;
-    margin-bottom: 8px;
-}
-
 .settings-events-description {
     display: block;
     margin-bottom: 24px;
@@ -191,6 +185,23 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+}
+
+.settings-event-pause {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.settings-event-pause > .settings-field-head {
+    min-width: 0;
+    margin: 0;
+}
+
+/* Room for the four digits of a day. */
+.settings-event-minutes {
+    flex: 0 0 112px;
 }
 
 .settings-event-text {

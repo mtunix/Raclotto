@@ -4,6 +4,7 @@ from back.src.auth.middleware import get_current_user, require_auth
 from back.src.dto.event import (
     EventConfigDto,
     EventDto,
+    EventTypeDto,
     IngredientOfTheHourDto,
     PartyQuery,
     SaveEventConfigBody,
@@ -85,9 +86,15 @@ class EventApi(BaseApi):
     @BaseApi.endpoint("/<int:event_id>/dismiss", ["POST"], status=204, operation_id="dismissEvent", errors=(404,))
     @require_auth
     def dismiss_event(self, event_id: int) -> None:
-        """Hide an event from the signed-in user; other users still see it."""
+        """Hide an event from the signed-in user, who may have dismissed it already; other users still see it."""
         if not self.events.dismiss(event_id, get_current_user()):
-            raise not_found("Event", "The specified event does not exist or has already been dismissed")
+            raise not_found("Event", "The specified event does not exist")
+
+    @BaseApi.endpoint("/types", ["GET"], response=list[EventTypeDto], operation_id="listEventTypes")
+    @require_auth
+    def get_event_types(self) -> list[EventTypeDto]:
+        """List the event types that can be configured, each with its own pause."""
+        return [EventTypeDto.of(event_type, pause) for event_type, pause in self.events.cooldowns().items()]
 
     @BaseApi.endpoint(
         "/configs", ["GET"], query=SessionFilterQuery, response=list[EventConfigDto], operation_id="listEventConfigs"

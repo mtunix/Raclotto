@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useAuthStore } from '../../../AuthSlice';
 import type { EventConfigDto, PartyDto } from '../../../api/generated/model';
-import { eventConfig, me, partySession } from '../../../lib/api/__fixtures__/backendResponses';
+import { eventConfig, eventTypes, me, partySession } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderRoute } from '../../../testUtils';
@@ -16,7 +16,7 @@ const HOUR = 'settings.partyEvents: events.types.ingredient_of_the_hour.name';
 const twinOff: EventConfigDto = { ...eventConfig, id: 7, event_type: 'twin_pan', session_id: null, party_id: own.id, enabled: false };
 
 beforeEach(() => {
-    fake = new FakeTransport().on('GET', '/events/party-configs', [twinOff]).on('POST', '/events/party-configs', twinOff);
+    fake = new FakeTransport().on('GET', '/events/types', eventTypes).on('GET', '/events/party-configs', [twinOff]).on('POST', '/events/party-configs', twinOff);
     previous = setTransport(fake);
     useAuthStore.setState({ user: { ...me, id: own.sessions[0].created_by_user_id ?? me.id, is_admin: false } });
 });
@@ -45,7 +45,7 @@ it("saves the party's configs once something changed", async () => {
 
     expect(await screen.findByText('common.saved')).toBeInTheDocument();
     expect(fake.last('POST', '/events/party-configs')?.body).toEqual({
-        party_id: own.id, event_type: 'twin_pan', enabled: false, frequency_minutes: 30,
+        party_id: own.id, event_type: 'ingredient_of_the_hour', enabled: false,
     });
 });
 

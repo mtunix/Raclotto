@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from datetime import timedelta
 from enum import StrEnum
 from typing import Annotated, Any, Literal, get_args
 
@@ -55,7 +56,7 @@ class _EventDto(ResponseDto):
     id: int
     session_id: int
     created_at: Timestamp
-    # When a trade can't be made any more or a strike is over; null for an event that no clock ends.
+    # When a trade can't be made any more, a strike is over or something is no news; null if no clock ends it.
     ends_at: Timestamp | None
 
 
@@ -151,6 +152,16 @@ class EventDto(RootModel[Annotated[_AnyEventDto, Field(discriminator="event_type
                 "data": read(event, shape) if shape is not None else None,
             }
         )
+
+
+class EventTypeDto(ResponseDto):
+    event_type: EventType
+    # The least time between two in a session, unless a config sets a frequency.
+    pause_minutes: int
+
+    @classmethod
+    def of(cls, event_type: str, pause: timedelta) -> EventTypeDto:
+        return cls(event_type=EventType(event_type), pause_minutes=int(pause / timedelta(minutes=1)))
 
 
 class EventConfigDto(ResponseDto):

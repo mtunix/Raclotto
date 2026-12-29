@@ -2,7 +2,7 @@ import { useState } from "react";
 import {Alert, Button} from "antd";
 import {TabBar, Toolbar} from "../Toolbar/Toolbar";
 import {EventDisplay, useEventToasts} from "../EventDisplay/EventDisplay";
-import {dismissRounds, dismissSessionEvent, roundPanOf, useSessionEvents} from "../EventDisplay/sessionEvents";
+import {dismissRounds, dismissSessionEvent, roundPanOf, useSessionEvents, useToldEvents} from "../EventDisplay/sessionEvents";
 import {RulesIntroModal} from "../Rules/RulesIntroModal";
 import {useAppStore} from "../../AppSlice";
 import {useAuthStore} from "../../AuthSlice";
@@ -27,7 +27,9 @@ export function MainScreen() {
     const [guestNoticeClosed, setGuestNoticeClosed] = useState(false);
     
     const { data: events = [] } = useSessionEvents(sessionKey);
-    useEventToasts(sessionKey, events);
+    const onDashboard = location.pathname.endsWith("/dashboard");
+    const told = useToldEvents(events, onDashboard);
+    useEventToasts(sessionKey, told);
 
     const handleDismissEvent = (eventId: number) => {
         const served = events.filter(({ id }) => id === eventId).map((event) => roundPanOf(event, userId)).at(0);
@@ -42,7 +44,6 @@ export function MainScreen() {
 
     const removeWidthCap = useAppStore((state) => state.removeWidthCap);
     const inSettings = location.pathname.endsWith("/settings");
-    const onDashboard = location.pathname.endsWith("/dashboard");
     const title = pageTitle(location.pathname, t);
     const pageClass = removeWidthCap ? "main-screen main-screen-wide" : "main-screen";
 
@@ -68,7 +69,7 @@ export function MainScreen() {
                     />
                 )}
                 <EventDisplay
-                    events={events}
+                    events={told}
                     onDismiss={handleDismissEvent}
                     onShowPan={(panId) => void navigate(`/${session.id}/generate?pan=${panId}`)}
                     onShowPrivately={onDashboard ? () => void navigate(`/${session.id}/history`) : undefined}

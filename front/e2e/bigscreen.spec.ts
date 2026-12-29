@@ -27,7 +27,13 @@ async function openFullscreen(page: Page, pantry: NewIngredient[]) {
   await expect(page.getByRole("button", { name: t("dashboard.exitFullscreen") })).toBeVisible();
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1_000)));
   await expect(card(page)).toHaveCount(0);
-  return { roll, poll: () => page.clock.runFor(5_000) };
+  /** Until the card is there: a poll, and as long as the dashboard holds the roll back. */
+  const poll = () =>
+    expect(async () => {
+      await page.clock.runFor(1_000);
+      expect(await card(page).count()).toBe(1);
+    }).toPass({ intervals: [50] });
+  return { roll, poll };
 }
 
 test("a roll appears large on the fullscreen dashboard, and its button closes it", async ({ page }) => {

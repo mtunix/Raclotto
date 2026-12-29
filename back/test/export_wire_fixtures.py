@@ -16,6 +16,7 @@ from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.diet import CATEGORIES, SUBSTANCES
+from back.src.interactor.events import Events
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
 from back.test.pictures import PICTURE
 from back.test.support import AppTest
@@ -60,10 +61,12 @@ class _Recorder(AppTest):
         self.make_ingredient(session, "Potato", IngredientType.FILL, vegan=True)
         self.make_ingredient(session, "Pork", IngredientType.FILL, meat=True, spicy=2)
         self.make_ingredient(session, "Aioli", IngredientType.SAUCE, vegetarian=True, lactose=True)
+        Events().configure("pan_swap", enabled=True, frequency_minutes=0, session=session)
+        db.session.commit()
         query = {"session_key": session.key}
 
         self.ok(self.call("POST", "/pans/generate", ben, body={"num_fill": 1, "num_sauce": 1}, query=query))
-        # Ben's pan rolled just before makes this roll a pan swap.
+        # Ben's pan rolled just before makes this roll a pan swap, which waits for nothing.
         roll = self.ok(
             self.call(
                 "POST",
@@ -134,6 +137,7 @@ class _Recorder(AppTest):
             )
         )
         event_configs = self.ok(self.call("GET", "/events/configs", ana, query=query))
+        event_types = self.ok(self.call("GET", "/events/types", ana))
         dashboard = self.ok(self.call("GET", "/stats", ana, query=query))
         ingredient_of_the_hour = self.ok(self.call("GET", "/events/ingredient-of-the-hour", ana, query=query))
         recap = self.ok(self.call("GET", "/sessions/recap", ben, query=query))
@@ -261,6 +265,7 @@ class _Recorder(AppTest):
             "events": ("EventDto[]", events),
             "eventConfig": ("EventConfigDto", event_config),
             "eventConfigs": ("EventConfigDto[]", event_configs),
+            "eventTypes": ("EventTypeDto[]", event_types),
             "stats": ("StatsDto", dashboard),
             "partyStats": ("StatsDto", party_dashboard),
             "ingredientOfTheHour": ("IngredientOfTheHourDto", ingredient_of_the_hour),
