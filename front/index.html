@@ -17,7 +17,7 @@
     <!-- The first screen while the app loads, in tokens.css' colours; React's first render replaces it. It asks the server for nothing. -->
     <style>
       html { background: #fffbf0; }
-      .splash { position: fixed; inset: 0; display: grid; place-items: center; animation: splash 0.3s 0.1s backwards; }
+      .splash { position: fixed; inset: 0; display: grid; place-items: center; }
       .splash svg { width: 88px; stroke: #2a1f14; stroke-width: 4.4; stroke-linejoin: round; }
       .splash g, .splash ellipse { stroke: none; }
       @media (prefers-color-scheme: dark) {
@@ -27,7 +27,6 @@
       @media (prefers-reduced-motion: no-preference) {
         .splash svg { animation: splash-roll 1.6s 0.3s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
       }
-      @keyframes splash { from { opacity: 0; } }
       @keyframes splash-roll {
         0%, 60%, 100% { transform: none; }
         15% { transform: translateY(-14px) rotate(-10deg); }

@@ -33,7 +33,7 @@ test("spins the bandit onto a pan", async ({ page }) => {
 
   // The slip comes out of the machine once its last reel stands.
   const slip = page.locator(".bandit-slip");
-  await expect(slip.getByRole("heading")).toBeVisible({ timeout: 20_000 });
+  await expect(slip.getByRole("heading", { level: 2 })).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("status").filter({ hasText: t("generate.yourPan") })).toContainText(PANTRY_NAMES);
   await slip.locator(".ant-rate-star").nth(4).click();
   await expect(slip.locator(".ant-rate-star-full")).toHaveCount(5);
