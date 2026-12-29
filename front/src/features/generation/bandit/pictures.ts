@@ -42,7 +42,7 @@ export function castOf({ width, lid, wide, low, rows }: BoxPlan) {
     const middle = Math.min(last.x + last.width / 2, width - 16 - 98 * scale);
     const [from, dogScale] = wide ? [190, 0.62] : [86, 0.56];
     return {
-        cat: { x: middle, y: lid - (low ? 6 : 12), scale, away: width * 0.42 - middle, reach: last.y - lid + (wide ? 58 : 48) },
+        cat: { x: middle, y: lid - (low ? 6 : 12), scale, paws: [middle - 104 * scale, middle + 78 * scale] as const, away: width * 0.42 - middle, reach: last.y - lid + (wide ? 58 : 48) },
         dog: { x: from, scale: dogScale, folds: Math.round(Math.min(330, width - 31 - from) - (FOLD.from + FOLD.to) * dogScale) },
     };
 }
@@ -56,8 +56,8 @@ export function picturesFor(plan: BoxPlan, night: boolean) {
     /** What already has its colours for the night. */
     const plain = (key: string, draw: () => Drawing): Job => ({ key, draw });
     const strip = (y: number, height: number) => ({ box: { x: 0, y, width, height } });
-    /** The cat has other caps beside it wherever the last reel is. */
-    const placesOf = (caps: readonly Cap[]) => caps.map(({ x }) => Math.round(x)).join();
+    /** The caps make way for the cat, which is wherever the last reel is. */
+    const placesOf = (caps: readonly Cap[]) => caps.map(({ x, y }) => `${Math.round(x)}/${Math.round(y)}`).join();
     const kind = (gold = false) => `${low ? "low" : "tall"}${gold ? ":gold" : ""}`;
 
     const torn = job("torn", lamp, () => tornArt(SLIP), { box: { x: 0, y: 0, width: SLIP, height: TORN } });

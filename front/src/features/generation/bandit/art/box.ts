@@ -109,8 +109,8 @@ export interface Cap {
 
 const RIMS = [BRICK, BLUE, GREEN, "#B9B5AA", NIGHT];
 
-/** The bottle caps to both sides of the sign, clear of the `cat`'s paws. */
-export function capsOf(plan: BoxPlan, cat: number): Cap[] {
+/** The bottle caps to both sides of the sign. In the zigzag of a wide box, the one under a paw of the cat's goes down. */
+export function capsOf(plan: BoxPlan, paws: readonly number[]): Cap[] {
     const { left, right, middle } = signOf(plan);
     const r = plan.wide ? 11 : plan.low ? 8.4 : 9.4;
     const caps: Cap[] = [];
@@ -119,10 +119,11 @@ export function capsOf(plan: BoxPlan, cat: number): Cap[] {
         for (let i = 0; i < count; i++) {
             const x = from + ((i + 0.5) * (to - from)) / count;
             const n = caps.length;
-            const rows = plan.wide ? [n % 2 ? 11 : -11] : [-r - 1.4, r + 1.4];
+            const down = n % 2 === 1 || paws.some((paw) => Math.abs(paw - x) < r + 18);
+            const rows = plan.wide ? [down ? 11 : -11] : [-r - 1.4, r + 1.4];
             rows.forEach((dy, row) => {
                 const set = ((plan.wide ? n : i + row) % 2) as 0 | 1;
-                if (!plan.wide || Math.min(Math.abs(cat + 5 - x), Math.abs(cat - 92 - x)) > 26) caps.push({ x: x + (row ? 1 : -0.6), y: middle + dy, r, rim: RIMS[(n + row * 2) % RIMS.length], set });
+                caps.push({ x: x + (row ? 1 : -0.6), y: middle + dy, r, rim: RIMS[(n + row * 2) % RIMS.length], set });
             });
         }
     }

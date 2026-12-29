@@ -184,7 +184,7 @@ it("does without a picture the browser can't make, and goes on with the next", a
 it.each([[358, 2], [358, 5], [358, 7], [660, 1], [660, 7]])("paints every piece of the machine in a column of %i px with %i reels", async (width, count) => {
     const plan = planBox(width, count);
     const pictures = picturesFor(plan, true);
-    const caps = capsOf(plan, castOf(plan).cat.x);
+    const caps = capsOf(plan, castOf(plan).cat.paws);
     const jobs = [
         ...[false, true].flatMap((gold) => [pictures.back(gold), pictures.sign(caps, gold), pictures.foot(gold), ...plan.rows.map((row) => pictures.row(row, gold))]),
         pictures.lights(caps, 0), pictures.mount, pictures.spoon, pictures.band, pictures.card, pictures.button("#F6BE34"), pictures.frame(plan.rows[0].reels[0]),

@@ -15,7 +15,7 @@ export function Cat({ plan }: { plan: BoxPlan }) {
     const pictures = usePictures();
     const { cat, dog } = castOf(plan);
     const { lid, low, foot, height } = plan;
-    const [left, right] = [cat.x - 104 * cat.scale, cat.x + 78 * cat.scale];
+    const [left, right] = cat.paws;
     // It lies beside the paw, and flies into the dog's mouth.
     const fly = { "--throw": `${left - 14 - PUSHED - mouthOf(dog)}px`, "--fall": `${height + 40 - lid}px`, transformOrigin: `${left - 14}px ${lid - 9}px` };
     return (
