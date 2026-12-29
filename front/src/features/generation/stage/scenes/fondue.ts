@@ -4,7 +4,7 @@ import { type Chance, between, easeIn, easeInOut, easeOut, hump, lerp, pick, ram
 import { HOME, settled } from "../pan";
 import type { Picture } from "../picture";
 import { COLORS, pencil, snippets } from "../props";
-import { HANDS } from "../puppets";
+import { HANDS, type Hand } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
 import { castOf } from "./kit";
@@ -126,10 +126,12 @@ function frame(p: Picture) {
 }
 const ENDINGS = [FORFEIT, BOARDED, FORFEIT, PAPERED];
 
+/** Hands further off, for which half the pixels are plenty. */
+const far = ({ palm, fist, arm }: Hand) => [palm, fist, arm].map((part) => ({ ...part, coarse: 0.55 }));
 const EATERS = [
-  { hand: HANDS[1], lean: -0.62, x: -13 },
-  { hand: HANDS[0], lean: 0.6, x: 13 },
-  { hand: HANDS[3], lean: 0.06, x: 1 },
+  { hand: far(HANDS[1]), lean: -0.62, x: -13 },
+  { hand: far(HANDS[0]), lean: 0.6, x: 13 },
+  { hand: far(HANDS[3]), lean: 0.06, x: 1 },
 ] as const;
 const [, , HOLDER] = HANDS;
 
@@ -144,7 +146,7 @@ export const fondue: Scene = {
   cue: 1.42,
   beat: BEAT,
   reveal: 2.06,
-  props: [SHUTTER, SILL, BACK, FRONT, ...FORKS, STRAND, PLOP, ...EATERS.flatMap(({ hand }) => [hand.palm, hand.fist]), HOLDER.palm, HOLDER.fist],
+  props: [SHUTTER, SILL, BACK, FRONT, ...FORKS, STRAND, PLOP, ...EATERS.flatMap(({ hand }) => hand), HOLDER.palm, HOLDER.fist],
   endings: ENDINGS,
   look: () => ({ mood: "berry", pattern: "plain", set: HUT }),
   stage: (rnd: Chance, pool) => {
@@ -202,8 +204,8 @@ export const fondue: Scene = {
         const fork = forks[i];
         const grip = along(fork, 52);
         if (grip.y < -halfHeight - 40) return;
-        const { hand } = EATERS[i];
-        p.sprite(hand.palm, grip.x, grip.y, 0.54, fork.turn + Math.PI);
+        const [palm, fist, arm] = EATERS[i].hand;
+        p.sprite(palm, grip.x, grip.y, 0.54, fork.turn + Math.PI);
         // Whatever has been in there doesn't come out without a thread.
         const pulled = r < 0 ? t - (DIP + order.indexOf(i) * 0.12 + 0.28) : r - 0.38;
         if (pulled > 0 && pulled < 0.42 && fork.up > 4) p.sprite(STRAND, fork.x, fork.y - 1, 1 - pulled, 0, Math.max(0.1, (pot.y + 3 - fork.y) / 24));
@@ -212,7 +214,8 @@ export const fondue: Scene = {
           const lost = DIP + order.indexOf(i) * 0.12 + 0.34;
           if (t < lost && t > 0.26) p.sprite(cast(i), along(fork, 4).x, along(fork, 4).y, 0.86, fork.turn * 0.5);
         }
-        p.sprite(hand.fist, grip.x, grip.y, 0.54, fork.turn + Math.PI);
+        p.sprite(fist, grip.x, grip.y, 0.54, fork.turn + Math.PI);
+        p.sprite(arm, grip.x, grip.y, 0.54, fork.turn + Math.PI);
       });
 
       // Everybody's catch, threaded one behind the other.

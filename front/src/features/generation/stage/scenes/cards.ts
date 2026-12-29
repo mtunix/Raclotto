@@ -5,7 +5,7 @@ import { type Chance, between, easeIn, easeInOut, easeOut, hump, lerp, pick, ram
 import { HOME, settled } from "../pan";
 import type { Picture } from "../picture";
 import { COLORS, pencil, snippets } from "../props";
-import { HANDS } from "../puppets";
+import { HANDS, touch } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
 import { castOf } from "./kit";
@@ -38,7 +38,8 @@ const table = (back: string) => cutout(() => [
   pen("-184,-330 -170,-338 -156,-326 -146,-332", 3, "#A9764D"),
   cut("-214,-262! -118,-250! -112,-262 -104,-250 -110,-238! -216,-252!", COLORS.steel, { paper: "foil", lift: 1.8, stray: 0.4 }),
   // The honest part of the deck.
-  ...[[4, 5, 6], [2, 1, 3], [0, -3, 1]].flatMap(([x, y, degrees]) => put(cardBack(back), 176 + x, 300 + y, 0.84, 12 + degrees)),
+  ...[[4, 5, 6], [2, 1, 3]].flatMap(([x, y, degrees]) => put([cut(CARD, COLORS.cream, { lift: 1.4, stray: 0.6 })], 176 + x, 300 + y, 0.84, 12 + degrees)),
+  ...put(cardBack(back), 176, 297, 0.84, 13),
   // Who owes whom, in strokes.
   ...put([
     tear("-50,-40! 48,-46! 52,42! -46,48!", COLORS.cream, 1.8, { paper: "squared", lift: 1.4 }),
@@ -69,7 +70,7 @@ const SLEEVE = cutout(() => [
   // Mended at the elbow.
   cut("-36,-300! 40,-306! 46,-206! -30,-200!", COLORS.kraft, { lift: 1 }),
   ...["-30,-292 -24,-288", "-4,-298 4,-296", "28,-296 32,-288", "38,-262 32,-256", "38,-226 34,-220", "16,-210 8,-206", "-18,-208 -22,-214", "-32,-242 -26,-248"].map((stitch) => pen(stitch, 2.6, COLORS.cream)),
-], { lift: 7, coarse: 0.9 });
+], { lift: 7, coarse: 0.75 });
 
 const [PLAYER, , CHEAT, HOLDER] = HANDS;
 
@@ -117,7 +118,7 @@ export const cards: Scene = {
   cue: 1.45,
   beat: 0.6,
   reveal: 2.05,
-  props: [FACE, ACE, SLEEVE, CHEAT.flat, PLAYER.finger, PLAYER.flat, HOLDER.palm, HOLDER.fist],
+  props: [FACE, ACE, SLEEVE, CHEAT.flat, PLAYER.finger, PLAYER.flat, PLAYER.arm, HOLDER.palm, HOLDER.fist],
   endings: ENDINGS,
   look: (rnd) => ({ mood: "night", pattern: "plain", set: tableOf(rnd) }),
   stage: (rnd, pool) => {
@@ -211,11 +212,11 @@ export const cards: Scene = {
 
       // Somebody on this side of the table has eyes.
       const points = easeOut(ramp(t, 1.14, 1.28)) * (1 - easeIn(ramp(r, 0, 0.1)));
-      if (points > 0) p.sprite(PLAYER.finger, 14 + (1 - points) * 20, lerp(halfHeight + 10, -2, points) + 2.4 * hump(ramp(round, 0.6, 1)), 0.62, -0.18);
+      if (points > 0) touch(p, PLAYER, "finger", 14 + (1 - points) * 20, lerp(halfHeight + 10, -2, points) + 2.4 * hump(ramp(round, 0.6, 1)), 0.62, -0.18);
       if (r > 0 && slam < 0.46) {
         const down = r < CAUGHT ? easeIn(ramp(r, 0.06, CAUGHT)) : 1 - easeIn(ramp(slam, 0.22, 0.44));
         p.raised = 14 * (1 - down);
-        p.sprite(PLAYER.flat, -4 + (1 - down) * 12, lerp(halfHeight + 16, 18, down) + ring(slam, 30, 12) * 2, lerp(0.95, 0.78, down), -0.08);
+        touch(p, PLAYER, "flat", -4 + (1 - down) * 12, lerp(halfHeight + 16, 18, down) + ring(slam, 30, 12) * 2, lerp(0.95, 0.78, down), -0.08);
         p.raised = 0;
       }
     };

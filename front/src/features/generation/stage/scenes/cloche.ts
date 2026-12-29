@@ -53,7 +53,7 @@ const CLOCHE = cutout(() => [
   cut("92,-216! 150,-168 190,-92 196,-24! 150,-24! 146,-100 122,-166", "#9F9E9C", { paper: "foil", lift: 0.6 }),
   cut("-172,-44! -164,-104 -130,-158 -92,-186! -84,-174! -120,-140 -144,-92 -150,-42!", "#E4E3DD", { lift: 0.5 }),
   cut("-226,-24! 224,-30! 228,0! -224,4!", "#CFCEC9", { paper: "foil", lift: 1.8, stray: 0.6 }),
-], { lift: 5, coarse: 0.9 });
+], { lift: 5, coarse: 0.8 });
 
 /** The waiter, in parts: the coat ends at the table, 0/0 is where the neck goes in. */
 const JACKET = cutout(() => [

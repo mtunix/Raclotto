@@ -52,7 +52,7 @@ const WHEEL = cutout(() => [
   }),
   cut("-184,-12! 190,-20! 192,4! 152,14 120,6 86,20 52,8 20,24 -20,8 -70,22 -112,8 -150,18 -186,8!", COLORS.butter, { lift: 1.6 }),
   ...pin(-150, 42, 7),
-], { lift: 5, coarse: 0.9 });
+], { lift: 5, coarse: 0.8 });
 
 /** The slide, one cut-out for each length it has: whoever moves this swaps them. */
 const POINTS = ["0,-12", "-12,28", "-46,92", "-40,156", "6,206", "76,230", "146,224", "204,194"];
@@ -83,7 +83,7 @@ const tongue = (count: number) => {
         ? [cut(`${along(0.96, 0.95)}! ${along(0.3, 1)} ${along(-0.96, 0.96)}! ${x + 46},${y + 24} ${x + 50},${y - 16} ${x + 18},${y - 50}`, COLORS.cheese, { lift: 1.6 })]
         : [cut(oval(x, y, left, left * 0.95), "#FFE08A", { lift: 2.6, stray: 0.8 }), pen(spiral, 3, "#B9791F")]),
     ];
-  }, { lift: 5, coarse: 0.9 });
+  }, { lift: 5, coarse: 0.65 });
 };
 const TONGUES = [2, 3, 5, 6, 8].map(tongue);
 
@@ -131,7 +131,7 @@ const SLAB = cutout(() => [
     lift: 1.2, stray: 1.4,
     holes: [oval(-206, -120, 15, 17), oval(216, -128, 13), oval(-204, 126, 17, 15), oval(208, 118, 20, 18), oval(-128, 146, 9), oval(120, -156, 9, 8)].join(""),
   }),
-], { lift: 4, coarse: 0.75 });
+], { lift: 4, coarse: 0.6 });
 /** On a slice of the wheel; somebody looks over its edge and thinks nobody sees. */
 const NIBBLED: Ending = {
   props: [SLAB, ...MOUSE],

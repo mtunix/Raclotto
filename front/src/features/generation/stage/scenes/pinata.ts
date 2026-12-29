@@ -46,19 +46,17 @@ const COURTYARD = cutout(() => [
   pen("-220,-168 -112,-171", 5, COLORS.cream),
   cut("-252,-246! -210,-238! -212,-94! -254,-84!", "#3E8B8A", { lift: 2.6 }),
   cut("-122,-242! -82,-252! -78,-88! -122,-98!", "#3E8B8A", { lift: 2.6 }),
-  ...[-216, -190, -164, -138].flatMap((y) => [pen(`-246,${y} -216,${y + 3}`, 2.4, "#2A6665"), pen(`-116,${y + 3} -88,${y - 1}`, 2.4, "#2A6665")]),
+  ...[-204, -166, -128].flatMap((y) => [pen(`-246,${y} -216,${y + 3}`, 2.4, "#2A6665"), pen(`-116,${y + 3} -88,${y - 1}`, 2.4, "#2A6665")]),
   cut("-242,-94! -94,-99! -92,-80! -240,-76!", COLORS.cream, { lift: 3 }),
   // The floor, in tiles nobody measured.
   tear("-254,262! -90,256! 40,266! 168,258! 256,264! 254,432! -256,436!", "#C7603B", 1.8, { lift: 2 }),
   ...["-248,316 0,322 250,312", "-250,374 10,378 250,370", "-150,264 -190,430", "-52,262 -68,432", "46,268 50,430", "142,264 172,428"].map((joint) => pen(joint, 2.4, "#9C4527")),
   // The neighbour's agave.
-  ...[[-52, 0.8], [48, 0.9], [-26, 1.1], [24, 1.15], [0, 1.3]].flatMap(([degrees, scale]) => leaf(202, 262, degrees, scale)),
+  ...[[-44, 0.9], [38, 1.05], [-6, 1.3]].flatMap(([degrees, scale]) => leaf(202, 262, degrees, scale)),
   cut("164,252! 242,248! 232,322! 176,324!", COLORS.cream, { lift: 2.4 }),
-  cut("164,274! 241,270! 239,288! 167,292!", MAGENTA, { lift: 0.6 }),
   thread("-262,-404 -130,-366 0,-352 130,-364 262,-398", 2.4, COLORS.choc),
   ...[[-206, -390, 14], [-128, -368, 9], [-46, -356, 2], [38, -354, -2], [122, -364, -8], [204, -384, -14]].flatMap(([x, y, degrees], i) => flag(x, y, [MAGENTA, COLORS.cream, COLORS.red, "#3E8B8A"][i % 4], degrees)),
   ...put(snippets(MAGENTA, COLORS.cheese, "#3E8B8A", COLORS.cream), -400, 60, 1.2),
-  ...put(snippets(COLORS.cheese, MAGENTA, COLORS.red), 410, 170, 1.2),
 ]);
 
 const POT = cutout(() => [
@@ -153,7 +151,7 @@ function donkey(p: Picture, { tucked, dangle, look, smug, nod }: Mood, halves: "
 const MAT = cutout(() => [
   tear("-250,-176! 246,-186! 252,170! -246,180!", COLORS.cheese, 1.8, { lift: 1 }),
   ...[-170, -118, 118].map((y, i) => fringe(-240, 240, y, i % 2 ? COLORS.cream : MAGENTA, 46)).reverse(),
-], { coarse: 0.8, lift: 4 });
+], { coarse: 0.65, lift: 4 });
 /** It is back on its rope in no time, held together by tape, and has opinions. */
 const PATCHED: Ending = {
   props: [MAT, PLASTER],
@@ -192,7 +190,7 @@ export const pinata: Scene = {
   cue: 1.5,
   beat: BEAT,
   reveal: 1.95,
-  props: [REAR, FRONT, LEG, HEAD, PUPIL, LID, ROPE, STICK, POT, HITTER.palm, HITTER.fist, HOLDER.palm, HOLDER.fist],
+  props: [REAR, FRONT, LEG, HEAD, PUPIL, LID, ROPE, STICK, POT, HITTER.palm, HITTER.fist, HITTER.arm, HOLDER.palm, HOLDER.fist],
   endings: ENDINGS,
   look: () => ({ mood: "cheese", pattern: "plain", set: COURTYARD }),
   stage: (rnd: Chance, pool) => {
@@ -309,6 +307,7 @@ export const pinata: Scene = {
         p.sprite(HITTER.palm, 0, 0, 0.62);
         p.sprite(STICK, 0, 0);
         p.sprite(HITTER.fist, 0, 0, 0.62);
+        p.sprite(HITTER.arm, 0, 0, 0.62);
         p.pop();
       }
       // A few fall out from the mere excitement, and off the table.
