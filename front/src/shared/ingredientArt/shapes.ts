@@ -1,46 +1,41 @@
-/**
- * The hand every drawing shares: light from the top left, a flat fill with one shade, one highlight, and the logo's
- * outline on top. Paths use only absolute M, L, C, Q and Z, so that `at` can move and turn them and `body` can shade them.
- */
+/** The hand every drawing shares: how its pieces are cut, put in place and marked. */
 import { type Drawing, GRID, OUTLINE, type Shape } from "./drawing";
+import { dense } from "./cut";
+import { type Move, type Point, mapPath, outlinesOf, round, through } from "./path";
 
 export const INK = OUTLINE.stroke;
+/** What marks are drawn with, unless they have a colour of their own. */
+export const PEN = "#33221A";
 const DETAIL_WIDTH = 3;
 /** Lines thinner than this vanish at the size of a reel. */
 const THINNEST = 2;
 
-const round = (value: number) => Math.round(value * 10) / 10;
-
-type Point = readonly [x: number, y: number];
-type Move = (x: number, y: number) => Point;
-
-const partsOf = (d: string) =>
-    (d.match(/[MLCQZ][^MLCQZ]*/g) ?? []).map((part) => {
-        const numbers = part.slice(1).match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
-        const points: Point[] = [];
-        for (let i = 0; i + 1 < numbers.length; i += 2) points.push([numbers[i], numbers[i + 1]]);
-        return { command: part[0], points };
-    });
-
-const mapPath = (d: string, move: Move) =>
-    partsOf(d).map(({ command, points }) => command + points.map(([x, y]) => move(x, y).map(round).join(" ")).join(" ")).join("");
-
-function mover(x: number, y: number, scale: number, degrees: number): Move {
+function mover(x: number, y: number, scale: number, degrees: number, middle: number): Move {
     const angle = (degrees * Math.PI) / 180;
     const [cos, sin] = [Math.cos(angle) * scale, Math.sin(angle) * scale];
-    const middle = GRID / 2;
     return (px, py) => [x + (px - middle) * cos - (py - middle) * sin, y + (px - middle) * sin + (py - middle) * cos];
 }
 
-/** The drawing with its middle at x, y, smaller and turned; the outline keeps its width. */
-export function at(drawing: Drawing, x: number, y: number, scale = 1, degrees = 0): Shape[] {
-    const move = mover(x, y, scale, degrees);
+function moved(drawing: Drawing, move: Move, scale: number, degrees: number, thinnest: number): Shape[] {
     return drawing.map((shape) => {
-        const { strokeWidth } = shape;
-        const thinner = strokeWidth === undefined || strokeWidth === OUTLINE.strokeWidth ? {} : { strokeWidth: Math.max(THINNEST, round(strokeWidth * scale)) };
-        return { ...shape, ...thinner, d: mapPath(shape.d, move) };
+        const { d, holes, strokeWidth, lift, torn, turn = 0 } = shape;
+        return {
+            ...shape,
+            d: mapPath(d, move),
+            ...(holes && { holes: mapPath(holes, move) }),
+            ...(strokeWidth && { strokeWidth: Math.max(Math.min(thinnest, strokeWidth), strokeWidth * scale) }),
+            ...(lift && { lift: lift * scale }),
+            ...(torn && { torn: torn * scale }),
+            ...(degrees && { turn: turn + degrees }),
+        };
     });
 }
+
+/** A food's drawing with its middle at x, y, smaller and turned, as one of several in a food; its marks stay wide enough to be seen in a list. */
+export const at = (drawing: Drawing, x: number, y: number, scale = 1, degrees = 0) => moved(drawing, mover(x, y, scale, degrees, GRID / 2), scale, degrees, THINNEST);
+
+/** Any other drawing, which lies around its 0/0, with that at x, y. */
+export const put = (drawing: Drawing, x: number, y: number, scale = 1, degrees = 0) => moved(drawing, mover(x, y, scale, degrees, 0), scale, degrees, 0);
 
 /** A smooth curve through "x y x y …"; an exclamation mark after a point makes it a corner. */
 export function curve(points: string, closed = false): string {
@@ -83,6 +78,29 @@ export function box(x: number, y: number, width: number, height: number, r: numb
     return `M${x + r} ${y}L${right - r} ${y}Q${right} ${y} ${right} ${y + r}L${right} ${bottom - r}Q${right} ${bottom} ${right - r} ${bottom}L${x + r} ${bottom}Q${x} ${bottom} ${x} ${bottom - r}L${x} ${y + r}Q${x} ${y} ${x + r} ${y}Z`;
 }
 
+/** A band along a curve, as wide as `from` at its beginning and `to` at its rounded end: a tentacle, hose, noodle or rope. */
+export function ribbon(points: string, from: number, to: number) {
+    const line = dense(outlinesOf(curve(points))[0], 6, false);
+    const last = line.length - 1;
+    /** The place at that share of the length, `aside` from the middle by a share of half the width. */
+    const on = (share: number, aside = 0): Point => {
+        const i = Math.round(share * last);
+        const [[ax, ay], [bx, by]] = [line[Math.max(0, i - 2)], line[Math.min(last, i + 2)]];
+        const long = Math.hypot(bx - ax, by - ay) || 1;
+        const half = (widthAt(share) / 2) * aside;
+        return [line[i][0] - ((by - ay) / long) * half, line[i][1] + ((bx - ax) / long) * half];
+    };
+    const widthAt = (share: number) => from + (to - from) * share ** 0.85;
+    const [tip, near] = [line[last], line[Math.max(0, last - 2)]];
+    const ahead = Math.atan2(tip[1] - near[1], tip[0] - near[0]);
+    const end = Array.from({ length: 5 }, (_, i): Point => {
+        const angle = ahead + Math.PI / 2 - ((i + 1) / 6) * Math.PI;
+        return [tip[0] + (Math.cos(angle) * to) / 2, tip[1] + (Math.sin(angle) * to) / 2];
+    });
+    const edge = (aside: number) => line.map((_, i) => on(i / last, aside));
+    return { form: through([...edge(1), ...end, ...edge(-1).reverse()], true), on, widthAt };
+}
+
 /** A star with `points` rounded tips, such as a tomato's calyx. */
 export function star(x: number, y: number, outer: number, inner: number, points: number, degrees = 0): string {
     const nodes = Array.from({ length: points * 2 }, (_, i) => {
@@ -94,48 +112,44 @@ export function star(x: number, y: number, outer: number, inner: number, points:
 }
 
 /** Makes a drawing when it is first asked for: an evening needs twenty of the two hundred, and a phone feels them all. */
-export function once(draw: () => Drawing): () => Drawing {
-    let drawn: Drawing | undefined;
+export function once<Made extends object = Drawing>(draw: () => Made): () => Made {
+    let drawn: Made | undefined;
     return () => (drawn ??= draw());
 }
 
-export const flat = (d: string, fill: string, opacity?: number): Shape => (opacity === undefined ? { d, fill } : { d, fill, opacity });
-export const inked = (d: string, fill: string): Shape => ({ d, fill, ...OUTLINE });
-export const line = (d: string, strokeWidth = DETAIL_WIDTH, stroke: string = INK): Shape => ({ d, stroke, strokeWidth });
-export const shine = (d: string, strokeWidth = 5): Shape => ({ d, stroke: "#FFFFFF", strokeWidth, opacity: 0.65 });
+type Way = Omit<Shape, "d" | "fill" | "stroke" | "strokeWidth">;
+const isPath = (form: string) => form.startsWith("M");
 
-/** How far apart the points along an outline are, about: further, and a long shade shows its corners. */
-const STRIDE = 7;
+/** A piece of paper, cut along a path or through the points `curve` takes. */
+export const cut = (form: string, fill: string, way?: Way): Shape => ({ d: isPath(form) ? form : blob(form), fill, ...way });
+/** The same, torn. */
+export const tear = (form: string, fill: string, torn = 2.2, way?: Way): Shape => cut(form, fill, { torn, ...way });
+/** Painted or printed on the piece below: no paper of its own. */
+export const flat = (form: string, fill: string, opacity?: number): Shape => cut(form, fill, opacity === undefined ? { lift: 0 } : { lift: 0, opacity });
+/** A mark by pen along a path or through points. */
+export const pen = (form: string, strokeWidth = 2.6, stroke: string = PEN): Shape => ({ d: isPath(form) ? form : curve(form), stroke, strokeWidth });
+/** A thread, whisker or wire: a line with a shadow. */
+export const thread = (form: string, strokeWidth = 1.4, stroke = "#F4E9D3", lift = 2): Shape => ({ ...pen(form, strokeWidth, stroke), lift });
 
-/** Points along each closed outline of the path. */
-export function outlinesOf(d: string): Point[][] {
-    const outlines: Point[][] = [];
-    for (const { command, points } of partsOf(d)) {
-        if (command === "M") outlines.push([points[0]]);
-        const outline = outlines[outlines.length - 1];
-        // Each segment draws on from where the last one ended.
-        const size = { M: 0, L: 1, Q: 2, C: 3 }[command] ?? 0;
-        for (let i = 0; size > 0 && i < points.length; i += size) {
-            const nodes = [outline[outline.length - 1], ...points.slice(i, i + size)];
-            const [from, to] = [nodes[0], nodes[size]];
-            const steps = 2 + Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / STRIDE);
-            for (let step = 1; step <= steps; step++) outline.push(between(nodes, step / steps));
-        }
-    }
-    return outlines;
+/** A brass split pin, which holds a joint. */
+export const pin = (x: number, y: number, r = 6): Shape[] => [
+    cut(oval(x, y, r), "#C9962F", { lift: 1.4, stray: 0 }),
+    flat(oval(x - r * 0.28, y - r * 0.34, r * 0.34, r * 0.24, -35), "#FFEDB4"),
+];
+
+/** A strip of sticky tape with its middle at x, y. */
+export function tape(x: number, y: number, degrees = 0, width = 74, color = "#F0DEAA"): Shape[] {
+    const teeth = (side: 1 | -1) => Array.from({ length: 9 }, (_, i) => `L${side * (width / 2 - (i % 2) * 3)} ${side * (-13 + i * 3.25)}`).join("");
+    return put(
+        [cut(`M${width / 2} -13${teeth(1)}${teeth(-1)}Z`, color, { lift: 0.6, stray: 0, opacity: 0.8 }), pen(`${6 - width / 2},-8 0,-5 ${width / 2 - 12},-8`, 2.4, "#FFF6DC")],
+        x, y, 1, degrees,
+    );
 }
 
-/** De Casteljau: the point at `t` of the curve these nodes span. */
-function between(nodes: readonly Point[], t: number): Point {
-    const points = nodes.map(([x, y]) => [x, y]);
-    for (let left = points.length - 1; left > 0; left--) {
-        for (let i = 0; i < left; i++) {
-            points[i][0] += (points[i + 1][0] - points[i][0]) * t;
-            points[i][1] += (points[i + 1][1] - points[i][1]) * t;
-        }
-    }
-    return [points[0][0], points[0][1]];
-}
+// Drawings from before there was paper: a piece loses its outline, a highlight fades.
+export const inked = (d: string, fill: string): Shape => ({ d, fill });
+export const line = (d: string, strokeWidth = DETAIL_WIDTH, stroke: string = PEN): Shape => ({ d, stroke, strokeWidth });
+export const shine = (d: string, strokeWidth = 5): Shape => ({ d, stroke: "#FFF8E6", strokeWidth, opacity: 0.35 });
 
 function contains(outline: readonly Point[], [x, y]: Point): boolean {
     let inside = false;
@@ -149,7 +163,8 @@ function contains(outline: readonly Point[], [x, y]: Point): boolean {
 
 /** What of the form the light from the top left reaches: its outline, drawn in by `depth` where it faces away. */
 function litPart(d: string, depth: number): string {
-    return outlinesOf(d).map((outline) => {
+    return outlinesOf(d).map((sparse) => {
+        const outline = dense(sparse, 7, true);
         const count = outline.length;
         const ahead = (i: number) => outline[(i + 1) % count];
         const area = outline.reduce((sum, [x, y], i) => sum + x * ahead(i)[1] - ahead(i)[0] * y, 0);
@@ -167,7 +182,7 @@ function litPart(d: string, depth: number): string {
     }).join("");
 }
 
-/** A form with its shade at the lower right, `depth` wide, and what lies on it below its outline. */
+/** A form in two papers: the darker one shows at the lower right, `depth` wide. */
 export function body(d: string, fill: string, shade: string, details: Drawing = [], depth = 9): Shape[] {
-    return [flat(d, shade), flat(litPart(d, depth), fill), ...details, line(d, OUTLINE.strokeWidth)];
+    return [cut(d, shade), cut(litPart(d, depth), fill, { lift: 1.2 }), ...details];
 }

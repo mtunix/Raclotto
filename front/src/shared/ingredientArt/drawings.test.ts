@@ -7,7 +7,7 @@ import * as sauces from "./drawings/sauces";
 import * as vegetables from "./drawings/vegetables";
 import { fold } from "./foodNames";
 import { FOODS, SAUCES } from "./foods";
-import { outlinesOf } from "./shapes";
+import { outlinesOf } from "./path";
 
 const DRAWINGS = Object.entries({ ...vegetables, ...fruit, ...animals, ...pantry, ...sauces }).concat(
     [...neutralFills, ...neutralSauces].map((draw, i) => [`neutral ${i}`, draw]),
@@ -17,8 +17,8 @@ const NUMBERS = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
 describe.each(DRAWINGS)("the drawing %s", (_, draw) => {
     const drawing = draw();
 
-    it("has few shapes, each of them painted", () => {
-        expect(drawing.length).toBeGreaterThanOrEqual(4);
+    it("has few pieces, each of them painted", () => {
+        expect(drawing.length).toBeGreaterThanOrEqual(3);
         // The stage paints them on phones.
         expect(drawing.length).toBeLessThanOrEqual(26);
         for (const { fill, stroke, strokeWidth } of drawing) expect(fill ?? (stroke && strokeWidth)).toBeTruthy();

@@ -1,6 +1,6 @@
 /** Sauces by what they come in: dips in a bowl, what is poured in a bottle, what is spooned in a jar. */
 import type { Drawing } from "../drawing";
-import { blob, body, box, curve, dots, flat, inked, line, once, oval } from "../shapes";
+import { blob, body, box, curve, dots, flat, inked, line, once, oval, cut, pen } from "../shapes";
 
 const LEAF = "#6FA52B";
 
@@ -27,18 +27,17 @@ const PALE_GREEN: Paint = { fill: "#B9D565", shade: "#8AA935", light: "#E3F0AE" 
 const BROWN: Paint = { fill: "#A2602E", shade: "#6D3A15", light: "#D59A63" };
 const DARK_BROWN: Paint = { fill: "#6B3B26", shade: "#442213", light: "#A97356" };
 
-const SWIRL = "M28 32Q42 21 58 29Q68 36 54 42Q40 45 40 36M68 26Q79 31 76 41";
+const SWIRL = "30,34 42,25 60,28 64,37 50,42 40,36 48,32";
 
 /** A dip seen from above the rim, with a run down its front so that its colour shows on a reel; what floats on it keeps within x 18 to 82 and y 22 to 46. */
 const bowl = ({ fill, shade, light }: Paint, topping: Drawing = []): Drawing => [
-    ...body("M6 36L94 36C96 68 78 93 50 93C22 93 4 68 6 36Z", "#FFF3DC", "#DCC39A", [line("M13 62Q50 82 87 62", 5, "#D9782C")]),
-    inked(oval(50, 35, 44, 27), "#FFF9EC"),
-    flat(oval(50, 34, 37, 21), shade),
-    flat(oval(49, 32, 35, 18), fill),
-    line(oval(50, 34, 37, 21), 3),
-    flat("M30 46L30 60C30 71 40 72 41 66C42 63 48 63 48 68L48 72C48 81 60 81 60 72L60 47Z", fill),
-    line("M30 51L30 60C30 71 40 72 41 66C42 63 48 63 48 68L48 72C48 81 60 81 60 72L60 54", 3.5),
-    ...(topping.length > 0 ? topping : [line(SWIRL, 4.5, light)]),
+    cut("5,36! 95,34! 92,60 74,86 50,92 27,87 9,62", "#7FA3AC"),
+    cut("10,58! 50,72 91,56! 88,65! 50,82 13,67!", "#F4E9D3", { lift: 0.5 }),
+    cut(oval(50, 35, 45, 26), "#F4E9D3", { lift: 1.6, stray: 1.4 }),
+    cut(oval(50, 35, 38, 20), shade, { lift: 0.5, stray: 1.4 }),
+    cut(oval(49, 34, 35, 17), fill, { lift: 0.5, stray: 1.4 }),
+    cut("29,45! 62,47! 61,72 55,80 49,72 47,62 41,62 39,70 33,68", fill, { lift: 1.6 }),
+    ...(topping.length > 0 ? topping : [pen(SWIRL, 3.6, light)]),
 ];
 
 const HERBS = flat(`${oval(28, 32, 5, 3, 30)}${oval(44, 41, 5, 3, -20)}${oval(52, 23, 5, 3, 40)}${oval(66, 40, 5, 3, 10)}${oval(74, 28, 5, 3, -40)}${oval(38, 22, 4, 2.4, 0)}`, "#5C9430");
@@ -47,12 +46,12 @@ const CLOVE = once(() => [inked(blob("82 18! 78 32 74 44 60 48 50 42 52 30 64 24
 
 /** A squeeze bottle; its label carries a dollop. */
 const squeezed = ({ fill, shade, light }: Paint, cap: string): Drawing => [
-    inked("M45 6L55 6L60 24L40 24Z", cap),
-    ...body("M32 24L68 24Q76 34 76 46L76 84Q76 94 66 94L34 94Q24 94 24 84L24 46Q24 34 32 24Z", fill, shade, [
-        flat(box(24, 50, 52, 28, 1), "#FFF6E0"),
-        flat("M50 53C56 60 60 64 60 69C60 76 40 76 40 69C40 64 44 60 50 53Z", fill),
-    ]),
-    line("M34 36Q33 38 33 42", 5, light),
+    cut("46,4! 55,5! 61,25! 39,25!", cap),
+    cut("33,23! 67,24! 77,38 76,90! 25,91! 24,38", shade, { lift: 1.6 }),
+    cut("33,23! 60,24! 68,38 67,87! 27,88! 25,38", fill, { lift: 0.6 }),
+    cut("22,49! 78,47! 78,76! 23,79!", "#F4E9D3", { lift: 1, stray: 1.4 }),
+    cut("51,51! 57,61 60,68 51,75 41,69 44,60", fill, { lift: 0.8 }),
+    pen("33,34 32,42", 3, light),
 ];
 
 /** A narrow glass bottle, for what is splashed. */
@@ -75,7 +74,7 @@ const flameBadge = flat("M50 59C52 64 60 66 58 73C57 82 43 82 42 74C41 69 46 69 
 
 export const ketchup = once(() => squeezed(RED, "#FFF6E0"));
 export const mustard = once(() => squeezed(MUSTARD, "#C5391F"));
-export const mayonnaise = once(() => squeezed(WHITE, "#4F86A8").map((shape) => (shape.fill === "#FFF6E0" ? { ...shape, fill: "#9CC3DA" } : shape)));
+export const mayonnaise = once(() => squeezed(WHITE, "#4F86A8").map((shape) => (shape.fill === "#F4E9D3" ? { ...shape, fill: "#7FA3AC" } : shape)));
 export const remoulade = once(() => bowl(CREAM, [HERBS, flat(dots("34 40 60 32 55 47", 3.4), "#E9A020")]));
 
 export const whiteSauce = once(() => bowl(WHITE));

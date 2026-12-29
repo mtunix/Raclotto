@@ -1,8 +1,9 @@
-import { GLOW, SPRITE, type GooStyle, type Picture } from "../picture";
-import type { Pattern, View } from "../scene";
+import { GLOW, SHADOW, type GooStyle, type Picture } from "../picture";
+import type { Backdrop, Pattern, View } from "../scene";
 import type { Sprite } from "../sprite";
-import { Atlas } from "./atlas";
+import { Atlas, type Patch } from "./atlas";
 import { type Frame, type Renderer, unitFor } from "./renderer";
+import { Scenery } from "./scenery";
 import {
   BACKDROP_FRAGMENT,
   BLOB_FRAGMENT,
@@ -11,6 +12,7 @@ import {
   QUAD_FRAGMENT,
   QUAD_VERTEX,
   SCREEN_VERTEX,
+  SET_FRAGMENT,
 } from "./shaders";
 
 /**
@@ -80,6 +82,7 @@ export class WebglRenderer implements Renderer {
   private readonly backdrop: Program;
   private readonly blobs: Program;
   private readonly surface: Program;
+  private readonly set: Program;
   private readonly programs: readonly Program[];
   private readonly compiler: unknown;
   private readonly buffers: WebGLBuffer[];
@@ -95,6 +98,9 @@ export class WebglRenderer implements Renderer {
   private readonly bytes: Uint32Array;
   private readonly blobFloats: Float32Array;
   private unit = 1;
+  private readonly scenery = new Scenery();
+  private readonly setTexture: WebGLTexture;
+  private setSteps = 0;
 
   constructor(gl: WebGLRenderingContext, canvas: HTMLCanvasElement, picture: Picture) {
     this.gl = gl;
@@ -103,7 +109,8 @@ export class WebglRenderer implements Renderer {
     this.backdrop = new Program(gl, SCREEN_VERTEX, BACKDROP_FRAGMENT);
     this.blobs = new Program(gl, BLOB_VERTEX, BLOB_FRAGMENT);
     this.surface = new Program(gl, SCREEN_VERTEX, GOO_FRAGMENT);
-    this.programs = [this.quads, this.backdrop, this.blobs, this.surface];
+    this.set = new Program(gl, SCREEN_VERTEX, SET_FRAGMENT);
+    this.programs = [this.quads, this.backdrop, this.blobs, this.surface, this.set];
     this.compiler = gl.getExtension("KHR_parallel_shader_compile");
     this.sprites = new Atlas(gl);
 
@@ -125,6 +132,7 @@ export class WebglRenderer implements Renderer {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
 
+    this.setTexture = gl.createTexture();
     this.field = gl.createTexture();
     this.fieldTarget = gl.createFramebuffer();
     gl.disable(gl.DEPTH_TEST);
@@ -158,6 +166,10 @@ export class WebglRenderer implements Renderer {
     this.view = { halfWidth: w / this.unit / 2, halfHeight: h / this.unit / 2 };
   }
 
+  build(set: Sprite, dark: boolean, until: number) {
+    return this.scenery.build(set, dark, this.view, this.unit, until);
+  }
+
   clear() {
     const { gl } = this;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -165,14 +177,10 @@ export class WebglRenderer implements Renderer {
     gl.clear(gl.COLOR_BUFFER_BIT);
   }
 
-  draw({ picture, backdrop: { colors, pattern, strength, heat }, seconds, iris }: Frame) {
-    const { gl, canvas, unit } = this;
+  draw({ picture, backdrop, onSet, seconds }: Frame) {
+    const { gl, canvas } = this;
     if (gl.isContextLost()) return;
     const { width, height } = canvas;
-    const irisX = width / 2 + iris.x * unit;
-    const irisY = height / 2 + iris.y * unit;
-    // Shaders want a number.
-    const irisRadius = Math.min(iris.radius, 1e5) * unit;
 
     // The fields first, so the screen's framebuffer is bound only once.
     if (picture.goo.length > 0) this.fillBlobs(picture);
@@ -182,17 +190,8 @@ export class WebglRenderer implements Renderer {
 
     gl.viewport(0, 0, width, height);
     gl.disable(gl.BLEND);
-    this.use(this.backdrop, irisX, irisY, irisRadius);
-    gl.uniform2f(this.backdrop.uniform("u_size"), width, height);
-    gl.uniform1f(this.backdrop.uniform("u_unit"), unit);
-    this.color(this.backdrop, "u_middle", colors[0]);
-    this.color(this.backdrop, "u_edge", colors[1]);
-    this.color(this.backdrop, "u_mark", colors[2]);
-    gl.uniform1f(this.backdrop.uniform("u_pattern"), PATTERNS.indexOf(pattern));
-    gl.uniform1f(this.backdrop.uniform("u_strength"), strength);
-    gl.uniform1f(this.backdrop.uniform("u_time"), seconds);
-    gl.uniform1f(this.backdrop.uniform("u_heat"), heat * 0.9);
-    this.screen(this.backdrop);
+    if (onSet) this.paintSet();
+    else this.paintBackdrop(backdrop, seconds);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -200,15 +199,52 @@ export class WebglRenderer implements Renderer {
     let from = 0;
     for (let i = 0; i < picture.goo.length; i++) {
       const until = this.quadsBefore[i];
-      this.paintQuads(from, until, irisX, irisY, irisRadius);
+      this.paintQuads(from, until);
       if (!ownField) {
         this.paintField(picture, i);
         gl.viewport(0, 0, width, height);
       }
-      this.paintSurface(picture.goo[i].style, i, seconds, irisX, irisY, irisRadius);
+      this.paintSurface(picture.goo[i].style, i, seconds);
       from = until;
     }
-    this.paintQuads(from, quads, irisX, irisY, irisRadius);
+    this.paintQuads(from, quads);
+  }
+
+  private paintBackdrop({ colors, pattern, strength, heat }: Backdrop, seconds: number) {
+    const { gl, backdrop } = this;
+    gl.useProgram(backdrop.handle);
+    gl.uniform2f(backdrop.uniform("u_size"), this.canvas.width, this.canvas.height);
+    gl.uniform1f(backdrop.uniform("u_unit"), this.unit);
+    this.color(backdrop, "u_middle", colors[0]);
+    this.color(backdrop, "u_edge", colors[1]);
+    this.color(backdrop, "u_mark", colors[2]);
+    gl.uniform1f(backdrop.uniform("u_pattern"), PATTERNS.indexOf(pattern));
+    gl.uniform1f(backdrop.uniform("u_strength"), strength);
+    gl.uniform1f(backdrop.uniform("u_time"), seconds);
+    gl.uniform1f(backdrop.uniform("u_heat"), heat * 0.9);
+    this.screen(backdrop);
+  }
+
+  private paintSet() {
+    const { gl, scenery } = this;
+    gl.useProgram(this.set.handle);
+    gl.bindTexture(gl.TEXTURE_2D, this.setTexture);
+    if (scenery.steps !== this.setSteps) {
+      this.setSteps = scenery.steps;
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scenery.canvas);
+      this.smooth();
+    }
+    this.screen(this.set);
+  }
+
+  /** How the texture bound now is stretched; its sides may be of any length. */
+  private smooth() {
+    const { gl } = this;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
   dispose() {
@@ -217,6 +253,8 @@ export class WebglRenderer implements Renderer {
     for (const buffer of this.buffers) gl.deleteBuffer(buffer);
     for (const { handle } of this.programs) gl.deleteProgram(handle);
     gl.deleteTexture(this.field);
+    gl.deleteTexture(this.setTexture);
+    this.scenery.dispose();
     gl.deleteFramebuffer(this.fieldTarget);
     // Browsers keep only a few contexts and collect them late.
     gl.getExtension("WEBGL_lose_context")?.loseContext();
@@ -233,8 +271,7 @@ export class WebglRenderer implements Renderer {
     const middleY = this.canvas.height / 2;
     let painted = 0;
     let layer = 0;
-    let last: Sprite | null = null;
-    let patch: ReturnType<Atlas["patch"]>;
+    let patch: Patch | undefined;
     for (let i = 0; i < picture.count; i++) {
       while (layer < goo.length && goo[layer].at <= i) quadsBefore[layer++] = painted;
       const kind = kinds[i];
@@ -254,12 +291,9 @@ export class WebglRenderer implements Renderer {
       let lineWidth = 0;
       let localX = 1;
       let localY = 1;
-      if (kind === SPRITE) {
-        const sprite = sprites[i];
-        if (sprite !== last && sprite) {
-          last = sprite;
-          patch = atlas.patch(sprite);
-        }
+      const sprite = sprites[i];
+      if (sprite) {
+        patch = kind === SHADOW ? atlas.shadow(sprite) : atlas.patch(sprite);
         if (!patch) continue;
       } else if (kind === GLOW) {
         halfWidth = -1;
@@ -284,7 +318,7 @@ export class WebglRenderer implements Renderer {
         const at = (painted * 4 + corner) * QUAD_FLOATS;
         floats[at] = x + ax * u + bx * v;
         floats[at + 1] = y + ay * u + by * v;
-        if (kind === SPRITE && patch) {
+        if (sprite && patch) {
           floats[at + 2] = u < 0 ? patch.left : patch.right;
           floats[at + 3] = v < 0 ? patch.top : patch.bottom;
         } else {
@@ -307,10 +341,10 @@ export class WebglRenderer implements Renderer {
     return painted;
   }
 
-  private paintQuads(from: number, until: number, irisX: number, irisY: number, irisRadius: number) {
+  private paintQuads(from: number, until: number) {
     if (until <= from) return;
     const { gl, quads } = this;
-    this.use(quads, irisX, irisY, irisRadius);
+    gl.useProgram(quads.handle);
     gl.uniform2f(quads.uniform("u_size"), this.canvas.width, this.canvas.height);
     gl.bindTexture(gl.TEXTURE_2D, this.sprites.texture);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
@@ -374,10 +408,7 @@ export class WebglRenderer implements Renderer {
       this.fieldHeight = height;
       gl.bindTexture(gl.TEXTURE_2D, this.field);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      this.smooth();
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.field, 0);
     }
     gl.viewport(0, 0, width, height);
@@ -398,9 +429,9 @@ export class WebglRenderer implements Renderer {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   }
 
-  private paintSurface(style: GooStyle, layer: number, seconds: number, irisX: number, irisY: number, irisRadius: number) {
+  private paintSurface(style: GooStyle, layer: number, seconds: number) {
     const { gl, surface } = this;
-    this.use(surface, irisX, irisY, irisRadius);
+    gl.useProgram(surface.handle);
     gl.bindTexture(gl.TEXTURE_2D, this.field);
     gl.uniform2f(surface.uniform("u_size"), this.canvas.width, this.canvas.height);
     gl.uniform2f(surface.uniform("u_step"), 1 / this.fieldWidth, 1 / this.fieldHeight);
@@ -422,11 +453,6 @@ export class WebglRenderer implements Renderer {
     gl.bindBuffer(gl.ARRAY_BUFFER, this.cornerBuffer);
     this.point(program, "a_corner", 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  }
-
-  private use(program: Program, irisX: number, irisY: number, irisRadius: number) {
-    this.gl.useProgram(program.handle);
-    this.gl.uniform3f(program.uniform("u_iris"), irisX, irisY, irisRadius);
   }
 
   private point(program: Program, name: string, size: number, type: number, normalized: boolean, stride: number, offset: number) {

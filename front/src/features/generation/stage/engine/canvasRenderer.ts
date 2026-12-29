@@ -1,10 +1,12 @@
 import { INK } from "../pan";
-import { GLOW, SPRITE, type GooLayer, type GooStyle, type Picture } from "../picture";
+import { GLOW, SHADOW, SPRITE, type GooLayer, type GooStyle, type Picture } from "../picture";
 import type { View } from "../scene";
+import type { Sprite } from "../sprite";
 import { CanvasBackdrop } from "./canvasBackdrop";
 import { CanvasSprites, css } from "./canvasSprites";
 import { Goo, type Outline } from "./goo";
 import { type Frame, type Renderer, unitFor } from "./renderer";
+import { Scenery } from "./scenery";
 
 /**
  * Paints a `Picture` with a plain 2D canvas, for browsers without WebGL. There the processor usually paints every pixel,
@@ -42,6 +44,7 @@ export class CanvasRenderer implements Renderer {
   private readonly canvas: HTMLCanvasElement;
   private readonly brush: CanvasRenderingContext2D;
   private readonly backdrop = new CanvasBackdrop();
+  private readonly scenery = new Scenery();
   private readonly goo = new Goo();
   private unit = 1;
 
@@ -67,33 +70,23 @@ export class CanvasRenderer implements Renderer {
     this.view = { halfWidth: w / this.unit / 2, halfHeight: h / this.unit / 2 };
   }
 
+  build(set: Sprite, dark: boolean, until: number) {
+    return this.scenery.build(set, dark, this.view, this.unit, until);
+  }
+
   clear() {
     this.brush.setTransform(1, 0, 0, 1, 0, 0);
     this.brush.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.backdrop.forget();
   }
 
-  draw({ picture, backdrop, seconds, iris, detail }: Frame) {
+  draw({ picture, backdrop, onSet, seconds, detail }: Frame) {
     const { brush, canvas, unit } = this;
     const { width, height } = canvas;
-    this.backdrop.update(backdrop, seconds, detail, width, height, unit, this.view);
-    const opening = iris.radius < Infinity;
+    if (!onSet) this.backdrop.update(backdrop, seconds, detail, width, height, unit, this.view);
     brush.setTransform(1, 0, 0, 1, 0, 0);
     brush.globalAlpha = 1;
-    if (opening) {
-      brush.clearRect(0, 0, width, height);
-      brush.save();
-      brush.beginPath();
-      brush.arc(width / 2 + iris.x * unit, height / 2 + iris.y * unit, iris.radius * unit, 0, Math.PI * 2);
-      brush.clip();
-    }
-    brush.drawImage(this.backdrop.canvas, 0, 0);
-    if (opening) {
-      // Half of it is clipped away.
-      brush.strokeStyle = css(INK);
-      brush.lineWidth = 2.4 * unit;
-      brush.stroke();
-    }
+    brush.drawImage(onSet ? this.scenery.canvas : this.backdrop.canvas, 0, 0, width, height);
     let from = 0;
     for (const layer of picture.goo) {
       this.paintQuads(picture, from, layer.at);
@@ -101,7 +94,6 @@ export class CanvasRenderer implements Renderer {
       from = layer.at;
     }
     this.paintQuads(picture, from, picture.count);
-    if (opening) brush.restore();
   }
 
   dispose() {
@@ -109,6 +101,7 @@ export class CanvasRenderer implements Renderer {
     // Gives the canvases' memory back at once on iOS.
     this.canvas.width = this.canvas.height = 1;
     this.backdrop.canvas.width = this.backdrop.canvas.height = 1;
+    this.scenery.dispose();
   }
 
   private paintQuads({ kinds, sprites, geometry, fills, lines, edges }: Picture, from: number, until: number) {
@@ -143,6 +136,12 @@ export class CanvasRenderer implements Renderer {
           brush.globalAlpha = alpha * lineAlpha;
           brush.drawImage(flash, -1, -1, 2, 2);
         }
+      } else if (kinds[i] === SHADOW && sprite) {
+        const shadow = this.sprites.shadow(sprite);
+        if (!shadow) continue;
+        brush.setTransform(ax, ay, bx, by, x, y);
+        brush.globalAlpha = alpha;
+        brush.drawImage(shadow, -1, -1, 2, 2);
       } else if (kinds[i] === GLOW) {
         brush.setTransform(ax, ay, bx, by, x, y);
         brush.globalAlpha = alpha;

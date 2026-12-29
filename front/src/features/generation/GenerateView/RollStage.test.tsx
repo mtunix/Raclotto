@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ingredientsForUser, rollOutcome } from "../../../lib/api/__fixtures__/backendResponses";
+import { type Drawing, GRID } from "../../../shared/ingredientArt/drawing";
+import { boundsOf } from "../../../shared/ingredientArt/path";
 import type { RollState } from "../rollSession";
 import { RollStage } from "./RollStage";
 import { useRollStage } from "./useRollStage";
@@ -9,6 +11,11 @@ const { theatre, open } = vi.hoisted(() => {
   return { theatre, open: vi.fn<(onLost: () => void, webgl: boolean) => Promise<typeof theatre | null>>(() => Promise.resolve(theatre)) };
 });
 vi.mock("../stage/theatre", () => ({ Theatre: { open } }));
+
+// There is no canvas to paint on here: what counts is which drawing is asked for.
+const { hang } = vi.hoisted(() => ({ hang: vi.fn((_place: HTMLCanvasElement, _drawing: Drawing) => () => {}) }));
+vi.mock("../../../shared/ingredientArt/pictures", () => ({ hang }));
+const pieces = () => hang.mock.lastCall?.[1].length ?? 0;
 
 const idle: RollState = { phase: "idle" };
 const rolling: RollState = { phase: "rolling", animationDone: false, before: idle };
@@ -172,14 +179,18 @@ it("goes away when the roll failed, and gets the next scene ready", async () => 
 
 describe("a still", () => {
   async function expectStill() {
-    const { show, container } = await roll();
+    const { show } = await roll();
     expect(theatre.play).not.toHaveBeenCalled();
     expect(skipButton()).toBeInTheDocument();
-    const shapes = container.querySelectorAll("path").length;
-    expect(shapes).toBeGreaterThan(0);
+    const empty = pieces();
+    expect(empty).toBeGreaterThan(0);
 
     show(revealing);
-    expect(container.querySelectorAll("path").length).toBeGreaterThan(shapes);
+    expect(pieces()).toBeGreaterThan(empty);
+    // All of the pan is in the picture.
+    const { left, top, right, bottom } = boundsOf(hang.mock.lastCall![1]);
+    expect(Math.min(left, top)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(right, bottom)).toBeLessThanOrEqual(GRID);
     await pass(1000);
     expect(animationDone).toHaveBeenCalledTimes(1);
   }
@@ -206,13 +217,13 @@ describe("a still", () => {
 });
 
 it("goes on with the still when the graphics context is lost, and opens another stage", async () => {
-  const { container } = await roll();
+  await roll();
   const onLost = open.mock.calls[0][0];
 
   act(() => onLost());
 
   expect(theatre.canvas).not.toBeInTheDocument();
-  expect(container.querySelectorAll("path").length).toBeGreaterThan(0);
+  expect(pieces()).toBeGreaterThan(0);
   expect(theatre.close).toHaveBeenCalledTimes(1);
   await pass(5000);
   expect(open).toHaveBeenCalledTimes(2);

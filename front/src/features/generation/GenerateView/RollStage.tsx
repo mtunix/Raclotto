@@ -1,9 +1,11 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { IngredientDto } from "../../../api/generated/model";
-import { type Drawing, GRID } from "../../../shared/ingredientArt/drawing";
+import type { Drawing } from "../../../shared/ingredientArt/drawing";
 import { drawingOf } from "../../../shared/ingredientArt/ingredientArt";
-import { PAN_ART, PAN_MIDDLE, PIECE, seat } from "../stage/panArt";
+import { PaperPicture } from "../../../shared/ingredientArt/PaperPicture";
+import { put } from "../../../shared/ingredientArt/shapes";
+import { PAN, PAN_UNIT, PIECE, seat } from "../stage/panArt";
 import type { RollStage as Stage } from "./useRollStage";
 import styles from "./RollStage.module.css";
 
@@ -34,32 +36,22 @@ export function RollStage({ stage: { up, fading, skip }, drawn }: RollStageProps
 function Still({ drawn }: { drawn: IngredientDto[] }) {
   return (
     <div className={styles.still} aria-hidden>
-      <svg viewBox="0 0 72 70" className={styles.pan} focusable="false">
-        <Shapes of={PAN_ART.back} />
-        <g key={drawn.length} className={styles.drawn}>
-          {drawn.map((ingredient, index) => (
-            <g key={ingredient.id} transform={seated(index, drawn.length)}>
-              <Shapes of={drawingOf(ingredient)} />
-            </g>
-          ))}
-        </g>
-        <g transform={`translate(0 ${PAN_ART.frontAt})`}>
-          <Shapes of={PAN_ART.front} />
-        </g>
-      </svg>
+      <PaperPicture drawing={filled(drawn)} className={styles.pan} />
     </div>
   );
 }
 
-function seated(index: number, count: number): string {
-  const { x, y, scale, turn } = seat(index, count);
-  const middle = GRID / 2;
-  return `translate(${PAN_MIDDLE.x + x} ${PAN_MIDDLE.y + y}) rotate(${(turn * 180) / Math.PI}) scale(${(scale * PIECE) / GRID}) translate(${-middle} ${-middle})`;
-}
+/** The pan's middle in the picture, and how much smaller it is than drawn, so that it fits with its handle. */
+const [MIDDLE_X, MIDDLE_Y, SMALLER] = [50, 31.5, 0.38];
 
-function Shapes({ of }: { of: Drawing }) {
-  return of.map((shape, index) => (
-    // eslint-disable-next-line @eslint-react/no-array-index-key -- a shape is its place in the drawing
-    <path key={index} fill="none" strokeLinecap="round" strokeLinejoin="round" {...shape} />
-  ));
+/** The pan with what lies in it as one drawing. */
+function filled(drawn: IngredientDto[]): Drawing {
+  const toPan = SMALLER / PAN_UNIT;
+  return [
+    ...put(PAN(), MIDDLE_X, MIDDLE_Y, SMALLER),
+    ...drawn.flatMap((ingredient, index) => {
+      const { x, y, scale, turn } = seat(index, drawn.length);
+      return put(put(drawingOf(ingredient), -50, -50), MIDDLE_X + x * toPan, MIDDLE_Y + y * toPan, (scale * PIECE * toPan) / 100, (turn * 180) / Math.PI);
+    }),
+  ];
 }

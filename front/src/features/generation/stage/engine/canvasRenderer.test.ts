@@ -1,11 +1,12 @@
 import type { Drawing } from "../../../../shared/ingredientArt/drawing";
+import { propsOf } from "../endings";
 import { chance } from "../motion";
 import { COMMON } from "../pan";
 import { Picture } from "../picture";
 import { type Accent, backdropAt, endsAt, momentAt } from "../scene";
 import { SCENES } from "../scenes";
 import { piece } from "../sprite";
-import { type StrictBrush, StrictCanvas, stubCanvas } from "./__fixtures__/strictCanvas";
+import { type StrictBrush, StrictCanvas, stubCanvas } from "../../../../shared/ingredientArt/__fixtures__/strictCanvas";
 import { CanvasRenderer } from "./canvasRenderer";
 
 const drawing = (name: string): Drawing => [{ d: name, fill: "#ffffff" }];
@@ -27,14 +28,15 @@ function renderer(width = 390, height = 844) {
 it.each(SCENES.map((scene) => [scene.id, scene] as const))("draws %s from the opening to every finish", (_, scene) => {
   const { renderer: stage, brush } = renderer();
   const picture = new Picture();
-  for (const sprite of [...COMMON, ...scene.props, ...POOL]) stage.sprites.paint(sprite);
 
   ACCENTS.forEach((accent, seed) => {
     const rnd = chance(seed);
     const look = scene.look(rnd);
+    for (const sprite of [...COMMON, ...propsOf(scene, rnd), ...POOL]) stage.sprites.paint(sprite);
     const draw = scene.stage(rnd, POOL);
     const answer = { at: 0, drawn: POOL.slice(0, 4), accent };
     const end = endsAt(scene, 0, accent);
+    if (look.set) expect(stage.build(look.set, seed % 2 === 0, Infinity)).toBe(true);
     for (let t = 0; t <= end; t += 0.13) {
       const moment = momentAt(scene, t, answer, stage.view);
       picture.clear();
@@ -44,7 +46,7 @@ it.each(SCENES.map((scene) => [scene.id, scene] as const))("draws %s from the op
         picture,
         backdrop: backdropAt(scene, look, moment, seed % 2 === 0),
         seconds: t,
-        iris: { x: 0, y: 20, radius: t < 0.3 ? t * 300 : Infinity },
+        onSet: look.set !== undefined,
         detail: seed % 2 === 0 ? 1 : 0.4,
       });
       // Sprites a scene makes itself come a frame later, as when it plays.
@@ -61,7 +63,7 @@ it("asks for what it has not painted yet, and draws the rest", () => {
   const { renderer: stage, brush } = renderer();
   const picture = new Picture();
   picture.sprite(POOL[0], 0, 0);
-  const frame = { picture, backdrop: { colors: [0, 0, 0], pattern: "plain", strength: 1, heat: 0 }, seconds: 0, iris: { x: 0, y: 0, radius: Infinity }, detail: 1 } as const;
+  const frame = { picture, backdrop: { colors: [0, 0, 0], pattern: "plain", strength: 1, heat: 0 }, seconds: 0, onSet: false, detail: 1 } as const;
 
   stage.draw(frame);
   expect([...stage.sprites.missing]).toEqual([POOL[0]]);
@@ -69,7 +71,8 @@ it("asks for what it has not painted yet, and draws the rest", () => {
   stage.sprites.paint(POOL[0]);
   stage.draw(frame);
 
-  expect(brush.drawn - without).toBe(without + 1);
+  // The sprite and its shadow.
+  expect(brush.drawn - without).toBe(without + 2);
 });
 
 it.each([[390, 844], [1920, 1080], [3840, 2160]])("keeps to what a processor can paint on a screen of %i by %i", (width, height) => {

@@ -1,5 +1,5 @@
 /**
- * The four programs, in the GLSL of WebGL 1, which every phone still in use has. Positions reach them in pixels from
+ * The five programs, in the GLSL of WebGL 1, which every phone still in use has. Positions reach them in pixels from
  * the top left. All colours leave them premultiplied, so light (`GLOW`) and paint share one blend mode and one draw call.
  */
 
@@ -11,11 +11,6 @@ precision mediump float;
 #endif
 `;
 
-// The opening: everything shows through a circle that grows from where the finger was.
-const IRIS = `
-uniform vec3 u_iris;
-float iris(vec2 at) { return clamp(u_iris.z - distance(at, u_iris.xy) + 0.5, 0.0, 1.0); }
-`;
 
 export const QUAD_VERTEX = `
 attribute vec2 a_at;
@@ -24,13 +19,11 @@ attribute vec4 a_fill;
 attribute vec4 a_line;
 attribute vec4 a_shape;
 uniform vec2 u_size;
-varying vec2 v_at;
 varying vec2 v_local;
 varying vec4 v_fill;
 varying vec4 v_line;
 varying vec4 v_shape;
 void main() {
-  v_at = a_at;
   v_local = a_local;
   v_fill = a_fill;
   v_line = a_line;
@@ -38,15 +31,13 @@ void main() {
   gl_Position = vec4(a_at.x / u_size.x * 2.0 - 1.0, 1.0 - a_at.y / u_size.y * 2.0, 0.0, 1.0);
 }`;
 
-/** `v_shape` is half width, half height, radius and line width in pixels; its first is 0 for a sprite, negative for light. */
+/** `v_shape` is half width, half height, radius and line width in pixels; its first is 0 for a sprite or a shadow, negative for light. */
 export const QUAD_FRAGMENT = `${PRECISION}
 uniform sampler2D u_atlas;
-varying vec2 v_at;
 varying vec2 v_local;
 varying vec4 v_fill;
 varying vec4 v_line;
 varying vec4 v_shape;
-${IRIS}
 void main() {
   vec4 color;
   if (v_shape.x > 0.25) {
@@ -70,7 +61,7 @@ void main() {
     vec4 texel = texture2D(u_atlas, v_local);
     color = vec4(mix(texel.rgb * v_fill.rgb, v_line.rgb * texel.a, v_line.a), texel.a) * v_fill.a;
   }
-  gl_FragColor = color * iris(v_at);
+  gl_FragColor = color;
 }`;
 
 export const SCREEN_VERTEX = `
@@ -92,7 +83,6 @@ uniform float u_strength;
 uniform float u_time;
 uniform float u_heat;
 varying vec2 v_uv;
-${IRIS}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   vec2 at = vec2(v_uv.x, 1.0 - v_uv.y) * u_size;
@@ -125,11 +115,14 @@ void main() {
       * (0.55 + 0.45 * sin(u_time * (1.0 + 3.0 * luck) + luck * 40.0));
   }
   color = mix(color, u_mark, mark * u_strength * (u_pattern > 4.5 ? 0.9 : 0.75));
-  float seen = iris(at);
-  float rim = u_iris.z - distance(at, u_iris.xy);
-  color = mix(vec3(0.165, 0.122, 0.078), color, clamp(rim - 1.2 * u_unit, 0.0, 1.0));
-  gl_FragColor = vec4(color * seen, seen);
+  gl_FragColor = vec4(color, 1.0);
 }`;
+
+/** The set, a picture of the whole screen. */
+export const SET_FRAGMENT = `${PRECISION}
+uniform sampler2D u_picture;
+varying vec2 v_uv;
+void main() { gl_FragColor = texture2D(u_picture, vec2(v_uv.x, 1.0 - v_uv.y)); }`;
 
 export const BLOB_VERTEX = `
 attribute vec2 a_at;
@@ -160,7 +153,6 @@ uniform float u_unit;
 uniform float u_style;
 uniform float u_time;
 varying vec2 v_uv;
-${IRIS}
 const float EDGE = 0.4;
 float field(vec2 at) { return texture2D(u_field, at).r; }
 void main() {
@@ -204,6 +196,5 @@ void main() {
     color = mix(color, shine, gleam * smoothstep(0.62, 0.8, light));
     color = mix(vec3(0.165, 0.122, 0.078), color, clamp(d - 0.9 * u_unit + 0.5, 0.0, 1.0));
   }
-  seen *= iris(vec2(v_uv.x, 1.0 - v_uv.y) * u_size);
   gl_FragColor = vec4(color * seen, seen);
 }`;

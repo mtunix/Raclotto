@@ -1,10 +1,16 @@
+import { SOFT } from "../../../shared/ingredientArt/paper";
+import { scatter } from "../../../shared/ingredientArt/cut";
 import { clamp } from "./motion";
-import type { Sprite } from "./sprite";
+import { PAPER, type Sprite } from "./sprite";
 
 /**
  * What one moment of a scene looks like, as a list of parallelograms in painting order. A scene fills it, the
  * renderer paints it and a test reads it, so nothing here knows WebGL. It is emptied and filled again for each
  * frame and allocates nothing on the way.
+ *
+ * It is one picture of a film made by hand. A sprite casts a shadow on whatever was drawn before it, always to the lower
+ * right. And no hand puts a thing back exactly where it was, so from picture to picture everything shifts a hair:
+ * each sprite, or all that is drawn between an outermost `push` and its `pop` as one.
  *
  * Units: the middle of the screen is 0/0, y points down, and 100 × 140 always fit (`View`).
  */
@@ -16,6 +22,19 @@ const DEEPEST = 12;
 export const SPRITE = 0;
 export const SHAPE = 1;
 export const GLOW = 2;
+/** The shadow of its sprite: `castShadow`'s picture, larger than the sprite at each side. */
+export const SHADOW = 3;
+
+/** How far a shadow falls for each unit of paper that something stands off the table. */
+const FALL_X = 0.85 * PAPER;
+const FALL_Y = 1.2 * PAPER;
+/** From further up a shadow is paler. */
+const PALE_AT = 22;
+const SHADOW_EDGE = SOFT * PAPER;
+
+/** How far a hand misses the place where a thing was, in stage units, and by how much it turns it. */
+const HAIR = 0.14;
+const HAIR_TURN = 0.007;
 
 export type Color = number;
 /** The colour between two. */
@@ -60,6 +79,12 @@ export class Picture {
 
   /** How much light shows: on a bright backdrop it soon turns everything white. */
   light = 1;
+  /** How far what is drawn now is held above the table, on top of what it stands off anyway: more for what flies. */
+  raised = 0;
+  /** The share of the usual hair by which things shift; 0 for what is glued down. */
+  loose = 1;
+  private number = 0;
+  private things = 0;
   private depth = 0;
   private readonly stack = new Float32Array(DEEPEST * 7);
   // The transform now: two axes, an offset and an opacity.
@@ -71,7 +96,12 @@ export class Picture {
   private f = 0;
   private opacity = 1;
 
-  clear() {
+  /** Begins the `number`th picture of the film; without one nothing shifts. */
+  clear(number = 0) {
+    this.number = number;
+    this.things = 0;
+    this.raised = 0;
+    this.loose = 1;
     this.count = 0;
     this.blobCount = 0;
     this.goo.length = 0;
@@ -94,8 +124,9 @@ export class Picture {
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);
     const { a, b, c, d } = this;
-    this.e += a * x + c * y;
-    this.f += b * x + d * y;
+    const thing = at === 0 ? ++this.things : 0;
+    this.e += a * x + c * y + this.hair(thing, 1);
+    this.f += b * x + d * y + this.hair(thing, 2);
     this.a = (a * cos + c * sin) * scaleX;
     this.b = (b * cos + d * sin) * scaleX;
     this.c = (c * cos - a * sin) * scaleY;
@@ -116,15 +147,32 @@ export class Picture {
     this.opacity = stack[at + 6];
   }
 
+  private hair(thing: number, key: number): number {
+    return thing > 0 && this.number > 0 ? scatter(this.number, thing, key) * HAIR * this.loose : 0;
+  }
+
   sprite(sprite: Sprite, x: number, y: number, scaleX = 1, turn = 0, scaleY = scaleX, alpha = 1, tint: Color = 0xffffff, flash = 0, flashColor: Color = 0xffffff) {
-    const cos = Math.cos(turn);
-    const sin = Math.sin(turn);
-    const { unit, width, height } = sprite;
+    const thing = this.depth === 0 ? ++this.things : 0;
+    const turned = turn + (this.hair(thing, 3) * HAIR_TURN) / HAIR;
+    const cos = Math.cos(turned);
+    const sin = Math.sin(turned);
+    const { unit, width, height, lift } = sprite;
     const dx = (width / 2 - sprite.originX) * unit * scaleX;
     const dy = (height / 2 - sprite.originY) * unit * scaleY;
     const hx = (width / 2) * unit * scaleX;
     const hy = (height / 2) * unit * scaleY;
-    this.add(SPRITE, sprite, x + dx * cos - dy * sin, y + dx * sin + dy * cos, hx * cos, hx * sin, -hy * sin, hy * cos, tint, alpha, flashColor, flash);
+    const midX = x + dx * cos - dy * sin + this.hair(thing, 1);
+    const midY = y + dx * sin + dy * cos + this.hair(thing, 2);
+    if (lift > 0 && this.count < MOST_QUADS - 1) {
+      const high = (lift + this.raised) * Math.min(1.5, Math.hypot(this.a, this.b));
+      const [wide, tall] = [1 + (2 * SHADOW_EDGE) / (width * unit), 1 + (2 * SHADOW_EDGE) / (height * unit)];
+      const at = this.add(SHADOW, sprite, midX, midY, hx * wide * cos, hx * wide * sin, -hy * tall * sin, hy * tall * cos, 0xffffff, alpha * clamp(1.12 - high / PALE_AT, 0.45, 1), 0, 0);
+      if (at >= 0) {
+        this.geometry[at * 6] += high * FALL_X;
+        this.geometry[at * 6 + 1] += high * FALL_Y;
+      }
+    }
+    this.add(SPRITE, sprite, midX, midY, hx * cos, hx * sin, -hy * sin, hy * cos, tint, alpha, flashColor, flash);
   }
 
   /** A sprite spanned by any two half axes, such as the face of a cube. */

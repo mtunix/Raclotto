@@ -1,16 +1,16 @@
 import type { Drawing } from "../drawing";
-import { at, blob, body, box, curve, dots, flat, inked, line, once, oval, shine, star } from "../shapes";
+import { at, blob, body, box, curve, dots, flat, inked, line, once, oval, shine, star, cut, pen, put } from "../shapes";
 
 const LEAF = "#6FA52B";
 const LEAF_DARK = "#4C7A1B";
 const STEM = "#8DBB45";
 
-export const potato = once(() => [
-    ...body(blob("10 56 18 32 42 16 70 20 90 42 88 66 66 84 34 84"), "#E8B863", "#C98F3D", [
-        line("M36 46Q41 50 46 45M60 62Q65 66 70 61M62 34Q66 37 70 34M30 66Q34 69 38 66", 3, "#96642A"),
-    ]),
-    shine(curve("20 48 26 36 38 28")),
-]);
+export const potato = once(() => put([
+    cut("-46,10 -42,-16 -22,-31 2,-27 20,-35 41,-25 49,-5 42,18 20,32 -4,27 -30,34", "#BD8B52", { stray: 1.3 }),
+    flat(dots("-30 -12 -36 6 -12 14 24 -24 34 2 14 20 -18 26 40 -12 4 6 28 22", 1.1), "#8A5F30"),
+    cut("-34,-14! -10,-24 14,-16 6,-6 -14,-9 -30,-2!", "#E9CE93"),
+    ...["26,-13 28,-9 32,-8", "-29,19 -24,16 -20,18", "0,2 2,6 6,7", "28,15 33,12 37,14", "8,18 10,22 14,23"].map((eye) => pen(eye, 2.4, "#6B4022")),
+], 50, 50, 0.98));
 
 export const sweetPotato = once(() => [
     ...body(blob("6 72! 14 50 34 28 62 18 86 26 92 46 78 66 52 80 26 80"), "#D9673C", "#AF4524", [
@@ -52,15 +52,16 @@ export const gnocchi = once(() => [
 
 const calyx = (x: number, y: number, size: number) => inked(star(x, y, size, size * 0.42, 5, 8), LEAF);
 
-const tomatoOf = (fill: string, shade: string): Drawing => [
-    ...body(blob("50 25 72 21 91 44 86 71 66 87 50 89 34 87 14 71 9 44 28 21"), fill, shade),
-    line("M50 26Q50 16 56 9", 6),
-    calyx(50, 28, 21),
-    shine(curve("19 52 21 42 27 35"), 6),
-];
-export const tomato = once(() => tomatoOf("#EF4B33", "#BF2A1C"));
-export const greenTomato = once(() => tomatoOf("#A9CF4E", "#7BA02A"));
-export const yellowTomato = once(() => tomatoOf("#FFCB3A", "#E09A16"));
+const tomatoOf = (fill: string, shade: string): Drawing => put([
+    cut("-44,2 -38,-24 -16,-34 4,-30 24,-36 42,-18 45,8 32,30 8,40 -18,37 -37,24", shade),
+    cut("-42,0 -36,-24 -16,-32 4,-28 22,-33 34,-16 34,8 20,24 -4,29 -28,20", fill, { lift: 0.8 }),
+    cut("4,-24! 22,-38! 14,-22! 32,-14! 12,-14! 10,4! 0,-12! -18,-8! -6,-20! -18,-34! -2,-26!", "#5F7F45", { lift: 1.8 }),
+    cut("-1,-23! -5,-44! 4,-47! 7,-24!", "#4C6636", { lift: 1 }),
+    cut("-34,-8! -30,-20! -22,-24! -28,-6!", "#FBE3CF", { lift: 0, opacity: 0.55 }),
+], 50, 53, 1);
+export const tomato = once(() => tomatoOf("#D8452F", "#A92F22"));
+export const greenTomato = once(() => tomatoOf("#A9BE6A", "#7C9446"));
+export const yellowTomato = once(() => tomatoOf("#F2BE35", "#D0901F"));
 
 const cherry = once(() => [
     ...body(oval(50, 56, 36, 34), "#F2543B", "#C42D1D"),
@@ -75,19 +76,17 @@ export const cherryTomatoes = once(() => [
     ...at(cherry(), 32, 64, 0.72, -6),
 ]);
 
-function bellPepper(fill: string, shade: string, dark: string): Drawing {
-    return [
-        ...body(blob("50 29 64 21 82 26 91 44 86 68 74 87 61 90 50 85 39 90 26 87 14 68 9 44 18 26 36 21"), fill, shade, [
-            line("M35 34C27 50 31 70 40 84M65 34C73 50 69 70 60 84", 3.5, dark),
-        ]),
-        inked(blob("34 28 42 22! 41 10! 52 6! 56 21! 66 28 50 35"), LEAF),
-        shine(curve("19 52 19 42 24 35"), 6),
-    ];
-}
-export const pepper = once(() => bellPepper("#EF4B33", "#BF2A1C", "#94180F"));
-export const pepperYellow = once(() => bellPepper("#FCC62D", "#DB9512", "#B06E05"));
-export const pepperOrange = once(() => bellPepper("#FB9427", "#D96A0E", "#A84B04"));
-export const pepperGreen = once(() => bellPepper("#74B03A", "#4F8522", "#375F14"));
+const bellPepper = (fill: string, shade: string, side: string): Drawing => put([
+    cut("-8,-22 -30,-32 -46,-14 -42,14 -28,38 -8,40 2,10", shade),
+    cut("4,-22 28,-32 47,-14 42,14 30,36 10,42 -2,10", side, { lift: 1.6 }),
+    cut("-2,-26 -18,-24 -22,2 -16,30 2,44 18,30 23,0 16,-23", fill, { lift: 1.6 }),
+    cut("-9,-14! -4,-16! -7,14! -12,16!", "#FBE3CF", { lift: 0, opacity: 0.6 }),
+    cut("-22,-22! -6,-32! -8,-50! 4,-54! 6,-33! 24,-25! 8,-22! 2,-13! -5,-22!", "#5F7F45", { lift: 1.6 }),
+], 50, 54, 0.94);
+export const pepper = once(() => bellPepper("#D8452F", "#A92F22", "#B93526"));
+export const pepperYellow = once(() => bellPepper("#F2BE35", "#C98A1E", "#D99A26"));
+export const pepperOrange = once(() => bellPepper("#E98A32", "#B95E1B", "#C96C22"));
+export const pepperGreen = once(() => bellPepper("#86A65A", "#56753B", "#648448"));
 
 function chiliPod(fill: string, shade: string): Drawing {
     return [
@@ -122,18 +121,16 @@ export const corn = once(() => [
     line("M24 58Q38 72 47 90", 3, LEAF_DARK),
 ]);
 
-function onionBulb(fill: string, shade: string, dark: string): Drawing {
-    return [
-        line("M50 88L50 95M42 87L38 94M58 87L62 94", 3.5),
-        ...body(blob("42 6! 45 20 34 32 14 46 10 64 24 82 50 89 76 82 90 64 86 46 66 32 56 20 60 6! 50 13"), fill, shade, [
-            line("M46 24C28 40 28 68 42 86M54 24C72 40 72 68 58 86M50 24L50 87", 3, dark),
-        ]),
-        shine(curve("18 62 21 52 29 45"), 6),
-    ];
-}
-export const onion = once(() => onionBulb("#E9A544", "#C27A1F", "#935510"));
-export const whiteOnion = once(() => onionBulb("#F4F5DA", "#C9CF97", "#98A35A"));
-export const redOnion = once(() => onionBulb("#C2447E", "#8E2358", "#64123B"));
+const onionBulb = (fill: string, shade: string, dark: string): Drawing => put([
+    ...["-8,40 -14,48", "-1,41 1,49", "7,40 14,47"].map((root) => pen(root, 2, "#8A6B45")),
+    cut("-7,-46! 2,-34! 8,-48! 9,-27 24,-16 43,2 42,24 26,39 -2,43 -28,38 -43,22 -41,0 -22,-17 -8,-28", shade),
+    cut("-4,-34! 8,-30! 12,-20 28,-4 27,22 12,39 -16,38 -30,20 -27,-2 -12,-18", fill, { lift: 1 }),
+    cut("0,-26! 9,-4 9,18 0,37! -10,17 -9,-4", shade, { lift: 0.8 }),
+    ...["-17,-9 -22,10 -14,30", "18,-10 22,8 16,30", "-31,-3 -35,12 -29,26"].map((skin) => pen(skin, 1.8, dark)),
+], 50, 50, 0.98);
+export const onion = once(() => onionBulb("#D9A150", "#B97C33", "#8A5420"));
+export const whiteOnion = once(() => onionBulb("#F1EEDA", "#CDCFA6", "#8F9A62"));
+export const redOnion = once(() => onionBulb("#A8456F", "#7C2B50", "#EBC3D0"));
 
 const friedRing = (fill: string, shade: string): Drawing => [
     line(oval(50, 50, 32, 27), 22),
@@ -386,16 +383,19 @@ export const avocado = once(() => [
     shine(curve("42 62 43 56 48 53"), 4),
 ]);
 
-export const mushroom = once(() => mushroomOf("#FFF5E3", "#DFC7A3", "#FFFBF0", "#E3D0B0"));
-export const brownMushroom = once(() => mushroomOf("#B98352", "#8C5B31", "#FBEBCF", "#DCC199"));
+export const mushroom = once(() => mushroomOf("#F4E9D3", "#D8C4A0", "#FBF4E4"));
+export const brownMushroom = once(() => mushroomOf("#A9744A", "#7F5230", "#F4E9D3"));
 
-function mushroomOf(cap: string, capShade: string, stem: string, stemShade: string): Drawing {
-    return [
-        ...body("M37 54L63 54C61 66 64 76 68 84C66 96 34 96 32 84C36 76 39 66 37 54Z", stem, stemShade),
-        ...body("M8 50C8 24 28 8 50 8C72 8 92 24 92 50C92 62 80 62 68 60Q50 56 32 60C20 62 8 62 8 50Z", cap, capShade),
-        line("M36 66Q50 72 64 66", 3, stemShade),
-        shine(curve("20 40 25 28 36 20"), 6),
-    ];
+function mushroomOf(cap: string, shade: string, stem: string): Drawing {
+    return put([
+        cut("-14,2! 15,0! 12,18 19,38 4,45 -17,41 -12,20", stem),
+        ...["-8,14 -10,30", "4,16 6,34"].map((fibre) => pen(fibre, 1.8, "#B59C74")),
+        cut("-44,2! -16,-8 18,-9 45,1! 30,16 -4,20 -32,15", shade, { lift: 1.6 }),
+        ...["-24,3 -28,11", "-10,1 -12,14", "5,0 7,14", "20,1 25,9"].map((gill) => pen(gill, 1.8, "#7A5B3C")),
+        cut("-46,4! -42,-20 -22,-40 6,-44 32,-33 45,-10 46,3! 20,-4 -18,-3", cap, { lift: 1.8 }),
+        cut("-30,-18! -20,-30! -11,-28! -20,-15!", "#FFFBF1", { lift: 0.4, opacity: 0.8 }),
+        cut("14,-30! 25,-23! 20,-15! 11,-19!", "#FFFBF1", { lift: 0.4, opacity: 0.8 }),
+    ], 50, 50, 1);
 }
 
 export const chanterelle = once(() => [
