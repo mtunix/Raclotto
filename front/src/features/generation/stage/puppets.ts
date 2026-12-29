@@ -155,9 +155,12 @@ export interface Hand {
   finger: Sprite;
   /** Laid flat on what it holds down or pushes, the fingertips around 0/0. */
   flat: Sprite;
-  /** The rest of the sleeve, to lay on the hand at the same place where one would see its end. */
+  /** The rest of the sleeve, to lay on the fist at the same place where one would see its end; `touch` does so for the others. */
   arm: Sprite;
 }
+
+/** Where the wrist is in the drawings of a hand that touches something with its fingertips. */
+const WRIST = { finger: [30, 170], flat: [0, 122] } as const;
 
 function hand(skin: string, other: string, sleeved: (tube: string, cuff: boolean) => Drawing): Hand {
   const sleeve = sleeved(SLEEVE, true);
@@ -176,7 +179,7 @@ function hand(skin: string, other: string, sleeved: (tube: string, cuff: boolean
         ...[0, 1, 2].flatMap((i) => put([cut("-12,-22 0,-28 12,-22 13,14 0,22 -12,14", i % 2 ? skin : other, { lift: 1.6 })], 2 + i * 21, -46 + i * 4, 1, i * 5)),
         cut("-54,20 -58,-6 -44,-20 6,-14 20,-4 14,8 -20,8 -34,24", other, { lift: 1.8 }),
         ...sleeve,
-      ], 30, 170),
+      ], ...WRIST.finger),
     ], { lift: 5 }),
     flat: cutout(() => [
       ...put([
@@ -186,7 +189,7 @@ function hand(skin: string, other: string, sleeved: (tube: string, cuff: boolean
         ]),
         cut("-42,34 -66,2 -84,-20 -80,-34 -66,-34 -40,-8 -28,16", skin, { lift: 1.2 }),
         ...sleeve,
-      ], 0, 122),
+      ], ...WRIST.flat),
     ], { lift: 4 }),
     arm: cutout(() => sleeved(SLEEVE_ON, false), { lift: 0, coarse: 0.6 }),
   };
@@ -204,6 +207,15 @@ export const HANDS: readonly Hand[] = [
 ];
 export const PALM = HANDS[0].palm;
 export const FIST = HANDS[0].fist;
+
+/** A finger or a flat hand with its whole arm, the tip at x, y; `side` -1 for the other hand. */
+export function touch(p: Picture, hand: Hand, part: keyof typeof WRIST, x: number, y: number, scale: number, turn: number, side: 1 | -1 = 1) {
+  const [aside, down] = WRIST[part];
+  p.push(x, y, turn, scale * side, scale);
+  p.sprite(hand[part], 0, 0);
+  p.sprite(hand.arm, aside * PAPER, down * PAPER);
+  p.pop();
+}
 
 /** The pan in somebody's hand. `held` draws the pan, which the hand closes around, at its pose; `gone` tells how far the hand has left again. */
 export function handed(p: Picture, { x, y, turn, scale }: Pose, gone: number, held: () => void, { palm, fist }: Hand = HANDS[0]) {
