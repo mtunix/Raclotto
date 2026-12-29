@@ -42,7 +42,7 @@ function Still({ drawn }: { drawn: IngredientDto[] }) {
 }
 
 /** The pan's middle in the picture, and how much smaller it is than drawn, so that it fits with its handle. */
-const [MIDDLE_X, MIDDLE_Y, SMALLER] = [50, 33, 0.4];
+const [MIDDLE_X, MIDDLE_Y, SMALLER] = [50, 31.5, 0.38];
 
 /** The pan with what lies in it as one drawing. */
 function filled(drawn: IngredientDto[]): Drawing {
