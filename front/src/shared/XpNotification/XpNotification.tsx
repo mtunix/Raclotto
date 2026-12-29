@@ -1,6 +1,6 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Tag } from "antd";
+import { Flex, Tag } from "antd";
 import { RiseOutlined, TrophyFilled } from "@ant-design/icons";
 import { useAppStore } from "../../AppSlice";
 import { useTranslation } from "react-i18next";
@@ -46,7 +46,8 @@ export function XpNotification() {
 
     // In the body, so it lies above modals too.
     return createPortal(
-        <div className={celebrated ? "xp-notification xp-notification-golden" : "xp-notification"} role="status">
+        // antd's element, not a div: it carries the variables (`--ant-*`) that end at the app's root.
+        <Flex className={celebrated ? "xp-notification xp-notification-golden" : "xp-notification"} role="status">
             <button
                 type="button"
                 className="xp-notification-card"
@@ -68,7 +69,7 @@ export function XpNotification() {
                     )}
                 </span>
             </button>
-        </div>,
+        </Flex>,
         document.body,
     );
 }

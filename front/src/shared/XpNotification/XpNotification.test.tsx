@@ -90,6 +90,15 @@ it("renders only when what it tells changes", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
 
+it("carries antd's variables with it out of the app's root", () => {
+    render(<XpNotification />);
+    act(() => {
+        celebrateRoll(levelUp);
+    });
+
+    expect(screen.getByRole("status").className).toMatch(/css-var-/);
+});
+
 it("goes on with a tap", () => {
     vi.useFakeTimers();
     render(<XpNotification />);
