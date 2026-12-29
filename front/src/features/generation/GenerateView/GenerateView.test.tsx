@@ -46,8 +46,8 @@ afterEach(() => {
 const generateButton = () => screen.getByText('generate.generateButton').closest<HTMLElement>('button')!;
 const countInputs = () => screen.getAllByRole<HTMLInputElement>('spinbutton');
 
-async function renderView() {
-    const result = renderInSession(session, <GenerateView />);
+async function renderView(options?: Parameters<typeof renderInSession>[2]) {
+    const result = renderInSession(session, <GenerateView />, options);
     await screen.findByText(`generate.available: ${availableCounts.fill_count} / ${availableCounts.total_fill_count}`);
     return result;
 }
@@ -285,7 +285,7 @@ it('says why nothing could be rolled, and how much is left out by now', async ()
             response: { status: 409, data: { errors: [{ code: ApiErrorCode.allergens_unchecked }] } },
         });
     });
-    await renderView();
+    await renderView({ sharedCache: true });
     fake.on('GET', '/ingredients/available-counts', { ...availableCounts, unchecked_fill_count: 2 });
 
     fireEvent.click(generateButton());

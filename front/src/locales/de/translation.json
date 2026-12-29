@@ -156,6 +156,7 @@
   },
   "generate": {
     "generateButton": "Pfanne ziehen",
+    "skipScene": "Tippen zum Überspringen",
     "rollAnotherDice": "Nochmal würfeln",
     "restrictionsApplied": "Diätbeschränkungen angewendet",
     "availableIngredients": "Verfügbare Zutaten",
