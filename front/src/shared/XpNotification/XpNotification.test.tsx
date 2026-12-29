@@ -1,4 +1,5 @@
-import { act, render, screen } from "@testing-library/react";
+import { Profiler } from "react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { RollOutcomeDto } from "../../api/generated/model";
 import { useAppStore } from "../../AppSlice";
 import { useAuthStore } from "../../AuthSlice";
@@ -35,17 +36,71 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     setTransport(previous);
 });
 
-it("fills a level-up's bar from the XP into the previous level", () => {
+/** Lets `ms` go by in steps, since each beat's timer is only set once the one before has rendered. */
+function pass(ms: number) {
+    for (let gone = 0; gone < ms; gone += 100) {
+        act(() => {
+            vi.advanceTimersByTime(100);
+        });
+    }
+}
+
+const fill = () => document.querySelector<HTMLElement>(".xp-notification-bar > span")!.style;
+
+it("fills the previous level's bar from the XP into it, then the new one's", () => {
+    vi.useFakeTimers();
     render(<XpNotification />);
 
     act(() => {
         celebrateRoll(levelUp);
     });
 
-    expect(screen.getByText("100 / 150 XP")).toBeInTheDocument();
+    expect(screen.getByText("150 / 150 XP")).toBeInTheDocument();
+    expect(parseFloat(fill().getPropertyValue("--from"))).toBeCloseTo(66.67, 1);
+    expect(fill().getPropertyValue("--to")).toBe("100%");
+
+    pass(2500);
+    expect(screen.getByText("level.leveledUp")).toBeInTheDocument();
+    pass(2000);
+    expect(screen.getByText("10 / 250 XP")).toBeInTheDocument();
+    expect(fill().getPropertyValue("--to")).toBe("4%");
+
+    pass(4500 + 500);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(useAppStore.getState().xpNotification.visible).toBe(false);
+});
+
+it("renders only when what it tells changes", () => {
+    vi.useFakeTimers();
+    const commits = vi.fn();
+    render(<Profiler id="xp" onRender={commits}><XpNotification /></Profiler>);
+    act(() => {
+        celebrateRoll({ ...levelUp, achievements: rollOutcome.achievements.slice(0, 1) });
+    });
+    commits.mockClear();
+
+    pass(20_000);
+
+    // Three more stages, the level-up fading, the achievement coming and fading, and nothing left.
+    expect(commits.mock.calls.length).toBeLessThanOrEqual(6);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+it("goes on with a tap", () => {
+    vi.useFakeTimers();
+    render(<XpNotification />);
+    act(() => {
+        celebrateRoll(levelUp);
+    });
+
+    fireEvent.click(screen.getByRole("button"));
+    pass(500);
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
 });
 
 it("shows nothing until a roll earns XP", () => {
