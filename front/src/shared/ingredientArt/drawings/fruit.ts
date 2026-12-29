@@ -1,6 +1,6 @@
 import type { Drawing } from "../drawing";
 import { round } from "../path";
-import { at, cut, dots, flat, once, oval, pen, put, star, tear, thread } from "../shapes";
+import { cut, dots, flat, once, oval, pen, put, star, tear, thread } from "../shapes";
 
 export const pineapple = once(() => put([
     cut(`${oval(0, 0, 45, 43)}`, "#D9962B", { stray: 1.6 }),
@@ -99,7 +99,7 @@ export const fig = once(() => put([
 export const strawberry = once(() => put([
     cut("-6,-26 -30,-30 -42,-12 -36,12 -18,34 2,48 20,34 37,12 43,-12 30,-30 8,-26", "#A92F22"),
     cut("-6,-24 -27,-27 -37,-11 -32,10 -16,30 0,42 14,28 28,8 32,-13 24,-26 8,-24", "#D8452F", { lift: 0.7 }),
-    cut("-25 -10 -10 -4 6 -8 22 -12 -20 8 -3 12 14 8 -8 27 6 25".match(/\S+ \S+/g)!.map((at) => at.split(" ").map(Number)).map(([x, y]) => `M${x} ${y - 4}L${x + 2.4} ${y + 1}L${x} ${y + 3}L${x - 2.4} ${y + 1}Z`).join(""), "#F8DE8E", { lift: 0.4, stray: 0 }),
+    cut("-25 -10 -10 -4 6 -8 22 -12 -20 8 -3 12 14 8 -8 27 6 25".match(/\S+ \S+/g)!.map((seed) => seed.split(" ").map(Number)).map(([x, y]) => `M${x} ${y - 4}L${x + 2.4} ${y + 1}L${x} ${y + 3}L${x - 2.4} ${y + 1}Z`).join(""), "#F8DE8E", { lift: 0.4, stray: 0 }),
     cut("0,-20! -10,-12! -14,-24! -30,-18! -24,-30! -38,-38! -18,-38! -6,-34! -8,-50! 2,-50! 4,-35! 18,-42! 36,-36! 24,-29! 30,-18! 14,-24! 10,-11!", "#5F7F45", { lift: 2 }),
 ], 50, 51, 0.98));
 const slice = (x: number, y: number, r: number, peel: string, flesh: string, turn = 0): Drawing => [

@@ -1,4 +1,4 @@
-import { GRID } from "./drawing";
+import { type Drawing, GRID } from "./drawing";
 import * as animals from "./drawings/animals";
 import * as fruit from "./drawings/fruit";
 import { neutralFills, neutralSauces } from "./drawings/neutral";
@@ -48,7 +48,7 @@ describe.each(DRAWINGS)("the drawing %s", (_, draw) => {
 });
 
 it("marks every picture of meat, fish, egg, milk and honey as one", () => {
-    const ofAnimals = new Set(Object.values(animals));
+    const ofAnimals = new Set<() => Drawing>(Object.values(animals));
     for (const { art, of, colours = {}, sauce, plantBased } of [...FOODS, ...SAUCES]) {
         expect([art, ...Object.values(colours)].some((drawing) => ofAnimals.has(drawing)) && !of).toBe(false);
         expect([sauce, plantBased].some((drawing) => drawing && ofAnimals.has(drawing))).toBe(false);
