@@ -16,19 +16,22 @@ import * as vegetables from "./drawings/vegetables";
 
 export type Colour = "red" | "green" | "yellow" | "black" | "brown" | "white";
 
+/** Draws at the first call, and gives the same drawing ever after. */
+type Draw = () => Drawing;
+
 export interface Food {
-    art: Drawing;
+    art: Draw;
     words: string;
     /** Whose category it takes: "animal" is egg, milk or honey. Left out, it is of plants, or a sauce that is only a colour. */
     of?: "meat" | "fish" | "animal";
     /** The allergen that makes it what it is: a checked ingredient without it is something else. */
     contains?: keyof Pick<IngredientDto, "egg" | "nuts" | "shellfish">;
     /** How it looks if its name says that it is made of plants. */
-    plantBased?: Drawing;
+    plantBased?: Draw;
     /** How it looks in the colour its name gives it. */
-    colours?: Partial<Record<Colour, Drawing>>;
+    colours?: Partial<Record<Colour, Draw>>;
     /** What a sauce of it looks like. */
-    sauce?: Drawing;
+    sauce?: Draw;
 }
 
 const { veggieSausage, veggiePatty, veggieStrips, plantCheese, plantButter } = pantry;
