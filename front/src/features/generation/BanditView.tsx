@@ -8,9 +8,10 @@ import { BanditSlip } from "./bandit/BanditSlip";
 import { banditLimits } from "./bandit/banditLimits";
 import { ColumnCountControl } from "./bandit/ColumnCountControl";
 import { RestrictionsAlert } from "./bandit/RestrictionsAlert";
-import { bringIntoView } from "./bandit/bringIntoView";
+import { bringIntoView, bringSlipIntoView } from "./bandit/bringIntoView";
 import { SlotMachine } from "./bandit/SlotMachine";
 import { useBandit } from "./bandit/useBandit";
+import { useSteadyPlace } from "./bandit/useSteadyPlace";
 import styles from "./GenerateView/GenerateView.module.css";
 
 interface BanditViewProps {
@@ -23,6 +24,9 @@ interface BanditViewProps {
     /** Whether nothing else may open: during a spin, and while a level-up picture is offered or still owed. */
     onBusyChange?: (busy: boolean) => void;
 }
+
+/** Until the dachshund has pulled the slip out (bandit.css). */
+const SLIP_OUT_MS = 1000;
 
 /** A pan rolled on a slot machine: one reel per ingredient, each stopping on one of the pan's, and the pan printed below them. */
 export function BanditView(props: BanditViewProps) {
@@ -40,10 +44,29 @@ export function BanditView(props: BanditViewProps) {
         return () => onBusyChange?.(false);
     }, [busy, onBusyChange]);
     useEffect(() => {
-        if (spinning) bringIntoView(machineRef.current);
+        if (!spinning) return;
+        // Measured in the pull's own task, the page would be laid out twice in it.
+        const next = requestAnimationFrame(() => bringIntoView(machineRef.current));
+        return () => cancelAnimationFrame(next);
     }, [spinning]);
 
+    const won = result !== null;
+    useEffect(() => {
+        if (!won) return;
+        const out = setTimeout(() => bringSlipIntoView(machineRef.current), SLIP_OUT_MS);
+        // Nothing moves away from under a finger that is already on it.
+        const stay = () => clearTimeout(out);
+        window.addEventListener("pointerdown", stay);
+        return () => {
+            stay();
+            window.removeEventListener("pointerdown", stay);
+        };
+    }, [won]);
+    const optionsRef = useRef<HTMLDivElement>(null);
+    const keepPlace = useSteadyPlace(optionsRef, columns);
+
     function onColumnsChange(count: number) {
+        keepPlace();
         setWanted(count);
         // The reels are dealt anew, so the pan that stands on them is over.
         roll.close();
@@ -54,6 +77,8 @@ export function BanditView(props: BanditViewProps) {
             <SlotMachine
                 ref={machineRef}
                 reels={bandit.reels}
+                items={items}
+                clock={bandit.clock}
                 standing={bandit.standing}
                 phase={spinning ? "spinning" : result ? "won" : "resting"}
                 golden={result?.pan.highlights.includes("golden_pan") ?? false}
@@ -61,9 +86,10 @@ export function BanditView(props: BanditViewProps) {
                 onPush={bandit.push}
                 onHurry={bandit.hurry}
             >
-                <BanditSlip roll={roll} />
+                {/* Another number of reels takes the slip away at once: what moved it back in would move the counter too. */}
+                <BanditSlip key={columns} roll={roll} />
             </SlotMachine>
-            <Card className={`${styles.rollPanel} ${styles.banditOptions}`} classNames={{ body: styles.rollPanelBody }}>
+            <Card ref={optionsRef} className={`${styles.rollPanel} ${styles.banditOptions}`} classNames={{ body: styles.rollPanelBody }}>
                 <ColumnCountControl value={columns} max={maxColumns} onChange={onColumnsChange} disabled={spinning} />
                 <RollOptions
                     sessionKey={sessionKey}
