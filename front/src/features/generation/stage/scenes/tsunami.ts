@@ -128,7 +128,8 @@ const RESERVED: Ending = {
   },
 };
 const ENDINGS = [RESERVED, PAPERED];
-const handsOf = (rnd: Chance) => pick(rnd(9), [[HANDS[2], HANDS[1]], [HANDS[3], HANDS[2]], [HANDS[1], HANDS[3]]] as const);
+/** Two for the roll, and one for the pan. */
+const handsOf = (rnd: Chance) => pick(rnd(9), [[HANDS[2], HANDS[1], HANDS[3]], [HANDS[3], HANDS[2], HANDS[1]], [HANDS[1], HANDS[3], HANDS[2]]] as const);
 
 const CREST = -30;
 
@@ -137,7 +138,7 @@ export const tsunami: Scene = {
   cue: 1.75,
   beat: 0,
   reveal: 2.1,
-  props: (rnd) => [...WAVE, ROLL, ...Object.values(GRANNY), ...handsOf(rnd).flatMap(({ palm, fist, arm }) => [palm, fist, arm]), HANDS[0].palm, HANDS[0].fist],
+  props: (rnd) => [...WAVE, ROLL, ...Object.values(GRANNY), ...handsOf(rnd).flatMap(({ palm, fist, arm }) => [palm, fist, arm])],
   endings: ENDINGS,
   look: () => ({ mood: "cream", pattern: "plain", set: BEACH }),
   stage: (rnd, pool) => {
@@ -218,6 +219,7 @@ export const tsunami: Scene = {
       const bag = { x: -side * 12, y: CREST - 18 };
       const drops = (i: number) => 0.74 + (i / n) * 0.36;
       handOver(p, m, ending, {
+        hand: hands[2],
         full: 1.44,
         below: { x: side * -9, y: 47, scale: 0.98, turn: side * 0.05 },
         come: 0.36,
