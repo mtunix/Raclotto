@@ -15,7 +15,7 @@ const COUNTS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 14, 15, 19];
 function jobsFor(width: number, count: number, night: boolean): Job[] {
     const plan = planBox(width, count);
     const pictures = picturesFor(plan, night);
-    const caps = capsOf(plan, castOf(plan).cat.x);
+    const caps = capsOf(plan, castOf(plan).cat.paws);
     const boxes = [false, true].flatMap((gold) => [pictures.back(gold), pictures.sign(caps, gold), pictures.foot(gold), ...plan.rows.map((row) => pictures.row(row, gold))]);
     return [
         ...boxes,
@@ -77,15 +77,16 @@ it("keeps the reels' windows free of the board", () => {
     }
 });
 
-it("puts bottle caps to both sides of the sign, none on another or beyond the box", () => {
+it("puts bottle caps to both sides of the sign, none on another, beyond the box or, where there is room, under a paw", () => {
     for (const width of COLUMNS) {
         for (const count of COUNTS) {
             const plan = planBox(width, count);
-            const caps = capsOf(plan, castOf(plan).cat.x);
+            const caps = capsOf(plan, castOf(plan).cat.paws);
             expect(new Set(caps.map(({ set }) => set))).toEqual(new Set([0, 1]));
             caps.forEach(({ x, y, r }, i) => {
                 expect(x - r).toBeGreaterThan(0);
                 expect(x + r).toBeLessThan(plan.width);
+                if (plan.wide) for (const paw of castOf(plan).cat.paws) expect(Math.hypot(paw - x, plan.lid - y)).toBeGreaterThan(r + 16);
                 for (const other of caps.slice(i + 1)) expect(Math.hypot(other.x - x, other.y - y)).toBeGreaterThan(r + other.r);
             });
         }

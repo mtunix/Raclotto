@@ -1,5 +1,5 @@
 import { ingredientsForUser } from "../../../lib/api/__fixtures__/backendResponses";
-import { cellsOf, dealReels, fitsReel, OVERRUN } from "./reelStrips";
+import { cellsOf, dealReels, OVERRUN } from "./reelStrips";
 
 const [potato, pork, aioli, leek] = ingredientsForUser;
 const pantry = Array.from({ length: 40 }, (_, id) => ({ ...potato, id, name: `Ingredient ${id}` }));
@@ -39,11 +39,4 @@ it("puts the drawn ingredient into its cell wherever that repeats", () => {
 it("shows what was drawn once, not again right above or below", () => {
     const cells = cellsOf({ strip: [potato, pork, aioli, leek], stop: { at: 2, ingredient: pork } });
     expect(cells.slice(0, 4)).toEqual([potato, aioli, pork, leek]);
-});
-
-it("knows which names a low reel cuts short", () => {
-    expect(fitsReel("Kräuterbutter", 19)).toBe(true);
-    expect(fitsReel("Preiselbeer-Meerrettich-Sahnesoße", 5)).toBe(true);
-    expect(fitsReel("Preiselbeer-Meerrettich-Sahnesoße", 8)).toBe(false);
-    expect(fitsReel("x".repeat(100), 3)).toBe(false);
 });

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import babel from "@rolldown/plugin-babel";
 import basicSsl from "@vitejs/plugin-basic-ssl";
 import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { type Plugin, searchForWorkspaceRoot } from "vite";
+import { searchForWorkspaceRoot } from "vite";
 import { defineConfig } from "vitest/config";
 
 // HTTPS so phones on the LAN get a secure context (camera); scripts/generate-cert.sh makes a trusted pair.
@@ -10,21 +10,8 @@ const { SSL_CRT_FILE, SSL_KEY_FILE } = process.env;
 const certificate =
   SSL_CRT_FILE && SSL_KEY_FILE ? { cert: readFileSync(SSL_CRT_FILE), key: readFileSync(SSL_KEY_FILE) } : undefined;
 
-/** Moves the stylesheet from the head, where nothing is painted before it has come, to below index.html's splash. The app still waits for it. */
-const splashBeforeStylesheet: Plugin = {
-  name: "splash-before-stylesheet",
-  apply: "build",
-  transformIndexHtml: {
-    order: "post",
-    handler: (html) => {
-      const links = html.match(/ *<link rel="stylesheet"[^>]*>\n?/g) ?? [];
-      return links.reduce((page, link) => page.replace(link, ""), html).replace("  </body>", () => `${links.join("")}  </body>`);
-    },
-  },
-};
-
 export default defineConfig({
-  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), splashBeforeStylesheet, ...(certificate ? [] : [basicSsl()])],
+  plugins: [react(), babel({ presets: [reactCompilerPreset()] }), ...(certificate ? [] : [basicSsl()])],
   server: {
     host: true,
     port: 3001,

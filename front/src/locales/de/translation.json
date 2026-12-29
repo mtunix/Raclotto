@@ -620,7 +620,12 @@
       "title": "Seite nicht geladen",
       "message": "Vielleicht ist die Verbindung weg, oder es gibt eine neue Version von Raclotto.",
       "reload": "Neu laden"
-    }
+    },
+    "page_not_found": {
+      "title": "Diese Seite gibt es nicht",
+      "message": "Vielleicht ist die Adresse vertippt oder der Link veraltet."
+    },
+    "to_start": "Zur Startseite"
   },
   "recap": {
     "title": "Session-Rückblick",

@@ -61,7 +61,7 @@ const WIDE = 560;
 const ABREAST = { narrow: 3, wide: 5 };
 const TALL_REELS = 6;
 
-export const isLow = (count: number, wide = false) => !wide && count > TALL_REELS;
+const isLow = (count: number, wide = false) => !wide && count > TALL_REELS;
 
 /** How many reels each row has room for, so that rows are few and as full as can be. */
 function abreast(count: number, wide: boolean): number {

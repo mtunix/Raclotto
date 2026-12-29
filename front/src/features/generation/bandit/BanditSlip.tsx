@@ -6,9 +6,10 @@ import { CheeseMeter } from "../CheeseMeter";
 import { PreparationTypeCard } from "../PreparationTypeCard/PreparationTypeCard";
 import { RollMoments } from "../RollMoments";
 import type { RollSession } from "../rollSession";
+import { planBox } from "./boxPlan";
+import { labelOf } from "./nameLabel";
 import { RANK } from "./pictures";
-import { fitsReel } from "./reelStrips";
-import { usePainted, usePictures } from "./shopContext";
+import { useMachineWidth, usePainted, usePictures } from "./shopContext";
 import { Stars } from "./Stars";
 
 // As long as the slip takes to go back in (bandit.css).
@@ -64,7 +65,8 @@ export function BanditSlip({ roll }: { roll: RollSession }) {
         return () => observer.disconnect();
     }, [shown]);
     const pan = shown?.pan;
-    const cutShort = pan?.ingredients.map(({ name }) => displayName(name, t)).filter((name) => !fitsReel(name, pan.ingredients.length)) ?? [];
+    const plan = planBox(useMachineWidth(), pan?.ingredients.length ?? 1);
+    const cutShort = pan?.ingredients.map(({ name }) => displayName(name, t)).filter((name) => !labelOf(name, plan).whole) ?? [];
 
     return (
         <ConfigProvider theme={INK}>
