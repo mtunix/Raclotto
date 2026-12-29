@@ -36,6 +36,8 @@ export interface Coat {
   lower: Sprite;
   lids: Sprite;
   shut: Sprite;
+  /** A paw laid over an edge, which is at 0/0. */
+  paw: Sprite;
 }
 
 /** The two eyes, from the head's 0/0: one is larger, as the scissors slipped. */
@@ -80,6 +82,7 @@ function coat(fur: string, stripe: string, light: string, lid: string): Coat {
     ], { lift: 5 }),
     lids: cutout(() => EYES.map(([x, y, r]) => cut(`${x - r - 3},${y + 1}! ${x - r + 1},${y - r + 3} ${x - 4},${y - r - 5} ${x + r},${y - r + 2} ${x + r + 3},${y + (x < 0 ? 3 : -4)}!`, lid, { lift: 1.2, stray: 0.7 })), { lift: 1 }),
     shut: cutout(() => EYES.flatMap(([x, y, r]) => [cut(oval(x, y, r + 2.5, r + 3), fur), pen(`${x - r + 2},${y - 3} ${x},${y + 9} ${x + r - 2},${y - 2}`, 5, stripe)]), { lift: 0.6 }),
+    paw: cutout(() => [cut("-26,-30! 24,-32! 28,6 22,26 0,32 -22,27 -28,8", light, { stray: 1.2 }), pen("-9,14 -10,28"), pen("8,13 8,28")], { lift: 3 }),
   };
 }
 
