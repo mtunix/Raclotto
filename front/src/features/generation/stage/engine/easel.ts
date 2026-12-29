@@ -6,11 +6,17 @@ import { PAPER, type Sprite } from "../sprite";
 /** Finer than this nobody sees on a phone, and it would fill the atlas. */
 export const FINEST = 9;
 
+/** How large a sprite is painted at `fineness` pixels a stage unit. */
+export function sizeOf({ unit, width, height, coarse = 1 }: Sprite, fineness: number) {
+  const scale = unit * fineness * coarse;
+  return { width: Math.ceil(width * scale), height: Math.ceil(height * scale) };
+}
+
 /** Fits the canvas to the sprite at `fineness` pixels a stage unit and paints it; nothing is wider than `most` pixels. */
 export function paintSprite(canvas: HTMLCanvasElement, brush: CanvasRenderingContext2D, sprite: Sprite, fineness: number, most = Infinity) {
-  const scale = sprite.unit * fineness * (sprite.coarse ?? 1);
-  canvas.width = Math.min(most, Math.ceil(sprite.width * scale));
-  canvas.height = Math.min(most, Math.ceil(sprite.height * scale));
+  const { width, height } = sizeOf(sprite, fineness);
+  canvas.width = Math.min(most, width);
+  canvas.height = Math.min(most, height);
   if (sprite.dots) paintDots(brush, sprite, sprite.dots, canvas.width, canvas.height);
   else paintArt(brush, sprite, canvas.width);
 }
