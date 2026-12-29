@@ -1,9 +1,10 @@
 import type { Sprite } from "../sprite";
-import { FINEST, paintSprite } from "./easel";
+import { FINEST, paintSprite, shadowOf } from "./easel";
 import type { SpriteStore } from "./renderer";
+import { Skyline } from "./skyline";
 
 /**
- * One texture with every sprite the next scene needs. Sprites are painted from their drawings with a 2D canvas, one
+ * One texture with every sprite the next scene needs, and their shadows. Sprites are painted from their drawings with a 2D canvas, one
  * at a time and each into its own small patch, so the work can be spread over idle moments.
  */
 
@@ -24,9 +25,8 @@ export class Atlas implements SpriteStore {
   private readonly easel = document.createElement("canvas");
   private readonly brush: CanvasRenderingContext2D | null;
   private patches = new Map<Sprite, Patch>();
-  private x = GAP;
-  private y = GAP;
-  private row = 0;
+  private shadows = new Map<Sprite, Patch>();
+  private readonly room = new Skyline(SIDE, GAP);
   private fineness = 0;
 
   constructor(gl: WebGLRenderingContext) {
@@ -44,6 +44,10 @@ export class Atlas implements SpriteStore {
     return patch;
   }
 
+  shadow(sprite: Sprite): Patch | undefined {
+    return this.shadows.get(sprite);
+  }
+
   setFineness(pixelsPerUnit: number) {
     const fineness = Math.min(FINEST, pixelsPerUnit);
     if (Math.abs(fineness - this.fineness) < this.fineness * 0.15) return;
@@ -53,33 +57,34 @@ export class Atlas implements SpriteStore {
 
   forget() {
     this.patches.clear();
-    this.x = this.y = GAP;
-    this.row = 0;
+    this.shadows.clear();
+    this.room.clear();
   }
 
   paint(sprite: Sprite): boolean {
     if (this.patches.has(sprite)) return true;
-    const { gl, brush, easel } = this;
+    const { brush, easel } = this;
     if (brush) paintSprite(easel, brush, sprite, this.fineness, SIDE - 2 * GAP);
-    const { width, height } = easel;
-    if (this.x + width + GAP > SIDE) {
-      this.x = GAP;
-      this.y += this.row + GAP;
-      this.row = 0;
-    }
-    if (this.y + height + GAP > SIDE) return false;
+    const shadow = shadowOf(easel, sprite);
+    const patch = this.place(easel);
+    const below = shadow && this.place(shadow);
+    if (!patch || (shadow && !below)) return false;
+    this.patches.set(sprite, patch);
+    if (below) this.shadows.set(sprite, below);
+    return true;
+  }
+
+  /** Copies the picture to where the texture has room. */
+  private place(picture: HTMLCanvasElement): Patch | null {
+    const { gl } = this;
+    const { width, height } = picture;
+    const place = this.room.place(width, height);
+    if (!place) return null;
+    const { x, y } = place;
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, this.x, this.y, gl.RGBA, gl.UNSIGNED_BYTE, easel);
-    this.patches.set(sprite, {
-      left: this.x / SIDE,
-      top: this.y / SIDE,
-      right: (this.x + width) / SIDE,
-      bottom: (this.y + height) / SIDE,
-    });
-    this.x += width + GAP;
-    this.row = Math.max(this.row, height);
-    return true;
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    return { left: x / SIDE, top: y / SIDE, right: (x + width) / SIDE, bottom: (y + height) / SIDE };
   }
 
   dispose() {

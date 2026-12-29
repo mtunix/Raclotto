@@ -169,6 +169,7 @@ export class StrictBrush {
 export class StrictCanvas {
   width = 300;
   height = 150;
+  readonly style: Record<string, string> = {};
   /** What it was first asked for; it has no other from then on, as in a browser. */
   kind: string | null = null;
   /** What `webgl` gives; no canvas has it unless a test says so. */
