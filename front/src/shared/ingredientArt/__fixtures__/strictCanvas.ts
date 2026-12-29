@@ -12,6 +12,12 @@ class StrictGradient {
   }
 }
 
+class StrictPattern {
+  setTransform(matrix: Record<string, number>) {
+    finite("setTransform", Object.values(matrix));
+  }
+}
+
 function finite(name: string, numbers: number[]) {
   if (!numbers.every(Number.isFinite)) throw new TypeError(`${name}(${numbers.join()})`);
 }
@@ -19,11 +25,18 @@ function finite(name: string, numbers: number[]) {
 export class StrictBrush {
   /** Images, fills and strokes so far. */
   drawn = 0;
+  /** Each fill as it was asked for, for a test to compare. */
+  readonly fills: string[] = [];
   depth = 0;
   lineCap = "butt";
   lineJoin = "miter";
   globalCompositeOperation = "source-over";
   imageSmoothingEnabled = true;
+  transform = "";
+  shadowBlur = 0;
+  shadowOffsetX = 0;
+  shadowOffsetY = 0;
+  private color = "";
   private alpha = 1;
   private readonly canvas: StrictCanvas;
 
@@ -44,8 +57,13 @@ export class StrictBrush {
     if (!(width > 0)) throw new RangeError(`lineWidth ${width}`);
   }
 
-  set fillStyle(style: string | StrictGradient) {
+  set fillStyle(style: string | StrictGradient | StrictPattern) {
     if (typeof style === "string" && !COLOR.test(style)) throw new SyntaxError(`Colour ${style}`);
+    this.color = typeof style === "string" ? style : style.constructor.name;
+  }
+
+  set shadowColor(color: string) {
+    if (!COLOR.test(color)) throw new SyntaxError(`Colour ${color}`);
   }
 
   set strokeStyle(style: string) {
@@ -64,8 +82,19 @@ export class StrictBrush {
   closePath() {}
   clip() {}
 
-  fill() {
+  fill(path?: { d?: string } | string) {
     this.drawn++;
+    this.fills.push([typeof path === "object" ? path.d : "", this.color, this.transform, this.globalCompositeOperation].join(" | "));
+  }
+
+  createPattern(image: StrictCanvas) {
+    if (!(image.width > 0 && image.height > 0)) throw new RangeError("A pattern without a size");
+    return new StrictPattern();
+  }
+
+  createImageData(width: number, height: number) {
+    if (!Number.isInteger(width) || !Number.isInteger(height)) throw new RangeError(`An image of ${width} by ${height}`);
+    return this.getImageData(0, 0, width, height);
   }
 
   stroke() {
@@ -74,6 +103,7 @@ export class StrictBrush {
 
   setTransform(...of: number[]) {
     finite("setTransform", of);
+    this.transform = of.join(" ");
   }
 
   scale(...of: number[]) {
@@ -168,5 +198,10 @@ export function stubCanvas() {
   StrictCanvas.webgl = null;
   vi.stubGlobal("document", { createElement: () => new StrictCanvas() });
   vi.stubGlobal("CanvasRenderingContext2D", StrictBrush);
-  vi.stubGlobal("Path2D", class {});
+  vi.stubGlobal("Path2D", class {
+    readonly d: string;
+    constructor(d = "") {
+      this.d = d;
+    }
+  });
 }
