@@ -110,7 +110,7 @@ export const ufo: Scene = {
       if (off < 1) {
         p.push(x, y, tilt, size);
         p.disc(0, -5, 18, 0x23416b, 0, 0, 12);
-        p.sprite(ALIEN, Math.sin(t * 2.2) * 3, -3.4 - Math.abs(Math.sin(t * 6)), 0.78, Math.sin(t * 4) * 0.12);
+        p.sprite(ALIEN, Math.sin(t * 2.2) * 3, -5.6 - Math.abs(Math.sin(t * 6)), 0.72, Math.sin(t * 4) * 0.12);
         p.sprite(SAUCER, 0, 0);
         for (let i = 0; i < 7; i++) {
           const lit = (Math.floor(t * 11) + i) % 3 === 0;

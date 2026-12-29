@@ -77,9 +77,10 @@ export const spotlight: Scene = {
       const wide = Math.max(1, halfWidth / 60);
       const tall = (halfHeight * 2 + 20) / 190;
       if (show) {
-        p.glow(0, 10, 90, 0xffe9b0, 0.85 * easeOut(ramp(on, 0, 0.2)));
+        p.glow(0, 10, 90, 0xffe9b0, 0.5 * easeOut(ramp(on, 0, 0.2)));
         for (const lamp of [-1, 1]) beam(p, lamp * halfWidth * 0.8, top + 20, 0, 16, 0xfff3c4, 0.7 * (1 - ramp(on, 0.9, 1.3) * 0.5));
         const pose = poseBetween({ ...HOME, y: HOME.y + 10, scale: 0.8 }, HOME, easeOutBack(ramp(on, 0.08, 0.5), 1.5));
+        confetti(p, m, rnd, on - 0.1, 0, -30, 40, 62, 1.5);
         servePan(p, m, {
           pose,
           full: 1.48,
@@ -91,7 +92,6 @@ export const spotlight: Scene = {
             return u <= 0 ? ready : u < 1 ? { ...place, y: place.y - hump(u) * 15, turn: place.turn + Math.sin(u * TAU) * 0.3 } : settled(place, on - start - 0.32);
           },
         });
-        confetti(p, m, rnd, on - 0.1, 0, -30, 40, 62, 1.5);
       }
       const span = lerp(0.24, 1.02, shut) * wide;
       const sway = Math.sin(t * 2) * 0.01;

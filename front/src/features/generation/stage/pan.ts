@@ -250,7 +250,7 @@ function pourCheese(p: Picture, m: Moment, { x, y, scale }: Pose, since: number)
     p.blob(x + Math.sin(since * 14) * 1.5, (lerp(top, tip, ramp(since, 0.45, 0.7)) + tip) / 2, 3.4 * stream, Math.max(2, (tip - top) / 2) * 1.1);
   }
   if (level > 0) {
-    p.slab(x, y + 1.5 * scale, 46 * scale * level, 17 * scale * Math.max(0.3, level));
+    p.slab(x, y + 1 * scale, 47 * scale * level, 22 * scale * Math.max(0.3, level));
     for (let i = 0; i < 5; i++) p.blob(x + (i - 2) * 10 * scale * level, y + (i % 2 ? 9 : 7) * scale, 5 * scale * level, 3.4 * scale * level);
   }
   p.pour("cheese");

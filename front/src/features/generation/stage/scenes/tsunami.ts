@@ -31,6 +31,8 @@ export const tsunami: Scene = {
       const { t, r } = m;
       const { halfWidth, halfHeight } = m.view;
       const FLOOR = 46;
+      // On a wide screen the beach ends below it, so the wave has no underside to show.
+      const ground = halfHeight < 90 ? halfHeight + 10 : FLOOR + 14;
       // The sea draws back first, then it comes.
       const shaking = ramp(t, 0.15, 0.7) * (1 - ramp(t, 1.2, 1.7)) * 0.9;
       const tall = lerp(0, 1, easeInOut(ramp(t, 0.45, 1.25)));
@@ -65,7 +67,7 @@ export const tsunami: Scene = {
         const x = -halfWidth - 30 + i * step;
         const high = crest(x);
         if (high < 2) continue;
-        const deep = lerp(FLOOR + 14, halfHeight + 40, flood);
+        const deep = lerp(ground, halfHeight + 40, flood);
         p.slab(x, (FLOOR + 20 - high + deep) / 2, step * 1.9, Math.max(4, deep - FLOOR - 20 + high));
         p.blob(x, FLOOR + 20 - high, step * 1.05, Math.min(8, high));
       }

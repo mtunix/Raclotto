@@ -78,7 +78,7 @@ export const race: Scene = {
         }
       }
 
-      const gateX = r < 0 ? 999 : 24 + (run(m.turn + 0.62) - moved);
+      const gateX = r < 0 ? 999 : 24 + (run(m.turn + 0.62) - moved) + easeIn(ramp(r, 0.95, 1.5)) * (halfWidth + 60);
       if (r >= 0 && gateX < halfWidth + 20) {
         p.sprite(GATE, gateX, TOP + 12, 1);
       }

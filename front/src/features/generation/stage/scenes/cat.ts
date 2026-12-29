@@ -1,5 +1,6 @@
 import { HOME, INK, LINE, ink, poseBetween, servePan, settled } from "../pan";
 import { clamp, easeIn, easeInOut, easeOut, easeOutBack, hump, lerp, pick, ramp, shuffled } from "../motion";
+import type { Color } from "../picture";
 import type { Scene } from "../scene";
 import { type Sprite, prop } from "../sprite";
 import { castOf } from "./kit";
@@ -7,10 +8,14 @@ import { castOf } from "./kit";
 /** The cat looks at the things on the shelf, looks at you, and pushes them off. */
 
 interface Coat {
+  fur: Color;
+  dark: Color;
   head: Sprite;
   paw: Sprite;
 }
 const coat = (fur: string, dark: string, light: string): Coat => ({
+  fur: parseInt(fur.slice(1), 16),
+  dark: parseInt(dark.slice(1), 16),
   head: prop(64, 54, [
     { d: "M8 26 6 4Q6 1 9 2.6L23 11Q32 8.6 41 11L55 2.6Q58 1 58 4L56 26Q61 36 56 44 48 53 32 53T8 44Q3 36 8 26Z", fill: fur, ...ink },
     { d: "M10.4 8 11.4 19 19 12.8ZM53.6 8 52.6 19 45 12.8Z", fill: "#F7A6AF" },
@@ -41,7 +46,7 @@ export const cat: Scene = {
   look: (rnd) => ({ mood: pick(rnd(1), ["cream", "sky", "berry", "herb"]), pattern: pick(rnd(2), ["stripes", "dots"]) }),
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
-    const { head, paw } = pick(rnd(3), COATS);
+    const { fur, dark, head, paw } = pick(rnd(3), COATS);
     const side = rnd(4) < 0.5 ? -1 : 1;
     // Things stand here; the edge they fall over is on the left, before the mirror.
     const places = [-22, -2, 18];
@@ -148,7 +153,14 @@ export const cat: Scene = {
         });
       }
       p.push(0, -y0, 0, side, 1);
-      p.sprite(paw, pads, SHELF - 9 + dip * -2, 0.96, Math.sin(t * 3) * 0.03);
+      // As much arm as the screen is wide.
+      const arm = pads + 84;
+      if (arm < halfWidth + 6) {
+        const long = halfWidth + 10 - arm;
+        p.box(arm + long / 2, SHELF - 9 + dip * -2 + 0.5, long, 18.2, fur, 0, LINE);
+        for (let x = arm + 6; x < halfWidth + 8; x += 11.5) p.box(x, SHELF - 9 + dip * -2 + 0.5, 3, 17, dark);
+      }
+      p.sprite(paw, pads, SHELF - 9 + dip * -2, 0.96);
       p.pop();
     };
   },

@@ -23,6 +23,7 @@ const SCALE = prop(22, 30, [
   { d: "M5 12Q7 9 10 10M12 12Q14 9 17 10.6M8 17Q10 14 13 15", stroke: "#A31515", strokeWidth: 1 },
 ], 11, 15);
 const LINKS = 15;
+const SPACING = 8.5;
 
 export const dragon: Scene = {
   id: "dragon",
@@ -65,11 +66,27 @@ export const dragon: Scene = {
         const y = -halfHeight * 0.8 + i * halfHeight * 0.36;
         for (let k = 0; k < 3; k++) p.disc(x + (k - 1) * 11, y + Math.abs(k - 1) * 3, 9 - Math.abs(k - 1) * 2.4, 0xffffff, 0, 0, 6, 0, 0.22);
       }
-      const at = (link: number) => path(t - (link + 1) * 0.058);
+      // The body follows the head's way, link by link at the same distance, however fast it flies.
+      const bodyAt = (now: number) => {
+        const links = [path(now)];
+        let last = links[0];
+        let gone = 0;
+        for (let s = now; links.length <= LINKS && s > now - 4; s -= 0.012) {
+          const here = path(s);
+          gone += Math.hypot(here.x - last.x, here.y - last.y);
+          last = here;
+          if (gone < SPACING * lerp(1, 0.6, links.length / LINKS)) continue;
+          gone = 0;
+          links.push(here);
+        }
+        return links;
+      };
+      const body = bodyAt(t);
       const riders = r < 0 ? 4 : 0;
       for (let i = LINKS - 1; i >= 0; i--) {
-        const here = at(i);
-        const next = path(t - i * 0.058);
+        const here = body[i + 1];
+        const next = body[i];
+        if (!here) continue;
         const size = lerp(1.06, 0.42, (i / (LINKS - 1)) ** 1.4);
         const turn = Math.atan2(next.y - here.y, next.x - here.x);
         const upright = Math.cos(turn) < 0 ? -1 : 1;
@@ -77,16 +94,19 @@ export const dragon: Scene = {
       }
       for (let i = 0; i < riders; i++) {
         const link = 2 + i * 3;
-        const here = at(link);
-        const next = path(t - link * 0.058);
+        const here = body[link + 1];
+        const next = body[link];
+        if (!here) continue;
         const steep = Math.atan2(next.y - here.y, next.x - here.x);
         const flat = Math.cos(steep) < 0 ? steep + Math.PI : steep;
         p.sprite(cast(i), here.x + Math.sin(flat) * 15, here.y - Math.cos(flat) * 15 - Math.abs(Math.sin(t * 9 + i)) * 2, 0.8, flat + Math.sin(t * 7 + i) * 0.15);
       }
       if (r >= 0) {
         // The riders are let go at once, up and out of the picture.
+        const then = bodyAt(m.turn);
         for (let i = 0; i < 4; i++) {
-          const from = path(m.turn - (3 + i * 3) * 0.058);
+          const from = then[3 + i * 3];
+          if (!from) continue;
           const y = from.y - 15 - r * 260 + r * r * 40;
           if (y > -halfHeight - 20) p.sprite(cast(i), from.x + (i - 1.5) * r * 30, y, 0.8, r * 8);
         }
