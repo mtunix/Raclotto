@@ -154,20 +154,23 @@ export const ufo: Scene = {
       };
 
       // What lay in the grass goes up, one after the other; new ones lie there soon after.
-      const taken = (start: number, period: number, seconds: number) => {
-        const u = r < 0 ? (t - start) / seconds : (m.turn - start) / seconds + r * 4 + (m.turn < start ? 0.2 : 0);
-        return u < 0 ? { u, round: 0 } : { u: cycle(u, period), round: Math.floor(u / period) };
+      const taken = (start: number) => {
+        const u = (Math.min(t, m.turn) - start) / 0.56;
+        const round = Math.max(0, Math.floor(u / 1.9));
+        const at = cycle(u, 1.9);
+        if (u >= 0 && at > 1 && at < 1.5) return null;
+        const lies = u < 0 || at >= 1.5;
+        // At the reveal there is no time left to do that nicely.
+        return { up: (lies ? 0 : at) + Math.max(0, r) * 4, round: round + (u >= 0 && lies ? 1 : 0) };
       };
-      if (r < 0.34) {
-        guests.forEach((guest, i) => {
-          const { u, round } = taken(guest.start, 1.9, 0.56);
-          if (u > 1 && (u < 1.5 || r >= 0)) return;
-          const v = u > 1 ? 0 : easeIn(clamp(u));
-          p.raised = v * 9;
-          p.sprite(cast(i + (round + (u > 1 ? 1 : 0)) * 5), lerp(guest.x, x, v), lerp(guest.y, y + 9, v), 0.92 - 0.3 * ramp(v, 0.7, 1), guest.spin * v * 2.2 + Math.sin(i * 5) * 0.4);
-          p.raised = 0;
-        });
-      }
+      guests.forEach((guest, i) => {
+        const on = taken(guest.start);
+        if (!on || on.up >= 1) return;
+        const v = easeIn(on.up);
+        p.raised = v * 9;
+        p.sprite(cast(i + on.round * 5), lerp(guest.x, x, v), lerp(guest.y, y + 9, v), 0.92 - 0.3 * ramp(v, 0.7, 1), guest.spin * v * 2.2 + Math.sin(i * 5) * 0.4);
+        p.raised = 0;
+      });
       beam();
 
       // The cow looks up, and then it is a passenger.
