@@ -124,11 +124,11 @@ const PRIZE: Ending = {
     p.raised = 0;
   },
   over: (p, _, since) => {
-    if (since < 0.08) return;
-    const near = easeOut(ramp(since, 0.08, 0.3));
-    const back = easeIn(ramp(since, 0.46, 0.75));
+    if (since < 0.04) return;
+    const near = easeOut(ramp(since, 0.04, 0.2));
+    const back = easeIn(ramp(since, 0.32, 0.55));
     const at = { x: lerp(66, 39, near), y: lerp(90, 13, near) };
-    const pressed = since > 0.3 && since < 0.46 ? 0.94 : 1;
+    const pressed = since > 0.2 && since < 0.32 ? 0.94 : 1;
     p.sprite(ROSETTE, at.x, at.y, 1.12 * pressed, -0.16);
     if (back < 1) p.sprite(JUROR.flat, at.x + 1 + back * 36, at.y + 3 + back * 100, 0.62, -0.3);
   },

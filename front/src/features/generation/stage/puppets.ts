@@ -144,6 +144,7 @@ export function catTail(p: Picture, { tail }: Coat, x: number, y: number, turn: 
 
 const FINGERS = [0, 1, 2, 3];
 const SLEEVE = "-80,98! 84,90! 98,428! -94,428!";
+const SLEEVE_ON = "-93,412! 97,412! 129,1150! -125,1150!";
 
 /** The hand of somebody who plays with all this. It comes from below, its wrist and sleeve further down. */
 export interface Hand {
@@ -154,9 +155,12 @@ export interface Hand {
   finger: Sprite;
   /** Laid flat on what it holds down or pushes, the fingertips around 0/0. */
   flat: Sprite;
+  /** The rest of the sleeve, to lay on the hand at the same place where one would see its end. */
+  arm: Sprite;
 }
 
-function hand(skin: string, other: string, sleeve: Drawing): Hand {
+function hand(skin: string, other: string, sleeved: (tube: string, cuff: boolean) => Drawing): Hand {
+  const sleeve = sleeved(SLEEVE, true);
   const nail = (x: number, y: number) => cut(oval(x, y, 5.5, 7), other, { lift: 0.4, stray: 0.4 });
   return {
     palm: cutout(() => [cut("-60,-36 -52,-68 -20,-82 30,-80 60,-60 66,-16 58,104! -48,104!", skin)]),
@@ -184,18 +188,19 @@ function hand(skin: string, other: string, sleeve: Drawing): Hand {
         ...sleeve,
       ], 0, 122),
     ], { lift: 4 }),
+    arm: cutout(() => sleeved(SLEEVE_ON, false), { lift: 0, coarse: 0.6 }),
   };
 }
 
 /** Several people are at the table; the first of them does most. */
 export const HANDS: readonly Hand[] = [
-  hand(COLORS.pink, "#EFB0A1", [cut(SLEEVE, COLORS.blue, { paper: "check", print: COLORS.night, turn: 4, lift: 2.4 })]),
-  hand("#7A4A33", "#8E5A40", [cut(SLEEVE, COLORS.cheese, { lift: 2.4 }), cut("-84,96! 88,88! 90,122! -88,130!", "#D99A22", { paper: "card", lift: 1 })]),
-  hand("#BD8A5E", "#CC9C72", [
-    cut(SLEEVE, COLORS.cream, { lift: 2.4 }),
-    ...[0, 1, 2, 3, 4].map((i) => cut(`-82,${126 + i * 58}! 88,${118 + i * 58}! 90,${142 + i * 58}! -84,${150 + i * 58}!`, COLORS.brick, { lift: 0.5 })),
+  hand(COLORS.pink, "#EFB0A1", (tube) => [cut(tube, COLORS.blue, { paper: "check", print: COLORS.night, turn: 4, lift: 2.4 })]),
+  hand("#7A4A33", "#8E5A40", (tube, cuff) => [cut(tube, COLORS.cheese, { lift: 2.4 }), ...(cuff ? [cut("-84,96! 88,88! 90,122! -88,130!", "#D99A22", { paper: "card", lift: 1 })] : [])]),
+  hand("#BD8A5E", "#CC9C72", (tube, cuff) => [
+    cut(tube, COLORS.cream, { lift: 2.4 }),
+    ...Array.from({ length: cuff ? 5 : 12 }, (_, i) => 126 + (cuff ? i : i + 5) * 58).map((y) => cut(`${-79 - y * 0.0424},${y}! ${84 + y * 0.0424},${y - 8}! ${84 + y * 0.0424},${y + 16}! ${-79 - y * 0.0424},${y + 24}!`, COLORS.brick, { lift: 0.5 })),
   ]),
-  hand("#54342A", "#694436", [cut(SLEEVE, COLORS.sage, { lift: 2.4 }), cut("-2,112! 10,111! 14,426! 2,426!", "#8E9E7C", { lift: 0.5 })]),
+  hand("#54342A", "#694436", (tube, cuff) => [cut(tube, COLORS.sage, { lift: 2.4 }), cut(cuff ? "-2,112! 10,111! 14,426! 2,426!" : "2,414! 14,414! 28,1148! 16,1148!", "#8E9E7C", { lift: 0.5 })]),
 ];
 export const PALM = HANDS[0].palm;
 export const FIST = HANDS[0].fist;
