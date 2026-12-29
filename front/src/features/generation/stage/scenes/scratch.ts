@@ -175,7 +175,7 @@ export const scratch: Scene = {
   reveal: 2.1,
   props: [SMALL, DAB, BALL, TICKET, ...FOILS, ...LEFTOVERS, COIN, PLAYER.palm, PLAYER.fist, PLAYER.arm, SELLER.flat, SELLER.arm],
   endings: ENDINGS,
-  look: () => ({ mood: "plum", pattern: "plain", set: KIOSK }),
+  set: () => KIOSK,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

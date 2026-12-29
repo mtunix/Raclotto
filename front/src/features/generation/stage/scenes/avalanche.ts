@@ -172,7 +172,7 @@ export const avalanche: Scene = {
   reveal: 1.98,
   props: (rnd) => [CAP, LUMP, BANK, FLAKE, SHRED, ROPE, GRATER, ...Object.values(GOAT), HANDS[3].palm, HANDS[3].fist, HANDS[3].arm, helperOf(rnd).palm, helperOf(rnd).fist],
   endings: ENDINGS,
-  look: (rnd) => ({ mood: "sky", pattern: "plain", set: sideOf(rnd) > 0 ? SETS.right : SETS.left }),
+  set: (rnd) => sideOf(rnd) > 0 ? SETS.right : SETS.left,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

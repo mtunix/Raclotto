@@ -128,7 +128,7 @@ export const cloche: Scene = {
   reveal: 1.85,
   props: (rnd) => [CLOCHE, PAW, ...WAITER, ...coatSprites(castBy(rnd).coat)],
   endings: ENDINGS,
-  look: () => ({ mood: "plum", pattern: "plain", set: DINING_ROOM }),
+  set: () => DINING_ROOM,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const { ending, coat } = castBy(rnd);

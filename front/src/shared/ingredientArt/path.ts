@@ -10,7 +10,7 @@ interface Part {
 }
 
 /** The path's commands with their points; H and V come as L. */
-export function partsOf(d: string): Part[] {
+function partsOf(d: string): Part[] {
     if (/[^MLHVCQZ\d\s.,-]/.test(d)) return [];
     let [x, y] = [0, 0];
     return (d.match(/[MLHVCQZ][^MLHVCQZ]*/g) ?? []).map((part) => {

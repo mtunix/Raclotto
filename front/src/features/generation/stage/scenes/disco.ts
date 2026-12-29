@@ -153,7 +153,7 @@ export const disco: Scene = {
   reveal: 2.2,
   props: [BALL, STRING, SPOT, ...LEGS, ARM, GLASSES, SLICE, ...Object.values(DOG)],
   endings: ENDINGS,
-  look: () => ({ mood: "cream", pattern: "plain", set: ROOM }),
+  set: () => ROOM,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

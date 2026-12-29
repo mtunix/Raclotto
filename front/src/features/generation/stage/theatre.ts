@@ -1,4 +1,6 @@
-import { type Drawing, OUTLINE } from "../../../shared/ingredientArt/drawing";
+import type { Drawing } from "../../../shared/ingredientArt/drawing";
+import { neutralFills } from "../../../shared/ingredientArt/drawings/neutral";
+import { once } from "../../../shared/ingredientArt/shapes";
 import type { PanDto } from "../../../api/generated/model";
 import { Director, accentOf } from "./director";
 import { StagePlayer } from "./engine/player";
@@ -18,11 +20,8 @@ const MOST_CAST = 26;
 /** A device that couldn't keep up even with the coarsest picture gets no more scenes until the page is loaded again. */
 let tooSlow = false;
 
-/** Stands in while the page doesn't know any ingredient yet. */
-const DIE: Drawing = [
-  { d: "M50 8 88 29V71L50 92 12 71V29Z", fill: "#FBBF24", ...OUTLINE },
-  { d: "M12 29 50 50 88 29M50 50V92", ...OUTLINE },
-];
+/** Stand in while the page doesn't know any ingredient yet. */
+const parcels = once(() => neutralFills.map((draw) => draw()));
 
 export interface Opening {
   /** Ingredients this person may get; the scene shows no others before the pan is known. */
@@ -76,7 +75,7 @@ export class Theatre {
   /** Starts the next scene for a tap at `origin`, in CSS pixels. `onEnd` comes once, after `answer`. */
   play(opening: Opening, origin: { x: number; y: number }, onEnd: () => void) {
     // Not the rehearsed one if it shows what this person may no longer get.
-    const allowed = this.planned?.pool.every((drawing) => drawing === DIE || opening.pool.includes(drawing));
+    const allowed = this.planned?.pool.every((drawing) => parcels().includes(drawing) || opening.pool.includes(drawing));
     const planned = this.planned && allowed ? this.planned : this.plan(opening);
     this.planned = null;
     this.director.played();
@@ -99,7 +98,7 @@ export class Theatre {
 
   private plan({ pool, dark }: Opening): Planned {
     const seed = Math.floor(Math.random() * 2 ** 31);
-    const pictures = pool.length > 0 ? [...new Set(pool)] : [DIE];
+    const pictures = pool.length > 0 ? [...new Set(pool)] : parcels();
     const cast = shuffled(chance(seed), pictures.length, 90_000).slice(0, MOST_CAST).map((index) => pictures[index]);
     return { scene: this.director.next(), seed, pool: cast, dark };
   }

@@ -1,5 +1,5 @@
 import type { Drawing } from "../../../shared/ingredientArt/drawing";
-import { cut, flat, once, oval, pen, pin, put, tape } from "../../../shared/ingredientArt/shapes";
+import { cut, flat, once, oval, pen, pin, put } from "../../../shared/ingredientArt/shapes";
 import { type Sprite, cutout } from "./sprite";
 
 /** Things that lie about on the table, for any scene and any ending. */
@@ -26,7 +26,6 @@ export const COLORS = {
 } as const;
 
 export const PIN = cutout(() => pin(0, 0, 6), { lift: 0.8 });
-export const TAPE = cutout(() => tape(0, 0), { lift: 0.4 });
 
 /** What scissors leave: a few triangles of these colours, around 0/0. */
 export const snippets = (...colors: string[]): Drawing =>

@@ -121,7 +121,7 @@ export const toaster: Scene = {
   reveal: 2.08,
   props: (rnd) => [frontOf(rnd), BACK, LEVER, LAMP, HOLDER.palm, HOLDER.fist],
   endings: ENDINGS,
-  look: () => ({ mood: "cream", pattern: "plain", set: KITCHEN }),
+  set: () => KITCHEN,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

@@ -67,7 +67,7 @@ export const cat: Scene = {
   reveal: 2.1,
   props: (rnd) => [...coatSprites(castBy(rnd).coat), ...Object.values(DOG), PALM, FIST],
   endings: ENDINGS,
-  look: (rnd) => ({ mood: "cream", pattern: "plain", set: sideOf(rnd) > 0 ? ROOMS.left : ROOMS.right }),
+  set: (rnd) => sideOf(rnd) > 0 ? ROOMS.left : ROOMS.right,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const { ending, coat } = castBy(rnd);

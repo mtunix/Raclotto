@@ -170,7 +170,7 @@ export const factory: Scene = {
   reveal: 2,
   props: (rnd) => [CHUTE, BELT, ROLL, CLEAT, GEAR, KNOB, CRATE, ...Object.values(OWL), WING, MARK, SLIP, HANDS[2].palm, HANDS[2].fist, HANDS[2].arm, helperOf(rnd).palm, helperOf(rnd).fist],
   endings: ENDINGS,
-  look: () => ({ mood: "sky", pattern: "plain", set: FACTORY }),
+  set: () => FACTORY,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

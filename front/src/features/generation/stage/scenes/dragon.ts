@@ -140,7 +140,7 @@ export const dragon: Scene = {
   reveal: 2.2,
   props: [TOWER, KNIGHT, HOARD, ...FOLDS, ...Object.values(HEAD), MATCH, ...FLAMES, HANDS[2].palm, HANDS[2].fist],
   endings: ENDINGS,
-  look: () => ({ mood: "cream", pattern: "plain", set: HILLS }),
+  set: () => HILLS,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

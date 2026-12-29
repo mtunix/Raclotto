@@ -166,7 +166,7 @@ export const melt: Scene = {
   reveal: 2.05,
   props: [...COILS, WHEEL, ...TONGUES, CORD, ...MOUSE, HOLDER.palm, HOLDER.fist],
   endings: ENDINGS,
-  look: () => ({ mood: "ember", pattern: "plain", set: GRILL }),
+  set: () => GRILL,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

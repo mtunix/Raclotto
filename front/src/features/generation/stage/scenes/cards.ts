@@ -121,7 +121,7 @@ export const cards: Scene = {
   reveal: 2.05,
   props: [FACE, ACE, SLEEVE, CHEAT.flat, PLAYER.finger, PLAYER.flat, PLAYER.arm, HOLDER.palm, HOLDER.fist],
   endings: ENDINGS,
-  look: (rnd) => ({ mood: "night", pattern: "plain", set: tableOf(rnd) }),
+  set: (rnd) => tableOf(rnd),
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);
