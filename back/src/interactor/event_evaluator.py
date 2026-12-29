@@ -1,4 +1,3 @@
-import random
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -26,16 +25,24 @@ class Triggered:
 class EventEvaluator(ABC):
     """Decides whether one event type fires for a fact.
 
-    ``event_type`` names it in configs and stored events. ``cooldown`` is how long a session
+    ``event_type`` names it in configs and stored events. ``cooldown`` is the least time a session
     waits before the event can fire again, unless the event's config sets ``frequency_minutes``.
+    When a surprise is due, ``weight`` is its share in the lot of which one comes; asked by ``Events``,
+    ``evaluate`` leaves it to the next with a None.
     An event shared across a party may announce itself in several of its sessions at once.
-    One that is ``only_alone`` leaves a roll to whichever event fired on it already.
     """
 
     event_type: ClassVar[str]
     reacts_to: ClassVar[tuple[type[Fact], ...]] = (PanRolled,)
     cooldown: ClassVar[timedelta] = timedelta(hours=1)
-    only_alone: ClassVar[bool] = False
+    weight: ClassVar[float] = 1
+
+    def waits(self, fired_before: bool) -> bool:
+        """Whether it comes by lot after the table's pause; else it comes with the first roll that brings it about.
+
+        ``fired_before`` says whether the session ever had one.
+        """
+        return True
 
     @abstractmethod
     def evaluate(self, fact: Fact) -> Triggered | Sequence[Triggered] | None:
@@ -43,26 +50,18 @@ class EventEvaluator(ABC):
 
 
 class ChanceEvaluator(EventEvaluator):
-    """An event that a rolled pan turns up by chance, in a session that has got going.
+    """An event that only a rolled pan turns up, in a session that has got going."""
 
-    Nothing else holds it back, so without ``chance`` it would come with the first pan each time.
-    """
-
-    chance: ClassVar[float]
-    only_alone = True
     # So that newcomers learn the game before the chaos.
     FIRST_PAN: ClassVar[int] = 5
-
-    def __init__(self, rng: random.Random | None = None):
-        self._rng = rng or random.Random()
 
     def evaluate(self, fact: Fact) -> Triggered | None:
         if not isinstance(fact, PanRolled) or fact.pan.hand_picked:
             return None
-        if PanRepository().count([fact.session.id]) < self.FIRST_PAN or self._rng.random() >= self.chance:
+        if PanRepository().count([fact.session.id]) < self.FIRST_PAN:
             return None
         return self.surprise(fact)
 
     @abstractmethod
     def surprise(self, fact: PanRolled) -> Triggered | None:
-        """The event to announce now that chance wants one; None if the table has no use for it."""
+        """The event to announce now that the lot fell on it; None if the table has no use for it."""

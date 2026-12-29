@@ -8,16 +8,20 @@
     Events().announce(session, "round", message, data)
     Events().announce(session, "allergen_added", message, data, only_for=user)
 
-Which evaluators react to which fact, whether an event type is enabled for the
-session, how often it may fire and storing what fired all live behind
-``record``. A session's own config overrides the global one; for the event types
-a party shares (``SHARED_EVENT_TYPES``), the party's own overrides both. A shared
-event announces itself in other sessions of the party too, each that is active and
-has the type enabled; ``record`` returns only the fact's session's. One roll
-turns up at most one event of chance (``only_alone``). Two types outlast their announcement (``LASTING_EVENT_TYPES``),
-``GoldenPan`` and ``CheeseStrike``: switching one off ends its effect and takes it out of ``pending``. ``announce``
-stores an event another module decided on: no evaluator, config or cooldown has a say in it. Both
-flush; the endpoint commits the request's transaction (ADR 0008).
+Which evaluators react to which fact, whether an event type is enabled for the session, when it may fire and
+storing what fired all live behind ``record``. A session's own config overrides the global one; for the event types
+a party shares (``SHARED_EVENT_TYPES``), the party's own overrides both. A shared event announces itself in other
+sessions of the party too, each that is active and has the type enabled; ``record`` returns only the fact's session's.
+
+``record`` also sets the evening's rhythm (ADR 0024). A type keeps its own pause: its cooldown, or its config's
+frequency. After any surprise the table gets ``PAUSE``. From then on each roll draws whether it has been quiet for long
+enough, which is certain after twice that, and the lot names the one type that may come with it; the last one again only
+if no other can. A type that doesn't wait for that says so (``EventEvaluator.waits``).
+
+Two types outlast their announcement (``LASTING_EVENT_TYPES``), ``GoldenPan`` and ``CheeseStrike``: switching one off
+ends its effect and takes it out of ``pending``. ``announce`` stores an event another module decided on: no evaluator,
+config or pause has a say in it, and it is no surprise to pause after. Both flush; the endpoint commits the request's
+transaction (ADR 0008).
 """
 
 import logging
@@ -26,6 +30,7 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from back.src.driver.clock import as_utc
 from back.src.driver.database import db
 from back.src.entity.event import Event
 from back.src.entity.event_config import EventConfig
@@ -33,6 +38,7 @@ from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.cheese_strike import DURATION as STRIKE_LASTS
+from back.src.interactor.cheese_strike import CheeseStrike
 from back.src.interactor.event_data import EventData
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.event_evaluators.cheese_strike_evaluator import CheeseStrikeEvaluator
@@ -70,20 +76,23 @@ class NotSharedError(ValueError):
     """A party config of an event type a party doesn't share."""
 
 
-def default_evaluators(rng: random.Random | None = None) -> tuple[EventEvaluator, ...]:
-    """Those that wait for a condition first: they are rarer than chance."""
+def default_evaluators(
+    rng: random.Random | None = None, clock: Callable[[], datetime] = datetime.now
+) -> tuple[EventEvaluator, ...]:
     return (
         PanSwapEvaluator(),
         IngredientOfTheHourEvaluator(rng),
         TwinPanEvaluator(),
-        GoldenPanEvaluator(rng),
-        CheeseStrikeEvaluator(rng),
+        GoldenPanEvaluator(),
+        CheeseStrikeEvaluator(CheeseStrike(clock)),
         SauceRouletteEvaluator(rng),
     )
 
 
 # A day: longer than any evening.
 MAX_FREQUENCY_MINUTES = 24 * 60
+# What the table gets to enjoy a surprise before the next one, unless a type's own pause is shorter.
+PAUSE = timedelta(minutes=8)
 
 
 class Events:
@@ -91,46 +100,87 @@ class Events:
         self,
         evaluators: Sequence[EventEvaluator] | None = None,
         clock: Callable[[], datetime] = datetime.now,
+        rng: random.Random | None = None,
     ):
-        self._evaluators = tuple(evaluators) if evaluators is not None else default_evaluators()
+        self._rng = rng or random.Random()
+        self._evaluators = tuple(evaluators) if evaluators is not None else default_evaluators(self._rng, clock)
         self._clock = clock
         self._events = EventRepository()
         self._configs = EventConfigRepository()
 
     def record(self, fact: Fact) -> list[Event]:
-        """Ask every enabled evaluator that reacts to ``fact`` and is off cooldown; store what fires."""
-        session = fact.session
+        """Ask the enabled evaluators that react to ``fact`` whose time has come; store what fires."""
+        cooldowns = self._cooldowns(fact)
+        if not cooldowns:
+            return []
         now = self._clock()
-        configs = self._effective(session)
+        quiet = self._quiet(fact.session, now)
+        ready = {each: pause for each, pause in cooldowns.items() if quiet.get(each.event_type, pause) >= pause}
         announced: list[Event] = []
+        for evaluator in ready:
+            if not evaluator.waits(evaluator.event_type in quiet):
+                announced += self._ask(evaluator, fact, now)
+        if not announced:
+            for evaluator in self._drawn(ready, quiet):
+                announced = self._ask(evaluator, fact, now)
+                if announced:
+                    break
+        return announced
+
+    def _cooldowns(self, fact: Fact) -> dict[EventEvaluator, timedelta]:
+        """Of each enabled evaluator that reacts to the fact."""
+        configs = self._effective(fact.session)
+        cooldowns = {}
         for evaluator in self._evaluators:
-            if not isinstance(fact, evaluator.reacts_to) or (evaluator.only_alone and announced):
-                continue
             config = configs.get(evaluator.event_type)
-            if config is not None and not config.enabled:
+            if isinstance(fact, evaluator.reacts_to) and (config is None or config.enabled):
+                cooldowns[evaluator] = self._cooldown(evaluator, config)
+        return cooldowns
+
+    def _quiet(self, session: RaclottoSession, now: datetime) -> dict[str, timedelta]:
+        """How long ago each type of surprise last came in the session, without those that never did."""
+        types = [evaluator.event_type for evaluator in self._evaluators]
+        last = self._events.last_of_each(session.id, types)
+        # In UTC, or the hour that comes twice in autumn would pass without one.
+        return {event_type: as_utc(now) - as_utc(at) for event_type, at in last.items()}
+
+    def _drawn(self, ready: Mapping[EventEvaluator, timedelta], quiet: Mapping[str, timedelta]) -> list[EventEvaluator]:
+        """Those that may surprise the table now, the first that can does: the one the lot fell on."""
+        waiting = [evaluator for evaluator in ready if evaluator.waits(evaluator.event_type in quiet)]
+        last = min(quiet, key=quiet.__getitem__, default=None)
+        if last is not None:
+            # Likelier the longer it has been quiet, and certain after twice the pause.
+            patience = max(1, 2 * self._rng.random())
+            waiting = [each for each in waiting if quiet[last] >= min(PAUSE, ready[each]) * patience]
+        waiting.sort(key=lambda each: self._rng.expovariate(each.weight))
+        if waiting and waiting[0].event_type == last:
+            return [*waiting[1:], waiting[0]]
+        # No other in its place, or no round would ever turn up a trade: its first pan has nobody to trade with yet.
+        return waiting[:1]
+
+    def _ask(self, evaluator: EventEvaluator, fact: Fact, now: datetime) -> list[Event]:
+        """Store what the evaluator announces for the fact, in every place; those of the fact's session."""
+        try:
+            triggered = evaluator.evaluate(fact)
+        except Exception:
+            # Events are garnish on a roll; a broken evaluator must not fail the roll.
+            logger.exception("Event evaluator %s failed", evaluator.event_type)
+            return []
+        announced: list[Event] = []
+        for announcement in self._announcements(triggered):
+            target = announcement.session or fact.session
+            if target.id != fact.session.id and not self._fires_in(target, evaluator.event_type):
                 continue
-            if self._events.fired_since(session.id, evaluator.event_type, now - self._cooldown(evaluator, config)):
-                continue
-            try:
-                triggered = evaluator.evaluate(fact)
-            except Exception:
-                # Events are garnish on a roll; a broken evaluator must not fail the roll.
-                logger.exception("Event evaluator %s failed", evaluator.event_type)
-                continue
-            for announcement in self._announcements(triggered):
-                target = announcement.session or session
-                if target.id != session.id and not self._fires_in(target, evaluator.event_type):
-                    continue
-                event = Event(
-                    session_id=target.id,
-                    event_type=evaluator.event_type,
-                    message=announcement.message,
-                    data=dict(announcement.data),
-                    created_at=now,
-                )
-                db.session.add(event)
-                if target.id == session.id:
-                    announced.append(event)
+            event = Event(
+                session_id=target.id,
+                event_type=evaluator.event_type,
+                message=announcement.message,
+                data=dict(announcement.data),
+                created_at=now,
+            )
+            db.session.add(event)
+            if target.id == fact.session.id:
+                announced.append(event)
         db.session.flush()
         return announced
 

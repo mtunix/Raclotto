@@ -1,7 +1,7 @@
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from back.src.driver.database import db
 from back.src.entity.event import Event
@@ -57,14 +57,14 @@ class EventRepository(BaseRepository[Event]):
             db.session.query(Event).filter(Event.session_id.in_(session_ids), Event.event_type.in_(event_types)).all()
         )
 
-    def fired_since(self, session_id: int, event_type: str, since: datetime) -> bool:
-        """Whether the event fired in the session after `since`."""
-        return (
-            db.session.query(Event.id)
-            .filter(Event.session_id == session_id, Event.event_type == event_type, Event.created_at > since)
-            .first()
-            is not None
+    def last_of_each(self, session_id: int, event_types: Collection[str]) -> dict[str, datetime]:
+        """When each of these types last fired in the session, without those that never did."""
+        rows = db.session.execute(
+            select(Event.event_type, func.max(Event.created_at))
+            .where(Event.session_id == session_id, Event.event_type.in_(event_types))
+            .group_by(Event.event_type)
         )
+        return dict(rows.all())
 
     def dismiss_for_user(self, event_id: int, user_id: int) -> bool:
         """False when the event does not exist, is another's or the user dismissed it already."""

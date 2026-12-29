@@ -18,7 +18,7 @@ from back.src.interactor.event_evaluators.cheese_strike_evaluator import CheeseS
 from back.src.interactor.event_evaluators.golden_pan_evaluator import GoldenPanEvaluator
 from back.src.interactor.event_evaluators.pan_swap_evaluator import PanSwapEvaluator
 from back.src.interactor.event_evaluators.sauce_roulette_evaluator import SauceRouletteEvaluator
-from back.src.interactor.events import Events, default_evaluators
+from back.src.interactor.events import Events
 from back.src.interactor.facts import PanRolled
 from back.src.interactor.ingredient_catalog import IngredientCatalog
 from back.src.interactor.levels import Levels
@@ -33,30 +33,11 @@ from back.test.support import AppTest, trade_data
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
 
 
-class Luck(random.Random):
-    """Draws ``value`` whenever an event asks chance; the lot among several stays seeded."""
-
-    def __init__(self, value: float = 0.0):
-        super().__init__(7)
-        self.value = value
-
-    def random(self) -> float:
-        return self.value
-
-
 class Surprise(ChanceEvaluator):
     event_type = "surprise"
-    chance = 1 / 4
 
     def surprise(self, fact: PanRolled) -> Triggered:
         return Triggered("Surprise", CheeseStrikeData(minutes=1))
-
-
-class Always(EventEvaluator):
-    event_type = "always"
-
-    def evaluate(self, fact) -> Triggered:
-        return Triggered("It happened", CheeseStrikeData(minutes=1))
 
 
 class ChaosTest(AppTest):
@@ -112,32 +93,21 @@ class ChanceTest(ChaosTest):
     def test_chance_waits_for_the_fifth_pan(self):
         self.warm_up(3)
 
-        self.assertEqual(self.types(self.roll(self.ana, [Surprise(Luck())])), [])
-        self.assertEqual(self.types(self.roll(self.ana, [Surprise(Luck())])), ["surprise"])
+        self.assertEqual(self.types(self.roll(self.ana, [Surprise()])), [])
+        self.assertEqual(self.types(self.roll(self.ana, [Surprise()])), ["surprise"])
 
     def test_a_hand_picked_pan_takes_no_chances(self):
         self.warm_up()
         picked = RollOptions(ingredient_ids=[self.potato.id])
 
-        self.assertEqual(self.types(self.roll(self.ana, [Surprise(Luck())], picked)), [])
-
-    def test_it_fires_only_below_its_chance(self):
-        self.warm_up()
-
-        self.assertEqual(self.types(self.roll(self.ana, [Surprise(Luck(0.25))])), [])
-        self.assertEqual(self.types(self.roll(self.ana, [Surprise(Luck(0.24))])), ["surprise"])
-
-    def test_a_roll_that_caused_another_event_takes_no_chances(self):
-        self.warm_up()
-        always = [Always(), Surprise(Luck())]
-
-        self.assertEqual(self.types(self.roll(self.ana, always)), ["always"])
-        # `always` cools down; the surprise that stayed away doesn't.
-        self.assertEqual(self.types(self.roll(self.ana, always)), ["surprise"])
+        self.assertEqual(self.types(self.roll(self.ana, [Surprise()], picked)), [])
 
     def test_the_rolls_own_random_source_decides_over_its_events(self):
         for name in ("Leek", "Onion"):
             self.make_ingredient(self.session, name)
+        for event_type in ("pan_swap", "ingredient_of_the_hour", "golden_pan"):
+            Events().configure(event_type, enabled=True, frequency_minutes=0)
+        db.session.commit()
 
         def evening(seed: int) -> list[str]:
             roll = PanRoll(rng=random.Random(seed), name_pan=lambda taken, language: "p")
@@ -151,12 +121,13 @@ class ChanceTest(ChaosTest):
 
         for seed in range(5):
             self.assertEqual(evening(seed), evening(seed))
+            self.assertGreater(len(evening(seed)), 3)
 
 
 class GoldenPanTest(ChaosTest):
     def find(self) -> Event:
         self.warm_up()
-        [event] = self.roll(self.ana, [GoldenPanEvaluator(Luck())]).events
+        [event] = self.roll(self.ana, [GoldenPanEvaluator()]).events
         return event
 
     def claimant(self, event: Event) -> str | None:
@@ -236,12 +207,12 @@ class GoldenPanTest(ChaosTest):
         self.find()
         self.now += timedelta(hours=2)
 
-        self.assertEqual(self.roll(self.ana, [GoldenPanEvaluator(Luck())]).events, [])
+        self.assertEqual(self.roll(self.ana, [GoldenPanEvaluator()]).events, [])
 
     def test_the_golden_pan_itself_finds_none(self):
         self.find()
         self.now += timedelta(hours=2)
-        found = [GoldenPanEvaluator(Luck())]
+        found = [GoldenPanEvaluator()]
 
         self.assertEqual(self.roll(self.ben, found).events, [])
         self.assertEqual(self.types(self.roll(self.ben, found)), ["golden_pan"])
@@ -252,7 +223,7 @@ class GoldenPanTest(ChaosTest):
         db.session.commit()
         self.warm_up()
 
-        self.assertEqual(self.roll(self.ana, [GoldenPanEvaluator(Luck())]).events, [])
+        self.assertEqual(self.roll(self.ana, [GoldenPanEvaluator()]).events, [])
 
     def test_switched_off_it_waits_unseen_and_gives_nothing(self):
         event = self.find()
@@ -272,7 +243,7 @@ class CheeseStrikeTest(ChaosTest):
 
     def test_a_strike_keeps_cheese_and_its_bonus_from_every_roll_for_a_quarter_of_an_hour(self):
         self.warm_up()
-        first = self.roll(self.ana, [CheeseStrikeEvaluator(Luck(), CheeseStrike(self.clock))], self.CHEESE)
+        first = self.roll(self.ana, [CheeseStrikeEvaluator(CheeseStrike(self.clock))], self.CHEESE)
         self.assertEqual((self.types(first), first.pan.rolled_cheese), (["cheese_strike"], True))
         self.assertEqual([event.data for event in first.events], [{"minutes": 15}])
 
@@ -298,11 +269,23 @@ class CheeseStrikeTest(ChaosTest):
         self.warm_up()
         Events().configure("cheese_strike", enabled=True, frequency_minutes=1, session=self.session)
         self.announce("cheese_strike", {"minutes": 15}, minutes_ago=14)
-        strikes = [CheeseStrikeEvaluator(Luck(), CheeseStrike(self.clock))]
+        strikes = [CheeseStrikeEvaluator(CheeseStrike(self.clock))]
 
         self.assertEqual(self.roll(self.ana, strikes).events, [])
         self.now += timedelta(minutes=1)
-        self.assertEqual(self.types(self.roll(self.ana, strikes)), ["cheese_strike"])
+        self.assertEqual(self.types(self.roll(self.ana, strikes, self.CHEESE)), ["cheese_strike"])
+
+    def test_no_strike_where_nobody_rolled_cheese_lately(self):
+        self.warm_up()
+        strikes = [CheeseStrikeEvaluator(CheeseStrike(self.clock))]
+        cheesy = self.make_pan(self.ben, self.session, [self.potato], minutes_ago=31)
+        cheesy.rolled_cheese = True
+        elsewhere = self.make_pan(self.ben, self.make_session("s2"), [self.potato])
+        elsewhere.rolled_cheese = True
+        db.session.commit()
+
+        self.assertEqual(self.roll(self.ana, strikes).events, [])
+        self.assertEqual(self.types(self.roll(self.ana, strikes, self.CHEESE)), ["cheese_strike"])
 
     def test_switching_it_off_ends_a_strike_for_rolls_and_phones(self):
         event = self.announce("cheese_strike", {"minutes": 15})
@@ -346,24 +329,16 @@ class SauceRouletteTest(ChaosTest):
     def fact(self, user: User, *ingredients: Ingredient) -> PanRolled:
         return PanRolled(self.make_pan(user, self.session, ingredients), user, self.session)
 
-    def roulette(self, user: User, *ingredients: Ingredient, luck: random.Random | None = None) -> list[Event]:
+    def roulette(self, user: User, *ingredients: Ingredient, seed: int = 7) -> list[Event]:
         """The roulette alone, without its cooldown."""
         fact = self.fact(user, *ingredients)
-        triggered = SauceRouletteEvaluator(luck or Luck()).evaluate(fact)
+        triggered = SauceRouletteEvaluator(random.Random(seed)).evaluate(fact)
         return [] if triggered is None else [self.announce("sauce_roulette", dict(triggered.data))]
-
-    def test_a_roll_that_makes_a_trade_finds_nothing_by_chance(self):
-        self.make_pan(self.ben, self.session, [self.salsa])
-
-        events = Events(default_evaluators(Luck())).record(self.fact(self.ana, self.aioli))
-
-        self.assertIn("pan_swap", [event.event_type for event in events])
-        self.assertFalse({"golden_pan", "cheese_strike", "sauce_roulette"} & {event.event_type for event in events})
 
     def test_two_people_trade_their_sauces(self):
         bens = self.make_pan(self.ben, self.session, [self.potato, self.salsa], minutes_ago=9)
 
-        [event] = Events([SauceRouletteEvaluator(Luck())]).record(self.fact(self.ana, self.potato, self.aioli))
+        [event] = Events([SauceRouletteEvaluator()]).record(self.fact(self.ana, self.potato, self.aioli))
 
         assert event.data is not None
         self.assertEqual((event.event_type, event.data["pan2_id"]), ("sauce_roulette", bens.id))
@@ -426,9 +401,7 @@ class SauceRouletteTest(ChaosTest):
         self.make_pan(self.ben, self.session, [self.aioli])
 
         for seed in range(10):
-            luck = Luck()
-            luck.seed(seed)
-            [event] = self.roulette(self.ana, self.pesto, luck=luck)
+            [event] = self.roulette(self.ana, self.pesto, seed=seed)
             assert event.data is not None
             self.assertEqual(event.data["pan2_user_name"], "ben")
             db.session.delete(event)
@@ -498,10 +471,15 @@ class SauceRouletteTest(ChaosTest):
         cleo = self.make_user("cleo")
         self.make_pan(cleo, self.session, [self.salsa])
 
-        class Unbridled(SauceRouletteEvaluator):
-            only_alone = False
+        class SwapAtOnce(PanSwapEvaluator):
+            def waits(self, fired_before: bool) -> bool:
+                return False
 
-        for order in ([PanSwapEvaluator(), Unbridled(Luck())], [Unbridled(Luck()), PanSwapEvaluator()]):
+        class RouletteAtOnce(SauceRouletteEvaluator):
+            def waits(self, fired_before: bool) -> bool:
+                return False
+
+        for order in ([SwapAtOnce(), RouletteAtOnce()], [RouletteAtOnce(), SwapAtOnce()]):
             with self.subTest(order[0].event_type):
                 events = Events(order).record(self.fact(self.ana, self.aioli))
                 self.assertEqual([event.event_type for event in events], [order[0].event_type])
