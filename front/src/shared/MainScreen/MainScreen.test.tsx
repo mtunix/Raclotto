@@ -5,6 +5,7 @@ import { useAuthStore } from '../../AuthSlice';
 import type { SessionDto } from '../../api/generated/model';
 import { events as recorded, me, session } from '../../lib/api/__fixtures__/backendResponses';
 import { announcedAt, sessionEvent } from '../../lib/api/__fixtures__/sessionEvents';
+import { report } from '../../lib/api/changes';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { renderRoutes, settle } from '../../testUtils';
@@ -93,6 +94,23 @@ it('dismisses the newest event and refetches the rest', async () => {
 
     await waitFor(() => expect(screen.queryByText(/^events\.types\.pan_swap\.message/)).not.toBeInTheDocument());
     expect(fake.last('POST', `/events/${events[0].id}/dismiss`)).toBeDefined();
+});
+
+it('keeps what a roll set off to itself while the pan is still being drawn', async () => {
+    const current = inSession();
+    pendingEvents = [];
+    renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+    await settle();
+    act(() => useAppStore.getState().setRoll("drawing"));
+    pendingEvents = events;
+    await act(() => report({ type: 'eventDismissed', sessionKey: current.key }));
+    await settle();
+    expect(screen.queryByText(/^events\.types\.pan_swap\.message/)).not.toBeInTheDocument();
+
+    act(() => useAppStore.getState().setRoll("none"));
+
+    expect(screen.getByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
+    await settle();
 });
 
 it('announces the ingredient of the hour once as a toast and keeps it out of the notice', async () => {

@@ -30,14 +30,6 @@
     overflow-wrap: anywhere;
 }
 
-.roll-result-badges {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 10px;
-}
-
 .roll-result-rate {
     display: flex;
     flex-direction: column;
@@ -65,6 +57,10 @@
     gap: 12px;
 }
 
+.roll-result-hero-golden {
+    background: linear-gradient(160deg, color-mix(in srgb, var(--rc-color-gold) 45%, transparent), var(--ant-color-primary-bg) 70%);
+}
+
 .roll-result-list {
     margin: 0;
     padding: 0;
@@ -72,9 +68,40 @@
 }
 
 .roll-result-list > li {
-    padding: 10px 2px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 2px;
 }
 
 .roll-result-list > li + li {
     border-top: 1px solid var(--ant-color-border-secondary);
+}
+
+.roll-result-art {
+    flex: none;
+    width: 52px;
+    height: 52px;
+}
+
+/* One name to a line of its own, however long: it is what somebody is about to eat. */
+.roll-result-list .ingredient-display-compact {
+    flex: 1;
+    min-width: 0;
+}
+
+.roll-result-list .ingredient-name-compact {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* In place at once below the scene that fades over it. */
+@media (prefers-reduced-motion: no-preference) {
+    .roll-result-modal {
+        animation: roll-result-in 0.2s ease-out;
+    }
+}
+
+@keyframes roll-result-in {
+    from { opacity: 0; }
 }
