@@ -1,3 +1,4 @@
+import type { Drawing } from "../../../../shared/ingredientArt/drawing";
 import { cut, oval, pen, pin, put, star, tape, tear, thread } from "../../../../shared/ingredientArt/shapes";
 import { CLOTHS, type Ending, LAID, endingOf, handOver } from "../endings";
 import { type Chance, TAU, between, clamp, easeIn, easeOut, hump, lerp, pick, ramp, ring, shuffled } from "../motion";
@@ -6,7 +7,8 @@ import { COLORS, PIN, snippets } from "../props";
 import { HANDS, touch } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
-import { castOf } from "./kit";
+import { alike } from "./alike";
+import { castOf, inTurns } from "./kit";
 
 /** The wheel of fortune at a fair, late in the evening. It stops just before the star, which somebody can't leave at that. */
 
@@ -22,28 +24,30 @@ const FINGER_AT = 2.66;
 const DUSK = { high: "#503754", middle: "#71455F", low: "#A85C62", last: "#DB8D5B", ground: "#30243A" } as const;
 const BULB = [COLORS.cheese, COLORS.butter, "#E9A35B"];
 
+const BULBS = [-214, -166, -116, -64, 74, 122, 170, 216];
+/** On the string between the two tapes. */
+const hung = (x: number, drawing: Drawing) => put(drawing, x, -307 - (x / 34) ** 2 * 0.98, 1, -x / 13);
+const CABINS = Array.from({ length: 8 }, (_, i) => [Math.cos(i * 0.785 + 0.2) * 62, Math.sin(i * 0.785 + 0.2) * 62]);
 const FAIR = cutout(() => [
   cut("-256,-452! 254,-458! 260,452! -254,458!", DUSK.high, { lift: 2, stray: 1.4 }),
   tear("-256,-40! -170,-66 -40,-30 90,-62 258,-36! 260,300! -256,300!", DUSK.middle, 2.4, { lift: 1.2 }),
   tear("-256,70! -120,44 20,74 140,42 260,66! 260,300! -256,300!", DUSK.low, 2.4, { lift: 1.2 }),
   tear("-256,158! -100,146 60,164 260,142! 260,300! -256,300!", DUSK.last, 2, { lift: 1.2 }),
   // Early stars, and a moon somebody cut off his own fingernail for.
-  ...["-206,-404", "-92,-436", "168,-420", "222,-300"].map((place, i) => {
+  ...alike(...["-206,-404", "-92,-436", "168,-420", "222,-300"].map((place, i) => {
     const [x, y] = place.split(",").map(Number);
-    return cut(star(x, y, 9, 4, 5, i * 31), COLORS.butter, { lift: 0.8 });
-  }),
+    return [cut(star(x, y, 9, 4, 5, i * 31), COLORS.butter, { lift: 0.8 })];
+  })),
   cut("-214,-300! -238,-286 -246,-258 -232,-230 -204,-222! -222,-240 -230,-262 -226,-284", COLORS.butter, { lift: 1.4 }),
   // Tents, and what goes round behind them.
   ...put([
     pen("0,0 0,130", 6, "#4A2E44"),
-    ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
-      const [x, y] = [Math.cos(i * 0.785 + 0.2) * 62, Math.sin(i * 0.785 + 0.2) * 62];
-      return [pen(`0,0 ${x / 2},${y / 2 + 1} ${x},${y}`, 3, "#4A2E44"), cut(`${x - 10},${y}! ${x + 10},${y}! ${x + 8},${y + 13}! ${x - 8},${y + 13}!`, BULB[i % 3], { lift: 1 })];
-    }),
+    ...alike(...CABINS.map(([x, y]) => [pen(`0,0 ${x / 2},${y / 2 + 1} ${x},${y}`, 3, "#4A2E44")])),
+    ...inTurns(3, CABINS.map(([x, y], i) => [cut(`${x - 10},${y}! ${x + 10},${y}! ${x + 8},${y + 13}! ${x - 8},${y + 13}!`, BULB[i % 3], { lift: 1 })])),
   ], 196, 120, 1),
   ...put([
     cut("-88,0! -78,-58! 80,-60! 92,0!", "#D9BFA6", { lift: 1.4 }),
-    ...[-62, -10, 42].map((x) => cut(`${x},0! ${x * 0.92},-58! ${x * 0.92 + 24},-58! ${x + 27},0!`, "#8E3A44", { lift: 0.4 })),
+    ...alike(...[-62, -10, 42].map((x) => [cut(`${x},0! ${x * 0.92},-58! ${x * 0.92 + 24},-58! ${x + 27},0!`, "#8E3A44", { lift: 0.4 })])),
     cut("-98,-54! -10,-122! 0,-124! 98,-56! 66,-44 34,-56 2,-43 -32,-56 -64,-43", "#8E3A44", { lift: 1.8 }),
     cut("-3,-122! -4,-158! 30,-148! 0,-138!", COLORS.cheese, { lift: 1.2 }),
   ], -152, 268, 1.1, -1),
@@ -52,7 +56,8 @@ const FAIR = cutout(() => [
   ...put(snippets(COLORS.pink, COLORS.cheese, COLORS.blue), 150, 352, 0.8),
   ...put([cut("-13,-20! 13,-20! 1,26!", COLORS.kraft, { lift: 1.2 }), cut("-22,-20 -20,-46 0,-58 22,-44 20,-20 0,-14", COLORS.pink, { lift: 1.4 })], -178, 372, 1, 104),
   thread("-256,-352 -150,-318 -20,-310 130,-326 256,-366", 2, COLORS.dark),
-  ...[-214, -166, -116, -64, 74, 122, 170, 216].flatMap((x, i) => put([cut("-4,-8! 5,-8! 5,2! -4,2!", COLORS.dark, { lift: 0.6 }), cut(oval(0, 13, 9, 12), BULB[i % 3], { lift: 1.4 })], x, -307 - (x / 34) ** 2 * 0.98, 1, -x / 13)),
+  ...alike(...BULBS.map((x) => hung(x, [cut("-4,-8! 5,-8! 5,2! -4,2!", COLORS.dark, { lift: 0.6 })]))),
+  ...inTurns(3, BULBS.map((x, i) => hung(x, [cut(oval(0, 13, 9, 12), BULB[i % 3], { lift: 1.4 })]))),
   ...tape(-240, -350, -20, 46),
   ...tape(242, -362, 22, 46),
   ...put([cut("-90,-54! 86,-62! 92,50! -84,60!", COLORS.cream, { paper: "squared", lift: 1 }), pen("-58,-22 -30,-30 0,-20 34,-28 60,-24", 2.6), pen("-58,6 -20,0 10,8", 2.6), cut(star(56, 18, 20, 9, 5, 10), COLORS.cheese, { lift: 1 })], -404, -60, 1, -8),
@@ -67,10 +72,10 @@ const PAPERS = [DUSK.ground, COLORS.cream, COLORS.brick, COLORS.cheese, COLORS.b
 const WHEEL = cutout(() => [
   cut(oval(0, 0, RADIUS + 9), COLORS.kraft, { paper: "card", stray: 2 }),
   ...PAPERS.map((paper, i) => cut(sector(i * STEP, 8, RADIUS - 5), paper, { lift: i ? 0.8 : 0, stray: 1 })),
-  ...PAPERS.flatMap((_, i) => {
+  ...alike(...PAPERS.map((_, i) => {
     const [x, y] = rim((i + 0.5) * STEP, RADIUS - 11);
     return pin(x, y, 7);
-  }),
+  })),
   cut(oval(2, 1, 50), COLORS.kraft, { paper: "card", lift: 1.6 }),
 ], { lift: 6, coarse: 0.75 });
 /** What covers the best field; it folds over the rim, where its 0/0 is. */
