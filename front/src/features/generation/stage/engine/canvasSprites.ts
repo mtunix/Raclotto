@@ -1,5 +1,5 @@
 import type { Sprite } from "../sprite";
-import { FINEST, paintSprite } from "./easel";
+import { FINEST, paintSprite, shadowOf } from "./easel";
 import type { SpriteStore } from "./renderer";
 
 type Color = number;
@@ -31,6 +31,7 @@ function easel(width: number, height: number): { canvas: HTMLCanvasElement; brus
 export class CanvasSprites implements SpriteStore {
   readonly missing = new Set<Sprite>();
   private readonly originals = new Map<Sprite, HTMLCanvasElement>();
+  private readonly shadows = new Map<Sprite, HTMLCanvasElement>();
   private readonly copies = new Map<Sprite, Map<number, HTMLCanvasElement>>();
   private readonly glows = new Map<Color, HTMLCanvasElement>();
   private copyCount = 0;
@@ -45,6 +46,7 @@ export class CanvasSprites implements SpriteStore {
 
   forget() {
     this.originals.clear();
+    this.shadows.clear();
     this.forgetCopies();
   }
 
@@ -53,7 +55,13 @@ export class CanvasSprites implements SpriteStore {
     const { canvas, brush } = easel(1, 1);
     if (brush) paintSprite(canvas, brush, sprite, this.fineness);
     this.originals.set(sprite, canvas);
+    const shadow = shadowOf(canvas, sprite);
+    if (shadow) this.shadows.set(sprite, shadow);
     return true;
+  }
+
+  shadow(sprite: Sprite): HTMLCanvasElement | undefined {
+    return this.shadows.get(sprite);
   }
 
   original(sprite: Sprite): HTMLCanvasElement | undefined {

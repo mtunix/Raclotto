@@ -1,4 +1,5 @@
 import type { Drawing } from "../../../../shared/ingredientArt/drawing";
+import { endingOf } from "../endings";
 import { chance } from "../motion";
 import { HOME, placeOf } from "../pan";
 import { MOST_BLOBS, MOST_QUADS, Picture, SPRITE } from "../picture";
@@ -86,10 +87,12 @@ describe.each(ids)("%s", (id) => {
             const drawn = SECRET.slice(0, count);
             const scene = played(id, count, view, POOL, drawn, accent, at);
             const shown = ingredientsIn(scene.at(scene.end), view);
+            const { endings } = scene.scene;
+            const home = endings ? endingOf(chance(count), endings).home : HOME;
 
             expect(shown.map(({ art }) => art).sort(), `${count} ${accent} ${at}`).toEqual(names(drawn));
             shown.forEach(({ art, x, y }) => {
-              const place = placeOf(HOME, SECRET.findIndex((sprite) => sprite.art[0].d === art), count);
+              const place = placeOf(home, SECRET.findIndex((sprite) => sprite.art[0].d === art), count);
               expect(Math.hypot(x - place.x, y - place.y), `${art} of ${count}`).toBeLessThan(3);
             });
           }

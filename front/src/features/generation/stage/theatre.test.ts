@@ -78,13 +78,17 @@ it("opens nothing without a canvas to paint on", async () => {
 
 it.each([
   ["all frames are", () => 90],
-  ["most frames are, with quick ones between them", (frame: number) => (frame % 3 === 0 ? 16 : 100)],
+  ["most frames are, with quick ones between them", (frame: number) => (frame % 4 === 0 ? 16 : 130)],
 ])("shows no more scenes, not even on the next visit, when even with the coarsest picture %s too slow", async (_, gap) => {
   const Theatre = await load();
   const theatre = (await Theatre.open(vi.fn()))!;
   getReady(theatre);
 
-  play(theatre, gap);
+  // A short scene has too few pictures to tell.
+  for (let scenes = 0; theatre.ready && scenes < 3; scenes++) {
+    getReady(theatre);
+    play(theatre, gap);
+  }
 
   expect(theatre.canvas.width * theatre.canvas.height).toBeLessThan(210_000);
   expect(theatre.ready).toBe(false);
@@ -92,7 +96,7 @@ it.each([
 });
 
 it.each([
-  ["merely gets coarser when frames take a little long", () => 34],
+  ["merely gets coarser when frames take a little long", () => 60],
   ["forgives a slow start", (frame: number) => (frame < 12 ? 90 : 16)],
   ["forgives a hiccup now and then", (frame: number) => (frame % 20 === 0 ? 300 : 16)],
 ])("%s", async (_, gap) => {

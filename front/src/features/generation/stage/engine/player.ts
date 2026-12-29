@@ -1,8 +1,9 @@
 import type { Drawing } from "../../../../shared/ingredientArt/drawing";
-import { chance, ramp } from "../motion";
-import { COMMON } from "../pan";
+import { propsOf } from "../endings";
+import { chance } from "../motion";
+import { COMMON, SPECIAL } from "../pan";
 import { Picture } from "../picture";
-import { type Accent, type Answer, type Look, type Moment, type Scene, backdropAt, endsAt, momentAt } from "../scene";
+import { type Accent, type Answer, type Look, type Moment, PICTURES, type Scene, backdropAt, endsAt, momentAt } from "../scene";
 import { type Sprite, piece } from "../sprite";
 import { type Renderer, unitFor } from "./renderer";
 import { WebglRenderer } from "./webglRenderer";
@@ -11,21 +12,26 @@ import { WebglRenderer } from "./webglRenderer";
  * Plays scenes on one canvas of its own. While nothing plays, `prepare` and `work` get the next scene ready in small
  * slices; a scene that starts earlier paints what is missing between its frames. All per-frame work is here, none in React.
  * It paints with WebGL, or with a 2D canvas where there is none.
+ *
+ * A scene is a film of `PICTURES` a second: between two of them nothing is painted, so there is time to paint what is missing.
  */
 
 const SLICE_MS = 4;
-/** With so many more frames longer than this, in milliseconds, than shorter ones the picture gets coarser. */
-const SLOW_FRAME_MS = 24;
-const SLOW_FRAMES = 8;
-/** Frames as long as this are no fun: they count double. If they stay so on average when nothing is left to save, that's all the device can do. */
-const TOO_SLOW_FRAME_MS = 50;
+/** What is painted while a scene plays, between two of its pictures. */
+const BUSY_SLICE_MS = 8;
+/** With so many more pictures that took longer than this, in milliseconds, than quicker ones they get coarser. */
+const SLOW_PICTURE_MS = 45;
+const SLOW_PICTURES = 4;
+/** Pictures that take as long as this are late: they count double. If they stay so on average when nothing is left to save, that's all the device can do. */
+const TOO_SLOW_PICTURE_MS = 1000 / PICTURES;
 const JUDGED_MS = 2000;
 const LEAST_DETAIL = 0.4;
 /** A hiccup is played on rather than skipped, but the clock never lags more than this, in seconds. */
 const MOST_LAG = 0.35;
 /** The parts of a scene tried out beforehand. */
 const REHEARSED = [0.2, 0.5, 0.75, 1];
-const IRIS_SECONDS = 0.34;
+/** How the stage is laid over the page: how far down and how askew it is in its first pictures, in percent and degrees. */
+const LAID = [[58, 4], [13, -1.6], [-1.2, 0.5]] as const;
 /** On the light backdrops. */
 const DAYLIGHT = 0.4;
 
@@ -38,7 +44,7 @@ export interface Production {
 }
 
 export interface Show extends Production {
-  /** Where the opening starts, in CSS pixels. */
+  /** Where the finger was, in CSS pixels: the stage is laid down leaning that way. */
   origin: { x: number; y: number };
   /** The scene is over, or can't go on. */
   onEnd: () => void;
@@ -52,6 +58,9 @@ interface Running {
   started: number;
   lag: number;
   before: number;
+  /** The picture up now, and whether the frame before painted it. */
+  number: number;
+  painted: boolean;
   t: number;
   ended: boolean;
 }
@@ -64,9 +73,12 @@ export class StagePlayer {
   /** All sprites of the scene played or prepared, and those of them still to be painted. */
   private needed: Sprite[] = [];
   private wanted: Sprite[] = [];
+  private set: { of: Sprite; dark: boolean } | null = null;
   /** Moments of the prepared scene still to be tried out, so the browser has compiled it all before it is on. */
   private rehearsal: (() => void)[] = [];
   private cleared = false;
+  /** What there was no room for even then; the scene goes on without it. */
+  private readonly refused = new Set<Sprite>();
   private checked = false;
   private usable = true;
   private running: Running | null = null;
@@ -75,9 +87,9 @@ export class StagePlayer {
   private height = 0;
   private ratio = Infinity;
   private detail = 1;
-  private slowFrames = 0;
-  /** Frames since the picture is as coarse as can be, and how long they took. */
-  private lastFrames = 0;
+  private slowPictures = 0;
+  /** Pictures since they are as coarse as can be, and how long they took. */
+  private lastPictures = 0;
   private lastMilliseconds = 0;
   /** Whether the device can't keep up even with the least it can be asked for. */
   exhausted = false;
@@ -120,18 +132,22 @@ export class StagePlayer {
     this.rehearsal = REHEARSED.map((share) => () => {
       const rnd = chance(seed);
       const total = scene.cue + scene.reveal;
-      const answer = { at: 0, drawn: pool.slice(0, 3).map(piece), accent: "gold" } as const;
+      const answer = { at: 0, drawn: pool.slice(0, 3).map(piece), accent: "none" } as const;
       const moment = momentAt(scene, share * total, answer, this.renderer.view);
-      this.paint(scene, scene.look(rnd), dark, scene.stage(rnd, pool.map(piece)), moment, { x: 0, y: 0 });
+      this.paint(scene, scene.look(rnd), dark, scene.stage(rnd, pool.map(piece)), moment);
       this.wantMissing();
     });
   }
 
-  private need({ scene, pool }: Pick<Production, "scene" | "pool">) {
-    this.needed = [...COMMON, ...scene.props, ...pool.map(piece)];
+  private need({ scene, pool, seed, dark }: Production) {
+    const rnd = chance(seed);
+    const { set } = scene.look(rnd);
+    this.set = set ? { of: set, dark } : null;
+    this.needed = [...new Set([...COMMON, ...propsOf(scene, rnd), ...pool.map(piece)])];
     this.wanted = [...this.needed];
     this.rehearsal = [];
     this.cleared = false;
+    this.refused.clear();
   }
 
   /** Whether a scene could start now. */
@@ -150,12 +166,17 @@ export class StagePlayer {
     }
     const { sprites } = this.renderer;
     const until = performance.now() + milliseconds;
+    if (this.set && !this.renderer.build(this.set.of, this.set.dark, until)) return true;
     for (let next = this.wanted.shift(); next; next = this.wanted.shift()) {
-      if (!sprites.paint(next) && !this.cleared) {
-        // Full of earlier scenes: begin again with what this one needs.
-        this.cleared = true;
-        sprites.forget();
-        this.wanted = [...this.needed];
+      if (!sprites.paint(next)) {
+        if (this.cleared) {
+          this.refused.add(next);
+        } else {
+          // Full of earlier scenes: begin again with what this one needs.
+          this.cleared = true;
+          sprites.forget();
+          this.wanted = [...this.needed];
+        }
       }
       if (performance.now() >= until) return true;
     }
@@ -177,6 +198,8 @@ export class StagePlayer {
       started: -1,
       lag: 0,
       before: 0,
+      number: -1,
+      painted: false,
       t: 0,
       ended: false,
     };
@@ -189,8 +212,9 @@ export class StagePlayer {
     const { running } = this;
     if (!running || running.answer) return;
     const sprites = drawn.map(piece);
-    this.needed.push(...sprites);
-    this.wanted.unshift(...sprites);
+    const needed = [...sprites, ...SPECIAL[accent]];
+    this.needed.push(...needed);
+    this.wanted.unshift(...needed);
     running.answer = { at: running.t, drawn: sprites, accent };
   }
 
@@ -213,8 +237,8 @@ export class StagePlayer {
     this.renderer.clear();
     this.renderer.resize(width, height, ratio);
     this.renderer.sprites.setFineness(unitFor(width, height) * ratio);
-    this.need({ scene, pool });
-    if (answer) this.needed.push(...answer.drawn.map(piece));
+    this.need({ scene, seed, pool, dark });
+    if (answer) this.needed.push(...answer.drawn.map(piece), ...SPECIAL[answer.accent]);
     this.wanted = [...this.needed];
     const rnd = chance(seed);
     const known = answer && { ...answer, drawn: answer.drawn.map(piece) };
@@ -222,7 +246,7 @@ export class StagePlayer {
     const moment = momentAt(scene, t, known, this.renderer.view);
     do {
       while (this.work(1000));
-      this.paint(scene, scene.look(rnd), dark, draw, moment, { x: 0, y: 0 });
+      this.paint(scene, scene.look(rnd), dark, draw, moment, Math.round(t * PICTURES));
     } while (this.wantMissing());
     return this.picture;
   }
@@ -230,14 +254,13 @@ export class StagePlayer {
   /** Puts what the last picture lacked in line, such as sprites a scene makes itself. */
   private wantMissing(): boolean {
     const { missing } = this.renderer.sprites;
-    if (missing.size === 0) return false;
     for (const sprite of missing) {
-      if (this.wanted.includes(sprite)) continue;
+      if (this.wanted.includes(sprite) || this.refused.has(sprite)) continue;
       this.wanted.push(sprite);
       if (!this.needed.includes(sprite)) this.needed.push(sprite);
     }
     missing.clear();
-    return true;
+    return this.wanted.length > 0;
   }
 
   private readonly tick = (now: number) => {
@@ -249,34 +272,41 @@ export class StagePlayer {
     } else {
       const passed = now - running.before;
       if (passed > 60) running.lag = Math.min(MOST_LAG, running.lag + (passed - 60) / 1000);
-      this.adapt(passed);
+      if (running.painted) this.adapt(passed);
     }
     running.before = now;
     running.t = Math.max(running.t, (now - running.started) / 1000 - running.lag);
-    this.wantMissing();
-    if (this.wanted.length > 0) this.work();
     const { show, answer, t } = running;
-    const box = this.canvas.getBoundingClientRect();
-    const unit = unitFor(this.width, this.height);
-    this.paint(show.scene, running.look, show.dark, running.draw, momentAt(show.scene, t, answer, this.renderer.view, this.detail), {
-      x: (show.origin.x - box.left - this.width / 2) / unit,
-      y: (show.origin.y - box.top - this.height / 2) / unit,
-    });
-    if (answer && t >= endsAt(show.scene, answer.at, answer.accent)) this.end();
+    const number = Math.floor(t * PICTURES);
+    running.painted = number !== running.number;
+    if (!running.painted) {
+      this.work(BUSY_SLICE_MS);
+      return;
+    }
+    running.number = number;
+    // The set comes before anything stands on it.
+    if (number === 0) this.work(BUSY_SLICE_MS);
+    const time = number / PICTURES;
+    this.lay(number, show.origin.x < this.width / 2 ? -1 : 1);
+    this.paint(show.scene, running.look, show.dark, running.draw, momentAt(show.scene, time, answer, this.renderer.view, this.detail), number);
+    this.wantMissing();
+    if (answer && time >= endsAt(show.scene, answer.at, answer.accent)) this.end();
   };
 
-  private paint(scene: Scene, look: Look, dark: boolean, draw: Running["draw"], moment: Moment, origin: { x: number; y: number }) {
-    this.picture.clear();
+  private lay(number: number, side: number) {
+    const [down, askew] = LAID[number] ?? [0, 0];
+    this.canvas.style.transform = number < LAID.length ? `translateY(${down}%) rotate(${askew * side}deg)` : "";
+  }
+
+  private paint(scene: Scene, look: Look, dark: boolean, draw: Running["draw"], moment: Moment, number = 0) {
+    this.picture.clear(number);
     this.picture.light = dark ? 1 : DAYLIGHT;
     draw(this.picture, moment);
-    const { halfWidth, halfHeight } = this.renderer.view;
-    const all = Math.hypot(halfWidth + Math.abs(origin.x), halfHeight + Math.abs(origin.y)) + 4;
-    const opened = ramp(moment.t, -0.06, IRIS_SECONDS);
     this.renderer.draw({
       picture: this.picture,
       backdrop: backdropAt(scene, look, moment, dark),
+      onSet: look.set !== undefined,
       seconds: moment.t,
-      iris: { ...origin, radius: opened >= 1 ? Infinity : all * opened * opened },
       detail: moment.detail,
     });
   }
@@ -295,21 +325,21 @@ export class StagePlayer {
       this.judge(passed);
       return;
     }
-    // One long frame says nothing: the page did something else, or was out of sight.
-    this.slowFrames = Math.max(0, this.slowFrames + (passed > TOO_SLOW_FRAME_MS ? 2 : passed > SLOW_FRAME_MS ? 1 : -1));
-    if (this.slowFrames < SLOW_FRAMES) return;
-    this.slowFrames = 0;
+    // One late picture says nothing: the page did something else, or was out of sight.
+    this.slowPictures = Math.max(0, this.slowPictures + (passed > TOO_SLOW_PICTURE_MS ? 2 : passed > SLOW_PICTURE_MS ? 1 : -1));
+    if (this.slowPictures < SLOW_PICTURES) return;
+    this.slowPictures = 0;
     this.ratio = Math.max(coarsest, this.ratio * 0.75);
     this.detail = Math.max(LEAST_DETAIL, this.detail - 0.2);
     this.renderer.resize(this.width, this.height, this.ratio);
   }
 
   private judge(passed: number) {
-    this.lastFrames++;
-    this.lastMilliseconds += Math.min(passed, 4 * TOO_SLOW_FRAME_MS);
+    this.lastPictures++;
+    this.lastMilliseconds += Math.min(passed, 4 * TOO_SLOW_PICTURE_MS);
     if (this.lastMilliseconds < JUDGED_MS) return;
-    if (this.lastMilliseconds / this.lastFrames > TOO_SLOW_FRAME_MS) this.exhausted = true;
-    this.lastFrames = this.lastMilliseconds = 0;
+    if (this.lastMilliseconds / this.lastPictures > TOO_SLOW_PICTURE_MS) this.exhausted = true;
+    this.lastPictures = this.lastMilliseconds = 0;
   }
 
   private fit() {
