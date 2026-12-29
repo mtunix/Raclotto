@@ -231,27 +231,8 @@ export class StagePlayer {
     this.canvas.remove();
   }
 
-  /** Draws a single moment of a scene, for looking at it closely. */
-  still({ scene, seed, pool, dark }: Production, t: number, answer: { at: number; drawn: readonly Drawing[]; accent: Accent } | null, width: number, height: number, ratio: number) {
-    this.renderer.clear();
-    this.renderer.resize(width, height, ratio);
-    this.renderer.sprites.setFineness(unitFor(width, height) * ratio);
-    this.need({ scene, seed, pool, dark });
-    if (answer) this.needed.push(...answer.drawn.map(piece), ...SPECIAL[answer.accent]);
-    this.wanted = [...this.needed];
-    const rnd = chance(seed);
-    const known = answer && { ...answer, drawn: answer.drawn.map(piece) };
-    const draw = scene.stage(rnd, pool.map(piece));
-    const moment = momentAt(scene, t, known, this.renderer.view);
-    do {
-      while (this.work(1000));
-      this.paint(draw, moment, Math.round(t * PICTURES));
-    } while (this.wantMissing());
-    return this.picture;
-  }
-
   /** Puts what the last picture lacked in line, such as sprites a scene makes itself. */
-  private wantMissing(): boolean {
+  private wantMissing() {
     const { missing } = this.renderer.sprites;
     for (const sprite of missing) {
       if (this.wanted.includes(sprite) || this.refused.has(sprite)) continue;
@@ -259,7 +240,6 @@ export class StagePlayer {
       if (!this.needed.includes(sprite)) this.needed.push(sprite);
     }
     missing.clear();
-    return this.wanted.length > 0;
   }
 
   private readonly tick = (now: number) => {

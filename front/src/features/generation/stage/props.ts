@@ -42,19 +42,6 @@ export const pencil = once(() => [
   cut("88,-8! 108,-8 108,8 88,8!", COLORS.pink, { lift: 2, stray: 0.2 }),
 ]);
 
-/** Scissors, their point at the top. */
-export const scissors = once(() => [
-  ...[1, -1].flatMap((side) =>
-    put([
-      cut(`${-8 * side},10! ${-9 * side},-30 ${-side},-142! ${6 * side},-34 ${7 * side},12!`, COLORS.steel, { lift: 2.4, stray: 0.2, paper: "foil" }),
-      cut(`${-7 * side},8! ${7 * side},8! ${16 * side},34 ${36 * side},50 ${40 * side},84 ${22 * side},108 ${-2 * side},98 ${-10 * side},70 ${-2 * side},44`, COLORS.brick, {
-        lift: 3, stray: 0.7, holes: oval(16 * side, 76, 13, 19, -17 * side),
-      }),
-    ], 0, 0, 1, -7.5 * side),
-  ),
-  ...pin(0, 0, 7),
-]);
-
 /** A cloth of checked paper, with a crease from the packet; large enough for the pan and what falls beside it. */
 export const TABLECLOTH = cutout(
   () => [
