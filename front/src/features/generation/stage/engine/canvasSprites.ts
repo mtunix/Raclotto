@@ -1,23 +1,7 @@
+import type { Color } from "../picture";
 import type { Sprite } from "../sprite";
 import { FINEST, paintNow, paintSprite, shadowOf } from "./easel";
 import type { SpriteStore } from "./renderer";
-
-type Color = number;
-
-/** Tinted copies kept at most; scenes use a handful, so more means that one changes its colour all the time. */
-const MOST_COPIES = 160;
-
-const names = new Map<Color, string>();
-/** A colour as CSS writes it. */
-export function css(color: Color): string {
-  let name = names.get(color);
-  if (!name) {
-    name = `#${color.toString(16).padStart(6, "0")}`;
-    if (names.size > 4000) names.clear();
-    names.set(color, name);
-  }
-  return name;
-}
 
 function easel(width: number, height: number): { canvas: HTMLCanvasElement; brush: CanvasRenderingContext2D | null } {
   const canvas = document.createElement("canvas");
@@ -31,8 +15,7 @@ export class CanvasSprites implements SpriteStore {
   readonly missing = new Set<Sprite>();
   private readonly originals = new Map<Sprite, HTMLCanvasElement>();
   private readonly shadows = new Map<Sprite, HTMLCanvasElement>();
-  private readonly copies = new Map<Sprite, Map<number, HTMLCanvasElement>>();
-  private copyCount = 0;
+  private readonly copies = new Map<Sprite, Map<Color, HTMLCanvasElement>>();
   private fineness = 0;
 
   setFineness(pixelsPerUnit: number) {
@@ -45,7 +28,7 @@ export class CanvasSprites implements SpriteStore {
   forget() {
     this.originals.clear();
     this.shadows.clear();
-    this.forgetCopies();
+    this.copies.clear();
   }
 
   paint(sprite: Sprite): boolean {
@@ -71,39 +54,24 @@ export class CanvasSprites implements SpriteStore {
     return canvas;
   }
 
-  /** The sprite with its colours multiplied by `tint`; close tints share a copy. */
+  /** The sprite with its colours multiplied by `tint`. */
   tinted(sprite: Sprite, tint: Color): HTMLCanvasElement | undefined {
-    return this.copy(sprite, tint & 0xf0f0f0, (brush, original) => {
+    const original = this.original(sprite);
+    if (!original) return undefined;
+    const copies = this.copies.get(sprite) ?? new Map<Color, HTMLCanvasElement>();
+    this.copies.set(sprite, copies);
+    const known = copies.get(tint);
+    if (known) return known;
+    const { canvas, brush } = easel(original.width, original.height);
+    if (brush) {
       brush.drawImage(original, 0, 0);
       brush.globalCompositeOperation = "multiply";
-      brush.fillStyle = css(tint);
+      brush.fillStyle = `#${tint.toString(16).padStart(6, "0")}`;
       brush.fillRect(0, 0, original.width, original.height);
       brush.globalCompositeOperation = "destination-in";
       brush.drawImage(original, 0, 0);
-    });
-  }
-
-  private copy(sprite: Sprite, key: number, paint: (brush: CanvasRenderingContext2D, original: HTMLCanvasElement) => void) {
-    const original = this.original(sprite);
-    if (!original) return undefined;
-    let copies = this.copies.get(sprite);
-    let canvas = copies?.get(key);
-    if (canvas) return canvas;
-    if (this.copyCount >= MOST_COPIES) {
-      this.forgetCopies();
-      copies = undefined;
     }
-    const made = easel(original.width, original.height);
-    ({ canvas } = made);
-    if (made.brush) paint(made.brush, original);
-    if (!copies) this.copies.set(sprite, (copies = new Map<number, HTMLCanvasElement>()));
-    copies.set(key, canvas);
-    this.copyCount++;
+    copies.set(tint, canvas);
     return canvas;
-  }
-
-  private forgetCopies() {
-    this.copies.clear();
-    this.copyCount = 0;
   }
 }
