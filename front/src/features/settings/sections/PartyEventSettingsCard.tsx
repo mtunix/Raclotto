@@ -1,7 +1,8 @@
-import { Alert, Button, Card, Divider, Flex, InputNumber, Switch, Typography } from "antd";
+import { Alert, Button, Card, Divider, Flex, Switch, Typography } from "antd";
 import { useTranslation } from "react-i18next";
 import type { PartyDto } from "../../../api/generated/model";
 import { useEventConfigEditor } from "../eventConfigEditor";
+import { EventPauseField } from "./EventPauseField";
 
 const { Text, Title } = Typography;
 
@@ -23,7 +24,7 @@ export function PartyEventSettingsCard({ party }: { party: PartyDto }) {
                 <Text>{t("common.loading")}</Text>
             ) : (
                 <>
-                    {rows.map(({ type, enabled, frequency_minutes }) => {
+                    {rows.map(({ type, enabled, frequency_minutes, ownPause }) => {
                         const name = t(`events.types.${type}.name`);
                         return (
                             <Flex key={type} vertical gap={8} className="mb-24">
@@ -39,16 +40,12 @@ export function PartyEventSettingsCard({ party }: { party: PartyDto }) {
                                     />
                                 </div>
                                 {enabled && (
-                                    <InputNumber
-                                        min={1}
-                                        max={60}
+                                    <EventPauseField
+                                        event={`${t("settings.partyEvents")}: ${name}`}
                                         value={frequency_minutes}
-                                        onChange={(value) => change(type, { frequency_minutes: value })}
+                                        ownPause={ownPause}
                                         disabled={saving || readOnly}
-                                        aria-label={`${t("settings.partyEvents")}: ${name}: ${t("settings.frequencyMinutes")}`}
-                                        size="large"
-                                        className="full-width"
-                                        placeholder={t("settings.optional")}
+                                        onChange={(value) => change(type, { frequency_minutes: value })}
                                     />
                                 )}
                             </Flex>

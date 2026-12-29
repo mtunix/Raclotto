@@ -193,6 +193,10 @@
     align-items: center;
 }
 
+.settings-event-pause {
+    margin-bottom: 8px;
+}
+
 .settings-event-text {
     font-size: var(--rc-font-size-md);
 }
