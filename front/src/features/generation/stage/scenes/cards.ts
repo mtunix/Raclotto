@@ -183,7 +183,8 @@ export const cards: Scene = {
       if (r >= 0) {
         handOver(p, m, ending, {
           below: { x: side * 4, y: 45, scale: 0.98, turn: -0.06 * side },
-          come: 0.56,
+          // With the pan come the ingredients, so it can't be later than the first card.
+          come: CAUGHT + 0.12,
           full: 1.56,
           hand: HOLDER,
           way: (i, place) => {
