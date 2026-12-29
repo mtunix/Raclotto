@@ -97,7 +97,8 @@ class Table {
             this.fill(d, CORE);
             brush.shadowColor = "#00000000";
         }
-        this.fill(d, SEAM, 0.35 + lift * 0.2, 0.55 + lift * 0.35);
+        const seam = Math.min(1.4, lift);
+        this.fill(d, SEAM, seam * 0.55, seam * 0.9);
         brush.globalCompositeOperation = "source-over";
     }
 }
@@ -107,8 +108,8 @@ function glue(table: Table, brush: Brush, shape: Shape, seed: number, scale: num
     const { fill = "", paper = "plain", print = "", turn = 0, lift = LIFT, opacity = 1, holes } = shape;
     const pieces = cutOut(shape, seed);
     const punched = holes ? outlinesOf(holes).map((outline) => through(outline, true)).join("") : "";
-    const cut = pieces.map(({ d }) => d).join("") + punched;
-    if (!cut) return;
+    // A path with curves nobody here can follow stays as smooth as it is.
+    const cut = pieces.length > 0 ? pieces.map(({ d }) => d).join("") + punched : shape.d;
     let under = cut;
     if (shape.torn) under = pieces.map(({ points }) => through(torn(grown(points, shape.torn! * 1.3), shape.torn! * 0.5, seed + 20), true)).join("") + punched;
     if (!first && lift > 0) table.shade(under, lift);
@@ -119,7 +120,7 @@ function glue(table: Table, brush: Brush, shape: Shape, seed: number, scale: num
     // Its tooth is as fine as the screen, whatever the size.
     if (scale >= FINE) table.print(under, toothOf(), turn + 180 * scatter(seed, 1, 1), Math.min(1.5, Math.max(1, scale * 0.6)) / scale, scatter(seed, 2, 1));
     if (lift > 0 && !shape.torn) {
-        const width = Math.max(1.2, 0.8 / scale);
+        const width = Math.min(1, lift) * Math.max(1.2, 0.8 / scale);
         table.fill(pieces.map((piece) => sides(piece, width, 1)).join(""), LIT_EDGE);
         table.fill(pieces.map((piece) => sides(piece, width, -1)).join(""), DARK_EDGE);
     }
@@ -127,15 +128,20 @@ function glue(table: Table, brush: Brush, shape: Shape, seed: number, scale: num
 }
 
 /** Draws a mark, or lays a thread. */
-function mark(table: Table, brush: Brush, { d, stroke = "", strokeWidth = 1, opacity = 1, lift = 0, stray = 1 }: Shape, seed: number, scale: number) {
+function mark(table: Table, brush: Brush, { d, stroke = "", strokeWidth = 1, opacity = 1, lift = 0, stray = 1 }: Shape, seed: number, scale: number, x: number, y: number) {
     const closed = d.trimEnd().endsWith("Z");
     const width = Math.max(strokeWidth, 0.9 / scale);
     const lines = outlinesOf(d).map((outline) => {
         const line = outline.length > 1 ? wander(dense(closed ? [...outline, outline[0]] : outline, 8, false), 0.7 * stray, seed, 20) : [...outline, outline[0]];
         return through(inked(line, width, seed), true);
     });
-    if (lines.length === 0) return;
     brush.globalAlpha = opacity;
+    if (lines.length === 0) {
+        brush.setTransform(scale, 0, 0, scale, x, y);
+        brush.lineWidth = width;
+        brush.strokeStyle = stroke;
+        brush.stroke(new Path2D(d));
+    }
     for (const line of lines) {
         if (lift > 0) table.shade(line, lift);
         table.fill(line, stroke);
@@ -149,7 +155,7 @@ export function* pasteUp(brush: Brush, drawing: Drawing, scale: number, x = 0, y
     for (let i = 0; i < drawing.length; i++) {
         const shape = drawing[i];
         if (shape.fill) glue(table, brush, shape, i + 1, scale, i === 0);
-        else mark(table, brush, shape, i + 1, scale);
+        else mark(table, brush, shape, i + 1, scale, x, y);
         brush.setTransform(1, 0, 0, 1, 0, 0);
         yield;
     }

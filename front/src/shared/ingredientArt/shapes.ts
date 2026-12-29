@@ -16,14 +16,14 @@ function mover(x: number, y: number, scale: number, degrees: number, middle: num
     return (px, py) => [x + (px - middle) * cos - (py - middle) * sin, y + (px - middle) * sin + (py - middle) * cos];
 }
 
-function moved(drawing: Drawing, move: Move, scale: number, degrees: number): Shape[] {
+function moved(drawing: Drawing, move: Move, scale: number, degrees: number, thinnest: number): Shape[] {
     return drawing.map((shape) => {
         const { d, holes, strokeWidth, lift, torn, turn = 0 } = shape;
         return {
             ...shape,
             d: mapPath(d, move),
             ...(holes && { holes: mapPath(holes, move) }),
-            ...(strokeWidth && { strokeWidth: Math.max(Math.min(THINNEST, strokeWidth), round(strokeWidth * scale)) }),
+            ...(strokeWidth && { strokeWidth: Math.max(Math.min(thinnest, strokeWidth), strokeWidth * scale) }),
             ...(lift && { lift: lift * scale }),
             ...(torn && { torn: torn * scale }),
             ...(degrees && { turn: turn + degrees }),
@@ -31,11 +31,11 @@ function moved(drawing: Drawing, move: Move, scale: number, degrees: number): Sh
     });
 }
 
-/** A food's drawing with its middle at x, y, smaller and turned. */
-export const at = (drawing: Drawing, x: number, y: number, scale = 1, degrees = 0) => moved(drawing, mover(x, y, scale, degrees, GRID / 2), scale, degrees);
+/** A food's drawing with its middle at x, y, smaller and turned, as one of several in a food; its marks stay wide enough to be seen in a list. */
+export const at = (drawing: Drawing, x: number, y: number, scale = 1, degrees = 0) => moved(drawing, mover(x, y, scale, degrees, GRID / 2), scale, degrees, THINNEST);
 
 /** Any other drawing, which lies around its 0/0, with that at x, y. */
-export const put = (drawing: Drawing, x: number, y: number, scale = 1, degrees = 0) => moved(drawing, mover(x, y, scale, degrees, 0), scale, degrees);
+export const put = (drawing: Drawing, x: number, y: number, scale = 1, degrees = 0) => moved(drawing, mover(x, y, scale, degrees, 0), scale, degrees, 0);
 
 /** A smooth curve through "x y x y …"; an exclamation mark after a point makes it a corner. */
 export function curve(points: string, closed = false): string {
@@ -89,8 +89,8 @@ export function star(x: number, y: number, outer: number, inner: number, points:
 }
 
 /** Makes a drawing when it is first asked for: an evening needs twenty of the two hundred, and a phone feels them all. */
-export function once(draw: () => Drawing): () => Drawing {
-    let drawn: Drawing | undefined;
+export function once<Made extends object = Drawing>(draw: () => Made): () => Made {
+    let drawn: Made | undefined;
     return () => (drawn ??= draw());
 }
 
