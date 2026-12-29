@@ -2,18 +2,22 @@ import { Card, Flex, Switch, Tag, Typography } from "antd";
 import { FireOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useGetIngredientOfTheHour } from "../../api/generated/endpoints/events/events";
+import type { IngredientOfTheHourDto } from "../../api/generated/model";
 import { useAuthStore } from "../../AuthSlice";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { useChange } from "../../lib/api/useChange";
 import { formatNumber, formatTime, useLanguage } from "../../lib/language";
 import { displayName } from "../displayName";
+import { useHeldBack } from "../heldBack";
 import { myAccount } from "../myAccount";
 import "./IngredientOfTheHourCard.css";
 
+const ignore = () => {};
+
 /** The session's ingredient of the hour; it changes with the first roll after its hour, so it is polled. */
-export function useIngredientOfTheHour(sessionKey: string) {
+export function useIngredientOfTheHour(sessionKey: string, onSuccess: (hour: IngredientOfTheHourDto) => void = ignore) {
     return useGetIngredientOfTheHour({ session_key: sessionKey }, {
-        swr: { enabled: !!sessionKey, onErrorRetry, refreshInterval: 30000, revalidateOnFocus: true },
+        swr: { enabled: !!sessionKey, onErrorRetry, refreshInterval: 30000, revalidateOnFocus: true, onSuccess },
     });
 }
 
@@ -42,10 +46,21 @@ function AlwaysAddSwitch() {
     );
 }
 
-export function IngredientOfTheHourCard({ sessionKey, optIn = false }: { sessionKey: string; optIn?: boolean }) {
+const newsIn = ({ chosen_at }: IngredientOfTheHourDto) => (chosen_at === null ? [] : [chosen_at]);
+
+interface IngredientOfTheHourCardProps {
+    sessionKey: string;
+    optIn?: boolean;
+    /** On a screen the table looks at: tells of a new one only once the phone that rolled it did. */
+    onBigScreen?: boolean;
+}
+
+export function IngredientOfTheHourCard({ sessionKey, optIn = false, onBigScreen = false }: IngredientOfTheHourCardProps) {
     const { t } = useTranslation();
     const language = useLanguage();
-    const { data } = useIngredientOfTheHour(sessionKey);
+    const { answered, held } = useHeldBack(sessionKey, newsIn);
+    const { data: latest } = useIngredientOfTheHour(sessionKey, onBigScreen ? answered : undefined);
+    const data = onBigScreen ? held(latest) : latest;
     if (!data) return null;
     const { ingredient, chosen_at, bonus_xp } = data;
 

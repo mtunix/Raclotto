@@ -16,6 +16,7 @@ import {
     useCheeseStrike,
     useCurrentEvents,
     useSessionEvents,
+    useToldEvents,
 } from "./sessionEvents";
 
 let fake: FakeTransport;
@@ -116,7 +117,7 @@ describe("a trade", () => {
     it("is over at its end without a new answer, and nothing else is", () => {
         const pending = [
             sessionEvent("pan_swap", tradeData(), { id: 4, created_at: "2026-12-31T19:55:00Z" }),
-            sessionEvent("twin_pan", null, { id: 3, created_at: "2026-12-31T17:00:00Z" }),
+            sessionEvent("golden_pan", null, { id: 3, created_at: "2026-12-31T17:00:00Z" }),
             sessionEvent("sauce_roulette", tradeData(), { id: 2, created_at: "2026-12-31T16:59:00Z" }),
         ];
         const { result } = renderHook(() => useCurrentEvents(pending));
@@ -129,6 +130,18 @@ describe("a trade", () => {
         expect(ids()).toEqual([3]);
     });
 
+    it("is not the only one to end: a round and twin pans are no news after a quarter of an hour", () => {
+        const news = [
+            sessionEvent("round", null, { id: 9, created_at: "2026-12-31T19:46:00Z" }),
+            sessionEvent("twin_pan", null, { id: 8, created_at: "2026-12-31T19:44:00Z" }),
+        ];
+        const { result } = renderHook(() => useCurrentEvents(news));
+        expect(result.current.map(({ id }) => id)).toEqual([9]);
+
+        act(() => void vi.advanceTimersByTime(60_000));
+        expect(result.current).toEqual([]);
+    });
+
     it("outlasts nothing but itself beside a strike that ends later", () => {
         const swap = sessionEvent("pan_swap", tradeData(), { id: 5 });
         const strike = sessionEvent("cheese_strike", { minutes: 15 }, { id: 4 });
@@ -138,6 +151,33 @@ describe("a trade", () => {
         expect(result.current).toEqual([strike]);
         act(() => void vi.advanceTimersByTime(5 * 60_000));
         expect(result.current).toEqual([]);
+    });
+});
+
+describe("on the dashboard", () => {
+    beforeEach(() => vi.useFakeTimers({ now: new Date("2026-12-31T20:00:00Z") }));
+    afterEach(() => vi.useRealTimers());
+
+    const news = [
+        sessionEvent("pan_swap", tradeData(), { id: 7, created_at: "2026-12-31T19:59:58Z" }),
+        sessionEvent("allergen_added", null, { id: 6, created_at: "2026-12-31T19:59:57Z" }),
+        sessionEvent("golden_pan", null, { id: 5, created_at: "2026-12-31T19:59:00Z" }),
+    ];
+
+    it("tells an event only once its pan has been shown there, but warns of an allergen at once", () => {
+        const { result } = renderHook(() => useToldEvents(news, true));
+        const told = () => result.current.map(({ id }) => id);
+        expect(told()).toEqual([6, 5]);
+
+        act(() => void vi.advanceTimersByTime(9_000));
+        expect(told()).toEqual([6, 5]);
+        act(() => void vi.advanceTimersByTime(1_000));
+        expect(told()).toEqual([7, 6, 5]);
+    });
+
+    it("alone waits: every other view tells them at once", () => {
+        const { result } = renderHook(() => useToldEvents(news, false));
+        expect(result.current).toEqual(news);
     });
 });
 

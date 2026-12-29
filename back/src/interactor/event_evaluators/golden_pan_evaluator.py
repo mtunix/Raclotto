@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from back.src.interactor.event_data import GoldenPanData
 from back.src.interactor.event_evaluator import ChanceEvaluator, Triggered
 from back.src.interactor.facts import PanRolled
@@ -9,7 +11,7 @@ class GoldenPanEvaluator(ChanceEvaluator):
     """Promises double XP to whoever rolls next after the roller; never a second one while one waits."""
 
     event_type = EVENT_TYPE
-    chance = 1 / 6
+    cooldown = timedelta(minutes=30)
 
     def surprise(self, fact: PanRolled) -> Triggered | None:
         alone = not UserRepository().get_users_in_session(fact.session.id) - {fact.user.id}

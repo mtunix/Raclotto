@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { useAuthStore } from '../../../AuthSlice';
 import type { EventConfigDto, SessionDto } from '../../../api/generated/model';
-import { eventConfig, eventConfigs, me, partySession, session } from '../../../lib/api/__fixtures__/backendResponses';
+import { eventConfig, eventConfigs, eventTypes, me, partySession, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderInSession } from '../../../testUtils';
@@ -11,7 +11,7 @@ let fake: FakeTransport;
 let previous: Transport;
 
 beforeEach(() => {
-    fake = new FakeTransport();
+    fake = new FakeTransport().on('GET', '/events/types', eventTypes);
     previous = setTransport(fake);
     useAuthStore.setState({ user: me });
 });
@@ -25,14 +25,13 @@ const configFetches = () => fake.requests.filter((r) => r.method === 'GET' && r.
 const saveButton = () => screen.getAllByText('common.save')[0].closest('button') as HTMLElement;
 const PAN_SWAP = 'events.types.pan_swap.name';
 const toggle = () => screen.getByRole('switch', { name: PAN_SWAP });
-// Saving posts every event type's config; these tests change the pan swap's.
 const savedPanSwap = () =>
     fake.requests
         .filter((r) => r.method === 'POST' && r.path === '/events/configs')
         .map((r) => r.body as { event_type?: string })
         .filter((body) => body.event_type === 'pan_swap')
         .at(-1);
-const frequency = () => screen.getByRole('spinbutton', { name: `${PAN_SWAP}: settings.frequencyMinutes` });
+const frequency = () => screen.getByRole('spinbutton', { name: `${PAN_SWAP}: settings.shortestPause (settings.minutes)` });
 
 // Saving refetches through SWR's global cache, so every test gets a session key of its own.
 let sessions = 0;
@@ -52,7 +51,7 @@ describe('a session creator', () => {
 
         expect(fake.last('GET', '/events/configs')?.query).toEqual({ session_key: current.key });
         expect(toggle()).not.toBeChecked();
-        expect(screen.queryByRole('spinbutton', { name: `${PAN_SWAP}: settings.frequencyMinutes` })).not.toBeInTheDocument();
+        expect(screen.queryByRole('spinbutton', { name: `${PAN_SWAP}: settings.shortestPause (settings.minutes)` })).not.toBeInTheDocument();
         expect(saveButton()).toBeDisabled();
     });
 
@@ -74,6 +73,14 @@ describe('a session creator', () => {
             session_key: current.key,
         });
     });
+});
+
+it('lets a pause last up to a day, and says what the event has of its own', async () => {
+    await renderSection([{ ...eventConfig, enabled: true, frequency_minutes: 90 }]);
+
+    expect(frequency()).toHaveValue('90');
+    expect(frequency()).toHaveAttribute('aria-valuemax', '1440');
+    expect(frequency()).toHaveAccessibleDescription('settings.ownPause');
 });
 
 it("shows the configs read-only to anyone but the session's creator", async () => {

@@ -37,7 +37,7 @@ from back.src.interactor.cheese_strike import EVENT_TYPE as CHEESE_STRIKE
 from back.src.interactor.cheese_strike import CheeseStrike
 from back.src.interactor.diet import Diet
 from back.src.interactor.drawable import Drawable
-from back.src.interactor.events import Events, default_evaluators
+from back.src.interactor.events import Events
 from back.src.interactor.golden_pan import EVENT_TYPE as GOLDEN_PAN
 from back.src.interactor.golden_pan import GoldenPan
 from back.src.interactor.ingredient_of_the_hour import IngredientOfTheHour, Pick
@@ -156,7 +156,7 @@ class PanRoll:
         self._rng = rng or random.Random()
         self._name_pan = name_pan or (lambda taken, language: unique_pan_name(taken, language, self._rng))
         self._achievements = achievements or Achievements()
-        self._events = events or Events(default_evaluators(self._rng))
+        self._events = events or Events(rng=self._rng)
         self._sessions = SessionRepository()
         self._pans = PanRepository()
         self._ingredient_of_the_hour = IngredientOfTheHour()

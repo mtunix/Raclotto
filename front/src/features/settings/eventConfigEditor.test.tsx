@@ -3,7 +3,7 @@ import { createElement, type ReactNode } from "react";
 import { SWRConfig } from "swr";
 import { useAuthStore } from "../../AuthSlice";
 import { EventType, type PartyDto, type SessionDto } from "../../api/generated/model";
-import { eventConfig, eventConfigs, me, partySession, session } from "../../lib/api/__fixtures__/backendResponses";
+import { eventConfig, eventConfigs, eventTypes, me, partySession, session } from "../../lib/api/__fixtures__/backendResponses";
 import { type Change, onChange, report } from "../../lib/api/changes";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
@@ -15,7 +15,7 @@ let reported: Change[];
 let stopHearing: () => void;
 
 beforeEach(() => {
-  fake = new FakeTransport();
+  fake = new FakeTransport().on("GET", "/events/types", eventTypes);
   previous = setTransport(fake);
   reported = [];
   stopHearing = onChange((change) => reported.push(change));
@@ -49,10 +49,11 @@ async function edit(scope: EventConfigScope) {
 }
 
 const row = (editor: { rows: EventConfigRow[] }, type: EventType) => editor.rows.find((candidate) => candidate.type === type);
+const ownPause = (type: EventType) => eventTypes.find((each) => each.event_type === type)?.pause_minutes ?? NaN;
 const posted = (path: string) => fake.requests.filter((r) => r.method === "POST" && r.path === path).map((r) => r.body);
 
 describe("a session's configs", () => {
-  it("shows every event type, the configured ones as configured and the rest at the defaults", async () => {
+  it("shows every event type, the configured ones as configured and the rest with the pause the backend gives them", async () => {
     const current = nextSession();
     fake.on("GET", "/events/configs", eventConfigs);
 
@@ -60,8 +61,15 @@ describe("a session's configs", () => {
 
     expect(fake.last("GET", "/events/configs")?.query).toEqual({ session_key: current.key });
     expect(result.current.rows.map((candidate) => candidate.type)).toEqual(Object.values(EventType));
-    expect(row(result.current, "pan_swap")).toEqual({ type: "pan_swap", enabled: false, frequency_minutes: 30, byParty: false });
-    expect(row(result.current, "twin_pan")).toEqual({ type: "twin_pan", enabled: true, frequency_minutes: 60, byParty: false });
+    expect(row(result.current, "pan_swap")).toEqual({
+      type: "pan_swap", enabled: false, frequency_minutes: 30, ownPause: ownPause("pan_swap"), byParty: false,
+    });
+    expect([ownPause("twin_pan"), ownPause("ingredient_of_the_hour")]).toEqual([15, 60]);
+    for (const type of ["twin_pan", "ingredient_of_the_hour"] as const) {
+      expect(row(result.current, type)).toEqual({
+        type, enabled: true, frequency_minutes: ownPause(type), ownPause: ownPause(type), byParty: false,
+      });
+    }
     expect(result.current.dirty).toBe(false);
   });
 
@@ -76,7 +84,7 @@ describe("a session's configs", () => {
     expect(result.current.dirty).toBe(false);
   });
 
-  it("saves every type as the session's own, except those its party sets, and reports it", async () => {
+  it("saves only what changed as the session's own, and reports it", async () => {
     const current = { ...partySession, key: nextSession().key };
     fake.on("GET", "/events/configs", [
       ...eventConfigs,
@@ -90,9 +98,44 @@ describe("a session's configs", () => {
     act(() => result.current.save());
 
     await waitFor(() => expect(reported).toEqual([{ type: "eventConfigsChanged", sessionKey: current.key }]));
-    const saved = posted("/events/configs") as { event_type: string }[];
-    expect(saved.map((body) => body.event_type)).toEqual(Object.values(EventType).filter((type) => type !== "ingredient_of_the_hour"));
-    expect(saved[0]).toEqual({ session_key: current.key, event_type: "pan_swap", enabled: true, frequency_minutes: 30 });
+    expect(posted("/events/configs")).toEqual([
+      { session_key: current.key, event_type: "pan_swap", enabled: true, frequency_minutes: 30 },
+    ]);
+  });
+
+  it("sends a pause only once somebody set one, here or globally", async () => {
+    const current = nextSession();
+    fake.on("GET", "/events/configs", [{ ...eventConfig, session_id: null, enabled: true, frequency_minutes: 45 }]);
+    fake.on("POST", "/events/configs", eventConfig);
+    const { result } = await edit({ session: current });
+
+    act(() => result.current.change("pan_swap", { enabled: false }));
+    act(() => result.current.change("twin_pan", { enabled: false }));
+    act(() => result.current.change("golden_pan", { frequency_minutes: 90 }));
+    act(() => result.current.save());
+
+    await waitFor(() => expect(reported).toHaveLength(1));
+    expect(posted("/events/configs")).toEqual([
+      { session_key: current.key, event_type: "pan_swap", enabled: false, frequency_minutes: 45 },
+      { session_key: current.key, event_type: "twin_pan", enabled: false },
+      { session_key: current.key, event_type: "golden_pan", enabled: true, frequency_minutes: 90 },
+    ]);
+  });
+
+  it("takes an emptied field for the type's own pause", async () => {
+    fake.on("GET", "/events/configs", eventConfigs);
+    fake.on("POST", "/events/configs", eventConfig);
+    const { result } = await edit({ session: nextSession() });
+
+    act(() => result.current.change("twin_pan", { frequency_minutes: null }));
+    expect(row(result.current, "twin_pan")).toMatchObject({ frequency_minutes: null, ownPause: 15 });
+    expect(result.current.dirty).toBe(false);
+
+    act(() => result.current.change("twin_pan", { frequency_minutes: 20 }));
+    act(() => result.current.save());
+    await waitFor(() => expect(result.current.dirty).toBe(false));
+    act(() => result.current.change("twin_pan", { frequency_minutes: null }));
+    expect(result.current.dirty).toBe(true);
   });
 
   it("is clean right after saving, before the refetch arrives", async () => {
@@ -166,24 +209,23 @@ describe("a party's configs", () => {
 
     expect(fake.last("GET", "/events/party-configs")?.query).toEqual({ party_id: own.id });
     expect(result.current.rows).toEqual([
-      { type: "ingredient_of_the_hour", enabled: true, frequency_minutes: 60, byParty: false },
-      { type: "twin_pan", enabled: false, frequency_minutes: 30, byParty: false },
+      { type: "ingredient_of_the_hour", enabled: true, frequency_minutes: 60, ownPause: 60, byParty: false },
+      { type: "twin_pan", enabled: false, frequency_minutes: 30, ownPause: 15, byParty: false },
     ]);
   });
 
-  it("saves every shared type for the party and reports it", async () => {
+  it("saves what changed for the party and reports it", async () => {
     const own = nextParty();
     fake.on("GET", "/events/party-configs", []);
     fake.on("POST", "/events/party-configs", eventConfig);
     const { result } = await edit({ party: own });
 
-    act(() => result.current.change("twin_pan", { frequency_minutes: 15 }));
+    act(() => result.current.change("twin_pan", { frequency_minutes: 25 }));
     act(() => result.current.save());
 
     await waitFor(() => expect(reported).toEqual([{ type: "partyEventConfigsChanged" }]));
     expect(posted("/events/party-configs")).toEqual([
-      { party_id: own.id, event_type: "ingredient_of_the_hour", enabled: true, frequency_minutes: 60 },
-      { party_id: own.id, event_type: "twin_pan", enabled: true, frequency_minutes: 15 },
+      { party_id: own.id, event_type: "twin_pan", enabled: true, frequency_minutes: 25 },
     ]);
     expect(result.current.dirty).toBe(false);
   });

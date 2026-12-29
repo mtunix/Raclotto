@@ -273,8 +273,9 @@ Code: `PanHighlights`, `PanDto.highlights`.
 **Celebration**:
 A pan just rolled, or the title of a round before its pans, shown large on the dashboard of its session or party for a few seconds, with its
 level-up and the events its roll caused. Several wait for each other in the order they were rolled.
-Only on a wide screen or in fullscreen, and only for pans rolled while the dashboard is open.
-Code: `celebrations`, `usePanCelebration`, `PanCelebration`.
+Only on a wide screen or in fullscreen, and only for pans rolled while the dashboard is open. Like everything else there, it
+waits until the phones have played the roll.
+Code: `celebrations`, `usePanCelebration`, `PanCelebration`, `useHeldBack`.
 
 **Reward**:
 What a roll earned its roller: XP before and after, the previous, current and next level, and
@@ -311,6 +312,7 @@ An achievement its holder loses again when the evaluator no longer finds it earn
 An announcement to a session's table that fires on a fact; each user can dismiss it for themselves.
 Most only announce something; a golden pan and a cheese strike last (`LASTING_EVENT_TYPES`), until someone
 rolls the pan or the time is up, or until the type is switched off.
+A trade, a strike, a round and twin pans end by the clock (`ends_at`), the last two once they are no news any more.
 What it says beside its message depends on its type; one the app no longer knows is told as `unknown`.
 Code: `Event`, `EventDto`, `EventType`, `Events`, `event_data.py`, `eventKinds.tsx`.
 _Avoid_: notification
@@ -323,9 +325,15 @@ Code: `LabelWarnings`, `Event.only_for_user_id`, event type `allergen_added`, `a
 _Avoid_: allergen notice (that tells an old account of allergens the app has learned)
 
 **Event of chance**:
-A golden pan, cheese strike or sauce roulette: only a rolled pan can turn one up, by chance, from the
-session's fifth pan on and only if the roll caused no other event. Each stays in its place of a party.
+A golden pan, cheese strike or sauce roulette: only a rolled pan can turn one up, from the
+session's fifth pan on. Each stays in its place of a party.
 Code: `ChanceEvaluator`.
+
+**Surprise**:
+Any event of a type an evaluator fires, unlike what another module announces (a round, a label warning). After one the
+table has a pause of 8 minutes; then the next comes with one of the following rolls, likelier the longer it has been
+quiet, and the lot says of which type. Two don't wait for it: a session's first ingredient of the hour and a twin pan.
+Code: `Events.record`, `PAUSE`, `EventEvaluator.waits`, `weight`.
 
 **Golden pan**:
 An event of chance: the next pan rolled by anyone but its finder earns double XP. It waits for that roll,
@@ -333,7 +341,8 @@ also over closing the session; hand-picked pans leave it alone. The pan that got
 Code: `golden_pan`, `GoldenPan`, `Pan.golden`.
 
 **Cheese strike**:
-An event of chance: for 15 minutes a roll that asks for cheese gets none, nor its bonus. Ingredients that are
+An event of chance, only where cheese was rolled in the last 30 minutes: for 15 minutes a roll that asks for cheese
+gets none, nor its bonus. Ingredients that are
 cheese are drawn as ever. The pan remembers that a strike kept its cheese off, so whoever got it is told, in a round too.
 Code: `cheese_strike`, `CheeseStrike`, `Pan.cheese_on_strike`, `useCheeseStrike`.
 
@@ -367,19 +376,19 @@ A shared event: two places of a party rolled pans with the same fills, matched b
 Code: `twin_pan`, `TwinPanEvaluator`.
 
 **Ingredient of the hour**:
-An event and what it picks: one available fill of the session, chosen again by the first roll after
-its cooldown. In a party it is shared: one name drawable in every active place, each place announcing
+An event and what it picks: one available fill of the session, chosen by its first roll and again once
+its cooldown is over and the lot falls on it. In a party it is shared: one name drawable in every active place, each place announcing
 its own ingredient of that name; with no fill common to all, the rolling session picks its own. A rolled (not hand-picked) pan with it earns bonus XP; users who opt in get it in every
 rolled pan their diet allows, in place of a drawn fill.
 Code: `ingredient_of_the_hour`, `IngredientOfTheHour`, `IngredientOfTheHourEvaluator`,
 `Pan.ingredient_of_the_hour`, `User.add_ingredient_of_the_hour`. UI: "Always put it in my pan".
 
 **Cooldown**:
-How long a session waits before an event type can fire again: the evaluator's default (1 hour)
-unless the effective config sets a frequency.
+The least time a session waits before an event type can fire again: the evaluator's own (15 minutes to an hour,
+by type) unless the effective config sets a frequency.
 
 **Frequency**:
-A config's cooldown in minutes. Code: `frequency_minutes`.
+A config's cooldown in minutes. Code: `frequency_minutes`. UI: "Shortest pause".
 
 **Event config**:
 Whether an event type is enabled, and its frequency. The global config (an admin's) applies unless
