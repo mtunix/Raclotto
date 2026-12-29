@@ -165,7 +165,7 @@ export const dragon: Scene = {
       const comes = easeOut(ramp(t, 0.02, 0.4));
       const back = easeInOut(ramp(r, 0.62, 1.1));
       // Above the pan on a phone, beside it where there is room.
-      const [aside, above] = halfWidth < 80 ? [27, -64] : [80, -26];
+      const [aside, above] = halfWidth < 80 ? [27, -64] : [89, -26];
       const resting = { x: side * lerp(20, aside, back), y: lerp(-22, above, back) };
       const head = {
         x: lerp(side * (halfWidth + 50), resting.x, comes) + side * (breath * 7 - blow * 9) + cough,
