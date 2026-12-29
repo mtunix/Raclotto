@@ -15,6 +15,9 @@ import type { Scene } from "./scene";
 /** More different ingredients than this no scene shows, and a larger texture could fill up. */
 const MOST_CAST = 26;
 
+/** A device that couldn't keep up even with the coarsest picture gets no more scenes until the page is loaded again. */
+let tooSlow = false;
+
 /** Stands in while the page doesn't know any ingredient yet. */
 const DIE: Drawing = [
   { d: "M50 8 88 29V71L50 92 12 71V29Z", fill: "#FBBF24", ...OUTLINE },
@@ -37,9 +40,13 @@ export class Theatre {
   private readonly director = new Director(PROGRAMME);
   private planned: Planned | null = null;
 
-  /** Nothing where the browser has no WebGL. `onLost` says that the browser took it back; then only a new one helps. */
-  static open(onLost: () => void): Theatre | null {
-    const player = StagePlayer.create(onLost);
+  /**
+   * Nothing where the scenes can't be shown. They are painted with WebGL, or on a 2D canvas where there is none or
+   * without `webgl`. `onLost` says that the browser took WebGL back; then only a new theatre helps.
+   */
+  static async open(onLost: () => void, webgl = true): Promise<Theatre | null> {
+    if (tooSlow) return null;
+    const player = await StagePlayer.open(onLost, webgl);
     return player && new Theatre(player);
   }
 
@@ -53,7 +60,7 @@ export class Theatre {
 
   /** Whether a scene can start now; what isn't painted yet follows while it plays. */
   get ready(): boolean {
-    return this.player.ready;
+    return this.player.ready && !tooSlow;
   }
 
   rehearse(opening: Opening) {
@@ -63,7 +70,7 @@ export class Theatre {
 
   /** A slice of what `rehearse` asked for; false once all is done. */
   work(): boolean {
-    return this.player.work();
+    return !tooSlow && this.player.work();
   }
 
   /** Starts the next scene, opening at `origin` in CSS pixels. `onEnd` comes once, after `answer`. */
@@ -82,6 +89,7 @@ export class Theatre {
   }
 
   stop() {
+    tooSlow ||= this.player.exhausted;
     this.player.stop();
   }
 

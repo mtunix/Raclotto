@@ -6,7 +6,7 @@ import { useRollStage } from "./useRollStage";
 
 const { theatre, open } = vi.hoisted(() => {
   const theatre = { canvas: null as HTMLCanvasElement | null, ready: true, rehearse: vi.fn(), work: vi.fn(() => false), play: vi.fn(), answer: vi.fn(), stop: vi.fn(), close: vi.fn() };
-  return { theatre, open: vi.fn<(onLost: () => void) => typeof theatre | null>(() => theatre) };
+  return { theatre, open: vi.fn<(onLost: () => void, webgl: boolean) => Promise<typeof theatre | null>>(() => Promise.resolve(theatre)) };
 });
 vi.mock("../stage/theatre", () => ({ Theatre: { open } }));
 
@@ -55,7 +55,7 @@ beforeEach(() => {
   theatre.canvas = document.createElement("canvas");
   theatre.ready = true;
   theatre.work.mockReturnValue(false);
-  open.mockImplementation(() => theatre);
+  open.mockImplementation(() => Promise.resolve(theatre));
 });
 
 afterEach(() => {
@@ -192,8 +192,8 @@ describe("a still", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it("stands in without WebGL", async () => {
-    open.mockImplementation(() => null);
+  it("stands in where no scene can be shown", async () => {
+    open.mockImplementation(() => Promise.resolve(null));
 
     await expectStill();
   });
@@ -216,6 +216,30 @@ it("goes on with the still when the graphics context is lost, and opens another 
   expect(theatre.close).toHaveBeenCalledTimes(1);
   await pass(5000);
   expect(open).toHaveBeenCalledTimes(2);
+});
+
+it("does without WebGL once it was lost three times", async () => {
+  await renderPage();
+
+  for (let loss = 0; loss < 3; loss++) {
+    act(() => open.mock.calls[loss][0]());
+    await pass(5000);
+  }
+
+  expect(open.mock.calls.map(([, webgl]) => webgl)).toEqual([true, true, true, false]);
+});
+
+it("closes a stage that opens after the page is gone", async () => {
+  let opened = (_: typeof theatre) => {};
+  open.mockImplementation(() => new Promise((resolve) => { opened = resolve; }));
+  const { unmount } = await renderPage();
+  unmount();
+  expect(theatre.close).not.toHaveBeenCalled();
+
+  opened(theatre);
+  await pass(0);
+
+  expect(theatre.close).toHaveBeenCalledTimes(1);
 });
 
 it("closes the stage with the page", async () => {

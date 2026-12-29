@@ -1,0 +1,172 @@
+/**
+ * A 2D canvas without a picture, stricter than the browsers' own: they throw at some wrong values and pass over others
+ * in silence, this one throws at all of them. It counts what is drawn.
+ */
+
+const COLOR = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+
+class StrictGradient {
+  addColorStop(at: number, color: string) {
+    if (!(at >= 0 && at <= 1)) throw new RangeError(`Colour stop at ${at}`);
+    if (!COLOR.test(color)) throw new SyntaxError(`Colour ${color}`);
+  }
+}
+
+function finite(name: string, numbers: number[]) {
+  if (!numbers.every(Number.isFinite)) throw new TypeError(`${name}(${numbers.join()})`);
+}
+
+export class StrictBrush {
+  /** Images, fills and strokes so far. */
+  drawn = 0;
+  depth = 0;
+  lineCap = "butt";
+  lineJoin = "miter";
+  globalCompositeOperation = "source-over";
+  imageSmoothingEnabled = true;
+  private alpha = 1;
+  private readonly canvas: StrictCanvas;
+
+  constructor(canvas: StrictCanvas) {
+    this.canvas = canvas;
+  }
+
+  get globalAlpha() {
+    return this.alpha;
+  }
+
+  set globalAlpha(alpha: number) {
+    if (!(alpha >= 0 && alpha <= 1)) throw new RangeError(`globalAlpha ${alpha}`);
+    this.alpha = alpha;
+  }
+
+  set lineWidth(width: number) {
+    if (!(width > 0)) throw new RangeError(`lineWidth ${width}`);
+  }
+
+  set fillStyle(style: string | StrictGradient) {
+    if (typeof style === "string" && !COLOR.test(style)) throw new SyntaxError(`Colour ${style}`);
+  }
+
+  set strokeStyle(style: string) {
+    if (!COLOR.test(style)) throw new SyntaxError(`Colour ${style}`);
+  }
+
+  save() {
+    this.depth++;
+  }
+
+  restore() {
+    this.depth--;
+  }
+
+  beginPath() {}
+  closePath() {}
+  clip() {}
+
+  fill() {
+    this.drawn++;
+  }
+
+  stroke() {
+    this.drawn++;
+  }
+
+  setTransform(...of: number[]) {
+    finite("setTransform", of);
+  }
+
+  scale(...of: number[]) {
+    finite("scale", of);
+  }
+
+  moveTo(...of: number[]) {
+    finite("moveTo", of);
+  }
+
+  lineTo(...of: number[]) {
+    finite("lineTo", of);
+  }
+
+  quadraticCurveTo(...of: number[]) {
+    finite("quadraticCurveTo", of);
+  }
+
+  clearRect(...of: number[]) {
+    finite("clearRect", of);
+  }
+
+  fillRect(...of: number[]) {
+    finite("fillRect", of);
+    this.drawn++;
+  }
+
+  arc(x: number, y: number, radius: number, from: number, to: number) {
+    finite("arc", [x, y, radius, from, to]);
+    if (radius < 0) throw new RangeError(`arc of ${radius}`);
+  }
+
+  ellipse(x: number, y: number, rx: number, ry: number, ...of: number[]) {
+    finite("ellipse", [x, y, rx, ry, ...of]);
+    if (rx < 0 || ry < 0) throw new RangeError(`ellipse of ${rx} and ${ry}`);
+  }
+
+  roundRect(x: number, y: number, width: number, height: number, radius: number) {
+    finite("roundRect", [x, y, width, height, radius]);
+    if (radius < 0) throw new RangeError(`roundRect with corners of ${radius}`);
+  }
+
+  createRadialGradient(...of: number[]) {
+    finite("createRadialGradient", of);
+    if (of[2] < 0 || of[5] < 0) throw new RangeError("A gradient's radius below 0");
+    return new StrictGradient();
+  }
+
+  drawImage(image: StrictCanvas, ...of: number[]) {
+    finite("drawImage", of);
+    if (!(image.width > 0 && image.height > 0)) throw new RangeError("An image without a size");
+    if (image === this.canvas) throw new Error("A canvas drawn onto itself");
+    this.drawn++;
+  }
+
+  getImageData(_x: number, _y: number, width: number, height: number) {
+    return { data: new Uint8ClampedArray(width * height * 4) };
+  }
+
+  putImageData() {}
+}
+
+export class StrictCanvas {
+  width = 300;
+  height = 150;
+  /** What it was first asked for; it has no other from then on, as in a browser. */
+  kind: string | null = null;
+  /** What `webgl` gives; no canvas has it unless a test says so. */
+  static webgl: object | null = null;
+  private brush: StrictBrush | null = null;
+
+  getContext(kind: string): object | null {
+    if (kind === "webgl" && !StrictCanvas.webgl) return null;
+    this.kind ??= kind;
+    if (kind !== this.kind) return null;
+    if (kind === "webgl") return StrictCanvas.webgl;
+    this.brush ??= new StrictBrush(this);
+    return this.brush;
+  }
+
+  addEventListener() {}
+  removeEventListener() {}
+  remove() {}
+
+  getBoundingClientRect() {
+    return { left: 0, top: 0 };
+  }
+}
+
+/** Puts them where a browser has its own; `vi.unstubAllGlobals` takes them away. */
+export function stubCanvas() {
+  StrictCanvas.webgl = null;
+  vi.stubGlobal("document", { createElement: () => new StrictCanvas() });
+  vi.stubGlobal("CanvasRenderingContext2D", StrictBrush);
+  vi.stubGlobal("Path2D", class {});
+}
