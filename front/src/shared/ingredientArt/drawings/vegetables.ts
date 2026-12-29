@@ -31,6 +31,13 @@ export const fries: Drawing = [
     shine("M25 64L28 80"),
 ];
 
+const croquette = (fill: string): Drawing => [
+    ...body("M24 24L78 24C96 24 96 76 78 76L24 76Z", fill, "#B06C14", [line("M44 34L52 36M66 42L74 40M48 56L56 60M70 62L78 58", 5, "#C98222")], 12),
+    inked(oval(24, 50, 14, 26), fill),
+    flat(oval(24, 50, 8, 18), "#FFE9A8"),
+];
+export const croquettes: Drawing = [...at(croquette("#EDAA40"), 56, 32, 0.8, -20), ...at(croquette("#F3B650"), 46, 68, 0.84, -20)];
+
 export const rosti: Drawing = [
     ...body(blob("10 50 18 28 34 18 50 14 70 18 86 32 91 52 82 72 66 84 48 87 28 80 14 68"), "#F0B541", "#C07C1E", [
         line("M28 40L44 32M54 30L70 38M34 56L50 48M60 52L76 58M30 70L42 66M52 72L66 66M44 42L52 58M64 44L72 48", 4, "#FFD97A"),
@@ -125,7 +132,7 @@ function onionBulb(fill: string, shade: string, dark: string): Drawing {
     ];
 }
 export const onion = onionBulb("#E9A544", "#C27A1F", "#935510");
-export const whiteOnion = onionBulb("#FFF9EA", "#DDD3B4", "#BBAF88");
+export const whiteOnion = onionBulb("#F4F5DA", "#C9CF97", "#98A35A");
 export const redOnion = onionBulb("#C2447E", "#8E2358", "#64123B");
 
 const friedRing = (fill: string, shade: string): Drawing => [
@@ -267,6 +274,15 @@ export const rocket: Drawing = [
     line("M50 96L50 60", 7),
     ...body(blob("50 5! 62 16 60 28! 76 26 80 38 64 44! 80 48 78 62 60 60! 50 78! 40 60! 22 62 20 48 36 44! 20 38 24 26 40 28! 38 16"), "#6FAE35", "#4A7F1C", [line("M50 20L50 78M50 42L66 36M50 42L34 36M50 58L64 54M50 58L36 54", 3, "#B8E07C")]),
     line("M50 78L50 95", 2.5, STEM),
+];
+
+const longLeaf = (fill: string, shade: string): Drawing => [
+    ...body(blob("50 2! 66 22 72 44 64 68 54 98! 46 98! 36 68 28 44 34 22"), fill, shade, [line("M50 18L50 90M40 36Q37 50 44 68M60 36Q63 50 56 68", 3, "#A7D466")]),
+];
+export const wildGarlic: Drawing = [
+    ...at(longLeaf("#4F8E2A", "#346616"), 27, 54, 0.82, -24),
+    ...at(longLeaf("#4F8E2A", "#346616"), 73, 54, 0.82, 24),
+    ...at(longLeaf("#6FAE35", "#4A7F1C"), 50, 50, 0.92),
 ];
 
 export const lettuce: Drawing = [

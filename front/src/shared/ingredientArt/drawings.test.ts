@@ -45,7 +45,21 @@ describe.each(DRAWINGS)("the drawing %s", (_, drawing) => {
     });
 });
 
-it("no name of a food is listed twice, except where a word means both", () => {
+it("marks every picture of meat, fish, egg, milk and honey as one", () => {
+    const ofAnimals = new Set(Object.values(animals));
+    for (const { art, of, colours = {}, sauce, plantBased } of [...FOODS, ...SAUCES]) {
+        expect([art, ...Object.values(colours)].some((drawing) => ofAnimals.has(drawing)) && !of).toBe(false);
+        expect([sauce, plantBased].some((drawing) => drawing && ofAnimals.has(drawing))).toBe(false);
+    }
+});
+
+it("gives every drawing a name to be found by", () => {
+    const found = new Set([...FOODS, ...SAUCES].flatMap(({ art, colours = {}, sauce, plantBased }) => [art, ...Object.values(colours), sauce, plantBased]));
+    const drawings = Object.entries({ ...vegetables, ...fruit, ...animals, ...pantry, ...sauces });
+    expect(drawings.filter(([, drawing]) => !found.has(drawing)).map(([name]) => name)).toEqual([]);
+});
+
+it("lists no name of a food twice, except where a word means both", () => {
     const foods = new Map<string, number>();
     for (const { words } of [...FOODS, ...SAUCES]) {
         const names = words.split(", ").flatMap((entry) => {

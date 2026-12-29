@@ -33,17 +33,17 @@ const SWIRL = "M28 32Q42 21 58 29Q68 36 54 42Q40 45 40 36M68 26Q79 31 76 41";
 const bowl = ({ fill, shade, light }: Paint, topping: Drawing = []): Drawing => [
     ...body("M6 36L94 36C96 68 78 93 50 93C22 93 4 68 6 36Z", "#FFF3DC", "#DCC39A", [line("M13 62Q50 82 87 62", 5, "#D9782C")]),
     inked(oval(50, 35, 44, 27), "#FFF9EC"),
-    inked("M60 57C61 64 60 68 60 72C60 81 49 81 49 72C49 67 47 65 44 65C40 65 41 70 38 70C31 70 32 62 32 52Z", fill),
     flat(oval(50, 34, 37, 21), shade),
-    flat(oval(49, 32.5, 34, 18), fill),
+    flat(oval(49, 32, 35, 18), fill),
     line(oval(50, 34, 37, 21), 3),
-    flat("M35 52L59 52L58 58L35 57Z", fill),
+    flat("M30 46L30 60C30 71 40 72 41 66C42 63 48 63 48 68L48 72C48 81 60 81 60 72L60 47Z", fill),
+    line("M30 51L30 60C30 71 40 72 41 66C42 63 48 63 48 68L48 72C48 81 60 81 60 72L60 54", 3.5),
     ...(topping.length > 0 ? topping : [line(SWIRL, 4.5, light)]),
 ];
 
 const HERBS = flat(`${oval(28, 32, 5, 3, 30)}${oval(44, 41, 5, 3, -20)}${oval(52, 23, 5, 3, 40)}${oval(66, 40, 5, 3, 10)}${oval(74, 28, 5, 3, -40)}${oval(38, 22, 4, 2.4, 0)}`, "#5C9430");
 const leafOn = (x: number, y: number) => inked(blob(`${x - 15} ${y + 3}! ${x - 5} ${y - 9} ${x + 15} ${y - 7}! ${x + 7} ${y + 6}`), LEAF);
-const CLOVE: Drawing = [inked(blob("50 20! 66 26 82 38 80 47 58 49 46 40"), "#FFF6E4"), flat(blob("72 34 79 40 77 45 64 46 70 41"), "#D9A3C0")];
+const CLOVE: Drawing = [inked(blob("82 18! 78 32 74 44 60 48 50 42 52 30 64 24"), "#FFF6E4"), flat(blob("56 33 53 40 60 44 68 42 60 40"), "#D9A3C0"), line("M78 23Q68 30 64 41", 2.5, "#A98A78")];
 
 /** A squeeze bottle; its label carries a dollop. */
 const squeezed = ({ fill, shade, light }: Paint, cap: string): Drawing => [

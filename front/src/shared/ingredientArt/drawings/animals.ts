@@ -92,6 +92,14 @@ const meatball: Drawing = [
     ...body(blob("10 52 16 28 38 14 64 14 86 32 90 56 78 78 54 90 28 84 14 70"), "#A9643A", "#75401F", [line("M54 30Q64 32 68 40M30 62Q38 68 46 66M60 64Q66 62 70 56", 5, "#5F3013")], 12),
     shine(curve("24 46 28 36 38 28"), 8),
 ];
+export const schnitzel: Drawing = [
+    ...body(blob("8 42 20 22 40 24 56 12 78 16 92 34 86 52 90 68 74 84 52 80 34 90 14 80 14 60"), "#E9A43A", "#B06C14", [
+        line("M28 38L36 34M50 28L58 30M70 32L76 38M26 58L32 64M44 48L52 46M64 54L72 52M42 70L50 68M64 70L70 66", 5, "#C98222"),
+        flat(dots("40 40 62 42 34 52 54 60 76 62 26 72 58 74", 2.4), "#FFD98A"),
+    ]),
+    shine(curve("17 44 23 33 34 31")),
+];
+
 export const meatballs: Drawing = [...at(meatball, 50, 30, 0.54), ...at(meatball, 28, 68, 0.54, -30), ...at(meatball, 72, 68, 0.54, 30)];
 
 export const meatLoaf: Drawing = [
@@ -274,6 +282,14 @@ export const friedEgg: Drawing = [
     ...body(blob("8 50 12 28 30 24 42 10 62 14 74 24 90 32 92 54 82 68 74 86 54 82 38 92 20 82 16 66"), "#FFFDF6", "#E2D9C6"),
     ...body(oval(49, 50, 20), "#FFB62B", "#EE8E12", [], 6),
     shine(curve("37 50 39 43 45 39")),
+];
+
+export const scrambledEgg: Drawing = [
+    ...body(oval(50, 60, 46, 30), "#F2F5F4", "#B9CCD3", [line(oval(50, 57, 36, 21), 3, "#B9CCD3")]),
+    ...body(blob("16 56 20 42 32 40 36 26 50 28 60 18 72 28 72 38 84 44 84 58 72 68 58 66 48 74 34 68 24 68"), "#FFD54A", "#EDA91E", [
+        line("M30 52Q38 44 46 50M50 38Q58 32 64 38M56 56Q64 48 74 52M40 62Q46 58 52 62", 3.5, "#D98F10"),
+    ]),
+    flat(`${oval(36, 40, 3.4, 2.2, 30)}${oval(66, 46, 3.4, 2.2, -30)}${oval(48, 56, 3.4, 2.2, 20)}${oval(70, 62, 3.4, 2.2, 10)}`, "#5F9430"),
 ];
 
 const quailEgg: Drawing = [

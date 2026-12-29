@@ -1,6 +1,6 @@
-/** Bread and dough, nuts, herbs and spices, and what is made to replace meat and cheese. */
+/** Bread and dough, nuts, herbs, spices and sweets, and what is made to replace meat and cheese. */
 import type { Drawing } from "../drawing";
-import { at, blob, body, curve, dots, flat, inked, line, oval, shine } from "../shapes";
+import { at, blob, body, box, curve, dots, flat, inked, line, oval, shine } from "../shapes";
 
 const LEAF = "#6FA52B";
 const VEIN = "#B8E07C";
@@ -40,6 +40,11 @@ export const nachos: Drawing = [
     ...at(body("M12 24Q50 10 88 24Q92 28 88 34L56 86Q50 92 44 86L12 34Q8 28 12 24Z", "#FFC64A", "#DE9320", [flat(dots("34 32 56 28 66 38 46 50 56 62", 3.4), "#C67A12")]), 66, 36, 0.66, 18),
     ...at(body("M12 24Q50 10 88 24Q92 28 88 34L56 86Q50 92 44 86L12 34Q8 28 12 24Z", "#FFD15F", "#DE9320", [flat(dots("30 34 50 28 70 36 44 52 56 60 50 74", 3.4), "#C67A12")]), 38, 60, 0.74, -12),
 ];
+
+const crisp = (fill: string): Drawing => [
+    ...body(blob("8 48 22 26 46 24 70 14 90 30 92 54 78 74 52 74 30 86 12 72"), fill, "#D79A22", [line("M26 56Q36 40 52 42Q68 44 78 34", 4, "#FFF1B8"), flat(dots("34 66 60 58 74 50 44 30", 2.6), "#C07F14")]),
+];
+export const crisps: Drawing = [...at(crisp("#FFCB4D"), 64, 28, 0.58, 24), ...at(crisp("#FFD768"), 32, 48, 0.62, -20), ...at(crisp("#FFCB4D"), 62, 74, 0.6, 4)];
 
 export const dough: Drawing = [
     ...body(blob("8 62 14 40 32 24 52 20 74 26 90 44 92 66 80 82 50 86 20 82"), "#FBE6BC", "#DDBB7E", [
@@ -231,6 +236,15 @@ export const veggiePatty: Drawing = [
     ]),
     ...sprout(52, 26, 0.46),
 ];
+export const veggieStrips: Drawing = [
+    ...at([
+        ...body("M8 26C22 12 32 38 48 26C64 14 74 38 92 24L94 62C78 76 68 52 52 64C36 76 24 52 8 64Z", "#C9A25C", "#93702F", [
+            line("M12 38C24 30 34 52 49 40C64 29 74 48 89 40", 6, "#8CAA45"),
+            line("M12 53C24 45 34 67 51 55C66 44 76 61 89 55", 4, "#F0DDA8"),
+        ], 6),
+    ], 52, 64, 0.88, -14),
+    ...sprout(30, 27, 0.48),
+];
 export const plantCheese: Drawing = [
     ...body("M8 46L62 40L94 46L94 76L62 88L8 82Z", "#F8E3A0", "#DDBE62"),
     flat("M62 54L94 46L94 76L62 88Z", "#E3C76F"),
@@ -243,3 +257,24 @@ export const plantButter: Drawing = [
     ...sprout(50, 22, 0.42),
 ];
 
+
+export const chocolate: Drawing = [
+    ...at([
+        ...body(box(16, 4, 68, 92, 6), "#8A5230", "#5B3118", [], 6),
+        line(`${box(23, 11, 24, 21, 3)}${box(53, 11, 24, 21, 3)}${box(23, 40, 24, 21, 3)}${box(53, 40, 24, 21, 3)}`, 3.5, "#5B3118"),
+        inked("M12 66L24 60L36 67L50 60L64 67L76 60L88 66L88 98L12 98Z", "#E2572B"),
+        flat(box(26, 76, 48, 13, 3), "#FFF6E0"),
+        shine("M28 17L34 17M58 17L64 17", 4),
+    ], 50, 50, 0.84, 16),
+];
+
+const marshmallow = (fill: string, shade: string): Drawing => [
+    ...body("M14 28C14 8 86 8 86 28L86 74C86 94 14 94 14 74Z", fill, shade, [], 12),
+    inked(oval(50, 29, 36, 15), fill),
+    shine("M25 50L25 64", 8),
+];
+export const marshmallows: Drawing = [
+    ...at(marshmallow("#FFFDF8", "#DDD3CB"), 66, 32, 0.54, 16),
+    ...at(marshmallow("#FFC9D2", "#E899A8"), 31, 44, 0.54, -14),
+    ...at(marshmallow("#FFFDF8", "#DDD3CB"), 60, 73, 0.54, 78),
+];

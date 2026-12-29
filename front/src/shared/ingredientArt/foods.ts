@@ -31,7 +31,7 @@ export interface Food {
     sauce?: Drawing;
 }
 
-const { veggieSausage, veggiePatty, plantCheese, plantButter } = pantry;
+const { veggieSausage, veggiePatty, veggieStrips, plantCheese, plantButter } = pantry;
 const { cheeseSauce, herbSauce, hotSauce, redSauce, garlicSauce } = sauces;
 
 export const FOODS: readonly Food[] = [
@@ -40,6 +40,7 @@ export const FOODS: readonly Food[] = [
     { art: vegetables.sweetPotato, words: "-susskartoffel/n, -batate/n, sweet potato/s, yam/s" },
     { art: vegetables.fries, words: "-pommes, -pommes frites, -fritten, susskartoffelpommes, french fries, fries, -kartoffelstabchen" },
     { art: vegetables.rosti, words: "-rosti/s, -rostitaler, -kartoffelpuffer, -reibekuchen, -reiberdatschi, hash brown/s, potato pancake/s" },
+    { art: vegetables.croquettes, words: "-krokette/n, croquette/s, potato croquette/s" },
     { art: vegetables.gnocchi, words: "-gnocchi/s, -schupfnudel/n" },
     { art: vegetables.tomato, words: "-tomate/n, -paradeiser, tomato/s", colours: { green: vegetables.greenTomato, yellow: vegetables.yellowTomato }, sauce: redSauce },
     { art: vegetables.cherryTomatoes, words: "-kirschtomate/n, -cocktailtomate/n, -cherrytomate/n, -datteltomate/n, -minitomate/n, -rispentomate/n, -snacktomate/n, cherry tomato/s, vine tomato/s, plum tomato/s, baby tomato/s" },
@@ -68,12 +69,13 @@ export const FOODS: readonly Food[] = [
     { art: vegetables.gherkins, words: "-cornichon/s, -gewurzgurke/n, -essiggurke/n, -senfgurke/n, -salzgurke/n, -delikatessgurke/n, saure gurke/n, saure gurkchen, -gurkchen, -gurkerl, gherkin/s, pickle/s, pickled cucumber/s, dill pickle/s, eingelegte gurke/n" },
     { art: vegetables.carrot, words: "-karotte/n, -mohre/n, -mohrrube/n, -ruebli, carrot/s" },
     { art: vegetables.peas, words: "erbse/n, zuckererbse/n, -zuckerschote/n, pea/s, snow pea/s, sugar snap/s" },
-    { art: vegetables.greenBeans, words: "bohne/n, grune bohne/n, -prinzessbohne/n, -buschbohne/n, -stangenbohne/n, green bean/s, bean/s, french bean/s", colours: { red: vegetables.kidneyBeans, black: vegetables.blackBeans, white: vegetables.whiteBeans } },
+    { art: vegetables.greenBeans, words: "bohne/n, grune bohne/n, -prinzessbohne/n, -buschbohne/n, -brechbohne/n, -stangenbohne/n, green bean/s, bean/s, french bean/s", colours: { red: vegetables.kidneyBeans, black: vegetables.blackBeans, white: vegetables.whiteBeans } },
     { art: vegetables.kidneyBeans, words: "-kidneybohne/n, kidney bean/s" },
     { art: vegetables.whiteBeans, words: "butter bean/s, cannellini, cannellini bean/s, riesenbohne/n" },
     { art: vegetables.chickpeas, words: "-kichererbse/n, chickpea/s, chick pea/s, garbanzo/s" },
     { art: vegetables.spinach, words: "-spinat, -blattspinat, spinach" },
     { art: vegetables.rocket, words: "-rucola, -ruccola, -rauke, arugula, rocket" },
+    { art: vegetables.wildGarlic, words: "-barlauch, wild garlic, ramsons" },
     { art: vegetables.lettuce, words: "=salat, =gemischter salat, =gruner salat, =salad, =green salad, =mixed salad, -kopfsalat, -blattsalat, -feldsalat, -eisbergsalat, lettuce, iceberg lettuce, lamb s lettuce" },
     { art: vegetables.cabbage, words: "-weisskohl, -spitzkohl, -wirsing, -weisskraut, =kohl, cabbage/s", colours: { red: vegetables.redCabbage } },
     { art: vegetables.redCabbage, words: "-rotkohl, -blaukraut, -rotkraut" },
@@ -109,23 +111,26 @@ export const FOODS: readonly Food[] = [
     { art: fruit.blueberries, words: "-blaubeere/n, -heidelbeere/n, blueberry, blueberries" },
     { art: fruit.cherries, words: "-kirsche/n, cherry, cherries" },
     { art: fruit.plum, words: "-pflaume/n, -zwetschge/n, -zwetschke/n, plum/s, prune/s" },
+    { art: fruit.kiwi, words: "-kiwi/s, kiwi fruit/s" },
+    { art: fruit.pomegranate, words: "-granatapfel, -granatapfelkerne, pomegranate/s, pomegranate seed/s" },
     { art: fruit.dates, words: "-dattel/n, date/s" },
     { art: fruit.raisins, words: "-rosine/n, -sultanine/n, raisin/s, sultana/s" },
-    { art: fruit.coconut, words: "-kokos, -kokosnuss, -kokosmilch, -kokosnussmilch, -kokosraspel/n, coconut/s, coconut milk" },
+    { art: fruit.coconut, words: "-kokos, -kokosnuss, -kokosmilch, -kokosnussmilch, -kokosraspel/n, -kokosflocken, coconut/s, coconut milk" },
 
     // Meat
-    { art: animals.bacon, of: "meat", words: "-speck, -bacon, -bauchspeck, -schinkenspeck, -pancetta, bacon rasher/s, bacon strip/s" },
-    { art: animals.baconBits, of: "meat", words: "-speckwurfel, -schinkenwurfel, -baconwurfel, -lardons, bacon bit/s, bacon cube/s, diced bacon, diced ham" },
+    { art: animals.bacon, of: "meat", words: "-speck, -bacon, -bauchspeck, -schinkenspeck, -pancetta, bacon rasher/s, bacon strip/s", plantBased: veggieStrips },
+    { art: animals.baconBits, of: "meat", words: "-speckwurfel, -schinkenwurfel, -baconwurfel, -lardons, bacon bit/s, bacon cube/s, diced bacon, diced ham", plantBased: veggieStrips },
     { art: animals.baconDates, of: "meat", words: "datteln im speckmantel, dattel im speckmantel, speckdattel/n, bacon wrapped date/s, dates in bacon, dates wrapped in bacon, datteln mit speck" },
     { art: animals.ham, of: "meat", words: "-schinken, ham, -prosciutto, -serrano, parma ham, -bresaola, -bundnerfleisch, gammon", plantBased: veggieSausage },
     { art: animals.salami, of: "meat", words: "-salami/s, -pepperoni, -peperoni, -cervelatwurst", plantBased: veggieSausage },
     { art: animals.chorizo, of: "meat", words: "-chorizo/s, -cabanossi, -cabanossis, -kabanos, -salsiccia, -sucuk, -merguez", plantBased: veggieSausage },
     { art: animals.sausage, of: "meat", words: "-wurst, -wurste, -wurstchen, -bratwurst, -bratwurste, -bratwurstchen, -krakauer, -kasekrainer, sausage/s, bratwursts", plantBased: veggieSausage },
     { art: animals.wieners, of: "meat", words: "wiener, wienerle, wiener wurst/e, wiener wurstchen, -frankfurter, frankfurter wurstchen, -cocktailwurstchen, -bockwurst, -bockwurste, -saitenwurstle, -saitling/e, -hotdog/s, hot dog/s", plantBased: veggieSausage },
-    { art: animals.steak, of: "meat", words: "-steak/s, -rind, -rinder, -rindfleisch, -rinderfilet, -rumpsteak, -roastbeef, fleisch, beef, meat, roast beef" },
+    { art: animals.steak, of: "meat", words: "-steak/s, -rind, -rinder, -rindfleisch, -rinderfilet, -rumpsteak, -roastbeef, fleisch, beef, meat, roast beef", plantBased: veggiePatty },
     { art: animals.porkChop, of: "meat", words: "-schwein, -schweine, -schweinefleisch, -schweinefilet, -schweinelende, -kotelett/s, -kassler, -kasseler, -lamm, -lammfleisch, -kalb, -kalbfleisch, -kalbs, pork, pork chop/s, lamb, lamb chop/s, veal" },
-    { art: animals.chicken, of: "meat", words: "-hahnchen, -huhn, -huhner, -huhnchen, -hendl, -pute, -puten, -hahnchenfleisch, -huhnerfleisch, -putenfleisch, -truthahn, -poulet, -geflugel, chicken, turkey, poultry" },
-    { art: animals.meatballs, of: "meat", words: "-hackfleisch, hack, -hackballchen, -fleischballchen, -frikadelle/n, -bulette/n, -kottbullar, -fleischpflanzerl, -cevapcici, mett, -hack, meatball/s, minced meat, mince, ground beef, minced beef", plantBased: veggiePatty },
+    { art: animals.chicken, of: "meat", words: "-hahnchen, -huhn, -huhner, -huhnchen, -hendl, -pute, -puten, -hahnchenfleisch, -huhnerfleisch, -putenfleisch, -truthahn, -poulet, -geflugel, chicken, turkey, poultry", plantBased: veggiePatty },
+    { art: animals.schnitzel, of: "meat", words: "-schnitzel, wiener schnitzel, -nugget/s, breaded cutlet/s", plantBased: veggiePatty },
+    { art: animals.meatballs, of: "meat", words: "-hackfleisch, hack, -hack, gehacktes, -hackfleischballchenballchen, -fleischballchen, -frikadelle/n, -bulette/n, -kottbullar, -fleischpflanzerl, -cevapcici, mett, -hack, meatball/s, minced meat, mince, ground beef, minced beef", plantBased: veggiePatty },
     { art: animals.meatLoaf, of: "meat", words: "-leberkase, -fleischkase, -leberkas, meat loaf, meatloaf", plantBased: veggiePatty },
 
     // Fish and seafood
@@ -140,18 +145,19 @@ export const FOODS: readonly Food[] = [
 
     // Cheese, eggs, dairy, honey
     { art: animals.raclette, of: "animal", words: "-raclette, -raclettekase, raclette cheese", plantBased: plantCheese, sauce: cheeseSauce },
-    { art: animals.cheese, of: "animal", words: "-kase, -emmentaler, -bergkase, -gruyere, -greyerzer, -cheddar, -appenzeller, -tilsiter, -leerdammer, -maasdamer, cheese/s, cheddar cheese, swiss cheese, cheese slice/s", plantBased: plantCheese, sauce: cheeseSauce },
+    { art: animals.cheese, of: "animal", words: "-kase, -emmentaler, -bergkase, -gruyere, -greyerzer, -cheddar, -morbier, -appenzeller, -tilsiter, -leerdammer, -maasdamer, cheese/s, cheddar cheese, swiss cheese, cheese slice/s", plantBased: plantCheese, sauce: cheeseSauce },
     { art: animals.gouda, of: "animal", words: "-gouda, -goudakase, -edamer, gouda cheese, edam", plantBased: plantCheese, sauce: cheeseSauce },
     { art: animals.parmesan, of: "animal", words: "-parmesan, -parmesankase, -parmigiano, -grana padano, -pecorino, -manchego, parmesan cheese", plantBased: plantCheese, sauce: cheeseSauce },
     { art: animals.blueCheese, of: "animal", words: "-blauschimmelkase, -schimmelkase, -gorgonzola, -roquefort, -edelpilzkase, blue cheese, stilton", plantBased: plantCheese },
     { art: animals.camembert, of: "animal", words: "-camembert/s, -brie, -weichkase, -weissschimmelkase, brie cheese", plantBased: plantCheese },
-    { art: animals.mozzarella, of: "animal", words: "-mozzarella, -mozarella, -minimozzarella, -burrata, mozzarella cheese", plantBased: plantCheese },
+    { art: animals.mozzarella, of: "animal", words: "-mozzarella, -mozarella, -burrata, mozzarella cheese", plantBased: plantCheese },
     { art: animals.feta, of: "animal", words: "-feta, -fetakase, -schafskase, -schafkase, -hirtenkase, feta cheese, sheep s cheese", plantBased: plantCheese },
     { art: animals.halloumi, of: "animal", words: "-halloumi, -haloumi, -hallumi, -grillkase, -ofenkase, halloumi cheese, grilling cheese", plantBased: plantCheese },
-    { art: animals.goatCheese, of: "animal", words: "-ziegenkase, -ziegenfrischkase, -ziegenkaserolle, goat cheese, goat s cheese, goats cheese", plantBased: plantCheese },
+    { art: animals.goatCheese, of: "animal", words: "-ziegenkase, -ziegenfrischkase, goat cheese, goat s cheese, goats cheese", plantBased: plantCheese },
     { art: animals.creamCheese, of: "animal", words: "-frischkase, -krauterfrischkase, -huttenkase, -ricotta, -mascarpone, cream cheese, cottage cheese, soft cheese" },
     { art: animals.boiledEgg, of: "animal", contains: "egg", words: "ei, eier, -huhnerei, -huhnereier, gekochte eier, gekochtes ei, egg/s, boiled egg/s" },
     { art: animals.friedEgg, of: "animal", contains: "egg", words: "-spiegelei, -spiegeleier, fried egg/s" },
+    { art: animals.scrambledEgg, of: "animal", contains: "egg", words: "-ruhrei, -ruhreier, scrambled egg/s, -eiermasse" },
     { art: animals.quailEggs, of: "animal", contains: "egg", words: "-wachtelei, -wachteleier, quail egg/s, quail s egg/s" },
     { art: animals.butter, of: "animal", words: "-butter, butterflocken", plantBased: plantButter },
     { art: animals.herbButter, of: "animal", words: "-krauterbutter, -knoblauchbutter, krauter butter, herb butter, garlic butter", plantBased: plantButter },
@@ -165,6 +171,7 @@ export const FOODS: readonly Food[] = [
     { art: pantry.pretzel, words: "-breze/n, -brezel/n, -laugenbrezel/n, pretzel/s" },
     { art: pantry.tortilla, words: "-tortilla/s, -wrap/s, -fladenbrot, -pita, -pitabrot, -naan, -crepe/s, flatbread/s" },
     { art: pantry.nachos, words: "-nacho/s, -tortillachips, tortilla chip/s" },
+    { art: pantry.crisps, words: "-chips, -kartoffelchips, crisps, potato chip/s, potato crisp/s" },
     { art: pantry.dough, words: "teig, -pizzateig, -brotteig, -hefeteig, -flammkuchenteig, dough, pizza dough" },
     { art: pantry.noodles, words: "-nudel/n, -spaghetti, -pasta, -penne, -fusilli, -tortellini, -ravioli, -spatzle, -macaroni, -makkaroni, noodle/s" },
     { art: pantry.rice, words: "-reis, -basmati, rice, -couscous, -bulgur, -quinoa" },
@@ -194,6 +201,10 @@ export const FOODS: readonly Food[] = [
     { art: pantry.saltShaker, words: "-salz, -meersalz, salt, sea salt" },
     { art: pantry.redSpice, words: "-paprikapulver, -chilipulver, -chiliflocken, -raclettegewurz, chili powder, chili flakes, cayenne pepper, paprika powder" },
     { art: pantry.yellowSpice, words: "-currypulver, -kurkuma, curry powder, turmeric" },
+
+    // Sweets
+    { art: pantry.chocolate, words: "-schokolade, -schoko, chocolate" },
+    { art: pantry.marshmallows, words: "-marshmallow/s" },
 
     // Made of plants instead
     { art: pantry.tofu, words: "-tofu, -tempeh, -seitan" },
@@ -227,8 +238,8 @@ export const SAUCES: readonly Food[] = [
     { art: herbSauce, words: "-krauterquark, -krautersosse, -krauterdip, -krautercreme, krauter creme fraiche, herb quark, ranch, ranch dressing, ranch sauce" },
     { art: sauces.whiteSauce, words: "-quark, -schmand, -sauerrahm, -creme fraiche, -cremefine, -joghurt, -jogurt, -yoghurt, -yogurt, -skyr, sour cream, saure sahne, -joghurtsosse, -joghurtdip, yoghurt sauce, bechamel, -bechamelsosse, weisse sosse, helle sosse, white sauce" },
     { art: sauces.greenSauce, words: "grune sosse, frankfurter grune sosse, green sauce, salsa verde, -chimichurri" },
-    { art: redSauce, words: "-tomatensosse, tomato sauce, -marinara, -passata, -arrabiata, -arrabbiata, rote sosse, red sauce" },
-    { art: cheeseSauce, of: "animal", words: "-kasesosse, -kasedip, cheese sauce, cheese dip, -kasecreme" },
+    { art: redSauce, words: "-tomatensosse, tomato sauce, -marinara, -passata, -arrabiata, -ajvar, -arrabbiata, rote sosse, red sauce" },
+    { art: cheeseSauce, of: "animal", words: "-kasesosse, -kasedip, cheese sauce, cheese dip, -kasecreme, -obatzda, -obazda" },
     { art: sauces.creamSauce, words: "-rahmsosse, -sahnesosse, cream sauce, -carbonara, alfredo, -caesardressing, caesar dressing" },
     { art: sauces.hollandaise, words: "-hollandaise, sosse hollandaise, sauce hollandaise, -bearnaise, sosse bearnaise, sauce bearnaise, -apfelmus, apple sauce, applesauce" },
     { art: sauces.brownSauce, words: "braune sosse, dunkle sosse, dark sauce, brown sauce, -bratensosse, gravy, -pfeffersosse, pepper sauce" },
@@ -243,5 +254,5 @@ export const SAUCES: readonly Food[] = [
     { art: sauces.syrup, words: "-ahornsirup, -sirup, maple syrup, syrup, -agavendicksaft" },
 ];
 
-/** What a word above would wrongly claim: a pomegranate ends like an apple. */
-export const UNPICTURED = "-granatapfel, -kakaobutter, -sheabutter, water chestnut/s";
+/** What a word above would wrongly claim: cocoa butter ends like butter. */
+export const UNPICTURED = "-kakaobutter, -sheabutter, water chestnut/s";
