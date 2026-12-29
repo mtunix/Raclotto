@@ -1,7 +1,7 @@
 import { rollOutcome } from "../../../lib/api/__fixtures__/backendResponses";
 import type { Drawing } from "../../../shared/ingredientArt/drawing";
 import type { Theatre } from "./theatre";
-import { StrictCanvas, stubCanvas } from "./engine/__fixtures__/strictCanvas";
+import { StrictCanvas, stubCanvas } from "../../../shared/ingredientArt/__fixtures__/strictCanvas";
 
 const POOL: Drawing[] = Array.from({ length: 6 }, (_, i) => [{ d: `pool ${i}`, fill: "#ffffff" }]);
 const OPENING = { pool: POOL, dark: false };

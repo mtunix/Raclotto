@@ -5,7 +5,7 @@ import { Picture } from "../picture";
 import { type Accent, backdropAt, endsAt, momentAt } from "../scene";
 import { SCENES } from "../scenes";
 import { piece } from "../sprite";
-import { type StrictBrush, StrictCanvas, stubCanvas } from "./__fixtures__/strictCanvas";
+import { type StrictBrush, StrictCanvas, stubCanvas } from "../../../../shared/ingredientArt/__fixtures__/strictCanvas";
 import { CanvasRenderer } from "./canvasRenderer";
 
 const drawing = (name: string): Drawing => [{ d: name, fill: "#ffffff" }];

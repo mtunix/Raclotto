@@ -1,16 +1,18 @@
 import type { Drawing } from "../drawing";
-import { at, blob, body, curve, dots, flat, inked, line, once, oval, shine } from "../shapes";
+import { at, blob, body, curve, dots, flat, inked, line, once, oval, shine, cut, pen, put } from "../shapes";
 
 const LEAF = "#6FA52B";
 const LEAF_DARK = "#4C7A1B";
 const TWIG = "#8A5A2B";
 
-export const pineapple = once(() => [
-    inked("M50 40C40 34 28 28 18 26C24 20 32 20 38 22C34 14 34 8 36 3C44 8 48 14 50 20C52 14 56 8 64 3C66 8 66 14 62 22C68 20 76 20 82 26C72 28 60 34 50 40Z", LEAF),
-    ...body(blob("50 32 68 35 78 50 76 74 64 91 50 94 36 91 24 74 22 50 32 35"), "#FFC93A", "#E0930F", [
-        line("M24 48L62 90M34 36L75 78M52 34L78 58M76 48L38 90M66 36L25 78M48 34L22 58", 3, "#B56F08"),
-    ]),
-]);
+export const pineapple = once(() => put([
+    cut(`${oval(0, 0, 45, 43)}`, "#D9962B", { stray: 1.6 }),
+    cut(oval(0, 0, 38, 36), "#F7CF55", { holes: oval(1, 1, 11, 10), lift: 1, stray: 1.4 }),
+    ...["-17,-9 -30,-17", "-4,-18 -9,-32", "13,-14 23,-28", "19,-2 34,-6", "17,10 30,18", "4,19 7,33", "-12,15 -21,28", "-18,3 -35,6"].map((ray) => pen(ray, 2.6, "#C98A1E")),
+    cut("-47,-6! -39,-3! -45,6!", "#8B5A20", { lift: 0.5 }),
+    cut("26,-39! 27,-29! 36,-30!", "#8B5A20", { lift: 0.5 }),
+    cut("22,41! 24,31! 33,34!", "#8B5A20", { lift: 0.5 }),
+], 50, 50, 1));
 
 export const pear = once(() => [
     ...body(blob("50 17 61 24 66 40 80 56 82 74 70 90 50 93 30 90 18 74 20 56 34 40 39 24"), "#C6D544", "#94A624", [flat(dots("62 58 70 68 58 72 66 80 48 82", 2), "#8A8F1E")]),
