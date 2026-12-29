@@ -1,41 +1,29 @@
 /** The hand every drawing shares: how its pieces are cut, put in place and marked. */
-import { type Drawing, GRID, OUTLINE, type Shape } from "./drawing";
+import type { Drawing, Shape } from "./drawing";
 import { dense } from "./cut";
 import { type Move, type Point, mapPath, outlinesOf, round, through } from "./path";
 
-export const INK = OUTLINE.stroke;
 /** What marks are drawn with, unless they have a colour of their own. */
-export const PEN = "#33221A";
-const DETAIL_WIDTH = 3;
-/** Lines thinner than this vanish at the size of a reel. */
-const THINNEST = 2;
+const PEN = "#33221A";
 
-function mover(x: number, y: number, scale: number, degrees: number, middle: number): Move {
+/** The drawing, which lies around its 0/0, with that at x, y, smaller and turned. */
+export function put(drawing: Drawing, x: number, y: number, scale = 1, degrees = 0): Shape[] {
     const angle = (degrees * Math.PI) / 180;
     const [cos, sin] = [Math.cos(angle) * scale, Math.sin(angle) * scale];
-    return (px, py) => [x + (px - middle) * cos - (py - middle) * sin, y + (px - middle) * sin + (py - middle) * cos];
-}
-
-function moved(drawing: Drawing, move: Move, scale: number, degrees: number, thinnest: number): Shape[] {
+    const move: Move = (px, py) => [x + px * cos - py * sin, y + px * sin + py * cos];
     return drawing.map((shape) => {
         const { d, holes, strokeWidth, lift, torn, turn = 0 } = shape;
         return {
             ...shape,
             d: mapPath(d, move),
             ...(holes && { holes: mapPath(holes, move) }),
-            ...(strokeWidth && { strokeWidth: Math.max(Math.min(thinnest, strokeWidth), strokeWidth * scale) }),
+            ...(strokeWidth && { strokeWidth: strokeWidth * scale }),
             ...(lift && { lift: lift * scale }),
             ...(torn && { torn: torn * scale }),
             ...(degrees && { turn: turn + degrees }),
         };
     });
 }
-
-/** A food's drawing with its middle at x, y, smaller and turned, as one of several in a food; its marks stay wide enough to be seen in a list. */
-export const at = (drawing: Drawing, x: number, y: number, scale = 1, degrees = 0) => moved(drawing, mover(x, y, scale, degrees, GRID / 2), scale, degrees, THINNEST);
-
-/** Any other drawing, which lies around its 0/0, with that at x, y. */
-export const put = (drawing: Drawing, x: number, y: number, scale = 1, degrees = 0) => moved(drawing, mover(x, y, scale, degrees, 0), scale, degrees, 0);
 
 /** A smooth curve through "x y x y …"; an exclamation mark after a point makes it a corner. */
 export function curve(points: string, closed = false): string {
@@ -144,45 +132,4 @@ export function tape(x: number, y: number, degrees = 0, width = 74, color = "#F0
         [cut(`M${width / 2} -13${teeth(1)}${teeth(-1)}Z`, color, { lift: 0.6, stray: 0, opacity: 0.8 }), pen(`${6 - width / 2},-8 0,-5 ${width / 2 - 12},-8`, 2.4, "#FFF6DC")],
         x, y, 1, degrees,
     );
-}
-
-// Drawings from before there was paper: a piece loses its outline, a highlight fades.
-export const inked = (d: string, fill: string): Shape => ({ d, fill });
-export const line = (d: string, strokeWidth = DETAIL_WIDTH, stroke: string = PEN): Shape => ({ d, stroke, strokeWidth });
-export const shine = (d: string, strokeWidth = 5): Shape => ({ d, stroke: "#FFF8E6", strokeWidth, opacity: 0.35 });
-
-function contains(outline: readonly Point[], [x, y]: Point): boolean {
-    let inside = false;
-    let [ax, ay] = outline[outline.length - 1];
-    for (const [bx, by] of outline) {
-        if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) inside = !inside;
-        [ax, ay] = [bx, by];
-    }
-    return inside;
-}
-
-/** What of the form the light from the top left reaches: its outline, drawn in by `depth` where it faces away. */
-function litPart(d: string, depth: number): string {
-    return outlinesOf(d).map((sparse) => {
-        const outline = dense(sparse, 7, true);
-        const count = outline.length;
-        const ahead = (i: number) => outline[(i + 1) % count];
-        const area = outline.reduce((sum, [x, y], i) => sum + x * ahead(i)[1] - ahead(i)[0] * y, 0);
-        const lit = outline.map(([x, y], i) => {
-            const [before, after] = [outline[(i + count - 1) % count], ahead(i)];
-            const [dx, dy] = [after[0] - before[0], after[1] - before[1]];
-            const away = (Math.sign(area) * (dy * 0.6 - dx * 0.8)) / (Math.hypot(dx, dy) || 1);
-            const drawnIn = (by: number): Point => [x - by * 0.6, y - by * 0.8];
-            let inwards = Math.max(0, away) * depth;
-            // A thin tip is narrower than the shade: it would be pushed out at the other side.
-            while (inwards > 1 && !contains(outline, drawnIn(inwards))) inwards /= 2;
-            return drawnIn(inwards).map(round).join(" ");
-        });
-        return `M${lit.join("L")}Z`;
-    }).join("");
-}
-
-/** A form in two papers: the darker one shows at the lower right, `depth` wide. */
-export function body(d: string, fill: string, shade: string, details: Drawing = [], depth = 9): Shape[] {
-    return [cut(d, shade), cut(litPart(d, depth), fill, { lift: 1.2 }), ...details];
 }
