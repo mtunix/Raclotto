@@ -13,11 +13,15 @@ import "./XpNotification.css";
 
 const NOTHING = { beats: [] as Beat[], endsAt: 0 };
 
-/** The XP a roll earned, the level it reached and the achievements it unlocked, one after another; a tap goes on to the next. */
+/**
+ * The XP a roll earned, the level it reached and the achievements it unlocked, one after another; a tap goes on to the next.
+ * It gives way to the next roll until its result is closed, and then goes on with what it hadn't told yet.
+ */
 export function XpNotification() {
     const { t } = useTranslation();
     const xpNotification = useAppStore((state) => state.xpNotification);
     const hideXpNotification = useAppStore((state) => state.hideXpNotification);
+    const givesWay = useAppStore((state) => state.roll !== "none");
     const { visible, reward, achievements } = xpNotification;
     const shown = visible && reward?.level ? reward : null;
     const { beats, endsAt } = shown ? xpNotificationBeats(shown, achievements) : NOTHING;
@@ -26,19 +30,29 @@ export function XpNotification() {
     const index = place.of === xpNotification ? place.index : 0;
     const beat = beats.at(index);
     const next = beats.at(index + 1);
-    const lasts = beat && (next && index + 1 < beats.length ? next.at : endsAt) - beat.at;
-    const last = index === beats.length - 1;
+    const lasts = beat ? (next && index + 1 < beats.length ? next.at : endsAt) - beat.at : shown ? 0 : undefined;
+    const last = index >= beats.length - 1;
+
+    const [gaveWay, setGaveWay] = useState(givesWay);
+    if (givesWay !== gaveWay) {
+        setGaveWay(givesWay);
+        // Plain XP is told at a glance; a level-up or an achievement cut off is told again.
+        if (givesWay && beat?.page === "xp" && beat.stage === "gaining") {
+            const nextPage = beats.findIndex(({ page }) => page === "achievement");
+            setPlace({ of: xpNotification, index: nextPage === -1 ? beats.length : nextPage });
+        }
+    }
 
     useEffect(() => {
-        if (lasts === undefined) return;
+        if (lasts === undefined || givesWay) return;
         const timer = setTimeout(() => {
             if (last) hideXpNotification();
             else setPlace({ of: xpNotification, index: index + 1 });
         }, lasts);
         return () => clearTimeout(timer);
-    }, [lasts, last, index, xpNotification, hideXpNotification]);
+    }, [lasts, last, index, givesWay, xpNotification, hideXpNotification]);
 
-    if (!shown || !beat) return null;
+    if (!shown || !beat || givesWay) return null;
 
     const celebrated = beat.page === "achievement" || beat.stage === "level-up-message" || beat.stage === "new-level-progress";
     // A stage fades in by being new; leaving, it stays the one it is.

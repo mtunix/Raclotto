@@ -27,12 +27,14 @@ const levelUp: RollOutcomeDto = {
     },
 };
 
+const gain = { ...levelUp.reward, previous_level: levelUp.reward.level, leveled_up: false, xp_before: 260, xp_after: 285, xp_gained: 25 };
+
 let previous: Transport;
 
 beforeEach(() => {
     previous = setTransport(new FakeTransport());
     useAuthStore.setState({ user: me });
-    useAppStore.getState().hideXpNotification();
+    useAppStore.setState(useAppStore.getInitialState());
 });
 
 afterEach(() => {
@@ -88,6 +90,72 @@ it("renders only when what it tells changes", () => {
     // Three more stages, the level-up fading, the achievement coming and fading, and nothing left.
     expect(commits.mock.calls.length).toBeLessThanOrEqual(6);
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+const setRoll = (roll: "none" | "drawing" | "shown") => act(() => useAppStore.getState().setRoll(roll));
+
+it("gives way to the next roll until its result is closed, then tells a level-up again and what came after it", () => {
+    vi.useFakeTimers();
+    render(<XpNotification />);
+    act(() => {
+        celebrateRoll(levelUp);
+    });
+    pass(3000);
+    expect(screen.getByText("level.leveledUp")).toBeInTheDocument();
+
+    setRoll("drawing");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    pass(12_000);
+    setRoll("shown");
+    act(() => {
+        celebrateRoll({ ...levelUp, reward: gain });
+    });
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    setRoll("none");
+    expect(screen.getByText("level.leveledUp")).toBeInTheDocument();
+    pass(7500);
+    expect(screen.getByText("xpNotification.earned")).toBeInTheDocument();
+    pass(3500);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+});
+
+it("tells what several rolls earned meanwhile as one", () => {
+    celebrateRoll(levelUp);
+    celebrateRoll({ ...levelUp, reward: gain, achievements: rollOutcome.achievements.slice(0, 1) });
+    celebrateRoll({ ...levelUp, reward: { ...levelUp.reward, xp_before: 285, xp_after: 320, xp_gained: 35 } });
+
+    useAppStore.getState().hideXpNotification();
+
+    const { reward, achievements } = useAppStore.getState().xpNotification;
+    expect(reward).toMatchObject({ xp_before: 260, xp_after: 320, xp_gained: 60, leveled_up: true });
+    expect(achievements).toHaveLength(1);
+    useAppStore.getState().hideXpNotification();
+    expect(useAppStore.getState().xpNotification.visible).toBe(false);
+});
+
+it("doesn't tell plain XP again that a roll cut short, only the achievement still to come", () => {
+    vi.useFakeTimers();
+    render(<XpNotification />);
+    act(() => {
+        celebrateRoll({ ...levelUp, reward: gain, achievements: rollOutcome.achievements.slice(0, 1) });
+    });
+    pass(500);
+
+    setRoll("drawing");
+    setRoll("none");
+    expect(screen.getByText("achievement.unlocked")).toBeInTheDocument();
+    pass(3500);
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    act(() => {
+        celebrateRoll({ ...levelUp, reward: gain });
+    });
+    pass(500);
+    setRoll("drawing");
+    setRoll("none");
+    pass(100);
+    expect(useAppStore.getState().xpNotification.visible).toBe(false);
 });
 
 it("carries antd's variables with it out of the app's root", () => {

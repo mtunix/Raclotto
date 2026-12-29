@@ -101,13 +101,13 @@ it('keeps what a roll set off to itself while the pan is still being drawn', asy
     pendingEvents = [];
     renderRoutes(routes, `/${current.id}`, { sharedCache: true });
     await settle();
-    act(() => useAppStore.getState().setDrawing(true));
+    act(() => useAppStore.getState().setRoll("drawing"));
     pendingEvents = events;
     await act(() => report({ type: 'eventDismissed', sessionKey: current.key }));
     await settle();
     expect(screen.queryByText(/^events\.types\.pan_swap\.message/)).not.toBeInTheDocument();
 
-    act(() => useAppStore.getState().setDrawing(false));
+    act(() => useAppStore.getState().setRoll("none"));
 
     expect(screen.getByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
     await settle();

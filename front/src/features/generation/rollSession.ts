@@ -139,13 +139,14 @@ export function useRollSession(sessionKey: string): RollSession {
     if (currentRef.current.phase === "idle") celebrate();
   };
 
-  const drawing = state.phase === "rolling" || state.phase === "revealing";
+  const progress = state.phase === "idle" ? "none" : state.phase === "rolling" || state.phase === "revealing" ? "drawing" : "shown";
   useEffect(() => {
-    if (!drawing) return;
-    const { setDrawing } = useAppStore.getState();
-    setDrawing(true);
-    return () => setDrawing(false);
-  }, [drawing]);
+    // Another view's roll may be on.
+    if (progress === "none") return;
+    const { setRoll } = useAppStore.getState();
+    setRoll(progress);
+    return () => setRoll("none");
+  }, [progress]);
 
   // A view left with its result open still owes the notification.
   useEffect(() => () => celebrateOnce(uncelebratedRef), []);

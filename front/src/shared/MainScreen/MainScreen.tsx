@@ -88,7 +88,7 @@ const NONE: EventDto[] = [];
 /** The session's events, new ones only once no pan is being drawn here, which they may be about; an allergen warning doesn't wait. */
 function useEventsOnceDrawn(sessionKey: string): EventDto[] {
     const { data = NONE } = useSessionEvents(sessionKey);
-    const drawing = useAppStore((state) => state.drawing);
+    const drawing = useAppStore((state) => state.roll === "drawing");
     const [known, setKnown] = useState(data);
     if (!drawing && known !== data) setKnown(data);
     if (!drawing) return data;
