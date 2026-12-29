@@ -165,7 +165,7 @@ export const wok: Scene = {
   reveal: 1.97,
   props: [...LANTERNS, BACK, FRONT, ...FLAMES, SHIRT, HEAD, PUPIL, GRIN, HMM, UPPER, LOWER, PIN, HOLDER.palm, HOLDER.fist],
   endings: ENDINGS,
-  look: () => ({ mood: "ember", pattern: "plain", set: STALL }),
+  set: () => STALL,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

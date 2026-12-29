@@ -1,7 +1,7 @@
 import { cut, oval, pen, tear } from "../../../shared/ingredientArt/shapes";
-import { TAU, cycle, easeOut, hump, lerp, ramp } from "./motion";
+import { TAU, easeOut, hump, lerp, ramp } from "./motion";
 import type { Color, Picture } from "./picture";
-import { GOLDEN_PAN, LINE, PAN, PAN_UNIT, ink, seat } from "./panArt";
+import { GOLDEN_PAN, PAN, PAN_UNIT, seat } from "./panArt";
 import type { Accent, Moment } from "./scene";
 import { type Sprite, cutout } from "./sprite";
 
@@ -9,9 +9,6 @@ import { type Sprite, cutout } from "./sprite";
  * The pan every scene ends with: where it stands, where each drawn ingredient sits in it, and what shows that a pan
  * is a special one. A scene decides how the pan and the ingredients get there; `servePan` draws them on their way.
  */
-
-export const INK: Color = 0x2a1f14;
-export { LINE, ink };
 
 /** Where a pan stands, by the middle of its inside, and how large. */
 export interface Pose {
@@ -29,7 +26,7 @@ const GOLD = cutout(GOLDEN_PAN, { unit: PAN_UNIT, lift: 4 });
 /** A snippet of white paper, for sparks and confetti in any colour. */
 export const SPARKLE = cutout(() => [cut("-14,-6! 6,-13! 15,2! -4,12!", "#FFFFFF")], { lift: 2 });
 /** What the hole punch left. */
-export const DOT = cutout(() => [cut(oval(0, 0, 7), "#FFFFFF", { stray: 0.5 })], { lift: 1.6 });
+const DOT = cutout(() => [cut(oval(0, 0, 7), "#FFFFFF", { stray: 0.5 })], { lift: 1.6 });
 /** A puff of smoke, dust, steam or snow, torn from cotton-white paper. */
 export const PUFF = cutout(() => [tear("-46,18 -40,-4 -26,-8 -18,-34 8,-38 22,-20 42,-14 50,10 34,32 -28,34", "#F4EEE2", 1.8), pen("-22,10 -10,16 0,8", 2, "#CDBFA8")]);
 const COIN = cutout(() => [cut(oval(0, 0, 26), "#E8B93C", { paper: "foil" }), cut(oval(0, 0, 16), "#F4D67C", { lift: 0.6 })], { lift: 2.4 });
@@ -111,7 +108,7 @@ export function toSeat(r: number, start: number, seconds: number, fromX: number,
   return u < 1 ? thrown(u, fromX, fromY, to, lift, turns, fromScale) : settled(to, r - start - seconds);
 }
 
-export function drawPiece(p: Picture, sprite: Sprite, { x, y, scale, turn, stretch = 0, alpha = 1, high = 0 }: Flight) {
+function drawPiece(p: Picture, sprite: Sprite, { x, y, scale, turn, stretch = 0, alpha = 1, high = 0 }: Flight) {
   p.raised += high;
   p.sprite(sprite, x, y, scale * (1 - stretch), turn, scale * (1 + stretch), alpha);
   p.raised -= high;
@@ -184,22 +181,6 @@ function burn(p: Picture, m: Moment, { x, y, scale, turn }: Pose, since: number)
     p.sprite(FLAMES[other], at * 33, -17 + at * at * 5 - up * 6, up * (other ? 0.95 : -0.95) * (1.1 - 0.25 * Math.abs(at)), at * 0.24, up * (1.2 - 0.3 * Math.abs(at)));
   }
   p.pop();
-}
-
-/** Fire on a line `half` wide each way, `height` high. */
-export function flames(p: Picture, t: number, x: number, y: number, half: number, height: number, tongues: number) {
-  if (height < 6) return;
-  for (let i = 0; i < tongues; i++) {
-    const at = (i / (tongues - 1)) * 2 - 1;
-    const tall = height * (0.55 + 0.45 * (1 - at * at)) * (0.78 + 0.22 * Math.sin(t * 13 + i * 2.4));
-    const wide = (half / tongues) * 1.7 * Math.min(1, height / 16);
-    const lean = Math.sin(t * 7 + i * 1.7) * 2;
-    p.blob(x + at * half, y - tall * 0.25, wide, tall * 0.42);
-    p.blob(x + at * half + lean, y - tall * 0.62, wide * 0.62, tall * 0.36, lean * 0.05);
-    const rise = cycle(t * 1.6 + i * 0.43, 1);
-    p.blob(x + at * half + lean * 1.6, y - tall * (0.8 + rise * 0.55), wide * 0.42 * (1 - rise), tall * 0.16 * (1 - rise));
-  }
-  p.pour("fire");
 }
 
 // Cheese from above, under what lies in the pan. Only for a pan that got some.

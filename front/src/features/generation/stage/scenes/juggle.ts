@@ -146,7 +146,7 @@ export const juggle: Scene = {
   reveal: 1.95,
   props: (rnd) => [HEAD, PUPIL, SQUEEZED, NOSE, HAT, BODY, LEG, UPPER, LOWER, WHEEL, EGG, ...CARDS, PIN, helperOf(rnd).palm, helperOf(rnd).fist],
   endings: ENDINGS,
-  look: () => ({ mood: "berry", pattern: "plain", set: RING }),
+  set: () => RING,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

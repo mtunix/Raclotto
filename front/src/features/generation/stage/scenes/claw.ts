@@ -120,7 +120,7 @@ export const crane: Scene = {
   reveal: 1.95,
   props: (rnd) => [machineOf(rnd).front, BLIND, STICK, STRING, CAP, FINGER, PIN, PALM, FIST],
   endings: ENDINGS,
-  look: (rnd) => ({ mood: "cream", pattern: "plain", set: machineOf(rnd).set }),
+  set: (rnd) => machineOf(rnd).set,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

@@ -171,7 +171,7 @@ export const kraken: Scene = {
   reveal: 2.05,
   props: [MOON, HEAD, PUPIL, LID, SHUT, BROW, OUTER.sprite, BEHIND.sprite, LOW.sprite, HOOK, PIN, ...WAVES, SAND, BOAT, PALM, FIST],
   endings: ENDINGS,
-  look: () => ({ mood: "night", pattern: "plain", set: NIGHT }),
+  set: () => NIGHT,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);
