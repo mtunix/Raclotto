@@ -970,6 +970,23 @@
           "sauce_roulette"
         ]
       },
+      "EventTypeDto": {
+        "properties": {
+          "event_type": {
+            "$ref": "#/components/schemas/EventType"
+          },
+          "pause_minutes": {
+            "title": "Pause Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "event_type",
+          "pause_minutes"
+        ],
+        "title": "EventTypeDto",
+        "type": "object"
+      },
       "FrameOptionDto": {
         "description": "One option of a card frame's slot, and what it takes to wear it; all three null: anyone may.",
         "properties": {
@@ -3573,6 +3590,10 @@
             "title": "Round Id",
             "type": "string"
           },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
           "user_name": {
             "title": "User Name",
             "type": "string"
@@ -4341,6 +4362,10 @@
             "title": "Pan1 Session Name",
             "type": "string"
           },
+          "pan1_user_id": {
+            "title": "Pan1 User Id",
+            "type": "integer"
+          },
           "pan1_user_name": {
             "title": "Pan1 User Name",
             "type": "string"
@@ -4352,6 +4377,10 @@
           "pan2_session_name": {
             "title": "Pan2 Session Name",
             "type": "string"
+          },
+          "pan2_user_id": {
+            "title": "Pan2 User Id",
+            "type": "integer"
           },
           "pan2_user_name": {
             "title": "Pan2 User Name",
@@ -6465,6 +6494,45 @@
         ]
       }
     },
+    "/events/types": {
+      "get": {
+        "operationId": "listEventTypes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EventTypeDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the event types that can be configured, each with its own pause.",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/events/{event_id}/dismiss": {
       "post": {
         "operationId": "dismissEvent",
@@ -6508,7 +6576,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Hide an event from the signed-in user; other users still see it.",
+        "summary": "Hide an event from the signed-in user, who may have dismissed it already; other users still see it.",
         "tags": [
           "events"
         ]

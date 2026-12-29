@@ -125,5 +125,5 @@ class Rounds:
             session,
             EVENT_TYPE,
             f"{manager.name} rolled a round: {len(pans)} pans.",
-            RoundData(user_name=manager.name, count=len(pans), pans=pans, round_id=round_id),
+            RoundData(user_id=manager.id, user_name=manager.name, count=len(pans), pans=pans, round_id=round_id),
         )

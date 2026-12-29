@@ -60,6 +60,7 @@ class EveryGetTest(AppTest):
             "/events/configs",
             "/events/configs?session_key=s1",
             "/events/ingredient-of-the-hour?session_key=s1",
+            "/events/types",
             f"/events/party-configs?party_id={party.id}",
             "/health",
             "/images/generation",

@@ -116,7 +116,7 @@ describe("a trade", () => {
     it("is over at its end without a new answer, and nothing else is", () => {
         const pending = [
             sessionEvent("pan_swap", tradeData(), { id: 4, created_at: "2026-12-31T19:55:00Z" }),
-            sessionEvent("twin_pan", null, { id: 3, created_at: "2026-12-31T17:00:00Z" }),
+            sessionEvent("golden_pan", null, { id: 3, created_at: "2026-12-31T17:00:00Z" }),
             sessionEvent("sauce_roulette", tradeData(), { id: 2, created_at: "2026-12-31T16:59:00Z" }),
         ];
         const { result } = renderHook(() => useCurrentEvents(pending));
@@ -127,6 +127,18 @@ describe("a trade", () => {
         expect(ids()).toEqual([4, 3]);
         act(() => void vi.advanceTimersByTime(1000));
         expect(ids()).toEqual([3]);
+    });
+
+    it("is not the only one to end: a round and twin pans are no news after a quarter of an hour", () => {
+        const news = [
+            sessionEvent("round", null, { id: 9, created_at: "2026-12-31T19:46:00Z" }),
+            sessionEvent("twin_pan", null, { id: 8, created_at: "2026-12-31T19:44:00Z" }),
+        ];
+        const { result } = renderHook(() => useCurrentEvents(news));
+        expect(result.current.map(({ id }) => id)).toEqual([9]);
+
+        act(() => void vi.advanceTimersByTime(60_000));
+        expect(result.current).toEqual([]);
     });
 
     it("outlasts nothing but itself beside a strike that ends later", () => {

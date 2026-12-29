@@ -60,14 +60,23 @@ SHARED_EVENT_TYPES = frozenset({IngredientOfTheHourEvaluator.event_type, TwinPan
 LASTING_EVENT_TYPES = frozenset({GoldenPanEvaluator.event_type, CheeseStrikeEvaluator.event_type})
 
 
+# How long what only tells of something is news: later it would come upon people as if it had just happened.
+_NEWS = timedelta(minutes=15)
+_LASTS = {
+    **dict.fromkeys(TRADES, WINDOW),
+    CheeseStrikeEvaluator.event_type: STRIKE_LASTS,
+    TwinPanEvaluator.event_type: _NEWS,
+    # `rounds.py`, which imports this module, announces it.
+    "round": _NEWS,
+}
+
+
 def ends_at(event: Event) -> datetime | None:
-    """When a trade can't be made any more or a strike is over; None for an event that no clock ends.
+    """When a trade can't be made any more, a strike is over or something is no news; None if no clock ends it.
 
     Only the browser can go by it, as an unchanged answer isn't sent again (ADR 0013).
     """
-    lasts = WINDOW if event.event_type in TRADES else None
-    if event.event_type == CheeseStrikeEvaluator.event_type:
-        lasts = STRIKE_LASTS
+    lasts = _LASTS.get(event.event_type)
     # In UTC, or one just before the clock goes back would last an hour longer.
     return event.created_at.astimezone(UTC) + lasts if lasts is not None else None
 
@@ -223,8 +232,12 @@ class Events:
         return config is None or config.enabled
 
     def dismiss(self, event_id: int, user: User) -> bool:
-        """Hide an event from ``user``; False when it does not exist or is hidden already."""
+        """Hide an event from ``user``, also if it is hidden already; False when it isn't there for them to see."""
         return self._events.dismiss_for_user(event_id, user.id)
+
+    def cooldowns(self) -> dict[str, timedelta]:
+        """Each type's own, which holds until a config sets a frequency."""
+        return {evaluator.event_type: evaluator.cooldown for evaluator in self._evaluators}
 
     def configs(self, session: RaclottoSession | None) -> list[EventConfig]:
         """The session's effective config of each event type that has one; without a session, every config."""

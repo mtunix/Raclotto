@@ -299,7 +299,7 @@ class SkippedTest(RoundTest):
         (event,) = self.announced()
         data = dict(event.data or {})
         self.assertTrue(data.pop("round_id"))
-        self.assertEqual(data, {"user_name": "host", "count": 1, "pans": pans})
+        self.assertEqual(data, {"user_id": self.host.id, "user_name": "host", "count": 1, "pans": pans})
         self.assertNotIn("ben", event.message)
 
     def test_every_round_is_announced_after_its_pans_and_whatever_is_switched_off(self):
@@ -474,7 +474,7 @@ class RoundApiTest(RoundTest):
             self.assertNotIn('"unchecked"', answer)
             self.assertNotIn("tolerat", answer)
         (event,) = self.call("GET", "/events", ana, query={"session_key": self.session.key}).json[:1]
-        self.assertEqual(set(event["data"]), {"user_name", "count", "pans", "round_id"})
+        self.assertEqual(set(event["data"]), {"user_id", "user_name", "count", "pans", "round_id"})
         self.assertEqual([entry["user_id"] for entry in event["data"]["pans"]], [ana.id])
 
     def test_only_whoever_manages_the_session_rolls_a_round(self):

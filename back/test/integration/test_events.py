@@ -531,9 +531,11 @@ class TwinPanTest(AppTest):
             event.data,
             {
                 "pan1_id": event.data["pan1_id"],
+                "pan1_user_id": self.ana.id,
                 "pan1_user_name": "ana",
                 "pan1_session_name": "kitchen",
                 "pan2_id": garden_pan.id,
+                "pan2_user_id": self.ben.id,
                 "pan2_user_name": "ben",
                 "pan2_session_name": "garden",
                 "time_window_minutes": 15,

@@ -77,9 +77,9 @@ function everySecond(ask: () => void): () => void {
 const never = () => () => {};
 
 /**
- * `events` (newest first) without the trades and strikes whose time is up. The backend says when that is, but its answer
- * can't leave them out by itself, since an unchanged one is never sent again (ADR 0013). What else ends a trade, a new pan
- * or another label, does take it out of the answer.
+ * `events` (newest first) without those whose time is up: trades, strikes, and rounds and twin pans that are no news any
+ * more. The backend says when that is, but its answer can't leave them out by itself, since an unchanged one is never sent
+ * again (ADR 0013). What else ends a trade, a new pan or another label, does take it out of the answer.
  */
 export function useCurrentEvents(events: EventDto[]): EventDto[] {
     const timed = events.flatMap(({ id, ends_at }) => (ends_at === null ? [] : [{ id, end: new Date(ends_at).getTime() }]));

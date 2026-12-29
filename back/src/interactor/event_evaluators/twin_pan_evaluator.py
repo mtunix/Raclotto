@@ -59,9 +59,11 @@ class TwinPanEvaluator(EventEvaluator):
         )
         data = TwinPanData(
             pan1_id=pan.id,
+            pan1_user_id=roller.id,
             pan1_user_name=roller.name,
             pan1_session_name=fact.session.name,
             pan2_id=twin.id,
+            pan2_user_id=partner.id,
             pan2_user_name=partner.name,
             pan2_session_name=twin.session.name,
             time_window_minutes=minutes,

@@ -67,7 +67,7 @@ class EventRepository(BaseRepository[Event]):
         return dict(rows.all())
 
     def dismiss_for_user(self, event_id: int, user_id: int) -> bool:
-        """False when the event does not exist, is another's or the user dismissed it already."""
+        """False when the event does not exist or is another's; one dismissed already stays so."""
         event = self.by_id(event_id)
         if event is None or event.only_for_user_id not in (None, user_id):
             return False
@@ -79,8 +79,7 @@ class EventRepository(BaseRepository[Event]):
             )
             .first()
         )
-        if dismissed:
-            return False
-        db.session.execute(user_event_dismissals.insert().values(user_id=user_id, event_id=event_id))
-        db.session.flush()
+        if not dismissed:
+            db.session.execute(user_event_dismissals.insert().values(user_id=user_id, event_id=event_id))
+            db.session.flush()
         return True
