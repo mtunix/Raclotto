@@ -42,3 +42,38 @@ test("spins the bandit onto a pan", async ({ page }) => {
   await expect(slip).toBeHidden();
   await expect(page.getByRole("button", { name: t("generate.banditSpin") })).toBeEnabled();
 });
+
+// Only a browser lays the box out. The smallest phone is the tightest.
+for (const [width, height] of [[320, 640], [390, 844]]) {
+  test(`the bandit fits a screen ${width} wide with any number of reels`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const session = await createSession(page);
+    const names = ["Potato", "Leek", "Mushroom", "Pepper", "Pickled gherkins", "Raclette", "Bacon", "Pineapple", "Onion", "Corn", "Pear", "Ham", "Salmon", "Falafel", "Walnut"];
+    await addIngredients(page, session, [...names.map((name) => ({ name, type: 1 as const })), ...["Aioli", "Salsa", "Mustard", "Garlic sauce"].map((name) => ({ name, type: 2 as const }))]);
+    await page.goto(`/${session.id}/generate`);
+    await page.getByRole("tab", { name: t("generate.banditMode") }).click();
+
+    const more = page.getByRole("tabpanel").getByRole("button", { name: t("generate.increase") });
+    const bandit = page.getByRole("region", { name: t("generate.banditMode") });
+    const reels = bandit.locator(".bandit-reel");
+    for (const count of [3, 8, 19]) {
+      while ((await reels.count()) < count) await more.click();
+      await expect(reels).toHaveCount(count);
+      const beyond = () => bandit.evaluate((machine) => {
+        const column = machine.getBoundingClientRect();
+        const parts = [...machine.querySelectorAll("img, li, button")].filter((part) => !part.closest(".bandit-reel") || part.matches(".bandit-reel")).map((part) => part.getBoundingClientRect());
+        const page = document.documentElement;
+        return Math.max(page.scrollWidth - page.clientWidth, ...parts.map(({ left, right }) => Math.max(column.left - left, right - column.right)));
+      });
+      // The pieces come in as they are painted.
+      await expect(bandit.locator(".bandit-cat img").first()).toBeAttached();
+      expect(await beyond(), `${count} reels`).toBeLessThanOrEqual(1);
+    }
+
+    const before = await more.boundingBox();
+    await page.getByRole("tabpanel").getByRole("button", { name: t("generate.decrease") }).click();
+    await page.getByRole("tabpanel").getByRole("button", { name: t("generate.decrease") }).click();
+    await expect(reels).toHaveCount(17);
+    expect((await more.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
+  });
+}
