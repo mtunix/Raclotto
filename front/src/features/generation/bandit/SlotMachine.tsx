@@ -1,20 +1,31 @@
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import { type CSSProperties, type ReactNode, type RefObject, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { usePrefersDark } from "../../../AppTheme";
 import type { IngredientDto } from "../../../api/generated/model";
-import { displayName } from "../../../shared/displayName";
-import { IngredientArt } from "../../../shared/ingredientArt/IngredientArt";
+import { Confetti } from "./Confetti";
+import { Cutout } from "./Cutout";
+import { Dusk } from "./Dusk";
 import { Lever } from "./Lever";
-import { shift } from "./reelMotion";
-import { cellsOf, type Reel, reelLayout } from "./reelStrips";
+import { Cat, Dachshund } from "./Puppets";
+import { ReelWindow } from "./ReelWindow";
+import { capsOf } from "./art/box";
+import { openPaintShop } from "./paintShop";
+import { RANK, castOf, picturesFor } from "./pictures";
+import type { Reel } from "./reelStrips";
+import { PaintingContext, usePainted, usePictures } from "./shopContext";
+import { useBoxPlan } from "./useBoxPlan";
+import { type MachinePhase, usePuppets } from "./usePuppets";
+import type { SpinClock } from "./useReels";
 import "./bandit.css";
-
-export type MachinePhase = "resting" | "spinning" | "won";
 
 interface SlotMachineProps {
     ref: RefObject<HTMLElement | null>;
     reels: Reel[];
+    /** What may be drawn. */
+    items: readonly IngredientDto[];
     /** How many reels stand, from the left. */
     standing: number;
+    clock: () => SpinClock | undefined;
     phase: MachinePhase;
     /** The machine pays out in gold. */
     golden: boolean;
@@ -23,106 +34,125 @@ interface SlotMachineProps {
     onPush: () => void;
     /** Anywhere on the machine tapped while it spins. */
     onHurry: () => void;
-    /** The slip it prints, below the lever. */
+    /** The slip it prints, below the button. */
     children: ReactNode;
 }
 
-/** About how wide the widest word of `text` is, in em of the machine's type. */
-function widestWord(text: string): number {
-    const widths = text.split(/[\s-]+/).map((word) =>
-        [...word].reduce((width, letter) => width + (/[fijlrtI.,']/.test(letter) ? 0.36 : /[mwMW]/.test(letter) ? 0.9 : 0.6), 0));
-    return Math.max(1, ...widths);
-}
+const [GO, STOP, OFF] = ["#F6BE34", "#B23A26", "#C9BBA0"];
 
-function Cell({ ingredient }: { ingredient: IngredientDto }) {
+/** The button's words on a card on a card; bare until those are painted. */
+function PushButton({ place, phase, disabled, onPush }: { place: CSSProperties; phase: MachinePhase; disabled: boolean; onPush: () => void }) {
     const { t } = useTranslation();
-    const name = displayName(ingredient.name, t);
+    const pictures = usePictures();
+    const label = disabled ? "generate.banditCannotSpin" : phase === "spinning" ? "generate.banditStop" : phase === "won" ? "generate.banditAgain" : "generate.banditSpin";
+    const color = disabled ? OFF : phase === "spinning" ? STOP : GO;
+    const painted = usePainted(pictures.button(color), RANK.box) !== undefined;
     return (
-        <span className="bandit-cell">
-            <IngredientArt ingredient={ingredient} className="bandit-cell-art" />
-            <span className="bandit-cell-name" style={{ "--widest": widestWord(name) } as CSSProperties}>{name}</span>
-        </span>
+        <button type="button" disabled={disabled} className="bandit-button" data-painted={painted || undefined} style={place} onClick={onPush}>
+            <Cutout job={pictures.card} rank={RANK.box} />
+            <span className="bandit-button-face">
+                {[GO, STOP].map((card) => <Cutout key={card} job={pictures.button(card)} rank={RANK.box} className={card === color ? "" : "bandit-hidden"} />)}
+                {disabled && <Cutout job={pictures.button(OFF)} rank={RANK.box} />}
+                <span className="bandit-button-label">{t(label)}</span>
+            </span>
+        </button>
     );
 }
 
-function ReelWindow({ reel, turning, stopped }: { reel: Reel; turning: boolean; stopped: boolean }) {
-    const at = reel.stop?.at ?? 1;
-    return (
-        <li className="bandit-reel" data-turning={turning || undefined} data-stopped={stopped || undefined}>
-            <div data-strip className="bandit-strip" style={{ transform: shift(at, reel.strip.length) }}>
-                {cellsOf(reel).map((ingredient, cell) => (
-                    // eslint-disable-next-line @eslint-react/no-array-index-key -- a cell is its place on the strip
-                    <Cell key={cell} ingredient={ingredient} />
-                ))}
-            </div>
-            <span className="bandit-streaks" />
-        </li>
-    );
-}
-
-/** The cheese that melts over the machine's front, drawn once and repeated over its width. */
-function MeltedCheese() {
-    return (
-        <svg className="bandit-cheese" aria-hidden focusable="false">
-            <defs>
-                <pattern id="bandit-cheese" width="180" height="34" patternUnits="userSpaceOnUse">
-                    <path
-                        className="bandit-cheese-drips"
-                        d="M-4 -4V9C6 9 8 12 12 17S20 26 24 17 32 9 42 9 56 10 60 21 72 32 76 20 84 9 96 9 108 10 111 14 119 19 123 13 130 9 140 9 150 11 153 23 163 30 167 18 174 9 184 9V-4Z"
-                    />
-                </pattern>
-            </defs>
-            <rect width="100%" height="34" fill="url(#bandit-cheese)" />
-        </svg>
-    );
-}
-
-const DROPS = Array.from({ length: 18 }, (_, drop) => drop);
-
-/** The one-armed bandit: sign, reels, lever and button. It stays where it is, whatever it does. */
-export function SlotMachine({ ref, reels, standing, phase, golden, canSpin, onPush, onHurry, children }: SlotMachineProps) {
+/** The one-armed bandit somebody built from a box: sign, reels, lever and button. It stays where it is, whatever it does. */
+export function SlotMachine({ ref, reels, items, standing, clock, phase, golden, canSpin, onPush, onHurry, children }: SlotMachineProps) {
     const { t } = useTranslation();
-    const { narrow, wide, low } = reelLayout(reels.length);
+    const night = usePrefersDark();
+    const { plan, measured } = useBoxPlan(ref, reels.length);
+    // The pictures of another width or light are of no more use.
+    // eslint-disable-next-line @eslint-react/exhaustive-deps -- a new shop for each width and light
+    const shop = useMemo(() => (measured ? openPaintShop() : null), [measured, plan.width, night]);
+    useEffect(() => () => shop?.close(), [shop]);
+    const pictures = useMemo(() => picturesFor(plan, night), [plan, night]);
+    // The slip shows these at once when it comes out.
+    useEffect(() => pictures.onSlip.forEach((job) => shop?.order(job, RANK.later)), [shop, pictures]);
+    const painting = useMemo(() => ({ shop, pictures }), [shop, pictures]);
+    const caps = useMemo(() => capsOf(plan, castOf(plan).cat.x), [plan]);
     const spinning = phase === "spinning";
-    const label = !canSpin ? "generate.banditCannotSpin" : spinning ? "generate.banditStop" : phase === "won" ? "generate.banditAgain" : "generate.banditSpin";
+    useEffect(() => shop?.hush(spinning), [shop, spinning]);
+    usePuppets(ref, phase, plan.low, clock);
+
+    const { width, height, lid, sign, left, right, rows, foot, button, lever } = plan;
+    const places = rows.flatMap((row) => row.reels);
+    const box = (gold: boolean) => (
+        <>
+            {rows.map((row) => <Cutout key={row.y} job={pictures.row(row, gold)} rank={gold ? RANK.later : RANK.box} y={row.y} />)}
+            <Cutout job={pictures.foot(gold)} rank={gold ? RANK.later : RANK.box} y={foot.y} />
+            <Cutout job={pictures.sign(caps, gold)} rank={gold ? RANK.later : RANK.box} />
+        </>
+    );
 
     return (
-        <section ref={ref} className="bandit" data-phase={phase} data-golden={golden || undefined} aria-label={t("generate.banditMode")}>
-            <div className="bandit-sign" aria-hidden>
-                <span className="bandit-bulbs" />
-                <span className="bandit-bulbs bandit-bulbs-other" />
-                <span className="bandit-title">Raclotto</span>
-            </div>
-            <MeltedCheese />
-            {/* What the reels show is told as text once they stand; a tap here only hurries them, as the button does. */}
-            <div className="bandit-front" aria-hidden onClick={onHurry}>
-                <ul
-                    className={low ? "bandit-reels bandit-reels-low" : "bandit-reels"}
-                    style={{ "--narrow": narrow, "--wide": wide } as CSSProperties}
-                >
-                    {reels.map((reel, index) => (
-                        <ReelWindow
-                            // eslint-disable-next-line @eslint-react/no-array-index-key -- a reel is its place in the machine
-                            key={index}
-                            reel={reel}
-                            turning={spinning && index >= standing}
-                            stopped={reel.stop !== undefined && (spinning ? index < standing : phase === "won")}
-                        />
-                    ))}
-                </ul>
-                <Lever pulled={spinning} disabled={!canSpin} onPull={onPush} />
-            </div>
-            <button type="button" disabled={!canSpin} className="bandit-button" onClick={onPush}>
-                {t(label)}
-            </button>
-            {children}
-            {phase === "won" && (
-                <span className="bandit-payout" aria-hidden>
-                    {DROPS.map((drop) => (
-                        <span key={drop} className="bandit-drop" style={{ "--drop": drop } as CSSProperties} />
-                    ))}
-                </span>
-            )}
-        </section>
+        <PaintingContext value={painting}>
+            <section
+                ref={ref}
+                className="bandit"
+                data-phase={phase}
+                data-wide={plan.wide || undefined}
+                data-low={plan.low || undefined}
+                aria-label={t("generate.banditMode")}
+                style={{ "--cell": `${plan.cell}px`, "--art": `${plan.art}px` } as CSSProperties}
+            >
+                <div className="bandit-box" style={{ height }}>
+                    <div aria-hidden>
+                        <Cutout job={pictures.back(false)} rank={RANK.box} />
+                        {golden && <Cutout job={pictures.back(true)} rank={RANK.later} />}
+                        {night && <Cutout job={pictures.lamp} rank={RANK.box} x={width * 0.155} y={lid - 13} className="bandit-lamp" />}
+                        <div className="bandit-board" style={{ left, width: right - left, top: lid, height: height - lid - 2 }}>
+                            <span className="bandit-title" style={{ height: sign - 6 }}>Raclotto</span>
+                        </div>
+                    </div>
+                    {/* What the reels show is told as text once they stand; a tap here only hurries them, as the button does. */}
+                    <ul className="bandit-reels" aria-hidden onClick={onHurry}>
+                        {reels.map((reel, index) => (
+                            <ReelWindow
+                                // eslint-disable-next-line @eslint-react/no-array-index-key -- a reel is its place in the machine
+                                key={index}
+                                reel={reel}
+                                index={index}
+                                place={places[index]}
+                                plan={plan}
+                                items={items}
+                                turning={spinning && index >= standing}
+                                stopped={reel.stop !== undefined && (spinning ? index < standing : phase === "won")}
+                            />
+                        ))}
+                    </ul>
+                    <div aria-hidden>
+                        <div className="bandit-front">
+                            {box(false)}
+                            {golden && box(true)}
+                            <Cutout job={pictures.mount} rank={RANK.box} x={lever.x} y={lever.y} />
+                        </div>
+                        {places.slice(0, reels.length).map((place, index) => (
+                            // eslint-disable-next-line @eslint-react/no-array-index-key -- a frame is around its reel
+                            <span key={index} className="bandit-frame" data-shown={reels[index].stop !== undefined && (spinning ? index < standing : phase === "won") || undefined}>
+                                <Cutout job={pictures.frame(place)} rank={RANK.cast} x={place.x} y={place.y} />
+                            </span>
+                        ))}
+                        {([0, 1] as const).map((set) => (
+                            <Cutout key={set} job={pictures.lights(caps, set)} rank={RANK.lights} className={set ? "bandit-lights bandit-lights-other" : "bandit-lights"} />
+                        ))}
+                        <Cat plan={plan} />
+                        {night && <Dusk plan={plan} lamp={{ x: width * 0.155, y: lid - 13 }} />}
+                    </div>
+                    <PushButton
+                        place={{ left: button.x, top: button.y, width: button.width, height: button.height }}
+                        phase={phase}
+                        disabled={!canSpin}
+                        onPush={onPush}
+                    />
+                    <Lever place={lever} pulled={spinning} disabled={!canSpin} onPull={onPush} />
+                </div>
+                {children}
+                <Dachshund plan={plan} />
+                {phase === "won" && <Confetti plan={plan} />}
+            </section>
+        </PaintingContext>
     );
 }

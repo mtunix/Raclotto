@@ -67,5 +67,5 @@ export function useBandit(
         else if (state.phase !== "picture" && performance.now() >= deafUntilRef.current && items.length > 0 && options.columns > 0) pull();
     }
 
-    return { roll, spinning, result: state.phase === "result" ? state : null, reels: reels.reels, standing: reels.standing, push, hurry };
+    return { roll, spinning, result: state.phase === "result" ? state : null, reels: reels.reels, standing: reels.standing, clock: reels.clock, push, hurry };
 }
