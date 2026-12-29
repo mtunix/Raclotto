@@ -6,6 +6,8 @@ interface Painting {
     /** Who paints for the machine; null as long as it isn't laid out, so there is nothing to paint yet. */
     shop: PaintShop | null;
     pictures: Pictures;
+    /** How wide the machine is, in pixels. */
+    width: number;
 }
 
 export const PaintingContext = createContext<Painting | null>(null);
@@ -18,6 +20,9 @@ function usePainting(): Painting {
 
 /** What the machine's pieces look like in its plan and light. */
 export const usePictures = (): Pictures => usePainting().pictures;
+
+/** How wide the machine is, in pixels. */
+export const useMachineWidth = (): number => usePainting().width;
 
 const nothing = () => () => {};
 

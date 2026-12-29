@@ -1,10 +1,9 @@
-import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { IngredientDto } from "../../../api/generated/model";
 import { displayName } from "../../../shared/displayName";
 import { Cutout } from "./Cutout";
 import type { BoxPlan, Place } from "./boxPlan";
-import { widestWord } from "./nameWidth";
+import { labelOf } from "./nameLabel";
 import { RANK, SMEARS, SMEAR_SHAPE, foodScale } from "./pictures";
 import { shift } from "./reelMotion";
 import { cellsOf, type Reel } from "./reelStrips";
@@ -27,13 +26,13 @@ const askew = (index: number, cell: number) => `${((((index + 1) * 53 + cell * 2
 function Cell({ ingredient, plan, tilt }: { ingredient: IngredientDto; plan: BoxPlan; tilt: string }) {
     const { t } = useTranslation();
     const pictures = usePictures();
-    const name = displayName(ingredient.name, t);
+    const label = labelOf(displayName(ingredient.name, t), plan);
     return (
         <span className="bandit-cell">
             <span className="bandit-cell-art">
                 <Cutout job={pictures.food(ingredient)} rank={RANK.reels} scale={plan.art / 100 / foodScale(plan.wide)} />
             </span>
-            <span className="bandit-cell-name" style={{ "--widest": widestWord(name), rotate: tilt } as CSSProperties}>{name}</span>
+            <span className="bandit-cell-name" style={{ fontSize: label.size, rotate: tilt }}>{label.text}</span>
         </span>
     );
 }
