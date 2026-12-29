@@ -19,6 +19,8 @@ import { WebglRenderer } from "./webglRenderer";
 const SLICE_MS = 4;
 /** What is painted while a scene plays, between two of its pictures. */
 const BUSY_SLICE_MS = 8;
+/** At which shares of the usual fineness something is painted for which the renderer has no room. */
+const COARSER = [0.6, 0.35, 0.2];
 /** With so many more pictures that took longer than this, in milliseconds, than quicker ones they get coarser. */
 const SLOW_PICTURE_MS = 45;
 const SLOW_PICTURES = 4;
@@ -170,7 +172,9 @@ export class StagePlayer {
     for (let next = this.wanted.shift(); next; next = this.wanted.shift()) {
       if (!sprites.paint(next)) {
         if (this.cleared) {
-          this.refused.add(next);
+          // Rather a coarse pan than none.
+          const sprite = next;
+          if (!COARSER.some((share) => sprites.paint(sprite, share))) this.refused.add(sprite);
         } else {
           // Full of earlier scenes: begin again with what this one needs.
           this.cleared = true;
