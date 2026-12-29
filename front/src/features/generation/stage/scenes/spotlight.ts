@@ -45,6 +45,8 @@ const FRAME = cutout(() => {
       cut("-34,14! 34,10! 2,-34!", COLORS.cheese, { lift: 1.2, holes: dots("-10,2 10,4 2,-14", 5) }),
     ], 0, -384, 1.05, -1),
     ...[-1, 1].flatMap((side) => strips(6, (i) => [cut(oval(side * 231, -250 + i * 62, 8.5), i % 2 ? GOLD : "#F0C767", { lift: 1.4 })])),
+    // The orchestra pit, where everything goes that is let down.
+    cut("-256,150! 257,150! 258,330! -255,330!", "#3A1820", { lift: 0 }),
     cut("-258,112! 256,108! 260,176! -258,180!", "#5F1824", { lift: 2 }),
     // Footlights, cut from an egg box.
     ...strips(7, (i) => put([cut("-24,16! -22,-8 0,-22 22,-8 24,16!", i % 2 ? COLORS.butter : COLORS.cheese, { lift: 2 }), pen("-10,12 -8,-6", 2, "#C78A1C"), pen("10,12 8,-6", 2, "#C78A1C")], -198 + i * 66, 128, 1, (i % 3) * 3 - 3)),
@@ -186,13 +188,14 @@ export const spotlight: Scene = {
       const turn = Math.max(0, Math.floor((shown - FIRST) / STAY) + 1);
       const last = turn === 0 ? 0 : (shown - FIRST) % STAY;
       const pulled = (u: number) => (u < 0.5 ? 0.22 * easeOut(u * 2) : 0.22 + 0.78 * easeIn(u * 2 - 1)) * HIDDEN;
-      const mouseGone = easeIn(ramp(r, 0.72, 1.0));
-      if (r > 0.02 && mouseGone < 1) {
+      const mouseGone = easeIn(ramp(r, 0.72, 0.96));
+      if (r > 0.02 && r < 1.06) {
         const steps = mouseGone > 0 ? Math.sin(r * 38) : 0;
         const caught = r > 0.36;
-        const x = side * (6 + mouseGone * 62);
+        const ducks = easeIn(ramp(r, 0.92, 1.06)) * 46;
+        const x = side * (6 + mouseGone * 31);
         const hop = caught ? hump(ramp(r, 0.36, 0.48)) * 3 : 0;
-        p.push(x, FLOOR / 5 - 0.5 - hop - Math.abs(steps) * 1.6, 0, mouseGone > 0 ? -side : side, 1);
+        p.push(x, FLOOR / 5 - 0.5 + ducks - hop - Math.abs(steps) * 1.6, 0, mouseGone > 0 ? -side : side, 1);
         p.sprite(MOUSE.leg, -2.6, -4.4, 1.3, steps * 0.4);
         p.sprite(MOUSE.leg, 4, -4.4, 1.3, -steps * 0.4);
         p.sprite(MOUSE.body, 0, 0, 1.3);
