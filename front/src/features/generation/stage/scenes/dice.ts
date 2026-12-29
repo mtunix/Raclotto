@@ -161,7 +161,7 @@ export const dice: Scene = {
   reveal: 1.95,
   props: (rnd) => [...LYING, ...FLYING, NET, CUP, TABLE, ...coatSprites(coatOf(rnd)), throwerOf(rnd).palm, throwerOf(rnd).fist, HANDS[0].palm, HANDS[0].fist],
   endings: ENDINGS,
-  look: (rnd) => ({ mood: "cream", pattern: "plain", set: sideOf(rnd) > 0 ? ROOMS.right : ROOMS.left }),
+  set: (rnd) => sideOf(rnd) > 0 ? ROOMS.right : ROOMS.left,
   stage: (rnd) => {
     const ending = endingOf(rnd, ENDINGS);
     const coat = coatOf(rnd);

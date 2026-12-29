@@ -208,7 +208,7 @@ export const race: Scene = {
   reveal: 2.05,
   props: (rnd) => [WHEEL, ...CARS.flatMap(({ back, front }) => [back, front]), ...Object.values(SNAIL), ...Object.values(FROG), STRING, DRAWER, SLEEVE, GATE, helperOf(rnd).palm, helperOf(rnd).fist],
   endings: ENDINGS,
-  look: () => ({ mood: "herb", pattern: "plain", set: MEADOW }),
+  set: () => MEADOW,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

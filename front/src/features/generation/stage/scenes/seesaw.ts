@@ -119,7 +119,7 @@ export const seesaw: Scene = {
   reveal: 2,
   props: (rnd) => [WEDGE, PLANK, ...Object.values(CHICK), ...Object.values(DOG), helperOf(rnd).palm, helperOf(rnd).fist],
   endings: ENDINGS,
-  look: () => ({ mood: "ember", pattern: "plain", set: PLAYGROUND }),
+  set: () => PLAYGROUND,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

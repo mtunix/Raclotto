@@ -152,7 +152,7 @@ export const wheel: Scene = {
   reveal: 2.1,
   props: (rnd) => [WHEEL, FLAP, BACK, PEG, POST, PIN, helperOf(rnd).finger, helperOf(rnd).arm, HANDS[0].palm, HANDS[0].fist],
   endings: ENDINGS,
-  look: () => ({ mood: "cream", pattern: "plain", set: FAIR }),
+  set: () => FAIR,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

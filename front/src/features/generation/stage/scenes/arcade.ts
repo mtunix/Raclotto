@@ -117,7 +117,7 @@ export const arcade: Scene = {
   reveal: 2.2,
   props: [SCREEN, CONSOLE, HERO, HEART, TALLY, FIFTH, HOLE, PLAYER.finger, PLAYER.arm, PUSHER.finger, PUSHER.arm, PLAYER.palm, PLAYER.fist],
   endings: ENDINGS,
-  look: () => ({ mood: "cream", pattern: "plain", set: DESK }),
+  set: () => DESK,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

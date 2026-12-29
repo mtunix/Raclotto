@@ -174,7 +174,7 @@ export const spotlight: Scene = {
   reveal: 2.0,
   props: (rnd) => [FRAME, AUDIENCE, CURTAIN, ...sceneryOf(rnd), STICK, THREAD, ...Object.values(MOUSE), PORTER.palm, PORTER.fist, PORTER.arm, DRESSER.palm, DRESSER.fist, DRESSER.arm, WAITER.palm, WAITER.fist],
   endings: ENDINGS,
-  look: () => ({ mood: "cream", pattern: "plain", set: HOUSE }),
+  set: () => HOUSE,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);
