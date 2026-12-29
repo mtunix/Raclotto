@@ -1,6 +1,6 @@
 /** Bread and dough, nuts, herbs, spices and sweets, and what is made to replace meat and cheese. */
 import type { Drawing } from "../drawing";
-import { at, blob, body, box, curve, dots, flat, inked, line, once, oval, shine, cut, pen, pin, put } from "../shapes";
+import { at, blob, body, box, curve, cut, dots, flat, inked, line, once, oval, pen, pin, put, shine, tear } from "../shapes";
 
 const LEAF = "#6FA52B";
 const VEIN = "#B8E07C";
@@ -75,11 +75,16 @@ export const kimchi = once(() => bowlOf("#4B4F5C", "#2F323D", [
     flat(dots("30 40 48 34 64 32 76 44 58 46", 2.8), "#B3200F"),
 ]));
 
-export const walnut = once(() => [
-    ...body(blob("50 8 72 14 88 34 90 58 78 80 50 92 22 80 10 58 12 34 28 14"), "#C99457", "#94602A"),
-    flat(blob("50 18 66 22 79 38 80 56 70 73 50 82 30 73 20 56 21 38 34 22"), "#F3D9A4"),
-    line("M50 20L50 80M42 28C28 28 34 42 26 46C24 58 36 54 34 66C38 72 44 66 44 60C38 54 40 40 42 28M58 28C72 28 66 42 74 46C76 58 64 54 66 66C62 72 56 66 56 60C62 54 60 40 58 28", 3.5, "#A8713A"),
-]);
+export const walnut = once(() => put([
+    cut("-45,4 -37,-27 -12,-42 18,-40 41,-22 46,8 32,32 2,43 -30,34", "#B07C48", { paper: "card", turn: 20 }),
+    cut("-34,3 -28,-20 -9,-32 14,-31 32,-16 35,7 23,25 2,33 -22,27", "#6B4528", { lift: 0 }),
+    cut("-3,-27 -14,-28 -22,-20 -20,-12 -30,-6 -27,3 -19,6 -25,14 -16,23 -6,21 -3,12 -9,6 -3,-1 -8,-9 -2,-16", "#E3C08C", { lift: 1.8, stray: 0.7 }),
+    cut("4,-27 16,-26 24,-16 21,-9 31,-2 28,7 20,9 23,18 14,25 5,22 4,13 10,6 3,-1 9,-9 3,-17", "#D5AC72", { lift: 1.8, stray: 0.7 }),
+    pen("-14,-18 -12,-8 -20,-1", 1.8, "#8A5F37"),
+    pen("-17,14 -11,14", 1.8, "#8A5F37"),
+    pen("15,-17 14,-6 22,1", 1.8, "#8A5F37"),
+    pen("12,17 17,14", 1.8, "#8A5F37"),
+], 50, 50, 0.98));
 
 const almond = once(() => [
     ...body(blob("50 4! 70 26 82 54 74 82 50 95 26 82 18 54 30 26"), "#C67A3C", "#8E4F1E", [line("M44 24Q34 52 42 82M56 24Q66 52 58 82M50 18L50 88", 4, "#8E4F1E")], 11),
@@ -225,8 +230,12 @@ export const tofu = once(() => [
 ]);
 
 export const falafel = once(() => [
-    ...at([...body(blob("10 52 14 32 32 14 54 12 78 20 90 42 86 66 68 86 42 88 20 76"), "#B9772F", "#7F4A14", [line("M30 36L38 32M54 28L62 32M68 48L74 54M34 58L42 62M54 66L60 60", 7, "#E2A95B"), line("M46 44L52 48M24 48L28 54M62 74L68 70", 6, "#6F9A2E")], 12)], 33, 38, 0.6),
-    ...at([...body(blob("10 52 14 32 32 14 54 12 78 20 90 42 86 66 68 86 42 88 20 76"), "#B9772F", "#7F4A14", [], 12), flat(blob("24 52 28 36 44 26 62 28 76 42 74 60 60 74 40 74 28 66"), "#A9C25A"), line("M38 40L44 44M58 40L64 46M44 60L52 58M60 60L64 56", 6, "#6F8F2C")], 65, 64, 0.62),
+    tear("12,40 18,20 36,14 53,24 58,42 48,58 28,62 14,54", "#8A5A2E", 1.8),
+    tear("44,30 54,12 74,10 88,24 88,44 76,56 56,54 46,44", "#9C6A38", 1.8, { lift: 2 }),
+    flat("M22 30L27 26L28 32ZM40 24L45 27L41 30ZM24 46L29 44L28 50ZM56 22L61 18L62 24ZM76 24L80 28L75 30ZM66 36L71 33L72 39Z", "#6E8A3E"),
+    cut("30,72 34,52 54,45 74,54 78,72 68,89 48,94 34,86", "#7E4E26", { lift: 2.4 }),
+    cut("36,71 40,57 54,51 69,58 72,71 63,83 49,87 39,82", "#B9BE6A", { lift: 0.4 }),
+    flat("M46 60L52 58L51 63ZM60 64L66 66L62 70ZM44 74L49 72L50 78ZM56 76L61 74L60 80ZM54 67L57 65L57 69Z", "#5F7F45"),
 ]);
 
 /** Two leaves held on by a brass pin: this one is of plants. */
@@ -271,7 +280,6 @@ export const plantButter = once(() => [
     inked("M8 42Q8 36 14 36L86 36Q92 36 92 42L90 54L10 54Z", "#FFE98F"),
     ...sprout(50, 22, 0.42),
 ]);
-
 
 export const chocolate = once(() => [
     ...at([

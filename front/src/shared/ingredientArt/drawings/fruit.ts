@@ -1,5 +1,5 @@
 import type { Drawing } from "../drawing";
-import { at, blob, body, curve, dots, flat, inked, line, once, oval, shine, cut, pen, put } from "../shapes";
+import { at, blob, body, curve, cut, dots, flat, inked, line, once, oval, pen, put, shine } from "../shapes";
 
 const LEAF = "#6FA52B";
 const LEAF_DARK = "#4C7A1B";
@@ -14,12 +14,14 @@ export const pineapple = once(() => put([
     cut("22,41! 24,31! 33,34!", "#8B5A20", { lift: 0.5 }),
 ], 50, 50, 1));
 
-export const pear = once(() => [
-    ...body(blob("50 17 61 24 66 40 80 56 82 74 70 90 50 93 30 90 18 74 20 56 34 40 39 24"), "#C6D544", "#94A624", [flat(dots("62 58 70 68 58 72 66 80 48 82", 2), "#8A8F1E")]),
-    line("M50 20Q49 12 54 5", 7),
-    inked("M54 14C60 4 74 2 84 8C78 18 66 22 54 14Z", LEAF),
-    shine(curve("27 68 28 58 36 49"), 6),
-]);
+export const pear = once(() => put([
+    cut("-14,-32 0,-41 15,-32 20,-10 36,10 38,31 20,48 -14,50 -36,35 -36,12 -20,-8", "#8E9E38"),
+    cut("-13,-32 0,-39 11,-30 13,-10 25,8 25,30 10,44 -14,47 -34,33 -34,12 -18,-8", "#B4C253", { lift: 0.8 }),
+    flat(dots("-20 14 -10 26 2 12 -4 -8 12 30 -24 28 4 36 -14 2 6 -18 16 12", 1.2), "#77852C"),
+    cut("-4,-34! 3,-35! 9,-55! 2,-57!", "#4B2E21", { lift: 1.4 }),
+    cut("6,-44! 20,-60 46,-55! 32,-39 18,-37", "#5F7F45", { lift: 2 }),
+    pen("12,-45 26,-50 38,-53", 1.8, "#C9D6A4"),
+], 48, 54, 0.88));
 
 const appleOf = (fill: string, shade: string): Drawing => [
     ...body(blob("50 30 64 23 82 28 90 46 85 70 70 89 58 91 50 88 42 91 30 89 15 70 10 46 18 28 36 23"), fill, shade),
