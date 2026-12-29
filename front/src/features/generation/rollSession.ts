@@ -157,12 +157,13 @@ export function useRollSession(sessionKey: string): RollSession {
     }
     celebrate();
     send({ type: "roll", animated });
-    setRating(0);
     let rolled: PanDto | undefined;
     return run(
       () =>
         request().then((outcome) => {
           uncelebratedRef.current = outcome;
+          // A failed roll leaves the pan before it, with its stars.
+          setRating(0);
           send({ type: "rolled", pan: outcome.pan, levelUp: applyRollOutcome(outcome, sessionKey), events: outcome.events });
           rolled = outcome.pan;
         }),

@@ -1,4 +1,4 @@
-import { type RefObject, useRef } from "react";
+import { type RefObject, useRef, useState } from "react";
 import { rollBanditPan } from "../../../api/generated/endpoints/pans/pans";
 import type { IngredientDto } from "../../../api/generated/model";
 import { askOnce } from "../../../lib/api/askOnce";
@@ -25,6 +25,8 @@ export function useBandit(
     const { state } = roll;
     const spinning = state.phase === "rolling" || state.phase === "revealing";
     const reels = useReels(machineRef, items, options.columns, spinning || state.phase === "result");
+    /** Whether the last pull brought a pan. */
+    const [drew, setDrew] = useState(false);
     const hurriedRef = useRef(false);
     const deafUntilRef = useRef(0);
     const turnDeaf = () => {
@@ -46,6 +48,7 @@ export function useBandit(
                 { animated: true, failure: "generate.banditError" },
             )
             .then((pan) => {
+                setDrew(pan !== undefined);
                 const stood = () => {
                     turnDeaf();
                     if (pan) roll.animationDone();
@@ -67,5 +70,5 @@ export function useBandit(
         else if (state.phase !== "picture" && performance.now() >= deafUntilRef.current && items.length > 0 && options.columns > 0) pull();
     }
 
-    return { roll, spinning, result: state.phase === "result" ? state : null, reels: reels.reels, standing: reels.standing, clock: reels.clock, push, hurry };
+    return { roll, spinning, result: state.phase === "result" ? state : null, drew, reels: reels.reels, standing: reels.standing, clock: reels.clock, push, hurry };
 }

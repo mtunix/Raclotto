@@ -125,9 +125,9 @@ const ACTS: Record<NonNullable<Idea>, (take: Take, pose: Pose) => Partial<Pose>>
     },
     /** The dog's middle is folded like an accordion, and it breathes in. */
     squeeze({ pulled, won }) {
-        const folds = [1.04, 0.86, 0.7, 0.56, 0.44];
+        const folds = [0.94, 0.86, 0.7, 0.56, 0.44];
         if (won === undefined) return pulled < 500 ? {} : { long: pulled < 920 ? folds[Math.floor((pulled - 500) / BEAT)] ?? 0.44 : Math.floor(pulled / (3 * BEAT)) % 2 ? 0.47 : 0.44 };
-        return { long: won < 85 ? 0.8 : won < 170 ? 1.05 : won < 250 ? 0.96 : 1 };
+        return { long: won < 85 ? 0.8 : won < 170 ? 1 : won < 250 ? 0.95 : 1 };
     },
     /** The dog has seen it all, and sleeps until there is something to eat. */
     nap({ pulled, won }) {

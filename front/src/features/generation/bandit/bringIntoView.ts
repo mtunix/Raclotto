@@ -8,6 +8,10 @@ export function bringIntoView(machine: HTMLElement | null) {
     if (!machine) return;
     const { top, bottom } = machine.getBoundingClientRect();
     const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(machine);
+    const slot = machine.querySelector(".bandit-slot");
+    const reel = machine.querySelector(".bandit-reel");
+    // Whoever pulls again from the slip has the button under the finger: it stays there while the reels can be seen.
+    if (slot && reel && slot.getBoundingClientRect().height > 0 && reel.getBoundingClientRect().top >= parseFloat(scrollMarginTop)) return;
     const fits = top >= parseFloat(scrollMarginTop) && bottom + SLIP_PX <= window.innerHeight - parseFloat(scrollMarginBottom);
     if (fits) return;
     machine.scrollIntoView?.({ behavior: behavior(), block: "start" });

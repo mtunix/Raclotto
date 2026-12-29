@@ -209,6 +209,61 @@ it("pulls the lever from the keyboard, and once more from the result", async () 
     expect(turning()).toBe(2);
 });
 
+describe("another pull from the result", () => {
+    const next = { ...rollOutcome, pan: { ...pan, id: pan.id + 1, name: "The next pan" } };
+    const old = () => screen.queryByText(pan.name as string);
+
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    /** One roll done and rated, then the lever pulled again, which `answer` tells the pan. */
+    async function pullAgain(answer: unknown) {
+        renderBandit();
+        await screen.findByRole("button", { name: "generate.banditSpin" });
+        vi.useFakeTimers();
+        pull();
+        await pass(6000);
+        fireEvent.click(screen.getAllByRole("radio")[3].querySelector(".ant-rate-star-second") as HTMLElement);
+        await pass(0);
+        expect(fake.last("POST", "/ratings")?.body).toEqual({ pan_id: pan.id, rating: 4 });
+        fake.on("POST", "/pans/generate/bandit", answer);
+        fireEvent.click(screen.getByRole("button", { name: "generate.banditAgain" }));
+    }
+
+    it("takes the old slip away, and never shows it beside the new reels", async () => {
+        const seen: string[] = [];
+        await pullAgain(next);
+
+        await pass(100);
+        expect(old()?.closest("[inert]")).not.toBeNull();
+        expect(machine().querySelectorAll(".ant-rate-star-full")).toHaveLength(4);
+        await pass(400);
+        expect(old()).not.toBeInTheDocument();
+        const watch = new MutationObserver(() => old() && seen.push("old slip"));
+        watch.observe(machine(), { subtree: true, childList: true, attributes: true });
+        await pass(5000);
+        watch.disconnect();
+
+        expect(seen).toEqual([]);
+        expect(screen.getByRole("heading", { name: "The next pan" })).toBeInTheDocument();
+        expect(machine().querySelectorAll(".ant-rate-star-full")).toHaveLength(0);
+    });
+
+    it("brings the old slip and its stars back when the roll fails, as its pan stands on the reels again", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        await pullAgain(() => {
+            throw Object.assign(new Error("Server error"), { status: 500 });
+        });
+        await pass(5000);
+
+        expect(screen.getByText("generate.banditError")).toBeInTheDocument();
+        expect(old()).toBeInTheDocument();
+        expect(old()?.closest("[inert]")).toBeNull();
+        expect(shown()).toEqual(drawn);
+        expect(machine().querySelectorAll(".ant-rate-star-full")).toHaveLength(4);
+        expect(machine().querySelector(".bandit-confetti")).toBeNull();
+    });
+});
+
 describe("the lever", () => {
     const arm = () => machine().querySelector<HTMLElement>(".bandit-lever")!;
     const drag = async (px: number) => {
