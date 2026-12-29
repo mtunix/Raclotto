@@ -170,6 +170,7 @@
     gap: 2px;
     height: var(--cell);
     padding: 4px 2px;
+    overflow: hidden;
     color: var(--rc-color-ink);
 }
 
@@ -179,9 +180,13 @@
     max-width: 100%;
 }
 
-/* As large as lets its widest word stay whole; a wider one breaks, and none is cut off. */
+/* As large as lets its widest word stay whole; a wider one breaks. What is still too long is whole on the slip (fitsReel). */
 .bandit-cell-name {
+    display: -webkit-box;
     flex: none;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 7;
     max-width: 100%;
     font-size: clamp(11px, (100cqi - 4px) / var(--widest), var(--name-size));
     font-weight: 650;
@@ -206,6 +211,7 @@
 }
 
 .bandit-reels-low .bandit-cell-name {
+    -webkit-line-clamp: 3;
     flex: 1;
     min-width: 0;
     font-size: clamp(11px, (100cqi - 50px) / var(--widest), var(--name-size));
@@ -393,6 +399,16 @@
     font-size: var(--rc-font-size-xl);
     overflow-wrap: anywhere;
 }
+
+.bandit-slip-names {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.bandit-slip-names > li + li { margin-top: 4px; }
 
 .bandit-slip-rate {
     display: flex;

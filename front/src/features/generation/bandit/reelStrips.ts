@@ -75,3 +75,8 @@ export function reelLayout(count: number): ReelLayout {
     if (count <= FEW_REELS) return { narrow: count === 4 ? 2 : 3, wide: count === 6 ? 3 : count, low: false };
     return { narrow: 2, wide: 4, low: true };
 }
+
+/** Whether a name of so many letters can be read whole in one of `count` reels; a longer one is cut short there, and whole on the slip. */
+export function fitsReel(name: string, count: number): boolean {
+    return name.length <= (reelLayout(count).low ? 28 : 60);
+}

@@ -2,7 +2,7 @@
 @media (width <= 991px) {
     .main-action {
         position: sticky;
-        bottom: calc(var(--rc-tab-bar-height) + env(safe-area-inset-bottom) + 12px);
+        bottom: calc(var(--rc-tab-bar-height) + env(safe-area-inset-bottom) + 8px);
         z-index: 10;
     }
 
@@ -10,7 +10,7 @@
     .main-action::before {
         position: absolute;
         z-index: -1;
-        inset: -20px -4px -12px;
+        inset: -20px -4px -8px;
         background: linear-gradient(transparent, var(--ant-color-bg-container) 20px);
         content: "";
         pointer-events: none;

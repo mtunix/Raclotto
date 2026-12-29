@@ -6,6 +6,7 @@ import { CheeseMeter } from "../CheeseMeter";
 import { PreparationTypeCard } from "../PreparationTypeCard/PreparationTypeCard";
 import { RollMoments } from "../RollMoments";
 import type { RollSession } from "../rollSession";
+import { fitsReel } from "./reelStrips";
 
 // As long as the slip takes to slide back in (bandit.css).
 const SLIDE_MS = 400;
@@ -27,6 +28,7 @@ export function BanditSlip({ roll }: { roll: RollSession }) {
         return () => clearTimeout(cleared);
     }, [over]);
     const pan = printed?.pan;
+    const cutShort = pan?.ingredients.map(({ name }) => displayName(name, t)).filter((name) => !fitsReel(name, pan.ingredients.length)) ?? [];
 
     return (
         <div className="bandit-slot" data-open={(!over && printed !== null) || undefined}>
@@ -37,6 +39,12 @@ export function BanditSlip({ roll }: { roll: RollSession }) {
                 {printed && pan && (
                     <div key={pan.id} className="bandit-slip" data-old={result === null || undefined} inert={result === null}>
                         <h2 className="bandit-slip-name">{displayName(pan.name, t)}</h2>
+                        {cutShort.length > 0 && (
+                            <ul className="bandit-slip-names">
+                                {/* eslint-disable-next-line @eslint-react/no-array-index-key -- two may have the same name, and none moves */}
+                                {cutShort.map((name, index) => <li key={index}>{name}</li>)}
+                            </ul>
+                        )}
                         <RollMoments pan={pan} sessionKey={sessionKey} leveledUp={printed.leveledUp} events={printed.events} />
                         {pan.preparation_type && <PreparationTypeCard preparationType={pan.preparation_type} />}
                         {pan.rolled_cheese && pan.cheese_level !== null && <CheeseMeter level={pan.cheese_level} />}

@@ -1,5 +1,5 @@
 import { ingredientsForUser } from "../../../lib/api/__fixtures__/backendResponses";
-import { cellsOf, dealReels, OVERRUN, reelLayout } from "./reelStrips";
+import { cellsOf, dealReels, fitsReel, OVERRUN, reelLayout } from "./reelStrips";
 
 const [potato, pork, aioli, leek] = ingredientsForUser;
 const pantry = Array.from({ length: 40 }, (_, id) => ({ ...potato, id, name: `Ingredient ${id}` }));
@@ -46,4 +46,11 @@ it("keeps names wide enough to read on a phone", () => {
         const { narrow, low } = reelLayout(count);
         expect(narrow).toBeLessThanOrEqual(low ? 2 : 3);
     }
+});
+
+it("knows which names a low reel cuts short", () => {
+    expect(fitsReel("Kräuterbutter", 19)).toBe(true);
+    expect(fitsReel("Preiselbeer-Meerrettich-Sahnesoße", 5)).toBe(true);
+    expect(fitsReel("Preiselbeer-Meerrettich-Sahnesoße", 8)).toBe(false);
+    expect(fitsReel("x".repeat(100), 3)).toBe(false);
 });
