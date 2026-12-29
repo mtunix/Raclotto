@@ -29,3 +29,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0020](0020-let-an-address-try-many-links.md) | Let an address try many links | accepted | 2026-12-24 |
 | [0021](0021-name-a-roll-and-a-join-so-they-happen-once.md) | Name a roll and a join, so they happen once | accepted | 2026-12-24 |
 | [0022](0022-declare-each-events-data-once.md) | Declare each event's data once | accepted | 2026-12-24 |
+| [0024](0024-give-surprises-a-rhythm.md) | Give surprises a rhythm | accepted | 2026-12-29 |
