@@ -5,6 +5,7 @@ import { useGetAvailableCounts } from "../../api/generated/endpoints/ingredients
 import { countOr } from "./countOr";
 import { RollOptions } from "./RollOptions";
 import { PanIcon } from "../../shared/icons/DomainIcons";
+import "./mainAction.css";
 import styles from "./GenerateView/GenerateView.module.css";
 import type { RollCount } from "./GenerateView/useClassicRollCounts";
 import { useCurrentSession } from "../../shared/currentSession";
@@ -67,7 +68,7 @@ export function ClassicRollView({
         rollCheese={rollCheese}
         onRollCheeseChange={setRollCheese}
       />
-      <div className={styles.rollAction}>
+      <div className={`${styles.rollAction} main-action`}>
         <Button type="primary" size="large" block icon={<PanIcon />} onClick={onGenerateClicked} disabled={!canGenerate}>
           {t("generate.generateButton")}
         </Button>

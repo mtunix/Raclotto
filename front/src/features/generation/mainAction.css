@@ -1,0 +1,18 @@
+/* On a phone the button a view is for stays above the tab bar, whatever notice stands over the page. */
+@media (width <= 991px) {
+    .main-action {
+        position: sticky;
+        bottom: calc(var(--rc-tab-bar-height) + env(safe-area-inset-bottom) + 12px);
+        z-index: 10;
+    }
+
+    /* What it lies on fades out above it, and doesn't show through a disabled button or under it. */
+    .main-action::before {
+        position: absolute;
+        z-index: -1;
+        inset: -20px -4px -12px;
+        background: linear-gradient(transparent, var(--ant-color-bg-container) 20px);
+        content: "";
+        pointer-events: none;
+    }
+}
