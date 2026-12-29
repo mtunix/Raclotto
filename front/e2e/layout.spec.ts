@@ -35,3 +35,11 @@ test.describe("signed out", () => {
     await expect(page.locator('input[type="file"]')).toBeHidden();
   });
 });
+
+// Which of two rules wins depends on what comes first: the app's stylesheet, then antd's styles and the page's own.
+test("antd's styles and a page's own win over the app's general ones", async ({ page }) => {
+  const session = await createSession(page);
+  await page.goto(`/${session.id}/profile`);
+  await expect(page.locator("h2.ant-typography").first()).toHaveCSS("font-weight", "600");
+  await expect(page.locator(".key-figure-content").first()).toHaveCSS("font-weight", "600");
+});
