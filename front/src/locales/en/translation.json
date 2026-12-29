@@ -331,6 +331,15 @@
       "pan_swap": "Pan swap: it was {{first}} and {{second}}.",
       "sauce_roulette": "Sauce roulette: it was {{first}} and {{second}}."
     },
+    "yours": {
+      "pan_swap_one": "Swap pans with {{name}}! You both rolled within {{count}} minute of each other.",
+      "pan_swap_other": "Swap pans with {{name}}! You both rolled within {{count}} minutes of each other.",
+      "sauce_roulette": "Sauce roulette! Swap your sauces with {{name}}.",
+      "twin_pan_one": "Twin pans! You and {{name}} in {{place}} rolled the same fillings within {{count}} minute of each other.",
+      "twin_pan_other": "Twin pans! You and {{name}} in {{place}} rolled the same fillings within {{count}} minutes of each other.",
+      "golden_pan": "Golden pan! Whoever rolls next after you earns double XP.",
+      "round": "You rolled a round. Your pan is ready!"
+    },
     "tradedPans": "That means “{{first}}” and “{{second}}”.",
     "goldenPanClaimed": "Golden pan! {{name}} rolled next after {{finder}} and earned double XP.",
     "cheeseStrikeUntil": "Cheese strike until {{time}}: no rolled cheese until then.",

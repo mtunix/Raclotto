@@ -159,6 +159,18 @@ it('says on the dashboard, which the table may see, only that there is a message
     expect(screen.getByText('pans')).toBeInTheDocument();
 });
 
+it('tells the user in the second person of what is about them, but not on the dashboard, which speaks to the table', async () => {
+    useAuthStore.setState({ user: me });
+    pendingEvents = [sessionEvent('golden_pan', { user_id: me.id, user_name: 'Ada' }, { id: 903 })];
+    const current = inSession();
+    const { router } = renderRoutes(routes, `/${current.id}/history`, { sharedCache: true });
+    expect(await screen.findByText('events.yours.golden_pan')).toBeInTheDocument();
+
+    await act(() => router.navigate(`/${current.id}/dashboard`));
+
+    expect(screen.getByText('events.types.golden_pan.message')).toBeInTheDocument();
+});
+
 it('reminds a guest to keep their account and leads to the settings', async () => {
     useAuthStore.setState({ user: { ...me, is_guest: true } });
     const current = inSession();

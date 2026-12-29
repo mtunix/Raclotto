@@ -115,6 +115,37 @@ describe("the notice", () => {
         expect(noticeMessage(twins, t)).toBe(eventMessage(twins, t));
     });
 
+    it("speaks to whoever an event is about, and of them to the others", () => {
+        const said = (event: EventDto) => [1, 2, 3].map((userId) => noticeMessage(event, t, userId));
+        const swap = sessionEvent("pan_swap", tradeData({ pan1_name: "Crispy", pan2_name: "Bold" }));
+        const roulette = sessionEvent("sauce_roulette", tradeData());
+        const known = sessionEvent("twin_pan", { ...twins.data!, pan1_user_id: 1, pan2_user_id: 2 });
+        const rolled = sessionEvent("round", { ...round.data!, user_id: 1 });
+
+        expect(said(swap)).toEqual([
+            'events.yours.pan_swap {"name":"Ben","count":10} events.tradedPans {"first":"Crispy","second":"Bold"}',
+            'events.yours.pan_swap {"name":"Ada","count":10} events.tradedPans {"first":"Bold","second":"Crispy"}',
+            eventMessage(swap, t),
+        ]);
+        expect(said(roulette)).toEqual([
+            'events.yours.sauce_roulette {"name":"Ben"}', 'events.yours.sauce_roulette {"name":"Ada"}', eventMessage(roulette, t),
+        ]);
+        expect(said(known)).toEqual([
+            'events.yours.twin_pan {"name":"Ben","place":"Garden","count":15}',
+            'events.yours.twin_pan {"name":"Ada","place":"Kitchen","count":15}',
+            eventMessage(known, t),
+        ]);
+        expect(said(promised)).toEqual(["events.yours.golden_pan", eventMessage(promised, t), eventMessage(promised, t)]);
+        expect(said(rolled)).toEqual(["events.yours.round", 'events.round.ready {"name":"Ada"}', 'events.round.ready {"name":"Ada"}']);
+    });
+
+    it("speaks of everybody where old events don't say who they are, and of whoever rolled both twins", () => {
+        const both = sessionEvent("twin_pan", { ...twins.data!, pan1_user_id: 1, pan2_user_id: 1 });
+
+        expect([twins, both].map((event) => noticeMessage(event, t, 1))).toEqual(Array(2).fill(eventMessage(twins, t)));
+        expect(noticeMessage(round, t, 1)).toBe('events.round.ready {"name":"Ada"}');
+    });
+
     it("leaves out what a toast, a card or a notice of its own shows, and a golden pan somebody got", () => {
         const warning = sessionEvent("allergen_added", null);
 
