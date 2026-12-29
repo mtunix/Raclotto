@@ -176,7 +176,8 @@ export const crane: Scene = {
       if (!closed) lie(0, 7);
       if (!catching) showClaw();
       const shut = easeOut(ramp(r, 1.06, 1.34)) - 0.05 * hump(ramp(r, 1.3, 1.5));
-      if (shut > 0) p.sprite(BLIND, 0, -3 - (1 - shut) * 116);
+      // Unrolled from the top of the window.
+      if (shut > 0) p.sprite(BLIND, 0, -3 - (1 - shut) * 52, 1, 0, shut);
       p.sprite(box.front, 0, 0);
 
       // Somebody plays this, and takes it seriously.
