@@ -124,6 +124,9 @@ const SMEAR = Array.from({ length: SMEAR_PICTURES + 1 }, (_, i) => ({
 const canAnimate = (strip: HTMLElement) =>
     typeof strip.animate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** What moves now. Asking the elements for it would have the browser work out every style anew, once per reel. */
+const moving = new WeakMap<HTMLElement, Animation>();
+
 /**
  * Turns `strips`, each of `cells[i]` cells and standing at `from[i]`, and shows the `smears` over them while they are too
  * fast to be read. Where motion isn't wanted, or possible, they stay.
@@ -133,12 +136,17 @@ export function turn(strips: readonly HTMLElement[], cells: readonly number[], f
     const begin = now();
     const reels: ({ since: number; start: number; runUp: Frame[] } | undefined)[] = [];
     const release = (reel: number) => {
-        for (const moved of [strips[reel], smears[reel]]) moved?.getAnimations?.().forEach((animation) => animation.cancel());
+        for (const moved of [strips[reel], smears[reel]]) {
+            moving.get(moved)?.cancel();
+            moving.delete(moved);
+        }
     };
     const smear = (reel: number, begins: number, ends: number) => {
         const duration = SMEAR_PICTURES * PICTURE_MS;
-        const shown = smears[reel]?.animate(SMEAR, { duration, iterations: Math.max(0, ends - begins) / duration });
-        if (shown) shown.startTime = begins;
+        if (!smears[reel]) return;
+        const animation = smears[reel].animate(SMEAR, { duration, iterations: Math.max(0, ends - begins) / duration });
+        animation.startTime = begins;
+        moving.set(smears[reel], animation);
     };
 
     const play = (reel: number, frames: Frame[]) => {
@@ -154,6 +162,7 @@ export function turn(strips: readonly HTMLElement[], cells: readonly number[], f
             { duration, fill: "both" },
         );
         animation.startTime = start;
+        moving.set(strips[reel], animation);
     };
 
     strips.forEach((strip, reel) => {

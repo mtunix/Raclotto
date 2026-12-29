@@ -69,6 +69,8 @@ export function SlotMachine({ ref, reels, items, standing, clock, phase, golden,
     const shop = useMemo(() => (measured ? openPaintShop() : null), [measured, plan.width, night]);
     useEffect(() => () => shop?.close(), [shop]);
     const pictures = useMemo(() => picturesFor(plan, night), [plan, night]);
+    // The slip shows these at once when it comes out.
+    useEffect(() => pictures.onSlip.forEach((job) => shop?.order(job, RANK.later)), [shop, pictures]);
     const painting = useMemo(() => ({ shop, pictures }), [shop, pictures]);
     const caps = useMemo(() => capsOf(plan, castOf(plan).cat.x), [plan]);
     const spinning = phase === "spinning";

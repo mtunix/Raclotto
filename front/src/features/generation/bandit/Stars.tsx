@@ -1,3 +1,4 @@
+import { StarFilled, StarOutlined } from "@ant-design/icons";
 import { Rate } from "antd";
 import { useTranslation } from "react-i18next";
 import { Cutout } from "./Cutout";
@@ -19,7 +20,7 @@ export function Stars({ value, onChange }: { value: number; onChange: (stars: nu
             aria-label={t("common.rate")}
             character={({ index = 0, value: given = 0 }) => (
                 <span className="bandit-star">
-                    {!painted && (given > index ? "\u2605" : "\u2606")}
+                    {!painted && (given > index ? <StarFilled /> : <StarOutlined />)}
                     <Cutout job={star(false, index)} rank={RANK.lights} x={HALF} y={HALF} className={given > index ? "bandit-hidden" : ""} />
                     <Cutout job={star(true, index)} rank={RANK.lights} x={HALF} y={HALF} className={given > index ? "" : "bandit-hidden"} />
                 </span>

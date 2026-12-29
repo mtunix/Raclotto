@@ -58,6 +58,9 @@ export function picturesFor(plan: BoxPlan, night: boolean) {
     const strip = (y: number, height: number) => ({ box: { x: 0, y, width, height } });
     const kind = (gold = false) => `${low ? "low" : "tall"}${gold ? ":gold" : ""}`;
 
+    const torn = job("torn", lamp, () => tornArt(SLIP), { box: { x: 0, y: 0, width: SLIP, height: TORN } });
+    const star = (given: boolean, seed: number) => job(`star:${given}:${seed}`, lamp, () => starArt(given, seed), { loose: given });
+
     return {
         back: (gold: boolean) => job(`back:${kind(gold)}`, lamp, () => backArt(plan, gold), strip(0, lid + 20)),
         sign: (caps: readonly Cap[], gold: boolean) => job(`sign:${kind(gold)}:${rows[0].y}`, lamp, () => signArt(plan, caps, gold), strip(lid - 6, rows[0].y - lid + 6)),
@@ -120,8 +123,10 @@ export function picturesFor(plan: BoxPlan, night: boolean) {
         folds: plain("folds", () => onPage(foldsArt(dog.folds, dog.scale), lamp)),
         tail: (wag: 0 | 1) => plain(`tail:${wag}`, () => onPage(tailArt(wag, dog.scale), lamp)),
         lamp: plain("lamp", () => lampArt(lid - 14)),
-        torn: job("torn", lamp, () => tornArt(SLIP), { box: { x: 0, y: 0, width: SLIP, height: TORN } }),
-        star: (given: boolean, seed: number) => job(`star:${given}:${seed}`, lamp, () => starArt(given, seed), { loose: given }),
+        torn,
+        star,
+        /** What the slip shows once it comes out. */
+        onSlip: [torn, ...[false, true].flatMap((given) => [0, 1, 2, 3, 4].map((seed) => star(given, seed)))],
     };
 }
 export type Pictures = ReturnType<typeof picturesFor>;

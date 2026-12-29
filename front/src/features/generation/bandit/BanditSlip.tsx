@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button, ConfigProvider, Flex, type ThemeConfig, theme } from "antd";
 import { useTranslation } from "react-i18next";
 import { displayName } from "../../../shared/displayName";
@@ -42,6 +42,8 @@ export function BanditSlip({ roll }: { roll: RollSession }) {
         const cleared = setTimeout(() => setPrinted(null), SLIDE_MS);
         return () => clearTimeout(cleared);
     }, [over]);
+    // The machine cheers first: with the slip in the same task, a slow phone would drop pictures over it.
+    const shown = useDeferredValue(printed);
     const slipRef = useRef<HTMLDivElement>(null);
     // The dachshund pulls it out by as many pixels as it is high, which CSS alone can't tell it.
     useLayoutEffect(() => {
@@ -52,17 +54,17 @@ export function BanditSlip({ roll }: { roll: RollSession }) {
         const observer = new ResizeObserver(measure);
         observer.observe(slip);
         return () => observer.disconnect();
-    }, [printed]);
-    const pan = printed?.pan;
+    }, [shown]);
+    const pan = shown?.pan;
     const cutShort = pan?.ingredients.map(({ name }) => displayName(name, t)).filter((name) => !fitsReel(name, pan.ingredients.length)) ?? [];
 
     return (
         <ConfigProvider theme={INK}>
-            <div className="bandit-slot" data-open={(!over && printed !== null) || undefined}>
+            <div className="bandit-slot" data-open={(!over && shown !== null) || undefined}>
                 <p role="status" className="bandit-told">
                     {result && `${t("generate.yourPan")}: ${displayName(result.pan.name, t)}. ${t("generate.inThisPan")}: ${result.pan.ingredients.map(({ name }) => displayName(name, t)).join(", ")}`}
                 </p>
-                {printed && pan && (
+                {shown && pan && (
                     <Flex ref={slipRef} vertical key={pan.id} className="bandit-slip" data-old={result === null || undefined} inert={result === null}>
                         <h2 className="bandit-slip-name">{displayName(pan.name, t)}</h2>
                         {cutShort.length > 0 && (
@@ -71,7 +73,7 @@ export function BanditSlip({ roll }: { roll: RollSession }) {
                                 {cutShort.map((name, index) => <li key={index}>{name}</li>)}
                             </ul>
                         )}
-                        <RollMoments pan={pan} sessionKey={sessionKey} leveledUp={printed.leveledUp} events={printed.events} />
+                        <RollMoments pan={pan} sessionKey={sessionKey} leveledUp={shown.leveledUp} events={shown.events} />
                         {pan.preparation_type && <PreparationTypeCard preparationType={pan.preparation_type} />}
                         {pan.rolled_cheese && pan.cheese_level !== null && <CheeseMeter level={pan.cheese_level} />}
                         <div className="bandit-slip-rate">
