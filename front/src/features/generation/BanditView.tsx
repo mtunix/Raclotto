@@ -44,14 +44,23 @@ export function BanditView(props: BanditViewProps) {
         return () => onBusyChange?.(false);
     }, [busy, onBusyChange]);
     useEffect(() => {
-        if (spinning) bringIntoView(machineRef.current);
+        if (!spinning) return;
+        // Measured in the pull's own task, the page would be laid out twice in it.
+        const next = requestAnimationFrame(() => bringIntoView(machineRef.current));
+        return () => cancelAnimationFrame(next);
     }, [spinning]);
 
     const won = result !== null;
     useEffect(() => {
         if (!won) return;
         const out = setTimeout(() => bringSlipIntoView(machineRef.current), SLIP_OUT_MS);
-        return () => clearTimeout(out);
+        // Nothing moves away from under a finger that is already on it.
+        const stay = () => clearTimeout(out);
+        window.addEventListener("pointerdown", stay);
+        return () => {
+            stay();
+            window.removeEventListener("pointerdown", stay);
+        };
     }, [won]);
     const optionsRef = useRef<HTMLDivElement>(null);
     const keepPlace = useSteadyPlace(optionsRef, columns);

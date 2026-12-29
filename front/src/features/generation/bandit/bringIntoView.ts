@@ -15,12 +15,16 @@ export function bringIntoView(machine: HTMLElement | null) {
 
 /** Scrolls on as far as it takes to show the slip that came out of `machine` down to its stars, but not past its title. */
 export function bringSlipIntoView(machine: HTMLElement | null) {
-    const slip = machine?.querySelector(".bandit-slip");
+    const slot = machine?.querySelector(".bandit-slot");
+    const slip = slot?.querySelector(".bandit-slip");
     const stars = slip?.querySelector(".bandit-stars");
-    if (!machine || !slip || !stars) return;
+    if (!machine || !slot || !slip || !stars) return;
     const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(machine);
-    const below = stars.getBoundingClientRect().bottom + parseFloat(scrollMarginBottom) - window.innerHeight;
-    const above = slip.getBoundingClientRect().top - parseFloat(scrollMarginTop);
+    // Out all the way, which it may not be yet, its title is at the slot.
+    const title = slot.getBoundingClientRect().top;
+    const down = stars.getBoundingClientRect().bottom - slip.getBoundingClientRect().top;
+    const below = title + down + parseFloat(scrollMarginBottom) - window.innerHeight;
+    const above = title - parseFloat(scrollMarginTop);
     const top = Math.min(below, above);
     if (top > 0) window.scrollBy?.({ behavior: behavior(), top });
 }
