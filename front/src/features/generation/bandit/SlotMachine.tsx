@@ -29,6 +29,8 @@ interface SlotMachineProps {
     phase: MachinePhase;
     /** The machine pays out in gold. */
     golden: boolean;
+    /** It throws confetti once it has won. */
+    pays: boolean;
     canSpin: boolean;
     /** The lever pulled or the button pushed, which means what the button says. */
     onPush: () => void;
@@ -60,7 +62,7 @@ function PushButton({ place, phase, disabled, onPush }: { place: CSSProperties; 
 }
 
 /** The one-armed bandit somebody built from a box: sign, reels, lever and button. It stays where it is, whatever it does. */
-export function SlotMachine({ ref, reels, items, standing, clock, phase, golden, canSpin, onPush, onHurry, children }: SlotMachineProps) {
+export function SlotMachine({ ref, reels, items, standing, clock, phase, golden, pays, canSpin, onPush, onHurry, children }: SlotMachineProps) {
     const { t } = useTranslation();
     const night = usePrefersDark();
     const { plan, measured } = useBoxPlan(ref, reels.length);
@@ -151,7 +153,7 @@ export function SlotMachine({ ref, reels, items, standing, clock, phase, golden,
                 </div>
                 {children}
                 <Dachshund plan={plan} />
-                {phase === "won" && <Confetti plan={plan} />}
+                {phase === "won" && pays && <Confetti plan={plan} />}
             </section>
         </PaintingContext>
     );

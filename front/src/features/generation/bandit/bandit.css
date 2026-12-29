@@ -4,6 +4,8 @@
  * `opacity` alone, a picture at a time.
  */
 .bandit {
+    --slip: 0px;
+
     position: relative;
     max-width: 660px;
     margin: 0 auto 16px;
@@ -323,8 +325,6 @@
 
 /* The slip comes out below the button and pushes nothing that anybody is looking at. */
 .bandit-slot {
-    --slip: 0px;
-
     position: relative;
     z-index: 9;
     width: min(calc(100% - 2 * clamp(14px, 7.4%, 40px)), 420px);
@@ -336,7 +336,8 @@
     overflow: hidden;
 }
 
-.bandit-slot[data-open] { height: calc(var(--slip) + 20px); }
+.bandit-slot[data-open],
+.bandit-slot[data-held] { height: calc(var(--slip) + 20px); }
 
 .bandit-told {
     position: absolute;
@@ -351,8 +352,8 @@
 /* Torn from a squared pad. Its lower end comes out first: that is what the dachshund has between its teeth. */
 .bandit-slip {
     position: absolute;
+    top: 0;
     right: 8px;
-    bottom: 20px;
     left: 8px;
     gap: 10px;
     padding: 18px 14px 20px;
@@ -371,9 +372,7 @@
     content: "";
 }
 
-.bandit-slip[data-old] {
-    opacity: 0.45;
-}
+.bandit-slip[data-leaving] { transform: translateY(calc(-100% - 20px)); }
 
 .bandit-slip-end {
     position: absolute;
@@ -490,7 +489,11 @@
     pointer-events: none;
 }
 
-.bandit-slot[data-open] + .bandit-dog { margin-top: -16px; }
+.bandit-slot[data-open] + .bandit-dog,
+.bandit-slot[data-held] + .bandit-dog { margin-top: -16px; }
+
+/* It goes along to the box and leaves the slip's room below. */
+.bandit-slot[data-held] + .bandit-dog { transform: translateY(calc(-4px - var(--slip))); }
 
 .bandit-confetti {
     position: absolute;
@@ -529,6 +532,18 @@
 @media (prefers-reduced-motion: no-preference) {
     .bandit-slot { transition: height 0.4s steps(5); }
     .bandit-slot[data-open] { transition: height 0.6s steps(7) 0.35s; }
+
+    /* In step with the slot and with each other, also where a roll that failed turns them back halfway. */
+    .bandit-slip {
+        transition: transform 0.6s steps(7) 0.35s;
+
+        @starting-style { transform: translateY(calc(-100% - 20px)); }
+    }
+
+    .bandit-slip[data-leaving] { transition: transform 0.4s steps(5); }
+
+    .bandit-dog { transition: transform 0.6s steps(7) 0.35s; }
+    .bandit-slot[data-held] + .bandit-dog { transition: transform 0.4s steps(5); }
 
     .bandit[data-phase="spinning"] .bandit-box { animation: bandit-rattle 0.5s steps(1) infinite; }
 

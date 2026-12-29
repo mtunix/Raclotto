@@ -82,6 +82,7 @@ export function BanditView(props: BanditViewProps) {
                 standing={bandit.standing}
                 phase={spinning ? "spinning" : result ? "won" : "resting"}
                 golden={result?.pan.highlights.includes("golden_pan") ?? false}
+                pays={bandit.drew}
                 canSpin={spinning || columns > 0}
                 onPush={bandit.push}
                 onHurry={bandit.hurry}
