@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { IngredientDto } from "../../../api/generated/model";
-import { IngredientArt } from "../../../shared/ingredientArt/IngredientArt";
-import type { Drawing } from "../../../shared/ingredientArt/drawing";
-import { PAN_ART } from "../stage/panArt";
+import { type Drawing, GRID } from "../../../shared/ingredientArt/drawing";
+import { drawingOf } from "../../../shared/ingredientArt/ingredientArt";
+import { PAN_ART, PAN_MIDDLE, PIECE, seat } from "../stage/panArt";
 import type { RollStage as Stage } from "./useRollStage";
 import styles from "./RollStage.module.css";
 
@@ -34,23 +34,32 @@ export function RollStage({ stage: { up, fading, skip }, drawn }: RollStageProps
 function Still({ drawn }: { drawn: IngredientDto[] }) {
   return (
     <div className={styles.still} aria-hidden>
-      <div className={styles.pan}>
-        <svg viewBox="0 0 72 70" focusable="false">
-          <Shapes of={PAN_ART.back} />
-          <g transform={`translate(0 ${PAN_ART.frontAt})`}>
-            <Shapes of={PAN_ART.front} />
-          </g>
-        </svg>
-        <div className={styles.drawn} data-count={drawn.length > 6 ? "many" : "few"}>
-          {drawn.map((ingredient) => (
-            <IngredientArt key={ingredient.id} ingredient={ingredient} className={styles.piece} />
+      <svg viewBox="0 0 72 70" className={styles.pan} focusable="false">
+        <Shapes of={PAN_ART.back} />
+        <g key={drawn.length} className={styles.drawn}>
+          {drawn.map((ingredient, index) => (
+            <g key={ingredient.id} transform={seated(index, drawn.length)}>
+              <Shapes of={drawingOf(ingredient)} />
+            </g>
           ))}
-        </div>
-      </div>
+        </g>
+        <g transform={`translate(0 ${PAN_ART.frontAt})`}>
+          <Shapes of={PAN_ART.front} />
+        </g>
+      </svg>
     </div>
   );
 }
 
+function seated(index: number, count: number): string {
+  const { x, y, scale, turn } = seat(index, count);
+  const middle = GRID / 2;
+  return `translate(${PAN_MIDDLE.x + x} ${PAN_MIDDLE.y + y}) rotate(${(turn * 180) / Math.PI}) scale(${(scale * PIECE) / GRID}) translate(${-middle} ${-middle})`;
+}
+
 function Shapes({ of }: { of: Drawing }) {
-  return of.map((shape) => <path key={shape.d} fill="none" strokeLinecap="round" strokeLinejoin="round" {...shape} />);
+  return of.map((shape, index) => (
+    // eslint-disable-next-line @eslint-react/no-array-index-key -- a shape is its place in the drawing
+    <path key={index} fill="none" strokeLinecap="round" strokeLinejoin="round" {...shape} />
+  ));
 }

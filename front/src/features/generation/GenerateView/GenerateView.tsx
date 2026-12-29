@@ -77,8 +77,9 @@ export function GenerateView() {
 
       <RollSessionModals roll={panRoll} />
 
-      {(state.phase === "idle" || state.phase === "picture") && (
-        <div className={styles.page} onPointerDownCapture={onPointerDown}>
+      {/* Stays until the stage is gone: taking it down on the tap would cost the scene its first frames. */}
+      {(state.phase !== "result" || stage.up) && (
+        <div className={styles.page} inert={state.phase === "rolling" || state.phase === "revealing"} onPointerDownCapture={onPointerDown}>
           <aside className={styles.side}>
             <IngredientOfTheHourCard sessionKey={sessionKey} optIn />
           </aside>

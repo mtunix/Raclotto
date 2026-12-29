@@ -58,35 +58,16 @@
   display: grid;
   height: 100%;
   place-items: center;
-  background: var(--rc-color-page-bg);
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rc-color-gold) 34%, var(--rc-color-page-bg)), var(--rc-color-page-bg) 75%);
 }
 
 .pan {
-  position: relative;
+  display: block;
   width: min(84vw, 62vh);
 }
 
-.pan svg {
-  display: block;
-  width: 100%;
-}
-
-/* The inside of the pan, as shares of its drawing. */
 .drawn {
-  position: absolute;
-  inset: 8% 15% 54%;
-  display: flex;
-  flex-wrap: wrap;
-  place-content: center;
   animation: appear 0.25s ease-out;
-}
-
-.pan .piece {
-  width: 24%;
-}
-
-.drawn[data-count="many"] .piece {
-  width: 16%;
 }
 
 @keyframes appear {

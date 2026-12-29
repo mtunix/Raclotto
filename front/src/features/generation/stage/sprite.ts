@@ -1,4 +1,5 @@
 import type { Drawing } from "../../../shared/ingredientArt/drawing";
+import { PIECE } from "./panArt";
 
 /** A drawing with its size on the stage: what the atlas paints once and a picture shows any number of times. */
 export interface Sprite {
@@ -14,9 +15,6 @@ export interface Sprite {
   /** Painted with no more than this many dots across, for the looks of an old video game. */
   dots?: number;
 }
-
-/** How wide an ingredient is at scale 1. */
-export const PIECE = 20;
 
 /** A prop, drawn in stage units. */
 export function prop(width: number, height: number, art: Drawing, originX = width / 2, originY = height / 2): Sprite {

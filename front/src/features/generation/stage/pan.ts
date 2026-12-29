@@ -1,6 +1,6 @@
 import { TAU, clamp, cycle, easeInOut, easeOut, easeOutBack, flash, hump, lerp, ramp, ring } from "./motion";
 import { type Color, type Picture, mixColor } from "./picture";
-import { LINE, PAN_ART, ink } from "./panArt";
+import { LINE, PAN_ART, PAN_MIDDLE, ink, seat } from "./panArt";
 import type { Moment } from "./scene";
 import { type Sprite, prop } from "./sprite";
 
@@ -21,8 +21,8 @@ export interface Pose {
 }
 export const HOME: Pose = { x: 0, y: 2, scale: 1.2, turn: 0 };
 
-const PAN_BACK = prop(72, 38, PAN_ART.back, 36, 19);
-const PAN_FRONT = prop(72, 40, PAN_ART.front, 36, 19 - PAN_ART.frontAt);
+const PAN_BACK = prop(72, 38, PAN_ART.back, PAN_MIDDLE.x, PAN_MIDDLE.y);
+const PAN_FRONT = prop(72, 40, PAN_ART.front, PAN_MIDDLE.x, PAN_MIDDLE.y - PAN_ART.frontAt);
 
 /** A flat star with four points, for sparkles. */
 export const SPARKLE = prop(10, 10, [{ d: "M5 0Q5.6 4.4 10 5 5.6 5.6 5 10 4.4 5.6 0 5 4.4 4.4 5 0Z", fill: "#FFFFFF" }]);
@@ -42,38 +42,6 @@ const COIN = prop(12, 12, [
 
 /** What any scene may need, whatever it shows itself. */
 export const COMMON: readonly Sprite[] = [PAN_BACK, PAN_FRONT, SPARKLE, PUFF, COIN];
-
-/** A place in the pan, relative to its middle. */
-export interface Seat {
-  x: number;
-  y: number;
-  /** An ingredient's scale there. */
-  scale: number;
-  turn: number;
-}
-
-/** Where the `index`th of `count` ingredients sits. The back row comes first, as it is drawn first. */
-export function seat(index: number, count: number): Seat {
-  const rows = count <= 3 ? 1 : count <= 8 ? 2 : 3;
-  const perRow = Math.ceil(count / rows);
-  const inBack = count - perRow * (rows - 1);
-  const row = index < inBack ? 0 : 1 + Math.floor((index - inBack) / perRow);
-  const inRow = row === 0 ? inBack : perRow;
-  const column = row === 0 ? index : (index - inBack) % perRow;
-  const scale = count <= 1 ? 1.3 : count <= 3 ? 1.1 : count <= 6 ? 1.08 : count <= 8 ? 0.9 : Math.min(0.72, 3.6 / perRow);
-  const width = PIECE_WIDTH * scale;
-  const depth = rows === 1 ? 0 : row / (rows - 1) - 0.5;
-  // Kept within the rim, which is narrower at the back; many overlap.
-  const room = 51 + depth * 6 - width;
-  const step = inRow > 1 ? Math.min(width * 0.98, room / (inRow - 1)) : 0;
-  return {
-    x: (column - (inRow - 1) / 2) * step,
-    y: (rows === 1 ? 1.5 : rows === 2 ? 0 : -1) + depth * (rows === 2 ? 12 : 15),
-    scale,
-    turn: (((index * 7) % 5) - 2) * 0.05,
-  };
-}
-const PIECE_WIDTH = 20;
 
 /** Where something is on its way, in the stage's units. */
 export interface Flight {
