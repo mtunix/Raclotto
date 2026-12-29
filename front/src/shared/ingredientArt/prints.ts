@@ -27,7 +27,8 @@ function printed(width: number, height: number, fineness: number, paint: (brush:
     return { image: made.canvas, acrossX: 1 / fineness, acrossY: 1 / fineness };
 }
 
-function toned(width: number, height: number, tone: (x: number, y: number, set: (red: number, green: number, blue: number, alpha: number) => void) => void) {
+/** Tones a tile pixel by pixel, some rows at each step: on a phone all of them are felt. */
+function* toned(width: number, height: number, tone: (x: number, y: number, set: (red: number, green: number, blue: number, alpha: number) => void) => void): Generator<void, ReturnType<typeof easel>> {
     const made = easel(width, height);
     if (!made) return null;
     const image = made.brush.createImageData(width, height);
@@ -38,17 +39,21 @@ function toned(width: number, height: number, tone: (x: number, y: number, set: 
         image.data[at + 2] = blue;
         image.data[at + 3] = alpha;
     };
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++, at += 4) tone(x, y, set);
+    for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++, at += 4) tone(x, y, set);
+        if (y % ROWS === ROWS - 1) yield;
+    }
     made.brush.putImageData(image, 0, 0);
     return made;
 }
 
+const ROWS = 12;
 const TOOTH = 288;
 
 /** The tooth of the paper and the fibres in it, as light and dark to lay over a colour; one of its pixels is one of the screen. */
-function tooth(): Tile | null {
+function* tooth(): Generator<void, Tile | null> {
     const rough = (x: number, y: number) => scatter(x % TOOTH, y % TOOTH, 8);
-    const made = toned(TOOTH, TOOTH, (x, y, set) => {
+    const made = yield* toned(TOOTH, TOOTH, (x, y, set) => {
         const relief = rough(x, y) + rough(x + 1, y) + rough(x, y + 1) - rough(x + 2, y + 2) - rough(x + 3, y + 2) - rough(x + 2, y + 3);
         const tone = relief > 0 ? 255 : 30;
         set(tone, tone, tone, Math.min(44, Math.abs(relief) * 8.5));
@@ -73,9 +78,9 @@ function tooth(): Tile | null {
 const PLANK = 215;
 
 /** Two planks, their grain along y; stretched, as nothing in them is fine that way. */
-function wood(): Tile | null {
+function* wood(): Generator<void, Tile | null> {
     const [wide, high, stretch] = [PLANK * 2, 120, 5];
-    const made = toned(wide, high, (x, row, set) => {
+    const made = yield* toned(wide, high, (x, row, set) => {
         const plank = Math.floor(x / PLANK);
         const [across, y] = [x % PLANK, row * stretch];
         const seed = plank * 7 + 3;
@@ -146,7 +151,14 @@ const check = (color: string) =>
         brush.fillRect(0, 0, CHECK * 2, CHECK);
     });
 
-const MAKERS: Record<Exclude<Paper, "plain">, (color: string) => Tile | null> = { card, news, squared, check, foil, wood };
+function finished<Made>(work: Generator<void, Made>): Made {
+    for (;;) {
+        const step = work.next();
+        if (step.done) return step.value;
+    }
+}
+
+const MAKERS: Record<Exclude<Paper, "plain">, (color: string) => Tile | null> = { card, news, squared, check, foil, wood: () => finished(wood()) };
 const tiles = new Map<string, Tile | null>();
 
 function kept(key: string, make: () => Tile | null): Tile | null {
@@ -159,4 +171,11 @@ function kept(key: string, make: () => Tile | null): Tile | null {
 }
 
 export const printOf = (paper: Exclude<Paper, "plain">, color: string) => kept(paper === "check" ? paper + color : paper, () => MAKERS[paper](color));
-export const toothOf = () => kept("tooth", tooth);
+export const toothOf = () => kept("tooth", () => finished(tooth()));
+
+const SLOW = { tooth, wood };
+
+/** Makes tiles that take long a little at each step, for whoever paints in slices; the others are made when asked for. */
+export function* prepareTiles(...names: (keyof typeof SLOW)[]): Generator<void, void> {
+    for (const name of names) if (!tiles.has(name)) tiles.set(name, yield* SLOW[name]());
+}

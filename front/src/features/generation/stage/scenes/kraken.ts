@@ -139,6 +139,7 @@ const ARMS = [
   { of: LOW, side: 1, tipX: -36, tipY: 12 },
   { of: LOW, side: -1, tipX: 43, tipY: 14 },
 ] as const;
+const emerging = (arm: number) => 0.5 + arm * 0.09;
 /** From the tip to the middle of what it holds. */
 const HOLD = { x: 1.5, y: -5.5 };
 
@@ -198,7 +199,7 @@ export const kraken: Scene = {
       /** Where the foot of a tentacle stands, how it leans, and where that puts its tip. */
       const pose = (i: number) => {
         const { of, side, tipX, tipY } = ARMS[i];
-        const start = 0.5 + i * 0.09;
+        const start = emerging(i);
         const up = easeOut(ramp(t, start, start + 0.3)) + 0.06 * hump(ramp(t, start + 0.22, start + 0.45));
         // Down for the drawn ones, and up again with them.
         const dive = r < 0 ? 0 : easeInOut(ramp(r, 0.02, 0.28)) * (1 - easeOut(ramp(r, 0.36, 0.66)));
@@ -219,7 +220,8 @@ export const kraken: Scene = {
       const drawArm = (i: number) => {
         const { of, side } = ARMS[i];
         const { x, y, turn, tipX, tipY } = poses[i];
-        if (tipY > halfHeight + 30) return;
+        // Before it rises, there are no waves yet to hide it.
+        if (t < emerging(i) || tipY > halfHeight + 30) return;
         p.sprite(of.sprite, x, y, side, turn, 1);
         for (let k = i; k < Math.max(arms, m.drawn.length); k += arms) {
           const { x: heldX, y: heldY } = held(k);

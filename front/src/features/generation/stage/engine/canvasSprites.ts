@@ -1,5 +1,5 @@
 import type { Sprite } from "../sprite";
-import { FINEST, paintSprite, shadowOf } from "./easel";
+import { FINEST, paintNow, paintSprite, shadowOf } from "./easel";
 import type { SpriteStore } from "./renderer";
 
 type Color = number;
@@ -56,7 +56,10 @@ export class CanvasSprites implements SpriteStore {
     if (brush) paintSprite(canvas, brush, sprite, this.fineness);
     this.originals.set(sprite, canvas);
     const shadow = shadowOf(canvas, sprite);
-    if (shadow) this.shadows.set(sprite, shadow);
+    if (shadow) {
+      this.shadows.set(sprite, shadow);
+      paintNow(shadow);
+    }
     return true;
   }
 
