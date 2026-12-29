@@ -213,10 +213,10 @@ export const disco: Scene = {
       const lane = Math.min(66, halfHeight - 8);
       const [enters, leaves] = [halfWidth + 24, halfWidth + 78];
       const route = enters + leaves;
-      const gone = Math.max(0, t - 0.5) * 84;
+      const gone = Math.max(0, Math.min(t, m.turn) - 0.5) * 84;
       const lap = Math.floor(gone / route);
       const way = side * (lap % 2 ? -1 : 1);
-      const along = way * ((gone % route) - enters + Math.max(0, r) * 90);
+      const along = way * ((gone % route) - enters + Math.max(0, r) * 174);
       if (t > 0.5 && way * along < leaves && r < 1.2) worm(p, along, lane, way, t);
 
       if (r < 0) return;
