@@ -14,11 +14,12 @@ import { WebglRenderer } from "./webglRenderer";
  */
 
 const SLICE_MS = 4;
-/** Longer frames than this, in milliseconds, one after the other, and the picture gets coarser. */
+/** With so many more frames longer than this, in milliseconds, than shorter ones the picture gets coarser. */
 const SLOW_FRAME_MS = 24;
 const SLOW_FRAMES = 8;
-/** Frames as long as this are no fun: they count double, and `exhausted` follows if they stay when nothing is left to save. */
+/** Frames as long as this are no fun: they count double. If they stay so on average when nothing is left to save, that's all the device can do. */
 const TOO_SLOW_FRAME_MS = 50;
+const JUDGED_MS = 2000;
 const LEAST_DETAIL = 0.4;
 /** A hiccup is played on rather than skipped, but the clock never lags more than this, in seconds. */
 const MOST_LAG = 0.35;
@@ -75,6 +76,9 @@ export class StagePlayer {
   private ratio = Infinity;
   private detail = 1;
   private slowFrames = 0;
+  /** Frames since the picture is as coarse as can be, and how long they took. */
+  private lastFrames = 0;
+  private lastMilliseconds = 0;
   /** Whether the device can't keep up even with the least it can be asked for. */
   exhausted = false;
   private lost = false;
@@ -286,20 +290,26 @@ export class StagePlayer {
   }
 
   private adapt(passed: number) {
-    // One long frame says nothing: the page did something else, or was out of sight.
-    this.slowFrames = passed > SLOW_FRAME_MS ? this.slowFrames + (passed > TOO_SLOW_FRAME_MS ? 2 : 1) : 0;
-    if (this.slowFrames < SLOW_FRAMES) return;
     const coarsest = this.renderer.coarsest(this.width, this.height);
     if (this.ratio <= coarsest && this.detail <= LEAST_DETAIL) {
-      // Twice as long as for a step, and all of it as slow as that.
-      if (passed <= TOO_SLOW_FRAME_MS) this.slowFrames = 0;
-      else if (this.slowFrames >= 4 * SLOW_FRAMES) this.exhausted = true;
+      this.judge(passed);
       return;
     }
+    // One long frame says nothing: the page did something else, or was out of sight.
+    this.slowFrames = Math.max(0, this.slowFrames + (passed > TOO_SLOW_FRAME_MS ? 2 : passed > SLOW_FRAME_MS ? 1 : -1));
+    if (this.slowFrames < SLOW_FRAMES) return;
     this.slowFrames = 0;
     this.ratio = Math.max(coarsest, this.ratio * 0.75);
     this.detail = Math.max(LEAST_DETAIL, this.detail - 0.2);
     this.renderer.resize(this.width, this.height, this.ratio);
+  }
+
+  private judge(passed: number) {
+    this.lastFrames++;
+    this.lastMilliseconds += Math.min(passed, 4 * TOO_SLOW_FRAME_MS);
+    if (this.lastMilliseconds < JUDGED_MS) return;
+    if (this.lastMilliseconds / this.lastFrames > TOO_SLOW_FRAME_MS) this.exhausted = true;
+    this.lastFrames = this.lastMilliseconds = 0;
   }
 
   private fit() {

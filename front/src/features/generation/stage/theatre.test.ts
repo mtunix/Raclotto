@@ -76,12 +76,15 @@ it("opens nothing without a canvas to paint on", async () => {
   expect(await (await load()).open(vi.fn())).toBeNull();
 });
 
-it("shows no more scenes, not even on the next visit, once the coarsest picture is still too slow", async () => {
+it.each([
+  ["all frames are", () => 90],
+  ["most frames are, with quick ones between them", (frame: number) => (frame % 3 === 0 ? 16 : 100)],
+])("shows no more scenes, not even on the next visit, when even with the coarsest picture %s too slow", async (_, gap) => {
   const Theatre = await load();
   const theatre = (await Theatre.open(vi.fn()))!;
   getReady(theatre);
 
-  play(theatre, () => 90);
+  play(theatre, gap);
 
   expect(theatre.canvas.width * theatre.canvas.height).toBeLessThan(210_000);
   expect(theatre.ready).toBe(false);
