@@ -1,5 +1,5 @@
 import type { Drawing } from "../../../../shared/ingredientArt/drawing";
-import { cut, oval, pen, pin, put, thread } from "../../../../shared/ingredientArt/shapes";
+import { cut, oval, pen, pin, put, star, thread } from "../../../../shared/ingredientArt/shapes";
 import { CARRIED, type Ending, LAID, endingOf } from "../endings";
 import { TAU, clamp, easeIn, easeInOut, easeOut, hump, lerp, ramp, ring, shuffled } from "../motion";
 import { HOME, type Pose, poseBetween, servePan, settled, thrown } from "../pan";
@@ -53,7 +53,7 @@ const ROOM = cutout(() => [
   // The rug, which used to lie under a table.
   cut("-226,236 -160,142 10,112 170,138 236,226 180,336 10,376 -160,340", "#A64B38", { lift: 2, stray: 1.6 }),
   cut("-186,236 -130,164 10,140 140,162 194,228 146,310 10,344 -132,314", "#C26A4C", { lift: 0.5 }),
-  ...put([cut("-20,-26! 20,-26! 15,28! -15,28!", COLORS.brick, { lift: 1.6 }), cut(oval(0, -26, 20, 6), "#F0D9A2", { lift: 0.5 }), thread("4,-26 20,-58 30,-60", 3.4, COLORS.cream, 1.2)], -214, 388),
+  ...put([cut("-24,24 0,31 25,22! 2,-46!", COLORS.brick, { lift: 1.8 }), cut("-16,3! 17,0! 21,11! -20,14!", COLORS.cheese, { lift: 0.4 }), cut(star(2, -46, 14, 6, 7), COLORS.cream, { lift: 1 })], -196, 388, 1, 62),
   ...put(pencil(), 408, 60, 1, 62),
   // Where the ball came from.
   ...put([cut("-74,-20! 76,-24! 78,18! -72,22!", COLORS.kraft, { paper: "card", turn: 90, lift: 2.4 }), cut("60,-20! 146,-34! 150,16! 62,18!", COLORS.steel, { paper: "foil", lift: 1.2 })], -420, -60, 1, 34),
