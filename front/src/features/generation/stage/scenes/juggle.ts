@@ -96,7 +96,7 @@ const WHEEL = cutout(() => [
   cut(oval(1, -1, 36, 35), COLORS.cheese, { lift: 1, stray: 1.2, holes: oval(-14, -10, 7, 6) + oval(12, 12, 9, 8) + oval(14, -16, 4) }),
 ], { lift: 3 });
 
-const EGG = cutout(() => [
+export const EGG = cutout(() => [
   thread("-10,34 -12,66 -22,68", 4, COLORS.choc, 1),
   thread("12,34 12,66 24,67", 4, COLORS.choc, 1),
   cut("-34,8 -26,-28 -4,-50 20,-32 36,6 24,36 0,46 -24,36", "#F6EBD6", { stray: 1.2 }),
@@ -188,8 +188,10 @@ export const juggle: Scene = {
         const tally = r < 0 ? Math.min(6, Math.floor((t - 0.42) / 0.14)) : 6;
         const upset = tally === 6 ? Math.sin(t * 11) * 0.16 : 0;
         const [eggX, eggY] = [-side * 37, GROUND - 7 + (1 - seen) * 40];
-        p.sprite(CARDS[Math.max(0, tally)], eggX + side * 11, eggY - 21 - (r > 0.9 ? 3 : 0), 0.8, upset * 0.7 - side * 0.06);
-        p.sprite(EGG, eggX, eggY - (tally === 6 ? Math.abs(Math.sin(t * 9)) * 2 : 0), 0.82 * side, upset);
+        // It leaves the card in the sand and stomps off. Beside the finished pan, it would pass for an ingredient.
+        const gone = ramp(r, 0.12, 1.2);
+        p.sprite(CARDS[Math.max(0, tally)], eggX + side * 11, eggY - 21, 0.8, (r < 0 ? upset * 0.7 : ring(r, 24, 5) * 0.2 - side * 0.12) - side * 0.06);
+        if (gone < 1) p.sprite(EGG, lerp(eggX, -side * (halfWidth + 14), gone ** 1.4), eggY - (tally === 6 ? Math.abs(Math.sin(t * (gone > 0 ? 16 : 9))) * (gone > 0 ? 3.4 : 2) : 0), 0.82 * (gone > 0 ? -side : side), gone > 0 ? Math.sin(t * 16) * 0.2 - side * 0.1 : upset, 0.82);
       };
 
       p.sprite(WHEEL, x, GROUND - 8.6, 1, x / 8.6);

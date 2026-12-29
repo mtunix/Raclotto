@@ -90,7 +90,7 @@ const OWL = {
   /** Both half shut, or wholly. */
   tired: cutout(() => [cut("-54,-34! -48,-58 -28,-64 -10,-56 -4,-36!", "#7C563B", { lift: 1 }), cut("4,-38! 10,-64 32,-72 54,-62 61,-40!", "#7C563B", { lift: 1 })], { lift: 0.7 }),
   asleep: cutout(() => [cut(oval(-29, -38, 25, 26), "#7C563B", { stray: 0.6 }), cut(oval(32, -42, 29, 30), "#7C563B", { stray: 0.6 }), pen("-48,-32 -29,-22 -10,-32", 4), pen("10,-35 32,-23 54,-36", 4)], { lift: 0.6 }),
-  mug: cutout(() => [cut("22,-22 38,-20 38,4 20,8", COLORS.red, { holes: "M24 -14L31 -13L31 -1L24 1Z" }), cut("-24,-34! 24,-36! 20,24! -20,24!", COLORS.red, { lift: 1 }), cut(oval(0, -35, 23, 6), "#4A2C1C", { lift: 0.5 })], { lift: 3 }),
+  mug: cutout(() => [cut("22,-22 38,-20 38,4 20,8", COLORS.red, { holes: "M24 -14L31 -13L31 -1L24 1Z" }), cut("-24,-34! 24,-36! 20,24! -20,24!", COLORS.red, { lift: 1 }), cut(oval(0, -35, 23, 6), "#7E2418", { lift: 0.5 })], { lift: 3 }),
 };
 /** A wing with the stamp in it, from the shoulder at 0/0 down to what is stamped. */
 const WING = cutout(() => [

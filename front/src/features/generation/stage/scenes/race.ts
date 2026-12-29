@@ -225,7 +225,8 @@ export const race: Scene = {
       const drive = (at: number) => at - 0.35 * (1 - Math.exp(-at * 3));
       const cars = racers.map(({ of, ahead, pace, late }, i) => {
         const go = (at: number) => (drive(at) * pace) / lap + ahead;
-        const way = go(t);
+        // The last stretch is a sprint, however wide the screen.
+        const way = go(t) + 0.3 * Math.max(0, r) ** 2;
         const u = cycle(way, 1);
         const near = u < 0.5;
         const over = r >= 0 && Math.floor(way * 2) > Math.floor(go(m.turn) * 2);

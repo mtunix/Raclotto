@@ -73,7 +73,7 @@ const BANK = cutout(() => [
   ], 176, 108, 1, 5),
   pen("-190,60 -150,44 -110,58", 3, "#C7D4D6"), pen("90,52 130,40 176,54", 3, "#C7D4D6"), pen("-60,120 -20,106 30,118", 3, "#C7D4D6"),
 ], { lift: 5, coarse: 0.85 });
-const SHRED = cutout(() => [cut("-15,-3 0,-7 15,-1! 14,5! 0,0 -14,4!", COLORS.butter, { stray: 0.6 })], { lift: 3 });
+export const SHRED = cutout(() => [cut("-15,-3 0,-7 15,-1! 14,5! 0,0 -14,4!", COLORS.butter, { stray: 0.6 })], { lift: 3 });
 const FLAKE = cutout(() => [cut(star(0, 0, 13, 5.5, 6, 8), "#FBF8F0", { stray: 0.8 })], { lift: 4 });
 const ROPE = cutout(() => [thread("-40,0 0,8 40,0", 3, COLORS.red, 1)], { lift: 1.4 });
 const GRATER = cutout(() => [
@@ -257,13 +257,12 @@ export const avalanche: Scene = {
       // So that is where the snow comes from.
       const seenAt = easeOut(ramp(r, 0.6, 0.8));
       if (seenAt > 0) {
-        const rub = Math.sin(r * 26) * 2.6 * (1 - ramp(r, 1.72, 1.92));
+        const rub = Math.sin(r * 26) * 2.6 * (1 - ramp(r, 1.3, 1.5));
         const [gx, gy] = [side * 27, lerp(-halfHeight - 50, -Math.min(74, halfHeight - 4), seenAt) + rub];
-        for (let i = 0; i < 9; i++) {
-          const v = (r - 0.74 - i * 0.09) / 0.28;
-          if (v <= 0) continue;
-          const fall = Math.min(1, v);
-          p.sprite(SHRED, side * (12 + ((i * 29) % 26)), lerp(gy + 14, -36 + ((i * 17) % 13), fall * fall), 1, i * 2 + fall * 3, undefined, 1);
+        // Behind the bank before the pan is full: next to it, a shred would pass for one of its ingredients.
+        for (let i = 0; i < 8; i++) {
+          const v = (r - 0.74 - i * 0.055) / 0.36;
+          if (v > 0 && v < 1) p.sprite(SHRED, side * (12 + ((i * 29) % 26)), lerp(gy + 14, 58, v * v), 1, i * 2 + v * 4);
         }
         p.push(gx, gy, side * 0.12);
         p.sprite(HANDS[3].palm, 0, -15, 0.72, Math.PI);
