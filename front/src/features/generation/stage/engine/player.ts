@@ -4,19 +4,23 @@ import { COMMON } from "../pan";
 import { Picture } from "../picture";
 import { type Accent, type Answer, type Look, type Moment, type Scene, backdropAt, endsAt, momentAt } from "../scene";
 import { type Sprite, piece } from "../sprite";
-import { Renderer, unitFor } from "./renderer";
+import { type Renderer, unitFor } from "./renderer";
+import { WebglRenderer } from "./webglRenderer";
 
 /**
  * Plays scenes on one canvas of its own. While nothing plays, `prepare` and `work` get the next scene ready in small
  * slices; a scene that starts earlier paints what is missing between its frames. All per-frame work is here, none in React.
+ * It paints with WebGL, or with a 2D canvas where there is none.
  */
 
 const SLICE_MS = 4;
-const SHARPEST = 2;
-const COARSEST = 0.75;
-/** Longer frames than this, in milliseconds, one after the other, and the picture gets coarser. */
+/** With so many more frames longer than this, in milliseconds, than shorter ones the picture gets coarser. */
 const SLOW_FRAME_MS = 24;
 const SLOW_FRAMES = 8;
+/** Frames as long as this are no fun: they count double. If they stay so on average when nothing is left to save, that's all the device can do. */
+const TOO_SLOW_FRAME_MS = 50;
+const JUDGED_MS = 2000;
+const LEAST_DETAIL = 0.4;
 /** A hiccup is played on rather than skipped, but the clock never lags more than this, in seconds. */
 const MOST_LAG = 0.35;
 /** The parts of a scene tried out beforehand. */
@@ -69,9 +73,14 @@ export class StagePlayer {
   private frame = 0;
   private width = 0;
   private height = 0;
-  private ratio = Math.min(SHARPEST, window.devicePixelRatio || 1);
+  private ratio = Infinity;
   private detail = 1;
   private slowFrames = 0;
+  /** Frames since the picture is as coarse as can be, and how long they took. */
+  private lastFrames = 0;
+  private lastMilliseconds = 0;
+  /** Whether the device can't keep up even with the least it can be asked for. */
+  exhausted = false;
   private lost = false;
   private readonly onContextLost = () => {
     this.lost = true;
@@ -80,18 +89,24 @@ export class StagePlayer {
   };
   private readonly onResize = () => this.fit();
 
-  /** Nothing where the browser has no WebGL; `onLost` says that it took the context back, then only a new player helps. */
-  static create(onLost: () => void = () => {}): StagePlayer | null {
-    if (typeof WebGLRenderingContext === "undefined") return null;
+  /**
+   * Nothing where the browser has neither WebGL nor a 2D canvas; without `webgl` it doesn't try the first. `onLost`
+   * says that the browser took WebGL back, then only a new player helps.
+   */
+  static async open(onLost: () => void = () => {}, webgl = true): Promise<StagePlayer | null> {
+    if (typeof CanvasRenderingContext2D === "undefined") return null;
     const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-    return gl ? new StagePlayer(canvas, gl, onLost) : null;
+    const gl = webgl ? canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }) : null;
+    if (gl) return new StagePlayer(canvas, (picture) => new WebglRenderer(gl, canvas, picture), onLost);
+    const { CanvasRenderer } = await import("./canvasRenderer");
+    const brush = canvas.getContext("2d");
+    return brush && new StagePlayer(canvas, () => new CanvasRenderer(brush, canvas), onLost);
   }
 
-  private constructor(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, onLost: () => void) {
+  private constructor(canvas: HTMLCanvasElement, rendererOf: (picture: Picture) => Renderer, onLost: () => void) {
     this.onLost = onLost;
     this.canvas = canvas;
-    this.renderer = new Renderer(gl, canvas, this.picture);
+    this.renderer = rendererOf(this.picture);
     canvas.addEventListener("webglcontextlost", this.onContextLost);
     window.addEventListener("resize", this.onResize);
     this.fit();
@@ -133,13 +148,13 @@ export class StagePlayer {
       this.checked = true;
       return this.usable;
     }
-    const { atlas } = this.renderer;
+    const { sprites } = this.renderer;
     const until = performance.now() + milliseconds;
     for (let next = this.wanted.shift(); next; next = this.wanted.shift()) {
-      if (!atlas.paint(next) && !this.cleared) {
+      if (!sprites.paint(next) && !this.cleared) {
         // Full of earlier scenes: begin again with what this one needs.
         this.cleared = true;
-        atlas.forget();
+        sprites.forget();
         this.wanted = [...this.needed];
       }
       if (performance.now() >= until) return true;
@@ -195,8 +210,9 @@ export class StagePlayer {
 
   /** Draws a single moment of a scene, for looking at it closely. */
   still({ scene, seed, pool, dark }: Production, t: number, answer: { at: number; drawn: readonly Drawing[]; accent: Accent } | null, width: number, height: number, ratio: number) {
+    this.renderer.clear();
     this.renderer.resize(width, height, ratio);
-    this.renderer.atlas.setFineness(unitFor(width, height) * ratio);
+    this.renderer.sprites.setFineness(unitFor(width, height) * ratio);
     this.need({ scene, pool });
     if (answer) this.needed.push(...answer.drawn.map(piece));
     this.wanted = [...this.needed];
@@ -213,7 +229,7 @@ export class StagePlayer {
 
   /** Puts what the last picture lacked in line, such as sprites a scene makes itself. */
   private wantMissing(): boolean {
-    const { missing } = this.renderer.atlas;
+    const { missing } = this.renderer.sprites;
     if (missing.size === 0) return false;
     for (const sprite of missing) {
       if (this.wanted.includes(sprite)) continue;
@@ -260,7 +276,8 @@ export class StagePlayer {
       picture: this.picture,
       backdrop: backdropAt(scene, look, moment, dark),
       seconds: moment.t,
-      iris: { ...origin, radius: opened >= 1 ? 1e5 : all * opened * opened },
+      iris: { ...origin, radius: opened >= 1 ? Infinity : all * opened * opened },
+      detail: moment.detail,
     });
   }
 
@@ -273,20 +290,35 @@ export class StagePlayer {
   }
 
   private adapt(passed: number) {
-    // Longer still means the page did something else, or was out of sight.
-    this.slowFrames = passed > SLOW_FRAME_MS && passed < 400 ? this.slowFrames + 1 : 0;
-    if (this.slowFrames < SLOW_FRAMES || (this.ratio <= COARSEST && this.detail <= 0.4)) return;
+    const coarsest = this.renderer.coarsest(this.width, this.height);
+    if (this.ratio <= coarsest && this.detail <= LEAST_DETAIL) {
+      this.judge(passed);
+      return;
+    }
+    // One long frame says nothing: the page did something else, or was out of sight.
+    this.slowFrames = Math.max(0, this.slowFrames + (passed > TOO_SLOW_FRAME_MS ? 2 : passed > SLOW_FRAME_MS ? 1 : -1));
+    if (this.slowFrames < SLOW_FRAMES) return;
     this.slowFrames = 0;
-    this.ratio = Math.max(COARSEST, this.ratio * 0.75);
-    this.detail = Math.max(0.4, this.detail - 0.2);
+    this.ratio = Math.max(coarsest, this.ratio * 0.75);
+    this.detail = Math.max(LEAST_DETAIL, this.detail - 0.2);
     this.renderer.resize(this.width, this.height, this.ratio);
+  }
+
+  private judge(passed: number) {
+    this.lastFrames++;
+    this.lastMilliseconds += Math.min(passed, 4 * TOO_SLOW_FRAME_MS);
+    if (this.lastMilliseconds < JUDGED_MS) return;
+    if (this.lastMilliseconds / this.lastFrames > TOO_SLOW_FRAME_MS) this.exhausted = true;
+    this.lastFrames = this.lastMilliseconds = 0;
   }
 
   private fit() {
     this.width = window.innerWidth;
     this.height = window.innerHeight;
+    const finest = Math.min(this.renderer.sharpest(this.width, this.height), window.devicePixelRatio || 1);
+    this.ratio = Math.min(this.ratio, finest);
     this.renderer.resize(this.width, this.height, this.ratio);
-    this.renderer.atlas.setFineness(unitFor(this.width, this.height) * Math.min(SHARPEST, window.devicePixelRatio || 1));
+    this.renderer.sprites.setFineness(unitFor(this.width, this.height) * finest);
     this.wanted = [...this.needed];
   }
 }

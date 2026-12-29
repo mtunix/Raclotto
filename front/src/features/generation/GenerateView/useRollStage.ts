@@ -7,8 +7,8 @@ import type { Theatre } from "../stage/theatre";
 
 /**
  * What a roll plays from the tap to its result. A scene on the stage, which is loaded and made ready while the page is
- * idle; or a still with the drawn ingredients for whoever asked for less motion, has no WebGL, or was faster than the
- * loading. Either way it ends with `animationDone`, at the latest `LONGEST_MS` after the server has answered.
+ * idle; or a still with the drawn ingredients for whoever asked for less motion, has a device too slow for scenes, or was
+ * faster than the loading. Either way it ends with `animationDone`, at the latest `LONGEST_MS` after the server has answered.
  */
 
 /** As long as `.fading` takes. */
@@ -21,7 +21,7 @@ const SLICE_PAUSE_MS = 24;
 /** The second tap of a double tap is no wish to skip. */
 const DELIBERATE_MS = 350;
 const SKIP_KEYS = ["Escape", "Enter", " "];
-/** Phones take the graphics context from a page in the background; one that is lost again and again isn't worth it. */
+/** Phones take the graphics context from a page in the background; after this many losses the stage does without. */
 const MOST_LOSSES = 3;
 const LESS_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -71,7 +71,7 @@ export function useRollStage({ state, animationDone }: Pick<RollSession, "state"
   const [losses, setLosses] = useState(0);
   const [opened, setOpened] = useState(0);
   useEffect(() => {
-    if (losses >= MOST_LOSSES || window.matchMedia(LESS_MOTION).matches) return undefined;
+    if (window.matchMedia(LESS_MOTION).matches) return undefined;
     let left = false;
     const onLost = () => {
       setUp((shown) => shown && { canvas: null });
@@ -79,9 +79,10 @@ export function useRollStage({ state, animationDone }: Pick<RollSession, "state"
     };
     const callOff = whenIdle(() => {
       void import("../stage/theatre")
-        .then(({ Theatre }) => {
-          if (left) return;
-          theatreRef.current = Theatre.open(onLost);
+        .then(({ Theatre }) => (left ? null : Theatre.open(onLost, losses < MOST_LOSSES)))
+        .then((theatre) => {
+          if (left) return theatre?.close();
+          theatreRef.current = theatre;
           setOpened((times) => times + 1);
         })
         // Without it a roll shows the still.
