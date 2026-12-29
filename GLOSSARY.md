@@ -273,8 +273,9 @@ Code: `PanHighlights`, `PanDto.highlights`.
 **Celebration**:
 A pan just rolled, or the title of a round before its pans, shown large on the dashboard of its session or party for a few seconds, with its
 level-up and the events its roll caused. Several wait for each other in the order they were rolled.
-Only on a wide screen or in fullscreen, and only for pans rolled while the dashboard is open.
-Code: `celebrations`, `usePanCelebration`, `PanCelebration`.
+Only on a wide screen or in fullscreen, and only for pans rolled while the dashboard is open. Like everything else there, it
+waits until the phones have played the roll.
+Code: `celebrations`, `usePanCelebration`, `PanCelebration`, `useHeldBack`.
 
 **Reward**:
 What a roll earned its roller: XP before and after, the previous, current and next level, and
@@ -311,6 +312,7 @@ An achievement its holder loses again when the evaluator no longer finds it earn
 An announcement to a session's table that fires on a fact; each user can dismiss it for themselves.
 Most only announce something; a golden pan and a cheese strike last (`LASTING_EVENT_TYPES`), until someone
 rolls the pan or the time is up, or until the type is switched off.
+A trade, a strike, a round and twin pans end by the clock (`ends_at`), the last two once they are no news any more.
 What it says beside its message depends on its type; one the app no longer knows is told as `unknown`.
 Code: `Event`, `EventDto`, `EventType`, `Events`, `event_data.py`, `eventKinds.tsx`.
 _Avoid_: notification

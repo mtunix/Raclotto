@@ -250,7 +250,7 @@
     "eventSettings": "Ereignisse",
     "eventSettingsDescription": "Lege fest, welche Ereignisse in dieser Session vorkommen und wie viel Zeit mindestens vergeht, bis dasselbe wieder kommt. Wann genau und welches, entscheidet der Zufall.",
     "globalDefault": "Globale Standardeinstellung",
-    "shortestPause": "Kürzeste Pause dazwischen (Minuten)",
+    "shortestPause": "Kürzeste Pause zwischen zweien (Minuten)",
     "ownPause_one": "Voreingestellt ist {{count}} Minute.",
     "ownPause_other": "Voreingestellt sind {{count}} Minuten.",
     "changePassword": "Passwort ändern",
