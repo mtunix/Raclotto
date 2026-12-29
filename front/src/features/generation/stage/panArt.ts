@@ -10,8 +10,8 @@ export const PIECE = 20;
 export const LINE = 0.8;
 export const ink = { stroke: OUTLINE.stroke, strokeWidth: LINE } as const;
 
-const RIM = "-112,-63! -92,-75 0,-77 94,-74 112,-61! 120,57 106,75 0,77 -106,76 -121,59";
-const INSIDE = "-98,-53 -86,-61 0,-63 86,-60 97,-50 104,45 92,58 0,60 -92,59 -105,46";
+const RIM = "-116,-44 -110,-64 -90,-75 0,-77 92,-74 111,-63 117,-42 120,44 112,66 92,75 0,77 -92,76 -114,66 -121,42";
+const INSIDE = "-102,-38 -97,-52 -82,-61 0,-63 84,-60 97,-51 101,-36 104,36 98,52 82,58 0,60 -82,59 -99,52 -105,36";
 
 /** Of kitchen foil and cardboard, or of gold foil, seen from above with its middle at 0/0. */
 const panOf = (rim: string, inside: string, neck: string): Drawing => [
@@ -23,7 +23,7 @@ const panOf = (rim: string, inside: string, neck: string): Drawing => [
   cut(RIM, rim, { paper: "foil", lift: 2.2 }),
   cut(INSIDE, inside, { lift: 0.8 }),
   // The rim's shadow lies on the inside, at the top and the left.
-  cut("-105,46! -98,-53! -86,-61 0,-63 86,-60! 97,-50! 84,-53 0,-55 -84,-52 -91,-44 -97,46!", "#1c0e0666", { lift: 0 }),
+  cut("-105,36! -102,-38 -97,-52 -82,-61 0,-63 84,-60 97,-51! 82,-52 0,-55 -78,-53 -90,-45 -94,-34 -97,38!", "#1c0e0666", { lift: 0 }),
   pen("-70,40 -20,44 30,42", 1.4, "#6B574B"),
 ];
 export const PAN = once(() => panOf("#B9B5AA", "#43352E", "#8E8A82"));
