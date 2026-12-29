@@ -31,6 +31,10 @@ it("plays every idea so that it can be seen, and tidies up after it", () => {
     }
 });
 
+it("never makes the dog longer than it is, as its tail wags at the page's edge", () => {
+    for (const idea of IDEAS) expect(Math.max(...played(idea).map(({ pose }) => pose.long))).toBe(1);
+});
+
 it("doesn't let the cat stop a reel nobody knows the end of", () => {
     expect(poseAt({ idea: "slap", pulled: 9000, standing: 0 }).arm).toBe(0);
 });
