@@ -9,6 +9,7 @@ import {useAuthStore} from "../../AuthSlice";
 import {useNavigate, Outlet, useLocation} from "react-router";
 import {useTranslation} from "react-i18next";
 import type {TFunction} from "i18next";
+import type { EventDto } from "../../api/generated/model";
 import {PageHeader} from "../PageHeader/PageHeader";
 import { useCurrentSession } from "../currentSession";
 import { AllergenNotice } from "./AllergenNotice";
@@ -26,7 +27,7 @@ export function MainScreen() {
     const userId = useAuthStore((state) => state.user?.id);
     const [guestNoticeClosed, setGuestNoticeClosed] = useState(false);
     
-    const { data: events = [] } = useSessionEvents(sessionKey);
+    const events = useEventsOnceDrawn(sessionKey);
     useEventToasts(sessionKey, events);
 
     const handleDismissEvent = (eventId: number) => {
@@ -79,6 +80,18 @@ export function MainScreen() {
             <TabBar/>
         </div>
     );
+}
+
+const NONE: EventDto[] = [];
+
+/** The session's events, new ones only once no pan is being drawn here, which they may be about; an allergen warning doesn't wait. */
+function useEventsOnceDrawn(sessionKey: string): EventDto[] {
+    const { data = NONE } = useSessionEvents(sessionKey);
+    const drawing = useAppStore((state) => state.drawing);
+    const [known, setKnown] = useState(data);
+    if (!drawing && known !== data) setKnown(data);
+    if (!drawing) return data;
+    return data.filter((event) => event.event_type === "allergen_added" || known.some(({ id }) => id === event.id));
 }
 
 const PAGE_TITLES: [string, string][] = [

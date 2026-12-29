@@ -1,0 +1,74 @@
+.cheese-meter {
+    padding: 12px 16px 14px;
+    border: 1px solid var(--ant-color-border-secondary);
+    border-radius: var(--ant-border-radius-lg);
+}
+
+.cheese-meter-text {
+    display: flex;
+    justify-content: space-between;
+    font-size: var(--rc-font-size-sm);
+}
+
+.cheese-meter-label {
+    color: var(--ant-color-text-secondary);
+}
+
+/* The die's middle runs from end to end. */
+.cheese-meter-bar {
+    position: relative;
+    height: 36px;
+    margin: 8px 13px 0;
+}
+
+.cheese-meter-bar::before,
+.cheese-meter-fill {
+    position: absolute;
+    inset: 13px -5px;
+    border-radius: var(--rc-radius-pill);
+    background: var(--ant-color-fill-secondary);
+    content: "";
+}
+
+.cheese-meter-fill {
+    background: var(--rc-color-gold);
+    transform: scaleX(var(--level));
+    transform-origin: left;
+}
+
+.cheese-meter-way {
+    position: absolute;
+    inset: 0;
+    transform: translateX(calc(var(--level) * 100%));
+}
+
+.cheese-meter-die {
+    position: absolute;
+    left: -13px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cheese-meter-fill {
+        animation: cheese-meter-fill 1.8s var(--rc-ease) backwards;
+    }
+
+    .cheese-meter-way {
+        animation: cheese-meter-way 1.8s var(--rc-ease) backwards;
+    }
+}
+
+@keyframes cheese-meter-fill {
+    0% { transform: scaleX(0); }
+    25% { transform: scaleX(1); }
+    48% { transform: scaleX(calc(var(--level) * 0.35)); }
+    68% { transform: scaleX(calc(var(--level) * 0.7 + 0.3)); }
+    85% { transform: scaleX(calc(var(--level) * 0.88)); }
+}
+
+@keyframes cheese-meter-way {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(100%); }
+    48% { transform: translateX(calc(var(--level) * 35%)); }
+    68% { transform: translateX(calc(var(--level) * 70% + 30%)); }
+    85% { transform: translateX(calc(var(--level) * 88%)); }
+}

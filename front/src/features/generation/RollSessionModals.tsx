@@ -18,10 +18,12 @@ export function RollSessionModals({ roll, showResult = true }: RollSessionModals
         <PanResultModal
           open={result !== null}
           pan={result?.pan ?? null}
+          sessionKey={roll.sessionKey}
           rating={roll.rating}
           onRating={roll.rate}
           onClose={roll.close}
           hasLeveledUp={result?.leveledUp}
+          events={result?.events}
         />
       )}
       <LevelUpPictureModal

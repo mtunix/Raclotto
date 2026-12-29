@@ -10,6 +10,9 @@ interface XpNotificationState {
 interface AppState {
     removeWidthCap: boolean;
     setRemoveWidthCap: (remove: boolean) => void;
+    /** Whether a pan is being drawn on this screen, which nothing else may give away. */
+    drawing: boolean;
+    setDrawing: (drawing: boolean) => void;
     xpNotification: XpNotificationState;
     showXpNotification: (reward: RewardDto, achievements: AchievementDto[]) => void;
     hideXpNotification: () => void;
@@ -18,6 +21,8 @@ interface AppState {
 export const useAppStore = create<AppState>((set) => ({
     removeWidthCap: false,
     setRemoveWidthCap: (remove: boolean) => set({ removeWidthCap: remove }),
+    drawing: false,
+    setDrawing: (drawing: boolean) => set({ drawing }),
     xpNotification: {
         visible: false,
         reward: null,

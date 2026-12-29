@@ -83,6 +83,19 @@
   --rc-color-wood-dark: #3a2812;
   --rc-color-wood-edge: #2a1f14;
   --rc-color-marquee: #ffd700;
+  --rc-color-ink: #2a1f14;
+  --rc-color-reel: #fffbf0;
+  --rc-color-bandit: #c2520b;
+  --rc-color-bandit-deep: #92400e;
+  --rc-color-bandit-dark: #5f2c0a;
+  --rc-color-bulb: #fff6d1;
+  --rc-color-bulb-off: #c98a10;
+  --rc-color-lever: #e9dfcf;
+  --rc-color-knob: #d92d20;
+  --rc-color-knob-light: #ff8a7a;
+
+  /* The ingredient of the hour, on a ground of its own: a flame on either scheme. */
+  --rc-color-hour: #ea580c;
 
   /* Each ingredient tag's colour (tagColors.css). */
   --rc-color-tag-meat: #ff3b30;

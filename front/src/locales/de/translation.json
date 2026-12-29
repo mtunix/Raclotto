@@ -156,7 +156,6 @@
   },
   "generate": {
     "generateButton": "Pfanne ziehen",
-    "rollAnotherDice": "Nochmal würfeln",
     "restrictionsApplied": "Diätbeschränkungen angewendet",
     "availableIngredients": "Verfügbare Zutaten",
     "availableSauces": "Verfügbare Soßen",
@@ -170,15 +169,16 @@
     "banditMode": "Bandit",
     "banditColumnCount": "Walzen",
     "banditColumnCountHelp": "Wie viele Walzen sich drehen",
-    "banditNoItems": "Keine Elemente",
     "banditSpin": "Hebel ziehen!",
-    "banditSpinning": "Dreht...",
-    "banditCannotSpin": "Kann nicht drehen",
-    "banditResult": "Dein Ergebnis!",
+    "banditStop": "Stopp!",
+    "banditAgain": "Nochmal ziehen!",
+    "banditDone": "Fertig",
+    "banditCannotSpin": "Keine Zutaten für die Walzen",
     "banditError": "Der Bandit hat sich verhakt. Versuch es noch einmal.",
     "rollFailed": "Die Pfanne ließ sich nicht ziehen. Versuch es noch einmal.",
     "rollCheese": "Käse würfeln",
     "cheeseLevel": "Käse-Level",
+    "cheeseLevelOf": "{{level}} von 9",
     "pickACount": "Wähle mindestens eine Zutat oder Soße.",
     "fills": "Zutaten",
     "sauces": "Soßen",
@@ -191,6 +191,7 @@
     "cheeseStrikeUntil": "Käsestreik bis {{time}}",
     "cheeseStruck": "Käsestreik: kein Käse für diese Pfanne",
     "goldenPan": "Goldene Pfanne: doppelte XP!",
+    "setOff": "Das hat deine Pfanne ausgelöst",
     "roundMode": "Runde"
   },
   "settings": {
@@ -872,7 +873,8 @@
     "since": "seit {{time}}",
     "none": "Wird mit der nächsten Pfanne gezogen",
     "alwaysAdd": "Immer in meine Pfanne",
-    "inThisPan": "Zutat der Stunde: Bonus-XP!"
+    "inThisPan": "Zutat der Stunde: Bonus-XP!",
+    "drawn": "{{ingredient}} ist die Zutat der Stunde: Bonus-XP!"
   },
   "party": {
     "title": "Party",

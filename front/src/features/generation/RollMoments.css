@@ -1,0 +1,150 @@
+.roll-moments,
+.roll-events-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.roll-moment {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: var(--ant-border-radius);
+    background: var(--ant-color-fill-tertiary);
+    text-align: start;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.roll-moment-picture {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    font-size: var(--rc-font-size-xl);
+}
+
+/* Gold and flame are the same metal and fire on either scheme, so their text is too. */
+.roll-moment-golden,
+.roll-moment-hour {
+    position: relative;
+    overflow: hidden;
+    color: var(--rc-color-on-medal);
+    border: 2px solid var(--rc-color-on-medal);
+}
+
+.roll-moment-golden {
+    padding-block: 14px;
+    background: linear-gradient(100deg, var(--rc-color-medal-gold), var(--rc-color-gold-light) 45%, var(--rc-color-gold) 70%, var(--rc-color-medal-gold));
+    font-size: var(--rc-font-size-lg);
+}
+
+.roll-moment-golden .roll-moment-picture {
+    font-size: var(--rc-font-size-xxl);
+}
+
+/* A glint that crosses the gold. */
+.roll-moment-golden::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 35%, color-mix(in srgb, var(--rc-color-white) 75%, transparent) 50%, transparent 65%);
+    content: "";
+    transform: translateX(-100%);
+}
+
+.roll-moment-hour {
+    background: linear-gradient(100deg, var(--rc-color-hour), var(--rc-color-gold) 85%);
+}
+
+.roll-moment-hour .roll-moment-picture {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--rc-color-reel);
+    color: var(--rc-color-hour);
+}
+
+.roll-moment-hour .roll-moment-picture svg {
+    width: 32px;
+}
+
+.roll-moment-level .roll-moment-picture {
+    color: var(--ant-color-success);
+}
+
+.roll-moment-strike {
+    font-weight: 500;
+}
+
+.roll-events {
+    padding: 12px 14px;
+    border: 1px dashed var(--ant-color-primary-border);
+    border-radius: var(--ant-border-radius);
+    text-align: start;
+}
+
+.roll-events-title {
+    margin: 0 0 8px;
+    font-size: var(--rc-font-size-sm);
+    color: var(--ant-color-text-secondary);
+}
+
+.roll-events-list > li {
+    display: flex;
+    gap: 10px;
+    overflow-wrap: anywhere;
+}
+
+.roll-event-icon {
+    flex: none;
+    color: var(--ant-color-primary);
+    font-size: var(--rc-font-size-lg);
+    line-height: 1.3;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .roll-moment {
+        animation: roll-moment-in 0.5s var(--rc-ease-spring) backwards;
+    }
+
+    .roll-moment + .roll-moment {
+        animation-delay: 0.12s;
+    }
+
+    .roll-moment-golden .roll-moment-picture {
+        animation: roll-moment-crown 0.9s var(--rc-ease) 0.35s backwards;
+    }
+
+    .roll-moment-golden::after {
+        animation: roll-moment-glint 3.2s ease-in-out 0.6s infinite;
+    }
+}
+
+@keyframes roll-moment-in {
+    from {
+        transform: scale(0.86);
+        opacity: 0;
+    }
+}
+
+/* The crown drops onto the pan and settles. */
+@keyframes roll-moment-crown {
+    0% {
+        transform: translateY(-60px) rotate(-30deg);
+        opacity: 0;
+    }
+
+    50% { transform: translateY(4px) rotate(8deg); }
+    75% { transform: translateY(-5px) rotate(-4deg); }
+    100% { transform: none; }
+}
+
+@keyframes roll-moment-glint {
+    40%,
+    100% { transform: translateX(100%); }
+}
