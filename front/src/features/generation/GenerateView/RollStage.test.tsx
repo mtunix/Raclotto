@@ -92,6 +92,32 @@ it("plays a scene from the tap, gives it the pan, and makes way for the result",
   expect(theatre.stop).toHaveBeenCalled();
 });
 
+it("goes away too when the result is closed while the scene still fades", async () => {
+  const { show } = await roll();
+  show(revealing);
+  show(result);
+  await pass(100);
+
+  show(idle);
+  await pass(400);
+
+  expect(skipButton()).not.toBeInTheDocument();
+});
+
+it("stays up for a roll that starts while the last scene still fades", async () => {
+  const { show } = await roll();
+  show(revealing);
+  show(result);
+  await pass(100);
+
+  fireEvent.click(screen.getByText("roll"));
+  show(rolling);
+  await pass(1000);
+
+  expect(theatre.canvas).toBeInTheDocument();
+  expect(theatre.stop).not.toHaveBeenCalled();
+});
+
 it("keeps nobody longer than four and a half seconds after the answer, even if the scene stands still", async () => {
   const { show } = await roll();
   await pass(20_000);

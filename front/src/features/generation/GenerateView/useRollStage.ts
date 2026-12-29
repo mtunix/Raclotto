@@ -44,8 +44,10 @@ export function useRollStage({ state, animationDone }: Pick<RollSession, "state"
   const [previousPhase, setPreviousPhase] = useState(state.phase);
   if (previousPhase !== state.phase) {
     setPreviousPhase(state.phase);
-    const wasUp = previousPhase === "rolling" || previousPhase === "revealing";
-    setFading(wasUp && state.phase !== "rolling" && state.phase !== "revealing");
+    const playing = state.phase === "rolling" || state.phase === "revealing";
+    // A result that is closed at once doesn't cut the fade short, and with it what takes the stage down.
+    if (playing) setFading(false);
+    else if (previousPhase === "rolling" || previousPhase === "revealing") setFading(true);
   }
 
   const opening = () => ({ pool: available.map(drawingOf), dark });
