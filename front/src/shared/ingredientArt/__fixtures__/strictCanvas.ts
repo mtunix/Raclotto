@@ -28,6 +28,8 @@ export class StrictBrush {
   /** Each fill as it was asked for, for a test to compare. */
   readonly fills: string[] = [];
   depth = 0;
+  /** Each image as it was put there: its transform and opacity. */
+  readonly images: { image: StrictCanvas; transform: number[]; alpha: number }[] = [];
   lineCap = "butt";
   lineJoin = "miter";
   globalCompositeOperation = "source-over";
@@ -75,6 +77,7 @@ export class StrictBrush {
   }
 
   restore() {
+    if (this.depth === 0) throw new Error("Restored more often than saved");
     this.depth--;
   }
 
@@ -157,6 +160,7 @@ export class StrictBrush {
     if (!(image.width > 0 && image.height > 0)) throw new RangeError("An image without a size");
     if (image === this.canvas) throw new Error("A canvas drawn onto itself");
     this.drawn++;
+    this.images.push({ image, transform: this.transform.split(" ").map(Number), alpha: this.alpha });
   }
 
   getImageData(_x: number, _y: number, width: number, height: number) {
@@ -174,19 +178,35 @@ export class StrictCanvas {
   kind: string | null = null;
   /** What `webgl` gives; no canvas has it unless a test says so. */
   static webgl: object | null = null;
+  /** The canvas that got it. */
+  static withWebgl: StrictCanvas | null = null;
+  private readonly listeners = new Map<string, Set<() => void>>();
   private brush: StrictBrush | null = null;
 
   getContext(kind: string): object | null {
     if (kind === "webgl" && !StrictCanvas.webgl) return null;
     this.kind ??= kind;
     if (kind !== this.kind) return null;
-    if (kind === "webgl") return StrictCanvas.webgl;
+    if (kind === "webgl") {
+      StrictCanvas.withWebgl = this;
+      return StrictCanvas.webgl;
+    }
     this.brush ??= new StrictBrush(this);
     return this.brush;
   }
 
-  addEventListener() {}
-  removeEventListener() {}
+  addEventListener(type: string, listener: () => void) {
+    this.listeners.set(type, (this.listeners.get(type) ?? new Set()).add(listener));
+  }
+
+  removeEventListener(type: string, listener: () => void) {
+    this.listeners.get(type)?.delete(listener);
+  }
+
+  dispatch(type: string) {
+    this.listeners.get(type)?.forEach((listener) => listener());
+  }
+
   remove() {}
 
   getBoundingClientRect() {
@@ -196,7 +216,7 @@ export class StrictCanvas {
 
 /** Puts them where a browser has its own; `vi.unstubAllGlobals` takes them away. */
 export function stubCanvas() {
-  StrictCanvas.webgl = null;
+  StrictCanvas.webgl = StrictCanvas.withWebgl = null;
   vi.stubGlobal("document", { createElement: () => new StrictCanvas() });
   vi.stubGlobal("CanvasRenderingContext2D", StrictBrush);
   vi.stubGlobal("Path2D", class {
