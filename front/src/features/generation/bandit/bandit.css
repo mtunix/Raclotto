@@ -304,7 +304,7 @@
 .bandit-lever:disabled { cursor: not-allowed; }
 
 .bandit-lever-spoon {
-    transform: translateY(calc(var(--pull) * 62px)) rotate(calc(var(--pull) * 15deg));
+    transform: translateY(calc(var(--pull) * 62px)) rotate(calc(var(--pull) * -4deg));
     transform-origin: 22px 74px;
 }
 
@@ -557,12 +557,12 @@
 }
 
 @keyframes bandit-spoon {
-    0% { transform: translateY(calc(var(--pull) * 62px)) rotate(calc(var(--pull) * 15deg)); }
-    11% { transform: translateY(44px) rotate(10deg); }
-    22% { transform: translateY(62px) rotate(15deg); }
-    55% { transform: translateY(24px) rotate(6deg); }
-    66% { transform: translateY(-8px) rotate(-2deg); }
-    77% { transform: translateY(3px) rotate(1deg); }
+    0% { transform: translateY(calc(var(--pull) * 62px)) rotate(calc(var(--pull) * -4deg)); }
+    11% { transform: translateY(44px) rotate(-3deg); }
+    22% { transform: translateY(62px) rotate(-4deg); }
+    55% { transform: translateY(24px) rotate(-2deg); }
+    66% { transform: translateY(-8px); }
+    77% { transform: translateY(3px) rotate(-1deg); }
     89% { transform: none; }
 }
 

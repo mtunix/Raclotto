@@ -141,6 +141,6 @@ export function planBox(width: number, count: number): BoxPlan {
         width, wide, low, lid, sign, left, right, rows, cell, button, lever, slot,
         foot: { x: 0, y: foot, width, height: end - foot },
         height: end,
-        art: low ? Math.min(34, cell - 2) : Math.min(wide ? 100 : 78, across - 12, cell - 30),
+        art: low ? Math.min(34, cell - 2, Math.round(across * 0.26)) : Math.min(wide ? 100 : 78, across - 12, cell - 30),
     };
 }

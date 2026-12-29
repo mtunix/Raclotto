@@ -17,7 +17,7 @@ export function Cat({ plan }: { plan: BoxPlan }) {
     const { lid, low, foot, height } = plan;
     const [left, right] = [cat.x - 104 * cat.scale, cat.x + 78 * cat.scale];
     // It lies beside the paw, and flies into the dog's mouth.
-    const fly = { "--throw": `${left - 14 - PUSHED - mouthOf(dog)}px`, "--fall": `${height + 40 - lid}px` };
+    const fly = { "--throw": `${left - 14 - PUSHED - mouthOf(dog)}px`, "--fall": `${height + 40 - lid}px`, transformOrigin: `${left - 14}px ${lid - 9}px` };
     return (
         <>
             <span className="bandit-puppet bandit-cat" data-puppet="cat" style={{ "--away": `${cat.away}px` } as CSSProperties}>
@@ -39,7 +39,7 @@ export function Cat({ plan }: { plan: BoxPlan }) {
                     <span className="bandit-puppet" data-puppet="arm"><Cutout job={pictures.arm} rank={RANK.later} x={right} y={0} /></span>
                 </span>
             )}
-            <span className="bandit-puppet bandit-flying" data-puppet="cap" style={fly as CSSProperties}>
+            <span className="bandit-puppet bandit-flying" data-puppet="cap" style={fly}>
                 <Cutout job={pictures.cap} rank={RANK.later} x={left - 14} y={lid - 9} />
             </span>
         </>

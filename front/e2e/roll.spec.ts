@@ -56,18 +56,25 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
     const more = page.getByRole("tabpanel").getByRole("button", { name: t("generate.increase") });
     const bandit = page.getByRole("region", { name: t("generate.banditMode") });
     const reels = bandit.locator(".bandit-reel");
+    // How far anything reached out of the page's column at worst while the box was watched, and the page out of the screen.
+    const beyond = (ms: number) => bandit.evaluate(async (machine, ms) => {
+      const page = document.documentElement;
+      const until = performance.now() + ms;
+      let worst = 0;
+      do {
+        await new Promise(requestAnimationFrame);
+        const column = machine.getBoundingClientRect();
+        const parts = [...machine.querySelectorAll("img, li, button")].filter((part) => !part.closest(".bandit-reel") || part.matches(".bandit-reel")).map((part) => part.getBoundingClientRect());
+        worst = Math.max(worst, page.scrollWidth - page.clientWidth, ...parts.map(({ left, right }) => Math.max(column.left - left, right - column.right)));
+      } while (performance.now() < until);
+      return worst;
+    }, ms);
     for (const count of [3, 8, 19]) {
       while ((await reels.count()) < count) await more.click();
       await expect(reels).toHaveCount(count);
-      const beyond = () => bandit.evaluate((machine) => {
-        const column = machine.getBoundingClientRect();
-        const parts = [...machine.querySelectorAll("img, li, button")].filter((part) => !part.closest(".bandit-reel") || part.matches(".bandit-reel")).map((part) => part.getBoundingClientRect());
-        const page = document.documentElement;
-        return Math.max(page.scrollWidth - page.clientWidth, ...parts.map(({ left, right }) => Math.max(column.left - left, right - column.right)));
-      });
       // The pieces come in as they are painted.
       await expect(bandit.locator(".bandit-cat img").first()).toBeAttached();
-      expect(await beyond(), `${count} reels`).toBeLessThanOrEqual(1);
+      expect(await beyond(500), `${count} reels`).toBeLessThanOrEqual(1);
     }
 
     const before = await more.boundingBox();
@@ -75,5 +82,8 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
     await page.getByRole("tabpanel").getByRole("button", { name: t("generate.decrease") }).click();
     await expect(reels).toHaveCount(17);
     expect((await more.boundingBox())?.y).toBeCloseTo(before?.y ?? 0, 0);
+
+    await page.getByRole("button", { name: t("generate.banditSpin") }).click();
+    expect(await beyond(1000), "pulled").toBeLessThanOrEqual(1);
   });
 }
