@@ -54,7 +54,7 @@ const CLOVE: Drawing = [
 ];
 
 /** A squeeze bottle; its label carries a dollop. */
-const squeezed = ({ fill, shade, light }: Paint, cap: string, badge: Drawing = [cut("51,51! 57,61 60,68 51,75 41,69 44,60", fill, { lift: 0.8 })]): Drawing => [
+const squeezed = ({ fill, shade, light }: Paint, cap: string, badge: Drawing = [cut("51,51! 57,61 60,68 51,75 41,69 44,60", fill, { lift: 0.7 })]): Drawing => [
     cut("46,4! 55,5! 61,25! 39,25!", cap),
     cut("33,23! 67,24! 77,38 76,90! 25,91! 24,38", shade, { lift: 1.6 }),
     cut("33,23! 60,24! 68,38 67,87! 27,88! 25,38", fill, { lift: 0.6 }),
@@ -66,7 +66,7 @@ const squeezed = ({ fill, shade, light }: Paint, cap: string, badge: Drawing = [
 /** A gravy boat, pouring to the right. */
 const boat = ({ fill, light }: Paint, ware: string, dark: string): Drawing => put([
     cut("-30,-14! -50,-20 -56,-2 -44,16 -24,18! -26,9! -39,7 -45,-3 -42,-10 -30,-5!", dark),
-    cut("-17,22! 17,20! 24,38! -23,40!", dark, { lift: 0.8 }),
+    cut("-17,22! 17,20! 24,38! -23,40!", dark, { lift: 0.7 }),
     cut("-34,-14 -8,-24 20,-21 36,-26 52,-34! 46,-18 30,-8 -4,-2 -28,-4", dark),
     cut("-31,-12 -8,-20 20,-17 38,-22 49,-30! 42,-15 28,-9 -4,-5", fill, { lift: 0 }),
     cut("-36,-13! -10,-5 20,-9 42,-19 53,-34! 50,-6 36,16 14,27 -14,26 -32,12", ware, { lift: 1.8 }),
@@ -98,7 +98,7 @@ const LEAF_BADGE: Drawing = [cut("34,74! 36,60 50,55 68,57! 66,70 52,77", LEAF, 
 export const ketchup = once(() => squeezed(RED, CREAM));
 export const mustard = once(() => squeezed(MUSTARD, "#C24E2A"));
 export const barbecueSauce = once(() => squeezed(BROWN, "#33221A", [
-    cut("52,50! 55,58 61,62 60,71 50,76 41,71 41,62 46,65! 45,56", "#C24E2A", { lift: 0.8 }),
+    cut("52,50! 55,58 61,62 60,71 50,76 41,71 41,62 46,65! 45,56", "#C24E2A", { lift: 0.7 }),
     cut("51,61! 55,68 51,74 46,69", "#F6BE34", { lift: 0.5 }),
 ]));
 /** In a tube, squeezed from the wrong end. */
@@ -139,10 +139,10 @@ export const garlicSauce = once(() => bowl(WHITE, ZIGZAG, [run(WHITE), pen(SWIRL
 /** Pounded in a mortar. */
 export const aioli = once(() => put([
     cut("8,-20! 34,-52 42,-54 48,-48 46,-40 20,-8!", "#C98D50", { paper: "wood", turn: 40 }),
-    cut("-42,-18! 42,-20! 38,8 22,28! 26,42! -26,43! -22,28! -38,8", "#8E8C86", { lift: 0.8 }),
+    cut("-42,-18! 42,-20! 38,8 22,28! 26,42! -26,43! -22,28! -38,8", "#8E8C86", { lift: 0.7 }),
     cut(oval(0, -18, 45, 16), "#ABA9A1", { lift: 1.4 }),
     cut(oval(0, -17, 36, 10.6), "#FBEBC4", { lift: 0.6 }),
-    cut("6,-22! 24,-40! 32,-34! 17,-14 8,-14", "#C98D50", { paper: "wood", turn: 40, lift: 0.8 }),
+    cut("6,-22! 24,-40! 32,-34! 17,-14 8,-14", "#C98D50", { paper: "wood", turn: 40, lift: 0.7 }),
     pen("-22,-16 -10,-21 -2,-17 -12,-14", 2.4, "#CDB173"),
     ...put(CLOVE, -101, -46, 0.92),
 ], 50, 54, 0.94));
@@ -205,10 +205,8 @@ export const greenSauce = once(() => bowl(PALE_GREEN, SAGE, [
     thread("88,92 78,66 66,40 62,24", 2.4, "#4C6636", 2),
     cut("63,28! 52,24 48,12! 60,14!", "#7E9A5C", { lift: 1.4 }),
     cut("63,28! 64,14 74,8! 74,20!", LEAF, { lift: 1.4 }),
-    cut("70,48! 56,50 50,42! 60,38!", LEAF, { lift: 1.4 }),
     cut("71,48! 76,34 88,32! 84,44!", "#7E9A5C", { lift: 1.4 }),
-    cut("79,69! 66,72 60,65! 69,60!", "#7E9A5C", { lift: 1.4 }),
-    cut("80,69! 84,56 95,53! 92,65!", LEAF, { lift: 1.4 }),
+    cut("79,69! 64,72 56,63! 69,58!", LEAF, { lift: 1.4 }),
 ]));
 const shelled = (x: number, y: number, turn: number): Drawing => put([
     cut("-16,1 -14,-7 -7,-9 0,-5 7,-9 15,-5 16,4 9,9 1,5 -6,9 -13,8", "#CF9A58", { lift: 1.6, stray: 0.5 }),
@@ -220,7 +218,7 @@ export const hummus = once(() => put([
     cut(oval(0, 0, 47, 44), "#B8683C", { stray: 1.6 }),
     cut(oval(0, 0, 40, 37), "#E8D3AE", { lift: 0.4 }),
     cut("-33,2 -30,-18 -12,-31 12,-29 30,-14 32,10 16,28 -8,31 -27,20", "#D3AF78", { lift: 1.4 }),
-    cut("-20,10 -22,-10 -4,-22 16,-16 23,2 14,17 0,20! 0,13 10,10 15,1 10,-9 -3,-14 -14,-7 -13,8!", "#F1DDB6", { lift: 0.8 }),
+    cut("-20,10 -22,-10 -4,-22 16,-16 23,2 14,17 0,20! 0,13 10,10 15,1 10,-9 -3,-14 -14,-7 -13,8!", "#F1DDB6", { lift: 0.7 }),
     cut("-9,4 -8,-6 0,-9 8,-6 10,1 6,6 1,1 -2,6", "#A89A3A", { lift: 0.3 }),
     cut(dots("-21 -19 24 -10 7 26", 4.8), "#BD8A46", { lift: 1.4 }),
     flat("M-26 14L-22 11L-21 16ZM-2 -26L2 -28L2 -24ZM26 6L29 4L29 9ZM-17 20L-14 17L-13 22ZM16 20L20 18L20 23Z", "#C24E2A"),
@@ -242,13 +240,13 @@ export const salsa = once(() => bowl(RED, EARTHEN, [
     cut("56,25! 69,23! 72,34! 59,37!", "#E0634A", { lift: 1.4 }),
     cut("38,38! 50,35! 54,45! 42,48!", "#C93E2C", { lift: 1.4 }),
     cut("43,22! 51,20! 52,28! 45,29!", "#F6BE34", { lift: 1 }),
-    cut("72,38! 78,35! 78,42!", "#FBF5E6", { lift: 0.8 }),
-    cut("30,41! 36,38! 36,45!", "#FBF5E6", { lift: 0.8 }),
-    cut("52,31! 58,38! 50,35!", LEAF, { lift: 0.8 }),
-    cut("64,40! 70,42! 64,47!", LEAF, { lift: 0.8 }),
+    cut("72,38! 78,35! 78,42!", "#FBF5E6", { lift: 0.7 }),
+    cut("30,41! 36,38! 36,45!", "#FBF5E6", { lift: 0.7 }),
+    cut("52,31! 58,38! 50,35!", LEAF, { lift: 0.7 }),
+    cut("64,40! 70,42! 64,47!", LEAF, { lift: 0.7 }),
 ], "#B8683C"));
 export const cranberrySauce = once(() => bowl(DARK_RED, ZIGZAG.map((shape, i) => ({ ...shape, fill: i ? "#2F3E55" : BLUE })), [
-    cut(dots("26 31 74 32 38 24 62 23", 10), "#8C1F2E", { lift: 1.2 }),
+    cut(dots("26 31 74 32 38 24 62 23", 10), "#8C1F2E", { lift: 0.7 }),
     cut(dots("50 20 34 37 66 38 50 37", 10.4), "#B92C38", { lift: 1.8 }),
     flat("M46 14L51 14L49 17ZM30 32L34 31L33 34ZM63 33L67 32L65 36ZM46 32L50 31L49 34Z", "#F2B7B4"),
     cut("54,12! 58,2 72,1! 68,11 60,14", LEAF, { lift: 1.6 }),
@@ -256,7 +254,7 @@ export const cranberrySauce = once(() => bowl(DARK_RED, ZIGZAG.map((shape, i) =>
 
 export const sweetChili = once(() => splashed(RED, LEAF, CREAM, [
     cut("-19,11! -8,9 6,16 20,12! 14,24 0,28 -13,22", "#D8452F", { lift: 1 }),
-    cut("-15,13! -22,3! -17,1! -9,10!", LEAF, { lift: 0.8 }),
+    cut("-15,13! -22,3! -17,1! -9,10!", LEAF, { lift: 0.7 }),
 ]));
 /** Small, narrow, and meant seriously. */
 export const hotSauce = once(() => put([
@@ -264,7 +262,7 @@ export const hotSauce = once(() => put([
     cut("-6,-30! 2,-31! 3,-12 10,-2! 10,42! -14,42! -15,-2! -6,-12", "#D8452F", { lift: 0.5 }),
     cut("-9,-52! 8,-53! 10,-30! -10,-29!", "#2F3E55", { lift: 1.6 }),
     cut("-21,6! 20,4! 21,36! -20,38!", "#F6BE34", { lift: 1.2 }),
-    cut("1,6! 4,14 11,18 10,28 1,34 -9,29 -9,20 -4,23! -5,13", "#C93E2C", { lift: 0.8 }),
+    cut("1,6! 4,14 11,18 10,28 1,34 -9,29 -9,20 -4,23! -5,13", "#C93E2C", { lift: 0.7 }),
 ], 50, 55, 0.92, -7));
 /** A little jug for the table. */
 export const soySauce = once(() => put([
@@ -304,7 +302,7 @@ export const syrup = once(() => put([
 export const pesto = once(() => clothed({ fill: "#7F9A45", shade: "#5A7230", light: CREAM }, "#5F7F45", LEAF_BADGE));
 export const redPesto = once(() => clothed({ fill: "#C9512F", shade: "#97351C", light: CREAM }, "#DDA62A", LEAF_BADGE));
 export const jam = once(() => clothed(DARK_RED, "#C93E2C", [
-    cut(dots("43 65 57 64 50 74", 6.4), "#B92C38", { lift: 0.8 }),
+    cut(dots("43 65 57 64 50 74", 6.4), "#B92C38", { lift: 0.7 }),
     cut("50,60! 52,54 62,52! 58,59", LEAF, { lift: 0.6 }),
 ]));
 /** Fruit in it, and a label somebody wrote. */
@@ -318,22 +316,23 @@ export const chutney = once(() => put([
     pen("-18,10 -12,5 -8,11 -2,5 3,10 9,5 17,8", 2.2, "#33221A"),
     pen("-16,19 -4,17 8,18", 2.2, "#33221A"),
 ], 50, 53, 1.09));
-/** With the knife still in it. */
+/** With the knife still in it. Its names mean different nuts, so the label shows none. */
 export const nutSpread = once(() => put([
     cut("16,-22! 34,-56! 42,-53! 28,-18!", "#C24E2A"),
     cut("-34,-18! 34,-19! 38,-2 36,36! -35,38! -38,-1", "#7E5128"),
     cut("-31,-16! 22,-18! 27,-2 26,33! -32,35! -34,-1", "#B27A3E", { lift: 0.5 }),
     cut(oval(0, -18, 36, 10), "#D9D0BA", { lift: 1 }),
-    cut("-29,-17 -16,-26 2,-22 14,-29 28,-19 14,-13 -12,-12", "#B27A3E", { lift: 0.8 }),
-    cut("10,-20! 20,-40! 29,-36! 21,-17!", "#C9C6BC", { paper: "foil", lift: 0.8 }),
+    cut("-29,-17 -16,-26 2,-22 14,-29 28,-19 14,-13 -12,-12", "#B27A3E", { lift: 0.7 }),
+    cut("10,-20! 20,-40! 29,-36! 21,-17!", "#C9C6BC", { paper: "foil", lift: 0.7 }),
     cut("-24,0! 24,-2! 25,25! -23,27!", CREAM, { lift: 1.2 }),
-    ...put(shelled(0, 0, -18), 0, 12, 1.2),
+    cut("-14,14 -8,5 4,3 14,9 13,17 2,21 -9,20", "#B27A3E", { lift: 0.7 }),
+    pen("-7,14 -1,8 8,11 4,16 -2,15", 2.2, "#F5E2BE"),
 ], 49, 56, 0.96));
 export const horseradish = once(() => put([
     cut("-33,-20! 21,-22! 26,-6 25,34! -36,36! -38,-6", "#D9D0BA"),
     cut("-31,-18! 11,-20! 16,-6 15,31! -33,33! -35,-6", "#FFFBF1", { lift: 0.5 }),
     cut("-37,-38! 24,-40! 26,-22! -38,-20!", BLUE, { lift: 1.6 }),
-    cut("-29,-1! 12,-3! 13,20! -28,22!", "#A8B797", { lift: 0.8 }),
+    cut("-29,-1! 12,-3! 13,20! -28,22!", "#A8B797", { lift: 0.7 }),
     cut("14,46! 18,10 24,-8 40,-10 46,2 38,22! 44,30! 33,30 22,48!", "#CDAE7C", { lift: 2.4 }),
     ...["24,6 34,8", "22,20 32,22"].map((ring) => pen(ring, 1.8, "#8A6B45")),
     cut("30,-6! 22,-34! 32,-24! 36,-46! 41,-24! 52,-30! 42,-6!", LEAF, { lift: 1.4 }),
