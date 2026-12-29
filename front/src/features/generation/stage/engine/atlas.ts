@@ -8,8 +8,8 @@ import { Skyline } from "./skyline";
  * at a time and each into its own small patch, so the work can be spread over idle moments.
  */
 
-const SIDE = 2048;
-const GAP = 2;
+/** Its size in pixels: more than any scene needs on a sharp phone. */
+export const SHEET = { width: 2048, height: 4096, gap: 2 } as const;
 
 /** Where a sprite is in the texture, from 0 to 1. */
 export interface Patch {
@@ -26,13 +26,17 @@ export class Atlas implements SpriteStore {
   private readonly brush: CanvasRenderingContext2D | null;
   private patches = new Map<Sprite, Patch>();
   private shadows = new Map<Sprite, Patch>();
-  private readonly room = new Skyline(SIDE, GAP);
+  private readonly room: Skyline;
+  private readonly height: number;
   private fineness = 0;
 
   constructor(gl: WebGLRenderingContext) {
     this.gl = gl;
     this.texture = gl.createTexture();
     this.brush = this.easel.getContext("2d");
+    // Every device of the last ten years has the full size.
+    this.height = Math.min(SHEET.height, Number(gl.getParameter(gl.MAX_TEXTURE_SIZE)) || SHEET.width);
+    this.room = new Skyline(SHEET.width, SHEET.gap, this.height);
     this.allocate();
   }
 
@@ -61,10 +65,10 @@ export class Atlas implements SpriteStore {
     this.room.clear();
   }
 
-  paint(sprite: Sprite): boolean {
+  paint(sprite: Sprite, share = 1): boolean {
     if (this.patches.has(sprite)) return true;
     const { brush, easel } = this;
-    if (brush) paintSprite(easel, brush, sprite, this.fineness, SIDE - 2 * GAP);
+    if (brush) paintSprite(easel, brush, sprite, this.fineness * share, SHEET.width - 2 * SHEET.gap);
     const shadow = shadowOf(easel, sprite);
     const patch = this.place(easel);
     const below = shadow && this.place(shadow);
@@ -84,7 +88,7 @@ export class Atlas implements SpriteStore {
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-    return { left: x / SIDE, top: y / SIDE, right: (x + width) / SIDE, bottom: (y + height) / SIDE };
+    return { left: x / SHEET.width, top: y / this.height, right: (x + width) / SHEET.width, bottom: (y + height) / this.height };
   }
 
   dispose() {
@@ -96,7 +100,7 @@ export class Atlas implements SpriteStore {
   private allocate() {
     const { gl } = this;
     gl.bindTexture(gl.TEXTURE_2D, this.texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIDE, SIDE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHEET.width, this.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

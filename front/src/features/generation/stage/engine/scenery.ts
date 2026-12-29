@@ -1,7 +1,9 @@
 import type { Drawing } from "../../../../shared/ingredientArt/drawing";
 import { pasteUp } from "../../../../shared/ingredientArt/paper";
+import { prepareTiles } from "../../../../shared/ingredientArt/prints";
 import type { View } from "../scene";
 import { PAPER, type Sprite } from "../sprite";
+import { paintNow } from "./easel";
 
 /**
  * The set of a scene on a canvas of its own: a wooden table as large as the screen, and glued on it whatever stands
@@ -13,6 +15,7 @@ const NIGHT = "#1a0f1e59";
 const LAMP = [[0, "#fff0cd29"], [0.45, "#fff0cd00"], [1, "#2d140852"]] as const;
 
 function* built(canvas: HTMLCanvasElement, brush: CanvasRenderingContext2D, set: Sprite, dark: boolean, unit: number): Generator<void, void> {
+  yield* prepareTiles("tooth", "wood");
   const { width, height } = canvas;
   const scale = unit * PAPER;
   const [halfWidth, halfHeight] = [width / 2 / scale, height / 2 / scale];
@@ -26,6 +29,9 @@ function* built(canvas: HTMLCanvasElement, brush: CanvasRenderingContext2D, set:
   brush.fillStyle = NIGHT;
   brush.fillRect(0, 0, width, height);
 }
+
+/** Each time costs a copy of the canvas, so it isn't done for each piece. */
+const PAINTED_AFTER = 5;
 
 export class Scenery {
   readonly canvas = document.createElement("canvas");
@@ -49,6 +55,7 @@ export class Scenery {
     while (this.work && performance.now() < until) {
       if (this.work.next().done) this.work = null;
       this.steps++;
+      if (!this.work || this.steps % PAINTED_AFTER === 0) paintNow(this.canvas);
     }
     return !this.work;
   }

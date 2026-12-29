@@ -36,6 +36,8 @@ export interface Coat {
   lower: Sprite;
   lids: Sprite;
   shut: Sprite;
+  /** A paw laid over an edge, which is at 0/0. */
+  paw: Sprite;
 }
 
 /** The two eyes, from the head's 0/0: one is larger, as the scissors slipped. */
@@ -80,6 +82,7 @@ function coat(fur: string, stripe: string, light: string, lid: string): Coat {
     ], { lift: 5 }),
     lids: cutout(() => EYES.map(([x, y, r]) => cut(`${x - r - 3},${y + 1}! ${x - r + 1},${y - r + 3} ${x - 4},${y - r - 5} ${x + r},${y - r + 2} ${x + r + 3},${y + (x < 0 ? 3 : -4)}!`, lid, { lift: 1.2, stray: 0.7 })), { lift: 1 }),
     shut: cutout(() => EYES.flatMap(([x, y, r]) => [cut(oval(x, y, r + 2.5, r + 3), fur), pen(`${x - r + 2},${y - 3} ${x},${y + 9} ${x + r - 2},${y - 2}`, 5, stripe)]), { lift: 0.6 }),
+    paw: cutout(() => [cut("-26,-30! 24,-32! 28,6 22,26 0,32 -22,27 -28,8", light, { stray: 1.2 }), pen("-9,14 -10,28"), pen("8,13 8,28")], { lift: 3 }),
   };
 }
 
@@ -139,27 +142,91 @@ export function catTail(p: Picture, { tail }: Coat, x: number, y: number, turn: 
   for (let i = 0; i <= tail.length; i++) p.pop();
 }
 
-const SKIN = COLORS.pink;
 const FINGERS = [0, 1, 2, 3];
-const sleeve = (y: number): Drawing => [cut(`-80,${y}! 84,${y - 8}! 98,${y + 330}! -94,${y + 330}!`, COLORS.blue, { paper: "check", print: COLORS.night, turn: 4, lift: 2.4 })];
+const SLEEVE = "-80,98! 84,90! 98,428! -94,428!";
+const SLEEVE_ON = "-93,412! 97,412! 129,1150! -125,1150!";
 
-/** The hand of whoever plays with all this, closed around something upright at 0/0: the palm goes below it, the fingers above. */
-export const PALM = cutout(() => [cut("-60,-36 -52,-68 -20,-82 30,-80 60,-60 66,-16 58,104! -48,104!", SKIN)]);
-export const FIST = cutout(() => [
-  ...sleeve(98),
-  ...FINGERS.flatMap((i) => put([cut(`-54,-9 -48,-14 ${24 - i * 3},-13 ${36 - i * 3},0 ${25 - i * 3},12 -48,12`, i % 2 ? "#EFB0A1" : SKIN, { lift: 1.8 })], 0, -42 + i * 23, 1, i * 3 - 6)),
-], { lift: 4 });
+/** The hand of somebody who plays with all this. It comes from below, its wrist and sleeve further down. */
+export interface Hand {
+  /** Closed around something upright at 0/0: the palm goes below that, the fingers with the sleeve above. */
+  palm: Sprite;
+  fist: Sprite;
+  /** One finger stretched out, with its tip at 0/0. */
+  finger: Sprite;
+  /** Laid flat on what it holds down or pushes, the fingertips around 0/0. */
+  flat: Sprite;
+  /** The rest of the sleeve, to lay on the fist at the same place where one would see its end; `touch` does so for the others. */
+  arm: Sprite;
+}
+
+/** Where the wrist is in the drawings of a hand that touches something with its fingertips. */
+const WRIST = { finger: [30, 170], flat: [0, 122] } as const;
+
+function hand(skin: string, other: string, sleeved: (tube: string, cuff: boolean) => Drawing): Hand {
+  const sleeve = sleeved(SLEEVE, true);
+  const nail = (x: number, y: number) => cut(oval(x, y, 5.5, 7), other, { lift: 0.4, stray: 0.4 });
+  return {
+    palm: cutout(() => [cut("-60,-36 -52,-68 -20,-82 30,-80 60,-60 66,-16 58,104! -48,104!", skin)]),
+    fist: cutout(() => [
+      ...sleeve,
+      ...FINGERS.flatMap((i) => put([cut(`-54,-9 -48,-14 ${24 - i * 3},-13 ${36 - i * 3},0 ${25 - i * 3},12 -48,12`, i % 2 ? other : skin, { lift: 1.8 })], 0, -42 + i * 23, 1, i * 3 - 6)),
+    ], { lift: 4 }),
+    finger: cutout(() => [
+      ...put([
+        cut("-52,-38 -46,-66 -14,-76 26,-74 54,-56 62,-14 56,104! -48,104!", skin),
+        cut("-40,-58 -46,-150 -42,-164 -30,-170 -18,-164 -15,-150 -10,-50", skin, { lift: 1 }),
+        nail(-30, -156),
+        ...[0, 1, 2].flatMap((i) => put([cut("-12,-22 0,-28 12,-22 13,14 0,22 -12,14", i % 2 ? skin : other, { lift: 1.6 })], 2 + i * 21, -46 + i * 4, 1, i * 5)),
+        cut("-54,20 -58,-6 -44,-20 6,-14 20,-4 14,8 -20,8 -34,24", other, { lift: 1.8 }),
+        ...sleeve,
+      ], ...WRIST.finger),
+    ], { lift: 5 }),
+    flat: cutout(() => [
+      ...put([
+        cut("-46,-30 -40,-52 0,-58 42,-50 52,-24 50,104! -44,104!", skin),
+        ...[[-34, -122, -7], [-11, -142, -2], [13, -138, 3], [36, -114, 9]].flatMap(([x, y, degrees]) => [
+          ...put([cut(`-11,${-y - 36}! -12,10 0,-2 12,10 12,${-y - 36}!`, skin, { lift: 0.8 }), nail(0, 11)], x, y, 1, degrees),
+        ]),
+        cut("-42,34 -66,2 -84,-20 -80,-34 -66,-34 -40,-8 -28,16", skin, { lift: 1.2 }),
+        ...sleeve,
+      ], ...WRIST.flat),
+    ], { lift: 4 }),
+    arm: cutout(() => sleeved(SLEEVE_ON, false), { lift: 0, coarse: 0.6 }),
+  };
+}
+
+/** Several people are at the table; the first of them does most. */
+export const HANDS: readonly Hand[] = [
+  hand(COLORS.pink, "#EFB0A1", (tube) => [cut(tube, COLORS.blue, { paper: "check", print: COLORS.night, turn: 4, lift: 2.4 })]),
+  hand("#7A4A33", "#8E5A40", (tube, cuff) => [cut(tube, COLORS.cheese, { lift: 2.4 }), ...(cuff ? [cut("-84,96! 88,88! 90,122! -88,130!", "#D99A22", { paper: "card", lift: 1 })] : [])]),
+  hand("#BD8A5E", "#CC9C72", (tube, cuff) => [
+    cut(tube, COLORS.cream, { lift: 2.4 }),
+    ...Array.from({ length: cuff ? 5 : 12 }, (_, i) => 126 + (cuff ? i : i + 5) * 58).map((y) => cut(`${-79 - y * 0.0424},${y}! ${84 + y * 0.0424},${y - 8}! ${84 + y * 0.0424},${y + 16}! ${-79 - y * 0.0424},${y + 24}!`, COLORS.brick, { lift: 0.5 })),
+  ]),
+  hand("#54342A", "#694436", (tube, cuff) => [cut(tube, COLORS.sage, { lift: 2.4 }), cut(cuff ? "-2,112! 10,111! 14,426! 2,426!" : "2,414! 14,414! 28,1148! 16,1148!", "#8E9E7C", { lift: 0.5 })]),
+];
+export const PALM = HANDS[0].palm;
+export const FIST = HANDS[0].fist;
+
+/** A finger or a flat hand with its whole arm, the tip at x, y; `side` -1 for the other hand. */
+export function touch(p: Picture, hand: Hand, part: keyof typeof WRIST, x: number, y: number, scale: number, turn: number, side: 1 | -1 = 1) {
+  const [aside, down] = WRIST[part];
+  p.push(x, y, turn, scale * side, scale);
+  p.sprite(hand[part], 0, 0);
+  p.sprite(hand.arm, aside * PAPER, down * PAPER);
+  p.pop();
+}
 
 /** The pan in somebody's hand. `held` draws the pan, which the hand closes around, at its pose; `gone` tells how far the hand has left again. */
-export function handed(p: Picture, { x, y, turn, scale }: Pose, gone: number, held: () => void) {
-  const hand = (sprite: Sprite) => {
+export function handed(p: Picture, { x, y, turn, scale }: Pose, gone: number, held: () => void, { palm, fist }: Hand = HANDS[0]) {
+  const part = (sprite: Sprite) => {
     p.push(x, y, turn, scale);
     p.sprite(sprite, gone * 14, 40 + gone * 95, 1.15);
     p.pop();
   };
-  if (gone < 1) hand(PALM);
+  if (gone < 1) part(palm);
   held();
-  if (gone < 1) hand(FIST);
+  if (gone < 1) part(fist);
 }
 
 /** The dachshund's head around 0/0, its nose to the left; it can `bite` something that hangs from its mouth. */

@@ -1,153 +1,280 @@
-import { HOME, INK, ink, poseBetween, servePan, toSeat } from "../pan";
-import { clamp, cycle, easeIn, easeInOut, easeOut, easeOutBack, hump, lerp, pick, ramp, ring } from "../motion";
-import { mixColor } from "../picture";
+import type { Drawing } from "../../../../shared/ingredientArt/drawing";
+import { cut, oval, pen, put, star, tape, tear } from "../../../../shared/ingredientArt/shapes";
+import { type Ending, endingOf } from "../endings";
+import { between, clamp, easeIn, easeOut, hump, lerp, ramp, ring, shuffled } from "../motion";
+import { HOME, type Pose, SPARKLE, servePan } from "../pan";
+import type { Picture } from "../picture";
+import { COLORS, pencil, snippets } from "../props";
+import { DOG, HANDS, type Hand, dachshund, touch } from "../puppets";
 import type { Scene } from "../scene";
-import { prop } from "../sprite";
-import { burst } from "./kit";
+import { type Sprite, cutout } from "../sprite";
+import { alike } from "./alike";
+import { castOf } from "./kit";
 
-/** A scratch card. The coin works its way through the silver, and every field is a winner. */
+/** Scratch cards somebody made at home. Nearly, says the first one. The next has a pan on it. */
 
-const TICKET = prop(92, 74, [
-  { d: "M4 1H88Q91 1 91 4V12.4Q87 13.4 87 16.6T91 20.8V53Q87 54 87 57.2T91 61.4V70Q91 73 88 73H4Q1 73 1 70V61.4Q5 60.4 5 57.2T1 53V20.8Q5 19.8 5 16.6T1 12.4V4Q1 1 4 1Z", fill: "#FFF7E6", ...ink },
-  { d: "M7.6 4H84.4V14H7.6Z", fill: "#EA580C", ...ink },
-  { d: "M18 5.4 19.4 8 22.4 8.4 20.2 10.4 20.8 13.2 18 11.8 15.2 13.2 15.8 10.4 13.6 8.4 16.6 8ZM46 5.4 47.4 8 50.4 8.4 48.2 10.4 48.8 13.2 46 11.8 43.2 13.2 43.8 10.4 41.6 8.4 44.6 8ZM74 5.4 75.4 8 78.4 8.4 76.2 10.4 76.8 13.2 74 11.8 71.2 13.2 71.8 10.4 69.6 8.4 72.6 8Z", fill: "#FDE68A", ...ink },
-  { d: "M8 18.4H84V68.6H8Z", fill: "#FDE68A", ...ink },
-  { d: "M20 70.8H72", stroke: "#D9CFC0", strokeWidth: 1.2 },
-], 46, 37);
-const PENNY = prop(26, 26, [
-  { d: "M13 1a12 12 0 1 0 0.01 0Z", fill: "#F59E0B", ...ink },
-  { d: "M13 4.6a8.4 8.4 0 1 0 0.01 0Z", fill: "#FDE68A", stroke: "#B45309", strokeWidth: 0.8 },
-  { d: "M13 8 17.4 10.5V15.5L13 18 8.6 15.5V10.5Z", fill: "#FBBF24", ...ink },
-  { d: "M8.6 10.5 13 13 17.4 10.5M13 13V18", ...ink },
-], 13, 13);
+const VIOLET = "#77589A";
+const LILAC = "#B79CCB";
+const GOLD = "#E3B23C";
 
-const LEFT = -37;
-const TOP = -17.6;
-const WIDE = 74;
-const HIGH = 48;
-const COLUMNS = 16;
-const ROWS = 10;
+const crumpled = (x: number, y: number, scale: number, degrees: number) => put([
+  cut("-40,4! -34,-24! -8,-38! 22,-32! 40,-8! 34,22! 8,38! -22,30!", COLORS.cream, { lift: 2, stray: 1.4 }),
+  cut("-34,-24! -8,-38! 4,-10! -20,2!", LILAC, { lift: 0.5 }),
+  cut("4,-10! 40,-8! 34,22! 14,14!", "#DDD0B4", { lift: 0.5 }),
+  pen("-40,4 -20,2 -6,20 8,38", 2, "#B5A583"),
+  pen("-20,2 4,-10 22,-32", 2, "#B5A583"),
+], x, y, scale, degrees);
+
+const magazine = (cover: string, title: string, figure: Drawing) => [
+  cut("-62,-84! 62,-86! 64,86! -61,88!", cover, { lift: 2, stray: 0.8 }),
+  cut("-52,-74! 52,-76! 52,-48! -52,-46!", title, { lift: 0.6 }),
+  ...figure,
+];
+const KIOSK = cutout(() => [
+  ...put([cut("-262,-450! 258,-446! 256,434! -260,430!", VIOLET, { lift: 2, stray: 1.4 })], 0, 0, 0.97, 0.5),
+  // What nobody buys here, as all come for the tickets.
+  ...put(magazine("#7FA3AC", COLORS.cream, [cut("-30,60! -20,0 0,-24 22,0 32,60!", COLORS.brick, { lift: 1.2 }), cut(oval(0, -26, 17, 19), "#E3B48F", { lift: 1 })]), -186, -352, 1, -7),
+  ...put(magazine(COLORS.cheese, COLORS.red, [cut("-48,44! -46,20 -26,16! -14,-4! 18,-6! 30,16! 46,22 48,42!", "#3E8B8A", { lift: 1.2 }), cut("-16,14! -8,1! 14,0! 21,13!", COLORS.cream, { lift: 0.4 }), ...alike(...[-26, 26].map((x) => [cut(oval(x, 44, 12), COLORS.dark, { lift: 1, stray: 0.5 })]))]), -60, -362, 1, 3),
+  ...put([cut("-70,-84! 74,-88! 76,86! -68,90!", COLORS.cream, { paper: "news", lift: 2 }), cut("-60,-74! 64,-78! 64,-54! -60,-50!", COLORS.dark, { lift: 0.4 }), cut("-56,-34! 6,-37! 7,16! -55,18!", "#A9A294", { lift: 0.4 })], 78, -348, 1, -3),
+  ...put(magazine(COLORS.pink, COLORS.night, [cut(star(0, 14, 36, 16, 5, 10), COLORS.butter, { lift: 1.2 })]), 200, -356, 1, 6),
+  cut("-262,-306! 260,-314! 260,-268! -260,-260!", COLORS.kraft, { paper: "card", lift: 3 }),
+  // A saucer for the change, and other people's luck.
+  cut(oval(-166, 352, 66, 46), "#5D437B", { lift: 2, stray: 1.2 }),
+  cut(oval(-166, 350, 52, 34), "#69508A", { lift: 0.6 }),
+  ...alike(...[[-184, 344], [-152, 358], [-164, 338]].map(([x, y]) => [cut(oval(x, y, 15, 14), GOLD, { paper: "foil", lift: 1.2, stray: 0.5 })])),
+  ...crumpled(196, 366, 0.9, 20),
+  ...crumpled(136, 396, 0.66, 140),
+  ...tape(-232, -414, -40),
+  ...put(pencil(), 406, -40, 1, 102),
+  ...put(snippets(VIOLET, GOLD, LILAC, COLORS.cream), -400, 120, 1.2),
+  ...crumpled(-420, -160, 0.9, 60),
+], { lift: 3 });
+
+/** Three times the same would have been something. */
+const SPOTS = [-13, 7.5, 28] as const;
+const SMALL = cutout(() => [
+  cut("-82,-190! 78,-196! 84,194! -78,198!", COLORS.cream, { lift: 1, stray: 1 }),
+  cut("-72,-181! 69,-186! 71,-128! -70,-123!", LILAC, { lift: 0.8 }),
+  cut(star(-46, -154, 14, 6, 5, 8), GOLD, { lift: 0.8 }),
+  cut(star(46, -157, 14, 6, 5, -10), GOLD, { lift: 0.8 }),
+  pen("-22,-150 -10,-162 2,-150 12,-161 24,-153", 4, VIOLET),
+  ...SPOTS.map((y, i) => cut(oval((i % 2) * 3, y * 5, 48, 47), "#E7D9BC", { lift: 0.4 })),
+], { lift: 3 });
+const DAB = cutout(() => [tear("-50,-10 -40,-42 -4,-52 36,-44 52,-8 44,34 8,50 -34,44", COLORS.steel, 1.6, { paper: "foil" })], { lift: 0.8 });
+const BALL = cutout(() => crumpled(0, 0, 1.25, 0), { lift: 6 });
+
+const TICKET = cutout(() => [
+  cut("-244,-262! -120,-268! -112,-254! -100,-268! 100,-272! 110,-258! 122,-272! 242,-268! 246,262! 116,268! 106,254! 94,268! -92,272! -104,258! -116,272! -242,268!", COLORS.cream, { lift: 1, stray: 0.9 }),
+  cut("-228,-248! 226,-254! 228,248! -226,254!", LILAC, { lift: 0.8 }),
+  cut("-206,-242! 204,-248! 192,-172! -198,-166!", GOLD, { lift: 1.6 }),
+  // A pan with a crown: whoever drew that wanted one.
+  cut("-46,-204! 44,-207! 46,-178! -44,-176!", COLORS.choc, { lift: 1 }),
+  cut("-36,-199! 35,-201! 36,-185! -35,-183!", "#8B7A66", { lift: 0.4 }),
+  cut("-34,-208! -40,-234! -17,-220! 0,-240! 17,-222! 40,-236! 34,-210!", COLORS.red, { lift: 1.2 }),
+  cut(star(-134, -206, 25, 11, 5, 14), COLORS.cream, { lift: 1.2 }),
+  cut(star(128, -210, 23, 10, 5, -6), COLORS.cream, { lift: 1.2 }),
+  pen("-196,168 -170,160 -146,170 -118,160 -92,168", 4, VIOLET),
+  pen("-194,192 -160,188 -128,193", 3, VIOLET),
+  pen("-194,212 -176,209 -150,214", 3, VIOLET),
+  cut("92,150! 208,146! 210,226! 94,230!", COLORS.cream, { lift: 0.8 }),
+], { lift: 4, coarse: 0.8 });
+
+/** The foil over the pan, in pieces: whole ones, and what the coin leaves of them. */
+const FOILS = [
+  "-54,-26! 52,-28! 55,24! -52,27!",
+  "-52,-28! 54,-25! 52,27! -55,25!",
+].map((form) => cutout(() => [cut(form, "#CBC8C2", { paper: "foil", stray: 1.4 })], { lift: 0.5 }));
+const LEFTOVERS = [
+  ["-50,-20! -36,-27! -30,-14! -44,-8!", "8,14! 30,8! 24,24!", "38,-24! 50,-18! 44,-8!"],
+  ["-46,10! -28,6! -34,22!", "2,-26! 22,-22! 10,-14!", "36,12! 52,8! 48,22!"],
+].map((bits) => cutout(() => bits.map((bit) => tear(bit, "#CBC8C2", 0.8, { paper: "foil", lift: 0.7 })), { lift: 0.5 }));
+const COLUMNS = 4;
+const ROWS = 5;
+const TILE = { wide: 19.4, high: 9.4 };
+
+const COIN = cutout(() => [cut(oval(0, 0, 40, 41), "#C98A3C", { paper: "foil", lift: 1.4, stray: 0.4 }), cut(oval(-1, -1, 29, 30), "#DBA252", { lift: 0.6, stray: 0.5 }), cut(star(-1, -2, 15, 7, 5, 6), "#B4762C", { lift: 0.4 })], { lift: 5 });
+
+const STAMP = cutout(() => [
+  cut("-15,-96 0,-112 16,-96 12,-60 14,-20! -13,-19! -12,-60", COLORS.brick, { lift: 2 }),
+  cut("-46,-24! 46,-26! 48,6! -45,8!", COLORS.stick, { paper: "wood", lift: 2 }),
+], { lift: 6 });
+const MARK = cutout(() => [
+  cut(star(0, 0, 36, 16, 5, -8), COLORS.red, { lift: 0, opacity: 0.88 }),
+  pen("-44,-26 -52,4 -38,34 -6,46", 4, COLORS.red),
+  pen("20,42 44,22 48,-10 30,-38 4,-46", 4, COLORS.red),
+], { lift: 0 });
+
+const [SELLER, PLAYER, CLERK] = HANDS;
+const home: Pose = { ...HOME, x: 0, y: -1, scale: 1.18, turn: 0.02 };
+
+/** A winner has to be stamped, by somebody who has waited for it all day. */
+const STAMPED: Ending = {
+  props: [STAMP, MARK, CLERK.palm, CLERK.fist, CLERK.arm],
+  home,
+  under: () => {},
+  over: (p, m, since) => {
+    const at = { x: 31, y: 38 };
+    const down = easeIn(ramp(since, 0.1, 0.24)) - easeOut(ramp(since, 0.42, 0.66));
+    if (since > 0.24) p.sprite(MARK, at.x, at.y, 1.05, -0.12);
+    if (since < 0.02 || down <= 0) return;
+    const x = lerp(m.view.halfWidth + 40, at.x, down);
+    const y = lerp(m.view.halfHeight + 20, at.y, down);
+    p.raised = 9 * (1 - down);
+    gripped(p, CLERK, STAMP, x, y, -0.16, 0.66, 13);
+    p.raised = 0;
+  },
+};
+/** Nothing is ever thrown away for good in this house. */
+const FETCHED: Ending = {
+  props: [...Object.values(DOG)],
+  home: { ...home, turn: -0.03 },
+  under: () => {},
+  over: (p, m, since) => {
+    if (since < 0.02) return;
+    const u = easeOut(ramp(since, 0.02, 0.52));
+    const x = lerp(m.view.halfWidth + 45, -8, u);
+    const y = m.view.halfHeight < 80 ? 53 : 64;
+    dachshund(p, x, y, 0.86, { step: u < 1 ? x + 200 : 0, wag: Math.sin(m.t * 20), nod: 0.06 });
+    p.sprite(BALL, x - 26, y - 5, 0.86, 0.4);
+  },
+};
+const ENDINGS = [STAMPED, FETCHED];
+
+/** Somebody's fist around a thing that ends below it, with that end at `x`, `y`; the arm comes from the right. */
+function gripped(p: Picture, { palm, fist, arm }: Hand, thing: Sprite, x: number, y: number, turn: number, scale: number, above: number) {
+  p.push(x, y, turn);
+  p.sprite(thing, 0, 0);
+  p.push(1, -above, -0.75);
+  p.sprite(palm, 0, 0, scale);
+  p.pop();
+  p.sprite(thing, 0, 0);
+  p.push(1, -above, -0.75);
+  p.sprite(fist, 0, 0, scale);
+  p.sprite(arm, 0, 0, scale);
+  p.pop();
+  p.pop();
+}
+
+const START = 0.3;
+const ROUND = 1.05;
+/** Where the first card lies, and when each of its fields is scratched, in seconds of a round. */
+const FIRST = { x: -9, y: -3 };
+const FIELD = [0.3, 0.42, 0.54] as const;
+const CRUMPLED = 0.84;
+/** The big one is on the table; under its foil nobody sees what is in the pan before. */
+const LANDED = 0.17;
+/** The first row begins, and each takes as long. */
+const DIG = 0.24;
+const ROW = 0.15;
+const WIPE = DIG + ROWS * ROW + 0.03;
 
 export const scratch: Scene = {
   id: "scratch",
-  cue: 0.95,
-  beat: 0,
-  reveal: 2.45,
-  props: [TICKET, PENNY],
-  look: (rnd) => ({ mood: pick(rnd(1), ["berry", "sky", "herb", "plum"]), pattern: pick(rnd(2), ["stripes", "rays", "dots"]) }),
-  stage: (rnd) => {
-    const lean = (rnd(3) - 0.5) * 0.16;
-    const strokes = 5;
-    const flip = rnd(4) < 0.5 ? -1 : 1;
-    const SCRATCH = 1.05;
-    // Down the field in zigzags.
-    const coinAt = (u: number) => {
-      const row = clamp(u) * strokes;
-      const n = Math.min(strokes - 1, Math.floor(row));
-      const v = row - n;
-      return { x: (n % 2 ? 1 - v : v) * WIDE * flip + (flip < 0 ? WIDE : 0) + LEFT, y: TOP + ((n + v * 0.7 + 0.25) / strokes) * HIGH };
-    };
-    // When each flake of silver comes off.
-    const off = Array.from({ length: COLUMNS * ROWS }, (_, i) => {
-      const x = LEFT + ((i % COLUMNS) + 0.5) * (WIDE / COLUMNS);
-      const y = TOP + (Math.floor(i / COLUMNS) + 0.5) * (HIGH / ROWS);
-      for (let k = 0; k <= 160; k++) {
-        const at = coinAt(k / 160);
-        if (Math.hypot(at.x - x, at.y - y) < 7.4 + rnd(300 + i) * 1.6) return k / 160;
-      }
-      return 1;
+  cue: START + ROUND,
+  beat: ROUND,
+  reveal: 2.1,
+  props: [SMALL, DAB, BALL, TICKET, ...FOILS, ...LEFTOVERS, COIN, PLAYER.palm, PLAYER.fist, PLAYER.arm, SELLER.flat, SELLER.arm],
+  endings: ENDINGS,
+  look: () => ({ mood: "plum", pattern: "plain", set: KIOSK }),
+  stage: (rnd, pool) => {
+    const cast = castOf(pool, shuffled(rnd, pool.length));
+    const ending = endingOf(rnd, ENDINGS);
+    const lean = Array.from({ length: 6 }, (_, i) => between(rnd(20 + i), -0.09, 0.09));
+    const odd = Math.floor(rnd(3) * 3);
+    const tiles = Array.from({ length: ROWS * COLUMNS }, (_, i) => {
+      const [row, column] = [Math.floor(i / COLUMNS), i % COLUMNS];
+      const passed = row % 2 ? COLUMNS - 1 - column : column;
+      return {
+        x: (column - (COLUMNS - 1) / 2) * TILE.wide, y: (row - (ROWS - 1) / 2) * TILE.high,
+        turn: between(rnd(40 + i), -0.05, 0.05), kind: Math.floor(rnd(70 + i) * 2), mirrored: rnd(100 + i) < 0.5 ? -1 : 1,
+        gone: DIG + (row + (passed + 0.5) / COLUMNS) * ROW,
+      };
     });
     return (p, m) => {
       const { t, r } = m;
       const { halfHeight, halfWidth } = m.view;
-      const come = easeOutBack(ramp(t, 0.03, 0.42), 1.2);
-      const fall = easeIn(ramp(r, 1.55, 1.95));
-      const y0 = lerp(-halfHeight - 60, -12, come) + fall * (halfHeight + 80);
-      const turn = lerp(0.6 * flip, lean, come) + Math.sin(t * 2.6) * 0.015 + fall * 0.5 * flip;
-      const u = ramp(r, 0.05, 0.05 + SCRATCH);
-      const scratching = r > 0.05 && u < 1;
-      const size = Math.min(1.25, (halfWidth * 2 - 6) / 92);
-      const n = m.drawn.length;
-      const perRow = n <= 3 ? Math.max(1, n) : n <= 8 ? Math.ceil(n / 2) : Math.ceil(n / 3);
-      const rows = Math.ceil(n / perRow);
-      const fit = Math.min(1.05, (WIDE / perRow / 20) * 0.94, (HIGH / rows / 20) * 0.94);
-      const field = (i: number) => {
-        const row = Math.floor(i / perRow);
-        const inRow = row === rows - 1 ? n - perRow * (rows - 1) : perRow;
-        return { x: ((i % perRow) - (inRow - 1) / 2) * (WIDE / perRow), y: TOP + ((row + 0.5) / rows) * HIGH };
-      };
-      const jumped = (i: number) => 1.36 + (i / Math.max(1, n)) * 0.18;
+      const now = r < 0 ? t : m.turn;
+      const number = Math.max(0, Math.floor((now - START) / ROUND + 1e-6));
+      const u = t - START - number * ROUND;
+      const askew = lean[number % lean.length];
 
-      p.push(0, y0, turn, size * (scratching ? 1 + Math.sin(t * 60) * 0.004 : 1));
-      p.box(1.6, 3, 90, 72, INK, 4, 0, INK, 0, 0.18);
-      p.sprite(TICKET, 0, 0);
-      for (let i = 0; i < n; i++) {
-        if (r > jumped(i)) continue;
-        const { x, y } = field(i);
-        const cheer = u >= 1 ? ring(r - 0.05 - SCRATCH, 22, 5) * 0.14 : 0;
-        p.sprite(m.drawn[i], x, y, fit * (1 + cheer), Math.sin(i * 3) * 0.12);
+      // The next one of another three; two of them are always the same.
+      const shown = (field: number) => cast(number * 2 + (field === (odd + number) % 3 ? 1 : 0));
+      if (r < 0 && t > START) {
+        const come = easeOut(ramp(u, 0, 0.16));
+        const x = lerp(-halfWidth - 24, FIRST.x, come);
+        if (u < CRUMPLED) {
+          p.push(x, FIRST.y, askew - (1 - come) * 0.3);
+          p.sprite(SMALL, 0, 0);
+          SPOTS.forEach((y, i) => {
+            if (u < FIELD[i] + 0.04) p.sprite(DAB, (i % 2) * 0.6, y, 1, i * 1.3);
+            if (u >= FIELD[i] + 0.04) p.sprite(shown(i), (i % 2) * 0.6, y, 0.78, lean[i]);
+          });
+          p.pop();
+        }
+        if (u < 0.34) touch(p, SELLER, "flat", x + 5 - ramp(u, 0.18, 0.34) * (halfWidth + 30), FIRST.y - 8, 0.66, Math.PI / 2 + 0.12);
       }
-      if (u < 1) {
-        const cellX = WIDE / COLUMNS;
-        const cellY = HIGH / ROWS;
-        const shine = cycle(t * 0.55, 1) * (COLUMNS + ROWS + 12) - 6;
-        for (let i = 0; i < off.length; i++) {
-          if (r >= 0 && u >= off[i]) continue;
-          const column = i % COLUMNS;
-          const row = Math.floor(i / COLUMNS);
-          const gleam = Math.max(0, 1 - Math.abs(column + row - shine) / 4);
-          const tone = mixColor(mixColor(0xa9b4be, 0xc6cfd7, 0.5 + 0.5 * Math.sin(column * 0.5 + row * 0.8)), 0xffffff, gleam * 0.85);
-          p.box(LEFT + (column + 0.5) * cellX, TOP + (row + 0.5) * cellY, cellX + 0.35, cellY + 0.35, tone);
-        }
-        if (r < 0.4) {
-          // A question nobody has answered yet.
-          for (let i = 0; i < 3; i++) p.disc((i - 1) * 13, 7, 3 + (r < 0 ? ring(cycle(t - i * 0.16, 0.9) * 0.9, 9, 5) * 1.6 : 0), 0x8b96a1, 0, 0, undefined, 0, 1 - ramp(r, 0.05, 0.3));
-        }
-        // Shavings fall from under the coin.
-        if (scratching) {
-          for (let i = 0; i < Math.round(22 * m.detail); i++) {
-            const born = i / 22;
-            const since = (u - born) * SCRATCH;
-            if (since < 0 || since > 0.5) continue;
-            const from = coinAt(born);
-            p.box(from.x + (rnd(500 + i) - 0.5) * 34 * since * 3, from.y + since * since * 150 - since * 14, 3, 1.5, i % 2 ? 0x9aa5b0 : 0xd3dae0, 0.4, 0, INK, since * 14 + i, 1 - since * 2);
-          }
-        }
-      }
-      p.pop();
-      const done = r - 0.05 - SCRATCH;
-      burst(p, m, done, 0, y0, 2, 14);
-
-      // The coin: waits spinning, scratches, and is flicked away.
-      const flick = easeOut(ramp(done, 0, 0.5));
-      if (flick < 1 && t > 0.3) {
-        const wait = r < 0.05;
-        const at = coinAt(wait ? 0 : u);
-        const cos = Math.cos(turn);
-        const sin = Math.sin(turn);
-        const hold = { x: (at.x * cos - at.y * sin) * size, y: y0 + (at.x * sin + at.y * cos) * size };
-        const idleX = flip * 30 + Math.sin(t * 3) * 3;
-        const reach = easeInOut(ramp(r, -0.02, 0.1));
-        const x = lerp(idleX, hold.x, wait ? 0 : reach) + flick * flip * (halfWidth + 40);
-        const y = lerp(lerp(halfHeight + 30, 38 - Math.abs(Math.sin(t * 4.4)) * 12, easeOut(ramp(t, 0.3, 0.6))), hold.y, wait ? 0 : reach) - hump(flick) * 50;
-        const spinning = wait ? Math.cos(t * 6) : done > 0 ? Math.cos(done * 26) : 1;
-        p.disc(x + 1.4, y + 3, 11 * Math.max(0.1, Math.abs(spinning)), 0x000000, 0, 0, 11, 0, 0.14);
-        p.sprite(PENNY, x, y, 1.05 * (Math.abs(spinning) < 0.08 ? 0.08 : spinning), scratching ? Math.sin(t * 50) * 0.12 : 0, 1.05);
+      // Not worth keeping: the ball it becomes is gone before the next one is on the table.
+      const thrown = r < 0 ? (u >= CRUMPLED ? u - CRUMPLED : number > 0 ? u + ROUND - CRUMPLED : -1) : t - START - number * ROUND + ROUND - CRUMPLED;
+      if (thrown >= 0 && thrown < 0.62) {
+        const v = Math.max(0, thrown - 0.08);
+        p.raised = v > 0 ? 9 : 0;
+        p.sprite(BALL, FIRST.x - v * 150, FIRST.y - v * 90 + v * v * 520, 1 + (v > 0 ? 0 : 0.25), v * -9);
+        p.raised = 0;
       }
 
-      if (r > 1.1) {
-        const pose = poseBetween({ ...HOME, y: halfHeight + 45 }, HOME, easeOutBack(ramp(r, 1.34, 1.72), 1));
-        servePan(p, m, {
-          pose,
-          full: 2.0,
-          way: (i, place) => {
-            const { x, y } = field(i);
-            const cos = Math.cos(turn);
-            const sin = Math.sin(turn);
-            return toSeat(r, jumped(i), 0.44, (x * cos - y * sin) * size, y0 + (x * sin + y * cos) * size, place, 22, i % 2 ? 1 : -1, fit * size);
-          },
-        });
+      if (r >= 0) {
+        const slap = easeOut(ramp(r, 0, LANDED));
+        const jolt = ring(r - LANDED, 30, 11) * 1.2;
+        const place = ending.home;
+        const pose: Pose = { ...place, x: lerp(-halfWidth - 60, place.x, slap) + jolt, turn: place.turn - (1 - slap) * 0.24 };
+        p.sprite(TICKET, pose.x, pose.y + 1, 1, pose.turn);
+        servePan(p, m, { pose, full: 1.36, way: (_, seat) => (r < LANDED ? null : seat) });
+        const wiped = lerp(-52, 60, ramp(r, WIPE, WIPE + 0.2));
+        if (r < WIPE + 0.2) {
+          p.push(pose.x, pose.y, pose.turn);
+          tiles.forEach(({ x, y, turn, kind, mirrored, gone }) => {
+            if (r < gone) p.sprite(FOILS[kind], x, y, 1.03 * mirrored, turn, 1.12);
+            else if (x > wiped) p.sprite(LEFTOVERS[kind], x, y, mirrored, turn, 1);
+          });
+          p.pop();
+        }
+        if (r < 0.36) touch(p, SELLER, "flat", pose.x - 24 - ramp(r, 0.2, 0.36) * (halfWidth + 10), pose.y - 12, 0.66, Math.PI / 2 + 0.12);
+        // What the coin takes off curls up and jumps aside.
+        for (let i = 0; i < 16; i++) {
+          const tile = tiles[(i * 5 + 2) % tiles.length];
+          const since = (r - tile.gone) / 0.42;
+          if (since <= 0 || since >= 1) continue;
+          p.raised = 7 * hump(since);
+          p.sprite(SPARKLE, pose.x + tile.x + (i % 2 ? 1 : -1) * since * 13, pose.y + tile.y - hump(since) * 9 + since * since * 34, 0.95, since * 8 + i, 0.6, 1, 0xc6c5c0);
+        }
+        p.raised = 0;
       }
+
+      // The coin, and whoever hopes.
+      const rest = { x: 34, y: 40 };
+      let at: { x: number; y: number };
+      let away = 1 - easeOut(ramp(t, 0.34, 0.52));
+      if (r < 0) {
+        const near = ramp(u, FIELD[0] - 0.1, FIELD[0] - 0.02) * (1 - ramp(u, FIELD[2] + 0.12, FIELD[2] + 0.24));
+        const along = lerp(SPOTS[0] - 3, SPOTS[2] + 4, ramp(u, FIELD[0] - 0.02, FIELD[2] + 0.08));
+        const rub = Math.sin(u * 46) * 6;
+        at = { x: lerp(rest.x, FIRST.x + 2 + rub, near), y: lerp(rest.y, FIRST.y + along + rub * 0.35, near) };
+      } else {
+        const row = clamp((r - DIG) / ROW, 0, ROWS - 0.001);
+        const [line, share] = [Math.floor(row), row % 1];
+        const across = (line % 2 ? 1 - share : share) - 0.5;
+        const near = ramp(r, DIG - 0.1, DIG);
+        at = {
+          x: lerp(rest.x, ending.home.x + across * COLUMNS * TILE.wide, near),
+          y: lerp(rest.y, ending.home.y + (line - (ROWS - 1) / 2) * TILE.high + Math.sin(share * 18) * 2.4, near),
+        };
+        away = easeIn(ramp(r, WIPE + 0.14, WIPE + 0.34));
+        // The edge of the hand clears away the rest.
+        if (r > WIPE - 0.04) at = { x: lerp(at.x, 48, ramp(r, WIPE - 0.04, WIPE + 0.2)), y: ending.home.y + 4 };
+      }
+      if (away < 1) gripped(p, PLAYER, COIN, at.x + away * (halfWidth + 30), at.y + away * (halfHeight + 30), 0.06, 0.6, -5);
+      if (r > 1.36) ending.over(p, m, r - 1.36);
     };
   },
 };

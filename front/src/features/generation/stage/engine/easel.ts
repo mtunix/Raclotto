@@ -6,11 +6,17 @@ import { PAPER, type Sprite } from "../sprite";
 /** Finer than this nobody sees on a phone, and it would fill the atlas. */
 export const FINEST = 9;
 
+/** How large a sprite is painted at `fineness` pixels a stage unit. */
+export function sizeOf({ unit, width, height, coarse = 1 }: Sprite, fineness: number) {
+  const scale = unit * fineness * coarse;
+  return { width: Math.ceil(width * scale), height: Math.ceil(height * scale) };
+}
+
 /** Fits the canvas to the sprite at `fineness` pixels a stage unit and paints it; nothing is wider than `most` pixels. */
 export function paintSprite(canvas: HTMLCanvasElement, brush: CanvasRenderingContext2D, sprite: Sprite, fineness: number, most = Infinity) {
-  const scale = sprite.unit * fineness * (sprite.coarse ?? 1);
-  canvas.width = Math.min(most, Math.ceil(sprite.width * scale));
-  canvas.height = Math.min(most, Math.ceil(sprite.height * scale));
+  const { width, height } = sizeOf(sprite, fineness);
+  canvas.width = Math.min(most, width);
+  canvas.height = Math.min(most, height);
   if (sprite.dots) paintDots(brush, sprite, sprite.dots, canvas.width, canvas.height);
   else paintArt(brush, sprite, canvas.width);
 }
@@ -37,4 +43,12 @@ function paintDots(brush: CanvasRenderingContext2D, sprite: Sprite, dots: number
 function paintArt(brush: CanvasRenderingContext2D, sprite: Sprite, width: number) {
   const scale = width / sprite.width;
   paint(brush, sprite.art, scale, -sprite.left * scale, -sprite.top * scale);
+}
+
+let trial: CanvasRenderingContext2D | null | undefined;
+
+/** Browsers only note what is painted on a canvas until it is first shown. This has them do it at once, so that the slices of work are honest and the first picture isn't late. */
+export function paintNow(canvas: HTMLCanvasElement) {
+  if (trial === undefined) trial = document.createElement("canvas").getContext("2d");
+  trial?.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
 }

@@ -1,8 +1,10 @@
+import type { Drawing } from "../../../../shared/ingredientArt/drawing";
 import { type Chance, TAU, clamp, easeIn, easeOut, easeOutBack, flash, hump, pick, ramp } from "../motion";
 import { HOME, INK, PUFF, type Pose, SPARKLE, poseBetween } from "../pan";
 import type { Color, Picture } from "../picture";
 import type { Moment } from "../scene";
 import type { Sprite } from "../sprite";
+import { alike } from "./alike";
 
 /** What several scenes do the same way. */
 
@@ -68,3 +70,6 @@ export function castOf(pool: readonly Sprite[], order: readonly number[]) {
 
 /** A thing that leaves by falling, turning as it goes: how far down, and its turn. */
 export const fallen = (since: number, spin = 2) => (since <= 0 ? { y: 0, turn: 0 } : { y: since * since * 330 - since * 45, turn: since * spin });
+
+/** Those of the same colour, `count` colours taking turns, in one piece. */
+export const inTurns = (count: number, drawings: Drawing[]) => Array.from({ length: count }, (_, turn) => alike(...drawings.filter((_, i) => i % count === turn))).flat();

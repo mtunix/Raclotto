@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { ingredientsForUser, rollOutcome } from "../../../lib/api/__fixtures__/backendResponses";
-import type { Drawing } from "../../../shared/ingredientArt/drawing";
+import { type Drawing, GRID } from "../../../shared/ingredientArt/drawing";
+import { boundsOf } from "../../../shared/ingredientArt/path";
 import type { RollState } from "../rollSession";
 import { RollStage } from "./RollStage";
 import { useRollStage } from "./useRollStage";
@@ -186,6 +187,10 @@ describe("a still", () => {
 
     show(revealing);
     expect(pieces()).toBeGreaterThan(empty);
+    // All of the pan is in the picture.
+    const { left, top, right, bottom } = boundsOf(hang.mock.lastCall![1]);
+    expect(Math.min(left, top)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(right, bottom)).toBeLessThanOrEqual(GRID);
     await pass(1000);
     expect(animationDone).toHaveBeenCalledTimes(1);
   }

@@ -1,10 +1,11 @@
-import { type Chance, TAU, easeIn, easeOut, hump, lerp, pick, ramp } from "./motion";
-import { HOME, type Pose } from "./pan";
+import { cut, oval, pen, put } from "../../../shared/ingredientArt/shapes";
+import { type Chance, TAU, easeIn, easeInOut, easeOut, hump, lerp, pick, ramp } from "./motion";
+import { HOME, type Pose, type Service, poseBetween, servePan } from "./pan";
 import type { Picture } from "./picture";
-import { BOARD, FORK, TABLECLOTH } from "./props";
-import { CAT_ARM, COATS, DOG, FIST, PALM, coatSprites, dachshund, limb } from "./puppets";
+import { BOARD, COLORS, FORK, TABLECLOTH } from "./props";
+import { CAT_ARM, COATS, DOG, HANDS, type Hand, coatSprites, dachshund, handed, limb } from "./puppets";
 import type { Moment, Scene } from "./scene";
-import type { Sprite } from "./sprite";
+import { type Sprite, cutout } from "./sprite";
 
 /**
  * How a scene hands over the full pan. The scene brings the pan to `home`; the ending brings what it stands on, in time
@@ -48,9 +49,10 @@ const cloth = (coat: (typeof COATS)[number]): Ending => ({
   },
 });
 
-/** On the chopping board, with a fork handed in by whoever was at the scissors. */
+/** On the chopping board, with a fork handed in by somebody else at the table. */
+const [, , , HOST] = HANDS;
 export const BOARDED: Ending = {
-  props: [BOARD, FORK, PALM, FIST],
+  props: [BOARD, FORK, HOST.palm, HOST.fist],
   home: { ...HOME, x: -2, y: -10, scale: 1.12, turn: -0.12 },
   under: (p, m, since) => laid(p, BOARD, since, { x: m.view.halfWidth + 80, y: 10 }, { x: 3, y: -11, scale: 1, turn: -0.09 }),
   over: (p, _, since) => {
@@ -58,14 +60,49 @@ export const BOARDED: Ending = {
     const near = easeOut(ramp(since, 0.08, 0.3));
     const back = easeIn(ramp(since, 0.55, 0.85));
     const at = { x: lerp(74, 40, near), y: lerp(90, 40, near) };
+    const part = (sprite: Sprite) => {
+      p.push(at.x + back * 40, at.y + 22 + back * 70, -0.42);
+      p.sprite(sprite, 0, 0, 0.62);
+      p.pop();
+    };
     // The fork stays, the hand doesn't.
-    p.push(at.x + back * 40, at.y + 22 + back * 70, -0.42);
-    p.sprite(PALM, 0, 0, 0.62);
-    p.pop();
+    part(HOST.palm);
     p.sprite(FORK, at.x - 7, at.y + 6, 1.05, -0.42);
-    p.push(at.x + back * 40, at.y + 22 + back * 70, -0.42);
-    p.sprite(FIST, 0, 0, 0.62);
-    p.pop();
+    part(HOST.fist);
+  },
+};
+
+const NEWS = cutout(() => [
+  cut("-236,-170! -4,-184! 0,176! -228,186!", COLORS.cream, { paper: "news", turn: -2 }),
+  cut("-4,-184! 232,-172! 240,182! 0,176!", "#EDE2CC", { paper: "news", turn: 2, lift: 0.6 }),
+  // A picture in the paper: somebody with a fish, or a hat.
+  cut("60,-150! 196,-146! 194,-62! 58,-66!", "#B9B2A2", { lift: 0.4 }),
+  cut("92,-70! 100,-100 124,-122 150,-102 160,-68!", "#6F6A60", { lift: 0.4 }),
+], { lift: 3, coarse: 0.8 });
+const FLOWER = cutout(() => [
+  pen("0,0 -4,46 2,96", 5, COLORS.green),
+  cut("-3,50! -34,34 -40,48 -20,62!", COLORS.green, { lift: 1 }),
+  cut("0,70! 30,58 38,70 18,84!", COLORS.green, { lift: 1 }),
+  ...[0, 1, 2, 3, 4].flatMap((i) => put([cut("-8,-10 -13,-32 0,-42 13,-31 8,-10", i % 2 ? COLORS.pink : "#F0BFB2", { lift: 1.2 })], 0, 0, 1, i * 72 + 8)),
+  cut(oval(0, 0, 12, 11), COLORS.cheese, { lift: 1.4 }),
+], { lift: 5 });
+const [, WAITER] = HANDS;
+
+/** On the newspaper, as the good cloth is in the wash; but with a flower. */
+export const PAPERED: Ending = {
+  props: [NEWS, FLOWER, WAITER.palm, WAITER.fist],
+  home: { ...HOME, x: -2, y: -9, turn: -0.07 },
+  under: (p, m, since) => laid(p, NEWS, since, { x: -m.view.halfWidth - 90, y: 6 }, { x: 0, y: -5, scale: 1.02, turn: 0.05 }),
+  over: (p, _, since) => {
+    if (since < 0.08) return;
+    const near = easeOut(ramp(since, 0.08, 0.3));
+    const back = easeIn(ramp(since, 0.5, 0.8));
+    const x = lerp(-80, -37, near);
+    const y = lerp(86, 38, near);
+    const part = (sprite: Sprite) => p.sprite(sprite, x + 3 - back * 40, y + 17 + back * 80, 0.6, 0.35);
+    part(WAITER.palm);
+    p.sprite(FLOWER, x, y, 1.05, 0.2);
+    part(WAITER.fist);
   },
 };
 
@@ -76,15 +113,40 @@ export const CARRIED: Ending = {
   under: (p, m, since) => {
     if (since < 0) return;
     const u = ramp(since, 0, LAID);
-    const x = lerp(m.view.halfWidth + 20, -31, easeOut(u));
+    const x = lerp(m.view.halfWidth + 40, -21, easeOut(u));
     const sniff = m.r > 0 ? Math.sin(m.t * 5) * 0.05 : 0;
-    dachshund(p, x, 32 - Math.abs(Math.sin(u * TAU)) * 1.5, 1.08, { step: u < 1 ? x + 200 : 0, wag: Math.sin(m.t * 14), nod: 0.28 + sniff, tongue: u >= 1 });
+    dachshund(p, x, 33 - Math.abs(Math.sin(u * TAU)) * 1.5, 0.94, { step: u < 1 ? x + 200 : 0, wag: Math.sin(m.t * 14), nod: 0.28 + sniff, tongue: u >= 1 });
   },
   over: () => {},
 };
 
 /** One for each of `COATS`, so that a scene with the cat can have the same one come back. */
 export const CLOTHS: readonly Ending[] = COATS.map(cloth);
+
+/** How the full pan is handed over; the times are seconds of the reveal. */
+interface Handover {
+  way: Service["way"];
+  /** When all are in it: then it goes to where the ending wants it, and the hand is gone 0.45 s later. */
+  full: number;
+  /** Where it is held to be filled, and when it comes there. */
+  below: Pose;
+  come: number;
+  hand?: Hand;
+  /** Where it comes from, unless it is from below. */
+  from?: Pose;
+}
+
+/** The end of nearly every scene: somebody holds the pan, it is filled, and the ending puts it on what it lays down. */
+export function handOver(p: Picture, m: Moment, ending: Ending, { way, full, below, come, hand, from = { ...below, y: m.view.halfHeight + 45 } }: Handover) {
+  const { r } = m;
+  ending.under(p, m, r - full + LAID);
+  if (r > come) {
+    const near = easeOut(ramp(r, come, come + 0.32)) + 0.05 * hump(ramp(r, come + 0.24, come + 0.46));
+    const pose = poseBetween(poseBetween(from, below, near), ending.home, easeInOut(ramp(r, full - 0.2, full + 0.12)));
+    handed(p, pose, easeIn(ramp(r, full + 0.16, full + 0.45)), () => servePan(p, m, { pose, full, way }), hand);
+  }
+  ending.over(p, m, r - full);
+}
 
 /** The seed's ending among those a scene has; none if it presents the pan itself. */
 export const endingOf = (rnd: Chance, endings: readonly Ending[]): Ending => pick(rnd(9_000), endings);
