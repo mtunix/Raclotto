@@ -3,14 +3,9 @@ import { chance } from "../motion";
 import { Picture, SPRITE } from "../picture";
 import { type View, endsAt, momentAt } from "../scene";
 import { type Sprite, piece } from "../sprite";
-import { SHRED, avalanche } from "./avalanche";
-import { factory } from "./belt";
-import { EGG, juggle } from "./juggle";
-import { pinball } from "./pinball";
-import { race } from "./race";
-import { rocket } from "./rocket";
-import { seesaw } from "./seesaw";
-import { whirl } from "./whirl";
+import { SCENES } from ".";
+import { SHRED } from "./avalanche";
+import { EGG } from "./juggle";
 
 const POOL = Array.from({ length: 14 }, (_, i) => piece([{ d: `pool ${i}` }]));
 const DRAWN = Array.from({ length: 4 }, (_, i) => piece([{ d: `drawn ${i}` }]));
@@ -19,11 +14,12 @@ const VIEWS: View[] = [{ halfWidth: 50, halfHeight: 108 }, { halfWidth: 124, hal
 /** The pan has been full for at least so long when a scene ends. */
 const HANDED_ON = 0.42;
 
-it.each([avalanche, factory, juggle, pinball, race, rocket, seesaw, whirl].map((scene) => [scene.id, scene] as const))("leaves no food beside the finished pan in %s, whatever the ending", (_, scene) => {
+it.each(SCENES.map((scene) => [scene.id, scene] as const))("leaves no food beside the finished pan in %s, whatever the ending", (_, scene) => {
   const seen = new Set<string>();
   const played = new Set<unknown>();
+  const endings = new Set(scene.endings);
   const picture = new Picture();
-  for (let i = 1; i <= 12; i++) {
+  for (let i = 1; i <= 12 || (played.size < endings.size && i <= 80); i++) {
     const seed = i * 7919;
     played.add(endingOf(chance(seed), scene.endings!));
     for (const view of VIEWS) {
@@ -44,6 +40,6 @@ it.each([avalanche, factory, juggle, pinball, race, rocket, seesaw, whirl].map((
     }
   }
 
-  expect(played.size).toBe(scene.endings!.length);
+  expect(played.size).toBe(endings.size);
   expect([...seen]).toEqual([]);
 });
