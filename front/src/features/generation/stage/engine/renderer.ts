@@ -18,6 +18,8 @@ export interface Renderer {
   coarsest: (width: number, height: number) => number;
   /** Fits the drawing area to a size in CSS pixels, at `ratio` pixels each. */
   resize: (width: number, height: number, ratio: number) => void;
+  /** Works on a scene's set until then, by the page's clock; true once it stands. What there is of it is shown meanwhile. */
+  build: (set: Sprite, dark: boolean, until: number) => boolean;
   /** Leaves nothing of an earlier scene. */
   clear: () => void;
   draw: (frame: Frame) => void;
@@ -31,16 +33,16 @@ export interface SpriteStore {
   /** Pixels a stage unit is wide on this screen; sprites painted for another size are forgotten. */
   setFineness: (pixelsPerUnit: number) => void;
   forget: () => void;
-  /** Paints one sprite unless it is there; false when there is no room left. */
+  /** Paints one sprite unless it is there; false when there is no room left. Its shadow comes with it. */
   paint: (sprite: Sprite) => boolean;
 }
 
 export interface Frame {
   picture: Picture;
   backdrop: Backdrop;
+  /** Whether the scene plays on the set built last, not before the backdrop. */
+  onSet: boolean;
   seconds: number;
-  /** The opening circle in stage units: its middle and radius, `Infinity` once it is open. */
-  iris: { x: number; y: number; radius: number };
   /** The share of small stuff that the device has power for. */
   detail: number;
 }

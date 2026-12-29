@@ -1,4 +1,5 @@
 import type { IngredientDto } from "../../../api/generated/model";
+import { isLow } from "./boxPlan";
 
 /**
  * What stands on the bandit's reels. A reel is a strip of ingredients that repeats itself, so it can turn for as long as
@@ -61,22 +62,7 @@ export function cellsOf({ strip, stop }: Reel): IngredientDto[] {
     return Array.from({ length: turn.length === 0 ? 0 : turn.length + OVERRUN }, (_, cell) => turn[cell % turn.length]);
 }
 
-export interface ReelLayout {
-    /** Reels side by side on a phone, and where there is room. */
-    narrow: number;
-    wide: number;
-    /** Low reels with the name beside the picture. */
-    low: boolean;
-}
-
-/** How `count` reels stand, so that the lever stays in sight below them and every name can be read. */
-export function reelLayout(count: number): ReelLayout {
-    if (count <= 3) return { narrow: count, wide: count, low: false };
-    if (count <= FEW_REELS) return { narrow: count === 4 ? 2 : 3, wide: count === 6 ? 3 : count, low: false };
-    return { narrow: 2, wide: 4, low: true };
-}
-
 /** Whether a name of so many letters can be read whole in one of `count` reels; a longer one is cut short there, and whole on the slip. */
 export function fitsReel(name: string, count: number): boolean {
-    return name.length <= (reelLayout(count).low ? 28 : 60);
+    return name.length <= (isLow(count) ? 28 : 60);
 }

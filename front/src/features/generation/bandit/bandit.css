@@ -1,253 +1,298 @@
-/* The one-armed bandit, the same machine on either scheme. Whatever moves in it moves by `transform` or `opacity` alone. */
+/*
+ * The one-armed bandit somebody built from a box. Its pictures are painted while the page is idle (`paintShop.ts`) and lie
+ * over plain papers of the same shape, which are what one sees until then. Whatever moves in it moves by `transform` or
+ * `opacity` alone, a picture at a time.
+ */
 .bandit {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    max-width: 720px;
+    max-width: 660px;
     margin: 0 auto 16px;
-    padding: 0 7px 12px;
-    border: 3px solid var(--rc-color-ink);
-    border-radius: calc(var(--ant-border-radius-lg) + 6px);
-    background: linear-gradient(180deg, var(--rc-color-bandit), var(--rc-color-bandit-deep));
-    box-shadow: var(--rc-shadow-2);
-    container: bandit / inline-size;
     isolation: isolate;
     scroll-margin: calc(var(--rc-app-bar-height) + 8px) 0 16px;
 }
 
-.bandit-sign {
+/* There the tab bar covers the lower end of the page. */
+@media (width <= 991px) {
+    .bandit { scroll-margin-bottom: calc(var(--rc-tab-bar-height) + env(safe-area-inset-bottom) + 16px); }
+}
+
+/* As tall as the screen, so the machine can always be scrolled to the top of it. */
+.bandit-view {
+    min-height: calc(100svh - var(--rc-app-bar-height) - var(--rc-tab-bar-height));
+}
+
+.bandit-box {
     position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    height: 50px;
-    margin: 0 -7px;
-    border-radius: calc(var(--ant-border-radius-lg) + 3px) calc(var(--ant-border-radius-lg) + 3px) 0 0;
-    background: linear-gradient(180deg, var(--rc-color-gold-light), var(--rc-color-gold) 80%);
 }
 
-.bandit-title {
-    color: var(--rc-color-ink);
-    font-family: var(--rc-font-display);
-    font-size: var(--rc-font-size-xl);
-    font-weight: 800;
-    font-variation-settings: "opsz" 72;
-    line-height: 1;
-    letter-spacing: 0.02em;
-}
-
-/* Two sets of bulbs that light up in turn, along the sign's top and bottom, over the unlit ones. */
-.bandit-sign::before,
-.bandit-bulbs {
-    --bulb: radial-gradient(circle at var(--place, 25%) 50%, var(--rc-color-bulb) 0 3.2px, transparent 3.7px);
-
+.bandit-cutout {
     position: absolute;
-    inset: 3px 12px 2px;
-    background: var(--bulb) 0 0 / 12.5% 12px repeat-x, var(--bulb) 0 100% / 12.5% 12px repeat-x;
-    content: "";
+    max-width: none;
+    pointer-events: none;
+    user-select: none;
 }
 
-.bandit-sign::before {
-    --bulb: radial-gradient(circle, var(--rc-color-bulb-off) 0 3.2px, var(--rc-color-ink) 3.4px 4.6px, transparent 5.1px);
-
-    background-size: 6.25% 12px;
+.bandit-hidden,
+.bandit-look {
+    visibility: hidden;
 }
 
-.bandit-bulbs-other {
-    --place: 75%;
-
-    opacity: 0;
-}
-
-.bandit-cheese {
-    position: relative;
-    z-index: 1;
-    display: block;
-    width: calc(100% + 14px);
-    height: 34px;
-    margin: -1px -7px -20px;
+/* A part of its own on top of the machine, at the machine's 0/0. */
+.bandit-puppet {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
     pointer-events: none;
 }
 
-.bandit-cheese-drips {
-    fill: var(--rc-color-gold);
-    stroke: var(--rc-color-ink);
-    stroke-width: 3px;
+.bandit-board {
+    position: absolute;
+    background: var(--rc-color-kraft);
+    box-shadow: 2px 3px 8px var(--rc-color-paper-shade);
+}
+
+.bandit-title {
+    display: grid;
+    place-items: center;
+    color: var(--rc-color-ink);
+    font-family: var(--rc-font-display);
+    font-size: max(19px, var(--rc-font-size-lg));
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.bandit-cat { z-index: 1; }
+
+.bandit-reels {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    pointer-events: none;
 }
 
 .bandit-front {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-}
-
-.bandit-reels {
-    --cell: 122px;
-    --peek: 20px;
-    --gap: 4px;
-    --per-row: var(--narrow);
-    --name-size: 15px;
-
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    gap: var(--gap);
-    justify-content: center;
-    min-width: 0;
-    margin: 0;
-    padding: 5px;
-    border: 3px solid var(--rc-color-ink);
-    border-radius: var(--ant-border-radius-lg);
-    background: var(--rc-color-bandit-dark);
-    list-style: none;
-}
-
-/* From four on they stand in rows, and lower. */
-.bandit-reels:not(.bandit-reels-low):has(.bandit-reel:nth-child(4)) {
-    --cell: 96px;
-    --peek: 11px;
-}
-
-.bandit-reels.bandit-reels-low {
-    --cell: 48px;
-    --peek: 3px;
-    --gap: 4px;
-    --name-size: 13px;
-}
-
-@container bandit (width >= 560px) {
-    .bandit-title { font-size: var(--rc-font-size-xxl); }
-
-    .bandit-reels,
-    .bandit-reels:not(.bandit-reels-low):has(.bandit-reel:nth-child(4)) {
-        --cell: 150px;
-        --peek: 28px;
-        --per-row: var(--wide);
-        --name-size: 17px;
-    }
-
-    .bandit-reels.bandit-reels-low {
-        --cell: 84px;
-        --peek: 8px;
-        --name-size: 14px;
-    }
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    pointer-events: none;
 }
 
 .bandit-reel {
-    position: relative;
-    box-sizing: border-box;
-    width: calc((100% - (var(--per-row) - 1) * var(--gap)) / var(--per-row));
-    max-width: 210px;
-    height: calc(var(--cell) + 2 * var(--peek));
+    position: absolute;
     overflow: hidden;
-    border: 2px solid var(--rc-color-ink);
-    border-radius: var(--ant-border-radius-sm);
-    background: var(--rc-color-reel);
+    background: var(--rc-color-reel-paper);
     container-type: inline-size;
+    pointer-events: auto;
 }
 
-/* The drum's curve: darker where it turns away. */
+/* A roll turns away at its upper and lower end, below the board. */
 .bandit-reel::after {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, color-mix(in srgb, var(--rc-color-ink) 62%, transparent), transparent 26% 74%, color-mix(in srgb, var(--rc-color-ink) 62%, transparent));
+    background: linear-gradient(180deg, color-mix(in srgb, var(--rc-color-ink) 44%, transparent), color-mix(in srgb, var(--rc-color-ink) 12%, transparent) 14%, transparent 30% 78%, color-mix(in srgb, var(--rc-color-ink) 30%, transparent));
     content: "";
-    border-radius: calc(var(--ant-border-radius-sm) - 2px);
+    pointer-events: none;
 }
 
 .bandit-strip {
     position: absolute;
-    inset: calc(var(--peek) - var(--cell)) 0 auto;
+    right: 0;
+    left: 0;
+    background-color: var(--rc-color-reel-paper);
     will-change: transform;
 }
 
+/* Every other roll is of squared paper. */
+.bandit-reel:nth-child(even) .bandit-strip {
+    background-image: linear-gradient(var(--rc-color-squares) 1px, transparent 1px), linear-gradient(90deg, var(--rc-color-squares) 1px, transparent 1px);
+    background-position: 0 4px, 5px 0;
+    background-size: 9px 9px;
+}
+
 .bandit-cell {
+    position: relative;
     display: flex;
     box-sizing: border-box;
-    flex-direction: column;
+    flex-direction: column-reverse;
     align-items: center;
-    justify-content: center;
-    gap: 2px;
+    justify-content: safe center;
+    gap: 1px;
     height: var(--cell);
-    padding: 4px 2px;
-    overflow: hidden;
+
+    /* The sheets a roll is glued together from. */
+    border-top: 1px solid var(--rc-color-reel-seam);
     color: var(--rc-color-ink);
 }
 
 .bandit-cell-art {
-    flex: 0 1 78px;
-    min-height: 20px;
-    max-width: 100%;
+    position: relative;
+    flex: none;
+    width: var(--art);
+    height: var(--art);
 }
 
-/* As large as lets its widest word stay whole; a wider one breaks. What is still too long is whole on the slip (fitsReel). */
+/* As large as lets its widest word stay whole; a wider one is hyphenated. What is still too long is whole on the slip (fitsReel). */
 .bandit-cell-name {
+    position: relative;
+    z-index: 1;
     display: -webkit-box;
     flex: none;
+    order: -1;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 7;
-    max-width: 100%;
-    font-size: clamp(11px, (100cqi - 4px) / var(--widest), var(--name-size));
+    -webkit-line-clamp: 4;
+    box-sizing: border-box;
+    max-width: calc(100% - 2px);
+    padding: 1px 3px 2px;
+    background: var(--rc-color-label);
+    box-shadow: 1px 1.5px 0 color-mix(in srgb, var(--rc-color-ink) 34%, transparent);
+    font-size: clamp(12px, (100cqi - 9px) / var(--widest), var(--name-size, 15px));
     font-weight: 650;
-    line-height: 1.15;
+    line-height: 1.12;
     letter-spacing: -0.02em;
     text-align: center;
     hyphens: auto;
     overflow-wrap: anywhere;
 }
 
-.bandit-reels-low .bandit-cell {
+.bandit[data-wide] .bandit-cell-name { --name-size: 16px; }
+
+.bandit[data-low] .bandit-cell {
     flex-direction: row;
-    gap: 6px;
     justify-content: flex-start;
-    padding: 2px 6px;
+    gap: 3px;
+    padding-inline: 3px 2px;
 }
 
-.bandit-reels-low .bandit-cell-art {
-    flex: none;
-    width: 34px;
-    height: 34px;
-}
-
-.bandit-reels-low .bandit-cell-name {
+.bandit[data-low] .bandit-cell-name {
     -webkit-line-clamp: 3;
-    flex: 1;
-    min-width: 0;
-    font-size: clamp(11px, (100cqi - 50px) / var(--widest), var(--name-size));
+    order: 0;
+    max-width: calc(100% - var(--art) - 4px);
+    font-size: clamp(12px, (100cqi - var(--art) - 17px) / var(--widest), 14px);
+    line-height: 1.05;
     text-align: start;
 }
 
-@container bandit (width >= 560px) {
-    .bandit-cell-art {
-        flex-basis: 104px;
-    }
-
-    .bandit-reels-low .bandit-cell-art {
-        width: 40px;
-        height: 40px;
-    }
-}
-
-/* What a fast strip leaves in the eye. */
-.bandit-streaks {
+/* Foods cut long, as one picture of a reel too fast to be read. */
+.bandit-smear {
     position: absolute;
-    inset: 0;
-    background:
-        linear-gradient(90deg, transparent 12%, color-mix(in srgb, var(--rc-color-gold) 70%, transparent) 20% 26%, transparent 34% 44%, color-mix(in srgb, var(--rc-color-flame) 45%, transparent) 50% 54%, transparent 60% 68%, color-mix(in srgb, var(--rc-color-bandit-deep) 45%, transparent) 74% 78%, transparent 88%),
-        color-mix(in srgb, var(--rc-color-reel) 45%, transparent);
+    right: 0;
+    left: 0;
+    background-color: var(--rc-color-reel-paper);
     opacity: 0;
 }
 
+.bandit-frame {
+    position: absolute;
+    z-index: 4;
+    inset: 0;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+.bandit-frame[data-shown] { visibility: visible; }
+
+.bandit-lights {
+    z-index: 5;
+    opacity: 1;
+}
+
+.bandit-lights-other { opacity: 0; }
+.bandit[data-phase="won"] .bandit-lights { opacity: 1; }
+
+.bandit-paws {
+    position: absolute;
+    z-index: 5;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* The arm comes from behind the lid. */
+.bandit-reach {
+    position: absolute;
+    z-index: 7;
+    right: 0;
+    left: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.bandit-flying { z-index: 12; }
+
+.bandit-puppet[data-puppet="arm"],
+.bandit-puppet[data-puppet="hat"],
+.bandit-puppet[data-puppet="cap"],
+.bandit-puppet[data-puppet="caught"] {
+    visibility: hidden;
+}
+
+.bandit-dusk {
+    position: absolute;
+    z-index: 8;
+    inset: 0;
+    background: var(--rc-color-dusk);
+    pointer-events: none;
+}
+
+.bandit-dusk-back { z-index: 0; }
+
+.bandit-button {
+    position: absolute;
+    z-index: 5;
+    padding: 0;
+    border: 0;
+    background: var(--rc-color-cheese);
+    color: var(--rc-color-ink);
+    font-family: var(--rc-font-display);
+    font-size: max(19px, var(--rc-font-size-lg));
+    font-weight: 800;
+    line-height: 1.1;
+    cursor: pointer;
+}
+
+.bandit-button[data-painted] { background: none; }
+
+.bandit-button-face {
+    position: absolute;
+    inset: 0;
+}
+
+.bandit-button-label {
+    position: absolute;
+    inset: 0 8px 4px;
+    display: grid;
+    place-items: center;
+    text-align: center;
+}
+
+.bandit-button:active:enabled .bandit-button-face { transform: translateY(3px); }
+
+.bandit-button:focus-visible {
+    outline: 3px solid var(--rc-color-ink);
+    outline-offset: 2px;
+}
+
+.bandit-button:disabled {
+    background: var(--rc-color-reel-paper);
+    font-size: var(--rc-font-size-md);
+    cursor: not-allowed;
+}
+
+.bandit-button[data-painted]:disabled { background: none; }
+
+.bandit[data-phase="spinning"] .bandit-button { color: var(--rc-color-on-stop); }
+.bandit[data-phase="spinning"] .bandit-button:not([data-painted]) { background: var(--rc-color-stop); }
+
 .bandit-lever {
     --pull: 0;
-    --reach: 88px;
 
-    position: relative;
-    z-index: 0;
-    flex: none;
-    width: 40px;
-    height: 164px;
+    position: absolute;
+    z-index: 6;
     padding: 0;
     border: 0;
     background: none;
@@ -258,103 +303,40 @@
 .bandit-lever:active { cursor: grabbing; }
 .bandit-lever:disabled { cursor: not-allowed; }
 
-.bandit-lever > span {
+.bandit-lever-spoon {
+    transform: translateY(calc(var(--pull) * 62px)) rotate(calc(var(--pull) * -4deg));
+    transform-origin: 22px 74px;
+}
+
+.bandit-lever-band {
+    transform: scaleY(calc(1 + var(--pull) * 2.4));
+    transform-origin: 0 48px;
+}
+
+.bandit-lever-bare {
     position: absolute;
-    left: 50%;
-    box-sizing: border-box;
-    border: 3px solid var(--rc-color-ink);
+    inset: 24px 18px 46px;
+    background: var(--rc-color-reel-paper);
 }
 
-.bandit-lever-arm {
-    top: 16px;
-    width: 12px;
-    height: var(--reach);
-    margin-left: -6px;
-    border-radius: var(--rc-radius-pill);
-    background: var(--rc-color-lever);
-    transform: scaleY(calc(1 - 1.5 * var(--pull)));
-    transform-origin: bottom;
-}
-
-.bandit-lever-knob {
-    top: 0;
-    width: 34px;
-    height: 34px;
-    margin-left: -17px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 34% 30%, var(--rc-color-knob-light) 0 12%, var(--rc-color-knob) 30%);
-    transform: translateY(calc(1.5 * var(--pull) * var(--reach)));
-}
-
-.bandit-lever-socket {
-    top: 84px;
-    z-index: -1;
-    width: 26px;
-    height: 44px;
-    margin-left: -13px;
-    border-radius: var(--ant-border-radius-sm);
-    background: var(--rc-color-bandit-dark);
-}
-
-.bandit-button {
-    min-height: 52px;
-    margin: 10px 2px 0;
-    padding: 0 16px;
-    border: 3px solid var(--rc-color-ink);
-    border-radius: var(--ant-border-radius-lg);
-    background: linear-gradient(180deg, var(--rc-color-gold-light), var(--rc-color-gold) 55%);
-    box-shadow: 0 4px 0 var(--rc-color-ink);
-    color: var(--rc-color-ink);
-    font-family: var(--rc-font-display);
-    font-size: var(--rc-font-size-lg);
-    font-weight: 800;
-    cursor: pointer;
-}
-
-.bandit-button:hover:enabled { filter: brightness(1.06); }
-
-.bandit-button:active:enabled {
-    box-shadow: 0 1px 0 var(--rc-color-ink);
-    transform: translateY(3px);
-}
-
-.bandit-button:focus-visible {
-    outline: 3px solid var(--rc-color-reel);
-    outline-offset: 2px;
-}
-
-.bandit-button:disabled {
-    background: var(--rc-color-lever);
-    opacity: 0.75;
-    cursor: not-allowed;
-}
-
-.bandit[data-phase="spinning"] .bandit-button {
-    background: var(--rc-color-knob);
-    color: var(--rc-color-white);
-}
+.bandit-lever:has(.bandit-lever-spoon > img) .bandit-lever-bare { visibility: hidden; }
 
 /* The slip comes out below the button and pushes nothing that anybody is looking at. */
 .bandit-slot {
-    display: grid;
-    grid-template-rows: 0fr;
-    margin: 0 2px;
-}
+    --slip: 0px;
 
-.bandit-slot[data-open] {
-    grid-template-rows: 1fr;
-}
-
-.bandit-slip-room {
     position: relative;
-    min-height: 0;
+    z-index: 9;
+    width: min(calc(100% - 2 * clamp(14px, 7.4%, 40px)), 420px);
+    height: 0;
+    margin: -17px auto 0;
+
+    /* What the slip and its shadow reach beyond it. */
+    padding-inline: 8px;
     overflow: hidden;
 }
 
-/* As tall as the screen, so the machine can always be scrolled to the top of it. */
-.bandit-view {
-    min-height: calc(100svh - var(--rc-app-bar-height) - var(--rc-tab-bar-height));
-}
+.bandit-slot[data-open] { height: calc(var(--slip) + 20px); }
 
 .bandit-told {
     position: absolute;
@@ -366,37 +348,47 @@
     white-space: nowrap;
 }
 
-/* The slot it comes out of. */
+/* Torn from a squared pad. Its lower end comes out first: that is what the dachshund has between its teeth. */
+.bandit-slip {
+    position: absolute;
+    right: 8px;
+    bottom: 20px;
+    left: 8px;
+    gap: 10px;
+    padding: 18px 14px 20px;
+    background: linear-gradient(var(--rc-color-squares) 1px, transparent 1px) 0 5px / 9px 9px, linear-gradient(90deg, var(--rc-color-squares) 1px, transparent 1px) 4px 0 / 9px 9px, var(--rc-color-slip);
+    box-shadow: 2px 3px 6px var(--rc-color-paper-shade);
+    color: var(--rc-color-ink);
+    text-align: center;
+}
+
+/* The slot's edge lies on it. */
 .bandit-slip::before {
     position: absolute;
     inset: 0 0 auto;
-    height: 12px;
-    border: 3px solid var(--rc-color-ink);
-    border-radius: var(--rc-radius-pill);
-    background: var(--rc-color-bandit-dark);
+    height: 4px;
+    background: color-mix(in srgb, var(--rc-color-ink) 30%, transparent);
     content: "";
-}
-
-.bandit-slip {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin: 6px 8px 0;
-    padding: 18px 12px 12px;
-    border: 3px solid var(--rc-color-ink);
-    border-radius: 0 0 var(--ant-border-radius) var(--ant-border-radius);
-    background: var(--ant-color-bg-container);
-    color: var(--ant-color-text);
-    text-align: center;
 }
 
 .bandit-slip[data-old] {
     opacity: 0.45;
 }
 
+.bandit-slip-end {
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 13px;
+    background-size: 100% 100%;
+}
+
+
 .bandit-slip-name {
     margin: 0;
-    font-size: var(--rc-font-size-xl);
+    font-family: var(--rc-font-display);
+    font-size: max(19px, var(--rc-font-size-lg));
+    font-weight: 800;
+    line-height: 1.15;
     overflow-wrap: anywhere;
 }
 
@@ -410,141 +402,210 @@
 
 .bandit-slip-names > li + li { margin-top: 4px; }
 
-.bandit-slip-rate {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 4px 12px;
-    color: var(--ant-color-text-secondary);
+/* Scraps of other papers glued onto the slip. A shadow around what is cut has to come from outside. */
+.bandit-slip > .roll-moments,
+.bandit-slip > .preparation-type,
+.bandit-slip > .cheese-meter,
+.bandit-slip > .roll-events {
+    filter: drop-shadow(1.5px 2px 1.5px var(--rc-color-paper-shade));
 }
 
-.bandit-payout {
-    position: absolute;
-    top: 150px;
-    left: 50%;
+.bandit-slip .roll-moment {
+    border: 0;
+    border-radius: 0;
+    background: var(--rc-color-scrap-orange);
+    color: var(--rc-color-ink);
+    clip-path: polygon(0 3%, 99.4% 0, 100% 97%, 0.8% 100%);
+    animation: none;
+}
+
+.bandit-slip .roll-moment:nth-child(even) { clip-path: polygon(0.7% 0, 100% 4%, 99.2% 100%, 0 97%); }
+.bandit-slip .roll-moment-golden { background: var(--rc-color-cheese); }
+.bandit-slip .roll-moment-golden::after { display: none; }
+.bandit-slip .roll-moment-level { background: var(--rc-color-scrap-sage); }
+.bandit-slip .roll-moment-strike { background: var(--rc-color-scrap-card); }
+
+.bandit-slip .roll-moment .roll-moment-picture {
+    background: none;
+    color: var(--rc-color-scrap-red);
+    animation: none;
+}
+
+.bandit-slip .preparation-type,
+.bandit-slip .cheese-meter,
+.bandit-slip .roll-events {
+    border: 0;
+    border-radius: 0;
+    background: var(--rc-color-scrap-card);
+    text-align: start;
+}
+
+.bandit-slip-rate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--rc-color-ink);
+}
+
+.bandit-stars {
+    display: flex;
+    gap: 0;
+}
+
+.bandit-stars > li { margin: 0; }
+
+.bandit-star {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--rc-color-ink);
+    font-size: var(--rc-font-size-xxl);
+}
+
+.bandit-stars [role="radio"]:focus-visible {
+    outline: 3px solid var(--rc-color-ink);
+    outline-offset: -3px;
+}
+
+.bandit-slip .bandit-slip-done {
+    min-height: 44px;
+    border: 0;
+    border-radius: 0;
+    background: var(--rc-color-scrap-card);
+    box-shadow: 1.5px 2.5px 2px var(--rc-color-paper-shade);
+    color: var(--rc-color-ink);
+    font-weight: 650;
+}
+
+.bandit-slip .bandit-slip-done:hover { background: var(--rc-color-label); }
+.bandit-slip .bandit-slip-done:active { transform: translateY(1px); }
+
+.bandit-dog {
+    position: relative;
+    z-index: 10;
+    height: 56px;
     pointer-events: none;
 }
 
-.bandit-drop {
-    --angle: calc(var(--drop) * 20deg);
-    --far: calc(130px + mod(var(--drop) * 47, 70) * 1px);
+.bandit-slot[data-open] + .bandit-dog { margin-top: -16px; }
 
+.bandit-confetti {
     position: absolute;
-    width: 16px;
-    height: 20px;
-    border: 2px solid var(--rc-color-ink);
+    z-index: 11;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+.bandit-bit {
+    position: absolute;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
-    background: var(--rc-color-gold);
-    opacity: 0;
+    background: var(--rc-color-cheese);
+    box-shadow: 0.7px 1.2px 1px var(--rc-color-paper-shade);
 }
 
-.bandit-drop:nth-child(3n) { background: var(--rc-color-gold-light); }
+.bandit-bit:nth-child(5n) { background: var(--rc-color-stop); }
+.bandit-bit:nth-child(5n + 1) { background: var(--rc-color-scrap-sage); }
+.bandit-bit:nth-child(5n + 2) { background: var(--rc-color-scrap-orange); }
+.bandit-bit:nth-child(5n + 3) { background: var(--rc-color-scrap-blue); }
 
-/* A golden pan turns the machine to gold for as long as it shows it. */
-.bandit::before {
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    border-radius: calc(var(--ant-border-radius-lg) + 3px);
-    background: linear-gradient(125deg, var(--rc-color-medal-gold), var(--rc-color-gold-light) 30%, var(--rc-color-medal-gold) 55%, var(--rc-color-gold-light) 75%, var(--rc-color-medal-gold));
-    content: "";
-    opacity: 0;
+@media (prefers-color-scheme: dark) {
+    /* What shines, shines in the dusk too; the cat has its colours from there. */
+    .bandit-lights { z-index: 9; }
+
+    .bandit-paws,
+    .bandit-reach { z-index: 9; }
 }
-
-.bandit[data-golden]::before { opacity: 1; }
 
 @media (prefers-reduced-motion: reduce) {
-    .bandit-strip { transition: opacity 0.25s; }
-    .bandit-reel[data-turning] .bandit-strip { opacity: 0; }
+    .bandit-reel[data-turning] .bandit-smear { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .bandit::before { transition: opacity 0.6s; }
-    .bandit-slot { transition: grid-template-rows 0.4s var(--rc-ease); }
-    .bandit-slip { transition: opacity 0.2s; }
-    .bandit-streaks { transition: opacity 0.35s 0.25s; }
+    .bandit-slot { transition: height 0.4s steps(5); }
+    .bandit-slot[data-open] { transition: height 0.6s steps(7) 0.35s; }
 
-    .bandit-reel[data-turning] .bandit-streaks {
-        opacity: 1;
-        transition-delay: 0.2s;
-    }
+    .bandit[data-phase="spinning"] .bandit-box { animation: bandit-rattle 0.5s steps(1) infinite; }
 
-    .bandit-lever > span { transition: transform 0.08s linear; }
-    .bandit-lever[data-pulled] .bandit-lever-arm { animation: bandit-arm 0.75s var(--rc-ease); }
-    .bandit-lever[data-pulled] .bandit-lever-knob { animation: bandit-knob 0.75s var(--rc-ease); }
+    .bandit-lever-spoon { transition: transform 0.08s linear; }
+    .bandit-lever[data-pulled] .bandit-lever-spoon { animation: bandit-spoon 0.75s steps(1); }
+    .bandit-lever[data-pulled] .bandit-lever-band { animation: bandit-band 0.75s steps(1); }
 
-    .bandit-bulbs { animation: bandit-bulbs 1.8s steps(1) infinite; }
-    .bandit-bulbs-other { animation-delay: -0.9s; }
-    .bandit[data-phase="spinning"] .bandit-bulbs { animation-duration: 0.7s; }
-    .bandit[data-phase="spinning"] .bandit-bulbs-other { animation-delay: -0.35s; }
+    .bandit-lights { animation: bandit-lights 1.8s steps(1) infinite; }
+    .bandit-lights-other { animation-delay: -0.9s; }
+    .bandit[data-phase="spinning"] .bandit-lights { animation-duration: 0.66s; }
+    .bandit[data-phase="spinning"] .bandit-lights-other { animation-delay: -0.33s; }
+    .bandit[data-phase="won"] .bandit-lights { animation: bandit-all-lit 0.33s steps(1) 3; }
 
-    .bandit-reel[data-stopped]::before { animation: bandit-hit 0.55s ease-out; }
+    .bandit-frame[data-shown] { animation: bandit-glue 0.17s steps(1); }
 
-    .bandit[data-phase="won"] { animation: bandit-hop 0.45s var(--rc-ease); }
-
-    .bandit[data-phase="won"] .bandit-bulbs {
-        animation: bandit-all-lit 0.8s ease-in-out 2;
-        opacity: 1;
-    }
-
-    .bandit-drop { animation: bandit-drop 1.1s cubic-bezier(0.2, 0.7, 0.5, 1) forwards; }
+    .bandit-bit { animation: bandit-pay 1s backwards; }
 }
 
-/* The flash as a reel stops, and the frame that then stays lit around it. */
-.bandit-reel::before {
-    position: absolute;
-    z-index: 1;
-    inset: 0;
-    background: var(--rc-color-gold-light);
-    content: "";
-    opacity: 0;
+@keyframes bandit-rattle {
+    0% { transform: translate(0.6px, -0.5px); }
+    17% { transform: translate(-0.7px, 0.3px); }
+    33% { transform: translate(0.2px, 0.7px); }
+    50% { transform: translate(-0.4px, -0.6px); }
+    67% { transform: translate(0.8px, 0.4px); }
+    83% { transform: translate(-0.5px, 0.1px); }
 }
 
-.bandit-reel[data-stopped]::after { box-shadow: inset 0 0 0 3px var(--rc-color-gold); }
+@keyframes bandit-spoon {
+    0% { transform: translateY(calc(var(--pull) * 62px)) rotate(calc(var(--pull) * -4deg)); }
+    11% { transform: translateY(44px) rotate(-3deg); }
+    22% { transform: translateY(62px) rotate(-4deg); }
+    55% { transform: translateY(24px) rotate(-2deg); }
+    66% { transform: translateY(-8px); }
+    77% { transform: translateY(3px) rotate(-1deg); }
+    89% { transform: none; }
+}
 
-@keyframes bandit-bulbs {
+@keyframes bandit-band {
+    11% { transform: scaleY(2.7); }
+    22% { transform: scaleY(3.4); }
+    55% { transform: scaleY(1.9); }
+    66% { transform: scaleY(0.7); }
+    77% { transform: scaleY(1.1); }
+    89% { transform: none; }
+}
+
+@keyframes bandit-lights {
     0% { opacity: 1; }
     50% { opacity: 0; }
 }
 
 @keyframes bandit-all-lit {
-    50% { opacity: 0.25; }
+    0% { opacity: 0; }
+    50% { opacity: 1; }
 }
 
-@keyframes bandit-arm {
-    0% { transform: scaleY(calc(1 - 1.5 * var(--pull))); }
-    25%, 38% { transform: scaleY(-0.5); }
-    80% { transform: scaleY(1.06); }
-    100% { transform: scaleY(1); }
+@keyframes bandit-glue {
+    0% { transform: rotate(1.6deg) translateY(-4px); }
+    50% { transform: rotate(-0.4deg) translateY(1px); }
 }
 
-@keyframes bandit-knob {
-    0% { transform: translateY(calc(1.5 * var(--pull) * var(--reach))); }
-    25%, 38% { transform: translateY(calc(1.5 * var(--reach))); }
-    80% { transform: translateY(-5px); }
-    100% { transform: translateY(0); }
-}
-
-@keyframes bandit-hit {
-    from { opacity: 0.85; }
-}
-
-@keyframes bandit-hop {
-    30% { transform: translateY(-7px); }
-    60% { transform: translateY(2px); }
-}
-
-@keyframes bandit-drop {
+/* Up from behind the lid, and down beside the slip. */
+@keyframes bandit-pay {
     0% {
-        opacity: 1;
-        transform: scale(0.3);
+        transform: translate(var(--from-x), var(--from-y));
+        animation-timing-function: steps(4);
     }
 
-    70% { opacity: 1; }
-
-    100% {
-        opacity: 0;
-        transform: translate(calc(cos(var(--angle)) * var(--far)), calc(sin(var(--angle)) * var(--far) * 0.8 + 90px)) rotate(calc(var(--angle) * 2));
+    35% {
+        transform: translate(calc(var(--from-x) * 0.72), calc(var(--from-y) - var(--high)));
+        animation-timing-function: steps(5);
     }
+
+    80% {
+        transform: translate(0, -8px);
+        animation-timing-function: steps(2);
+    }
+
+    100% { transform: none; }
 }

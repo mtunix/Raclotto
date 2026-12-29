@@ -1,17 +1,22 @@
 /** What comes from an animal: meat, fish, eggs and dairy. `library.ts` says who may be shown them. */
 import type { Drawing } from "../drawing";
-import { at, blob, body, box, curve, dots, flat, inked, line, once, oval, shine } from "../shapes";
+import { at, blob, body, box, curve, dots, flat, inked, line, once, oval, shine, thread, cut, pen, put } from "../shapes";
 
 const FAT = "#FFE3D3";
 
-export const bacon = once(() => [
-    ...at([
-        ...body("M8 26C22 12 32 38 48 26C64 14 74 38 92 24L94 62C78 76 68 52 52 64C36 76 24 52 8 64Z", "#DB4B3F", "#A32A25", [
-            line("M12 36C24 28 34 50 49 38C64 27 74 46 89 38", 7, FAT),
-            line("M12 52C24 44 34 66 51 54C66 43 76 60 89 54", 4, FAT),
-        ], 6),
-    ], 50, 50, 1, -22),
-]);
+export const bacon = once(() => {
+    const [x, y] = [[-54, -36, -18, 2, 20, 36, 55], [2, -15, -3, -14, -22, -11, -26]];
+    const ripple = (from: number, to: number) => {
+        const node = (i: number, right: number, down: number) => `${x[i] + right},${y[i] + down}${i % 6 ? "" : "!"}`;
+        return [...x.map((_, i) => node(i, 0, from)), ...x.map((_, i) => node(6 - i, 2, to))].join(" ");
+    };
+    return put([
+        cut(ripple(0, 34), "#F1BDAA"),
+        cut(ripple(5, 14), "#C93E2C"),
+        cut(ripple(20, 26), "#D4634F"),
+        pen("-40,4 -30,-2 -22,8", 1.6, "#C98B78"),
+    ], 49, 47, 0.86, -8);
+});
 export const baconBits = once(() => [[32, 34, -12], [68, 38, 18], [48, 70, 6]].flatMap(([x, y, turn]) =>
     at([...body(box(8, 16, 84, 68, 12), "#DB4B3F", "#A32A25", [line("M12 38Q32 28 50 38Q68 48 88 38", 14, FAT), line("M12 64Q32 56 50 64Q68 72 88 64", 7, FAT)], 12)], x, y, 0.42, turn),
 ));
@@ -150,14 +155,17 @@ export const tuna = once(() => [
     line("M28 42Q36 36 44 42Q52 48 60 42M44 50Q52 44 60 50Q68 56 72 46M44 34Q52 30 60 35", 4, "#D07F64"),
 ]);
 
-export const shrimp = once(() => [
-    ...body("M84 22C54 6 14 22 12 54C12 78 34 92 58 88C66 86 70 78 64 72C50 72 40 66 40 54C42 42 58 40 78 44C88 42 92 30 84 22Z", "#FF9A76", "#E3633F", [
-        line("M56 16Q50 28 54 42M34 22Q36 36 44 46M16 42Q28 46 40 54M16 66Q30 64 42 62M34 84Q40 74 48 71", 3.5, "#C4482A"),
-    ]),
-    inked("M58 88C66 86 70 78 64 72C72 66 82 66 90 72C86 76 84 80 86 90C76 94 66 92 58 88Z", "#FF9A76"),
-    flat(oval(76, 28, 3.6), "#2A1F14"),
-    line("M88 26Q94 14 84 6M90 34Q98 30 97 20", 3.5),
-]);
+export const shrimp = once(() => put([
+    thread("30,-26 46,-44 34,-50 10,-46", 1.6, "#C65A3A"),
+    thread("32,-22 50,-30 52,-12", 1.6, "#C65A3A"),
+    cut("-20,24! -46,20! -52,34! -38,38! -46,50! -18,42!", "#DB6B45", { lift: 1 }),
+    cut("34,-34! 8,-38 -18,-26 -30,-2 -26,22 -10,38! 4,24! -4,8 2,-6 16,-10 30,-8 44,-18!", "#F09A72"),
+    cut("-2,-34! -14,-28! 4,-6! 10,-10!", "#FBD3BC", { lift: 0.6 }),
+    cut("-24,-14! -30,0! -4,6! -2,-3!", "#FBD3BC", { lift: 0.6 }),
+    cut("-28,14! -24,25! 2,20! -1,13!", "#FBD3BC", { lift: 0.6 }),
+    ...["14,-10 12,0 17,6", "22,-9 22,2 28,6", "6,-7 2,2 6,9"].map((leg) => pen(leg, 2.2, "#C65A3A")),
+    flat(oval(27, -25, 3.6), "#33221A"),
+], 52, 51, 0.88));
 
 export const mussel = once(() => [
     ...body(blob("50 94! 26 82 10 58 12 32 32 12 56 8 80 20 90 44 80 72"), "#5E6E9C", "#3C4870", [line("M50 92C34 74 26 50 34 24M50 92C52 66 58 42 74 28", 3, "#8C9AC4")]),
@@ -179,13 +187,13 @@ export const fishFingers = once(() => [
     inked(blob("80 47 84 40 89 37 91 46 88 54 82 56"), "#FFF6EA"),
 ]);
 
-export const raclette = once(() => [
-    ...body("M10 22L78 14L84 60C86 72 78 76 74 68C70 60 64 62 64 72C66 92 50 94 48 78C47 68 40 68 38 76C35 88 22 86 22 74C22 64 14 68 12 58Z", "#FFD453", "#EFA41F", [
-        flat(`${oval(30, 42, 5, 4)}${oval(52, 52, 4, 3)}${oval(60, 32, 4, 3)}${oval(27, 60, 3)}`, "#E39A17"),
-        shine("M20 34L22 48"),
-    ]),
-    ...body("M8 26C4 14 10 10 18 9L78 3C90 2 94 8 95 16L98 54C98 66 84 66 83 56L79 24Q78 19 72 20L16 27Q9 28 8 26Z", "#E08A3A", "#B65D20", [line("M20 17L76 11Q86 11 87 22", 3.5, "#F4B26B")], 5),
-]);
+export const raclette = once(() => put([
+    cut("-48,-22! 36,-40! 50,24! 26,30 20,42! 12,31 -14,31! -20,38! -46,34!", "#F6BE34", {
+        holes: `${oval(-10, -4, 9, 8)}${oval(20, -18, 6, 5.4)}${oval(24, 12, 8, 7)}${oval(-26, 17, 5)}`,
+    }),
+    cut("-50,-24! -48,-36! 34,-54! 38,-39!", "#FBDD84"),
+    cut("-62,-34! -46,-37! -44,36! -60,32!", "#DE7A2A", { lift: 1.6 }),
+], 54, 53, 0.86));
 
 const wedge = (paste: string, shade: string, top: string, details: Drawing): Drawing => [
     ...body("M6 50L94 46L94 80Q94 86 88 86L12 88Q6 88 6 82Z", paste, shade, details),
@@ -277,11 +285,13 @@ const egg = once(() => [
 ]);
 export const boiledEgg = once(() => at(egg(), 50, 50, 1, 18));
 
-export const friedEgg = once(() => [
-    ...body(blob("8 50 12 28 30 24 42 10 62 14 74 24 90 32 92 54 82 68 74 86 54 82 38 92 20 82 16 66"), "#FFFDF6", "#E2D9C6"),
-    ...body(oval(49, 50, 20), "#FFB62B", "#EE8E12", [], 6),
-    shine(curve("37 50 39 43 45 39")),
-]);
+export const friedEgg = once(() => put([
+    cut("-46,2 -40,-24 -18,-34 -2,-42 22,-36 32,-20 48,-10 44,16 26,24 18,42 -8,36 -28,38 -40,22", "#F6EFE0"),
+    cut("-34,4 -28,-16 -10,-24 12,-22 26,-8 30,10 14,20 -6,24 -26,18", "#FFFBF1", { lift: 0.8 }),
+    cut(oval(2, -3, 17, 16), "#F0A32B", { lift: 1.8 }),
+    cut("-8,-10! 0,-14 8,-12! 2,-8!", "#FBD37A", { lift: 0.4 }),
+    ...["-38,18 -34,26 -26,31", "28,-20 36,-12 43,-8", "12,34 18,32 21,26"].map((edge) => pen(edge, 2, "#B98A4E")),
+], 50, 50, 0.98));
 
 export const scrambledEgg = once(() => [
     ...body(oval(50, 60, 46, 30), "#F2F5F4", "#B9CCD3", [line(oval(50, 57, 36, 21), 3, "#B9CCD3")]),
