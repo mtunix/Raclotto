@@ -17,8 +17,6 @@
   --rc-font-size-display: 40px;
 
   /* Emoji and letters that stand in for a picture. */
-  --rc-font-size-glyph-md: 60px;
-  --rc-font-size-glyph-lg: 80px;
   --rc-font-size-glyph-xl: 120px;
 
   /* A pan celebrated on the dashboard: read across the room on a TV, still fitting a phone. */
@@ -48,10 +46,9 @@
   --rc-page-width-report: 1100px;
   --rc-page-width-reading: 800px;
 
-  /* Melt (palette.ts): rewards are cheese yellow, the ingredient of the hour a flame; text on the primary colour. */
+  /* Melt (palette.ts): rewards are cheese yellow; text on the primary colour. */
   --rc-color-gold: #fbbf24;
   --rc-color-gold-light: #fde68a;
-  --rc-color-flame: #ea580c;
   --rc-color-on-accent: #fff;
   --rc-color-scrim: rgb(0 0 0 / 40%);
 
@@ -78,21 +75,25 @@
   --rc-color-highlight-golden-pan: #8a5a00;
   --rc-color-highlight-sauce-roulette: #c41d7f;
 
-  /* The slot machine looks the same on either scheme. */
-  --rc-color-wood: #5c3a12;
-  --rc-color-wood-dark: #3a2812;
-  --rc-color-wood-edge: #2a1f14;
-  --rc-color-marquee: #ffd700;
+  /* The slot machine is made of paper (features/generation/bandit); by night a lamp lights it, so text on it stays dark. */
   --rc-color-ink: #2a1f14;
   --rc-color-reel: #fffbf0;
-  --rc-color-bandit: #c2520b;
-  --rc-color-bandit-deep: #92400e;
-  --rc-color-bandit-dark: #5f2c0a;
-  --rc-color-bulb: #fff6d1;
-  --rc-color-bulb-off: #c98a10;
-  --rc-color-lever: #e9dfcf;
-  --rc-color-knob: #d92d20;
-  --rc-color-knob-light: #ff8a7a;
+  --rc-color-kraft: #cb935a;
+  --rc-color-paper-shade: rgb(38 20 8 / 34%);
+  --rc-color-dusk: rgb(38 18 52 / 36%);
+  --rc-color-cheese: #f6be34;
+  --rc-color-stop: #b23a26;
+  --rc-color-on-stop: #fff6e3;
+  --rc-color-reel-paper: #f3e8cf;
+  --rc-color-reel-seam: rgb(90 60 30 / 26%);
+  --rc-color-squares: rgb(84 130 160 / 26%);
+  --rc-color-label: #fffaec;
+  --rc-color-slip: #fbf6e6;
+  --rc-color-scrap-orange: #f2a45a;
+  --rc-color-scrap-sage: #bfcbae;
+  --rc-color-scrap-card: #ead9b4;
+  --rc-color-scrap-red: #9c3417;
+  --rc-color-scrap-blue: #7fa3ac;
 
   /* The ingredient of the hour, on a ground of its own: a flame on either scheme. */
   --rc-color-hour: #ea580c;
@@ -153,10 +154,19 @@
     --rc-shadow-1: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 8px rgb(0 0 0 / 30%);
     --rc-shadow-2: 0 4px 16px rgb(0 0 0 / 40%);
     --rc-shadow-3: 0 12px 32px rgb(0 0 0 / 50%);
-    --rc-color-flame: #fb923c;
     --rc-color-on-accent: #1c1305;
     --rc-color-page-text: #f5eee3;
     --rc-color-page-bg: #17130e;
     --rc-color-scrollbar-thumb: rgb(245 238 227 / 24%);
+    --rc-color-kraft: #c27b3b;
+    --rc-color-paper-shade: rgb(6 2 4 / 50%);
+    --rc-color-cheese: #eb9f22;
+    --rc-color-stop: #aa3019;
+    --rc-color-reel-paper: #e8c289;
+    --rc-color-label: #f5ddb4;
+    --rc-color-slip: #f0cd98;
+    --rc-color-scrap-orange: #e7893b;
+    --rc-color-scrap-sage: #b6a973;
+    --rc-color-scrap-card: #dfb577;
   }
 }

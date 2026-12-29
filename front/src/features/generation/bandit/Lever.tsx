@@ -1,6 +1,11 @@
 import { type PointerEvent, useRef } from "react";
+import { Cutout } from "./Cutout";
+import type { Place } from "./boxPlan";
+import { RANK } from "./pictures";
+import { usePictures } from "./shopContext";
 
 interface LeverProps {
+    place: Place;
     /** Swings it down and back up. */
     pulled: boolean;
     disabled: boolean;
@@ -8,12 +13,13 @@ interface LeverProps {
 }
 
 // How far a finger drags it all the way down, from where letting go still pulls it, and what is only a tap.
-const FULL_PX = 90;
+const FULL_PX = 62;
 const ENOUGH = 0.5;
 const TAP_PX = 6;
 
-/** The bandit's arm, to drag down or tap. The button below does the same for keys and screen readers. */
-export function Lever({ pulled, disabled, onPull }: LeverProps) {
+/** The bandit's arm, a cooking spoon to drag down or tap. The button below does the same for keys and screen readers. */
+export function Lever({ place, pulled, disabled, onPull }: LeverProps) {
+    const pictures = usePictures();
     const grabbedAtRef = useRef<number | undefined>(undefined);
 
     const follow = (event: PointerEvent<HTMLButtonElement>, pull: number) => event.currentTarget.style.setProperty("--pull", String(pull));
@@ -35,6 +41,7 @@ export function Lever({ pulled, disabled, onPull }: LeverProps) {
             disabled={disabled}
             className="bandit-lever"
             data-pulled={pulled || undefined}
+            style={{ left: place.x, top: place.y, width: place.width, height: place.height }}
             onClick={(event) => event.stopPropagation()}
             onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -46,9 +53,9 @@ export function Lever({ pulled, disabled, onPull }: LeverProps) {
             onPointerUp={letGo}
             onPointerCancel={letGo}
         >
-            <span className="bandit-lever-arm" />
-            <span className="bandit-lever-knob" />
-            <span className="bandit-lever-socket" />
+            <span className="bandit-lever-bare" />
+            <span className="bandit-puppet bandit-lever-band"><Cutout job={pictures.band} rank={RANK.box} x={22} y={48} /></span>
+            <span className="bandit-puppet bandit-lever-spoon"><Cutout job={pictures.spoon} rank={RANK.box} x={22} y={74} /></span>
         </button>
     );
 }

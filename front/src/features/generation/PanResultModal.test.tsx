@@ -96,7 +96,7 @@ it('lists the fills, then the sauces, each with its picture', () => {
     renderModal({ initialPan: sauceFirst });
 
     expect(ingredients().map((item) => ['Potato', 'Pork', 'Aioli'].find((name) => item.textContent?.includes(name)))).toEqual(['Potato', 'Pork', 'Aioli']);
-    for (const item of ingredients()) expect(item.querySelector('svg.roll-result-art')).toBeInTheDocument();
+    for (const item of ingredients()) expect(item.querySelector('.roll-result-art')).toBeInTheDocument();
 });
 
 it('shows another pan in place of the first', () => {
