@@ -12,8 +12,6 @@ export const cycle = (t: number, period: number) => (((t / period) % 1) + 1) % 1
 export const easeIn = (u: number) => u * u * u;
 export const easeOut = (u: number) => 1 - (1 - u) ** 3;
 export const easeInOut = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2);
-/** Overshoots its goal and comes back. */
-export const easeOutBack = (u: number, over = 1.7) => 1 + (over + 1) * (u - 1) ** 3 + over * (u - 1) ** 2;
 /** Up and down again: 0 at both ends, 1 in the middle. */
 export const hump = (u: number) => 4 * u * (1 - u);
 /** A knock at 0 that rings out: starts at 0, swings, dies away. Zero before it. */
