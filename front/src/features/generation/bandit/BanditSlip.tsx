@@ -1,18 +1,33 @@
-import { useEffect, useState } from "react";
-import { Button, Rate } from "antd";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Button, ConfigProvider, Flex, type ThemeConfig, theme } from "antd";
 import { useTranslation } from "react-i18next";
 import { displayName } from "../../../shared/displayName";
 import { CheeseMeter } from "../CheeseMeter";
 import { PreparationTypeCard } from "../PreparationTypeCard/PreparationTypeCard";
 import { RollMoments } from "../RollMoments";
 import type { RollSession } from "../rollSession";
+import { RANK } from "./pictures";
 import { fitsReel } from "./reelStrips";
+import { usePainted, usePictures } from "./shopContext";
+import { Stars } from "./Stars";
 
 // As long as the slip takes to slide back in (bandit.css).
 const SLIDE_MS = 400;
 
+/** The slip is paper with ink on it, by day and by night. */
+const INK: ThemeConfig = {
+    algorithm: theme.defaultAlgorithm,
+    token: { colorText: "#2A1F14", colorTextSecondary: "#574638", colorPrimary: "#9C3417", colorSuccess: "#3F5A1E", colorBorderSecondary: "#CDBF9F", colorPrimaryBorder: "#B98549" },
+};
+
+/** The slip's end, where it was torn off. */
+function TornEnd() {
+    const painted = usePainted(usePictures().torn, RANK.lights);
+    return <span className="bandit-slip-end" style={{ backgroundImage: painted && `url(${painted.url})` }} />;
+}
+
 /**
- * The slip the bandit prints under its lever: the pan it drew, to rate. The last one stays, faded, until the next comes out,
+ * The slip the bandit prints under its button, pulled out by the dachshund: the pan it drew, to rate. The last one stays, faded, until the next comes out,
  * so nothing below it moves meanwhile. Screen readers hear a pan once, as it comes out.
  */
 export function BanditSlip({ roll }: { roll: RollSession }) {
@@ -27,17 +42,28 @@ export function BanditSlip({ roll }: { roll: RollSession }) {
         const cleared = setTimeout(() => setPrinted(null), SLIDE_MS);
         return () => clearTimeout(cleared);
     }, [over]);
+    const slipRef = useRef<HTMLDivElement>(null);
+    // The dachshund pulls it out by as many pixels as it is high, which CSS alone can't tell it.
+    useLayoutEffect(() => {
+        const slip = slipRef.current;
+        if (!slip) return;
+        const measure = () => slip.parentElement?.style.setProperty("--slip", `${slip.offsetHeight}px`);
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(slip);
+        return () => observer.disconnect();
+    }, [printed]);
     const pan = printed?.pan;
     const cutShort = pan?.ingredients.map(({ name }) => displayName(name, t)).filter((name) => !fitsReel(name, pan.ingredients.length)) ?? [];
 
     return (
-        <div className="bandit-slot" data-open={(!over && printed !== null) || undefined}>
-            <div className="bandit-slip-room">
+        <ConfigProvider theme={INK}>
+            <div className="bandit-slot" data-open={(!over && printed !== null) || undefined}>
                 <p role="status" className="bandit-told">
                     {result && `${t("generate.yourPan")}: ${displayName(result.pan.name, t)}. ${t("generate.inThisPan")}: ${result.pan.ingredients.map(({ name }) => displayName(name, t)).join(", ")}`}
                 </p>
                 {printed && pan && (
-                    <div key={pan.id} className="bandit-slip" data-old={result === null || undefined} inert={result === null}>
+                    <Flex ref={slipRef} vertical key={pan.id} className="bandit-slip" data-old={result === null || undefined} inert={result === null}>
                         <h2 className="bandit-slip-name">{displayName(pan.name, t)}</h2>
                         {cutShort.length > 0 && (
                             <ul className="bandit-slip-names">
@@ -50,12 +76,13 @@ export function BanditSlip({ roll }: { roll: RollSession }) {
                         {pan.rolled_cheese && pan.cheese_level !== null && <CheeseMeter level={pan.cheese_level} />}
                         <div className="bandit-slip-rate">
                             <span>{t("generate.rateThisPan")}</span>
-                            <Rate value={roll.rating} onChange={roll.rate} aria-label={t("common.rate")} />
+                            <Stars value={roll.rating} onChange={roll.rate} />
                         </div>
-                        <Button block onClick={roll.close}>{t("generate.banditDone")}</Button>
-                    </div>
+                        <Button block className="bandit-slip-done" onClick={roll.close}>{t("generate.banditDone")}</Button>
+                        <TornEnd />
+                    </Flex>
                 )}
             </div>
-        </div>
+        </ConfigProvider>
     );
 }
