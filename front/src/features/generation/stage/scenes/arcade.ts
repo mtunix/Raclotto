@@ -153,7 +153,7 @@ export const arcade: Scene = {
           const [group, stroke] = [Math.floor(i / 5), i % 5];
           p.sprite(stroke === 4 ? FIFTH : TALLY, -30 + group * 14 + Math.min(stroke, 3) * 2.4, -46.5, 1, 0);
         }
-        for (let i = 0; i < 3; i++) p.sprite(HEART, 17 + i * 7.4, -47, 0.9, (i - 1) * 0.1);
+        for (let i = 0; i < 3; i++) p.sprite(HEART, 15.4 + i * 7.4, -47, 0.9, (i - 1) * 0.1);
         if (inside) {
           const first = Math.max(0, Math.ceil((step - DROP) / 2));
           for (let drop = first; drop * 2 <= step; drop++) {
