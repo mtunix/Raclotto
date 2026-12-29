@@ -152,7 +152,7 @@ export const rocket: Scene = {
   reveal: 1.95,
   props: (rnd) => [...CLOUDS, BENCH, SCORCH, TUBE, INSIDE, CONE, STICK, ...STREAMERS, FUSE, MATCH, FLAME, ...Object.values(MOUSE), CHUTE, helperOf(rnd).palm, helperOf(rnd).fist, HANDS[1].palm, HANDS[1].fist, HANDS[2].palm, HANDS[2].fist, HANDS[2].arm, HANDS[1].arm],
   endings: ENDINGS,
-  look: () => ({ mood: "sky", pattern: "plain", set: HEAVEN }),
+  set: () => HEAVEN,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

@@ -133,7 +133,7 @@ export const whirl: Scene = {
   reveal: 2,
   props: (rnd) => [...WHIRLS, DRAIN, PLUG, CHAIN, FOOT, FOAM, ...Object.values(DUCK), JETS, DROP, STAR, helperOf(rnd).palm, helperOf(rnd).fist],
   endings: ENDINGS,
-  look: () => ({ mood: "sky", pattern: "plain", set: TUB }),
+  set: () => TUB,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

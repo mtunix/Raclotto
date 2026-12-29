@@ -20,8 +20,6 @@ export interface Sprite {
   lift: number;
   /** The share of the usual pixels it is painted with, for what is large and has nothing fine in it. */
   coarse?: number;
-  /** Painted with no more than this many dots across, for the looks of an old video game. */
-  dots?: number;
 }
 
 /** Stage units a unit of paper is wide: everything is drawn at the size of the foods. */
@@ -54,12 +52,6 @@ export function cutout(draw: () => Drawing, { lift = LIFT, coarse, unit = PAPER 
   };
 }
 
-/** A prop drawn in stage units, from before there was paper: `cutout` is for new ones. */
-export function prop(width: number, height: number, art: Drawing, originX = width / 2, originY = height / 2): Sprite {
-  const small = art.map((shape) => ({ lift: PAPER, stray: PAPER, ...shape }));
-  return { art: small, left: 0, top: 0, width, height, originX, originY, unit: 1, lift: LIFT };
-}
-
 /** Scissors stray over the edge of a food's grid. */
 const MARGIN = 2;
 const pieces = new WeakMap<Drawing, Sprite>();
@@ -72,16 +64,4 @@ export function piece(art: Drawing): Sprite {
     pieces.set(art, sprite);
   }
   return sprite;
-}
-
-const dotted = new WeakMap<Sprite, Sprite>();
-
-/** The sprite as an old video game would show it. */
-export function inDots(sprite: Sprite, dots: number): Sprite {
-  let coarse = dotted.get(sprite);
-  if (!coarse) {
-    coarse = { ...sprite, dots };
-    dotted.set(sprite, coarse);
-  }
-  return coarse;
 }

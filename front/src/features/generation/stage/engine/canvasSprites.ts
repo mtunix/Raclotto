@@ -6,7 +6,6 @@ type Color = number;
 
 /** Tinted copies kept at most; scenes use a handful, so more means that one changes its colour all the time. */
 const MOST_COPIES = 160;
-const GLOW_SIDE = 64;
 
 const names = new Map<Color, string>();
 /** A colour as CSS writes it. */
@@ -33,7 +32,6 @@ export class CanvasSprites implements SpriteStore {
   private readonly originals = new Map<Sprite, HTMLCanvasElement>();
   private readonly shadows = new Map<Sprite, HTMLCanvasElement>();
   private readonly copies = new Map<Sprite, Map<number, HTMLCanvasElement>>();
-  private readonly glows = new Map<Color, HTMLCanvasElement>();
   private copyCount = 0;
   private fineness = 0;
 
@@ -83,37 +81,6 @@ export class CanvasSprites implements SpriteStore {
       brush.globalCompositeOperation = "destination-in";
       brush.drawImage(original, 0, 0);
     });
-  }
-
-  /** The sprite's shape, all in one colour. */
-  silhouette(sprite: Sprite, color: Color): HTMLCanvasElement | undefined {
-    return this.copy(sprite, color | 0x1000000, (brush, original) => {
-      brush.drawImage(original, 0, 0);
-      brush.globalCompositeOperation = "source-in";
-      brush.fillStyle = css(color);
-      brush.fillRect(0, 0, original.width, original.height);
-    });
-  }
-
-  /** A round light, as bright at each distance as the shaders' one. */
-  glow(color: Color): HTMLCanvasElement {
-    let canvas = this.glows.get(color);
-    if (!canvas) {
-      const made = easel(GLOW_SIDE, GLOW_SIDE);
-      ({ canvas } = made);
-      const half = GLOW_SIDE / 2;
-      if (made.brush) {
-        const light = made.brush.createRadialGradient(half, half, 0, half, half, half);
-        for (let i = 0; i <= 12; i++) {
-          const strength = Math.round((1 - (i / 12) ** 2) ** 2 * 255);
-          light.addColorStop(i / 12, css(color) + strength.toString(16).padStart(2, "0"));
-        }
-        made.brush.fillStyle = light;
-        made.brush.fillRect(0, 0, GLOW_SIDE, GLOW_SIDE);
-      }
-      this.glows.set(color, canvas);
-    }
-    return canvas;
   }
 
   private copy(sprite: Sprite, key: number, paint: (brush: CanvasRenderingContext2D, original: HTMLCanvasElement) => void) {

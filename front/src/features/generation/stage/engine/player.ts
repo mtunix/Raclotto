@@ -3,7 +3,7 @@ import { propsOf } from "../endings";
 import { chance } from "../motion";
 import { COMMON, SPECIAL } from "../pan";
 import { Picture } from "../picture";
-import { type Accent, type Answer, type Look, type Moment, PICTURES, type Scene, backdropAt, endsAt, momentAt } from "../scene";
+import { type Accent, type Answer, type Moment, PICTURES, type Scene, endsAt, momentAt } from "../scene";
 import { type Sprite, piece } from "../sprite";
 import { type Renderer, unitFor } from "./renderer";
 import { WebglRenderer } from "./webglRenderer";
@@ -34,8 +34,6 @@ const MOST_LAG = 0.35;
 const REHEARSED = [0.2, 0.5, 0.75, 1];
 /** How the stage is laid over the page: how far down and how askew it is in its first pictures, in percent and degrees. */
 const LAID = [[58, 4], [13, -1.6], [-1.2, 0.5]] as const;
-/** On the light backdrops. */
-const DAYLIGHT = 0.4;
 
 export interface Production {
   scene: Scene;
@@ -54,7 +52,6 @@ export interface Show extends Production {
 
 interface Running {
   show: Show;
-  look: Look;
   draw: (p: Picture, m: Moment) => void;
   answer: Answer | null;
   started: number;
@@ -130,21 +127,20 @@ export class StagePlayer {
   prepare(production: Production) {
     this.stop();
     this.need(production);
-    const { scene, seed, pool, dark } = production;
+    const { scene, seed, pool } = production;
     this.rehearsal = REHEARSED.map((share) => () => {
       const rnd = chance(seed);
       const total = scene.cue + scene.reveal;
       const answer = { at: 0, drawn: pool.slice(0, 3).map(piece), accent: "none" } as const;
       const moment = momentAt(scene, share * total, answer, this.renderer.view);
-      this.paint(scene, scene.look(rnd), dark, scene.stage(rnd, pool.map(piece)), moment);
+      this.paint(scene.stage(rnd, pool.map(piece)), moment);
       this.wantMissing();
     });
   }
 
   private need({ scene, pool, seed, dark }: Production) {
     const rnd = chance(seed);
-    const { set } = scene.look(rnd);
-    this.set = set ? { of: set, dark } : null;
+    this.set = { of: scene.set(rnd), dark };
     this.needed = [...new Set([...COMMON, ...propsOf(scene, rnd), ...pool.map(piece)])];
     this.wanted = [...this.needed];
     this.rehearsal = [];
@@ -196,7 +192,6 @@ export class StagePlayer {
     const pool = show.pool.map(piece);
     this.running = {
       show,
-      look: show.scene.look(rnd),
       draw: show.scene.stage(rnd, pool),
       answer: null,
       started: -1,
@@ -250,7 +245,7 @@ export class StagePlayer {
     const moment = momentAt(scene, t, known, this.renderer.view);
     do {
       while (this.work(1000));
-      this.paint(scene, scene.look(rnd), dark, draw, moment, Math.round(t * PICTURES));
+      this.paint(draw, moment, Math.round(t * PICTURES));
     } while (this.wantMissing());
     return this.picture;
   }
@@ -292,7 +287,7 @@ export class StagePlayer {
     if (number === 0) this.work(BUSY_SLICE_MS);
     const time = number / PICTURES;
     this.lay(number, show.origin.x < this.width / 2 ? -1 : 1);
-    this.paint(show.scene, running.look, show.dark, running.draw, momentAt(show.scene, time, answer, this.renderer.view, this.detail), number);
+    this.paint(running.draw, momentAt(show.scene, time, answer, this.renderer.view, this.detail), number);
     this.wantMissing();
     if (answer && time >= endsAt(show.scene, answer.at, answer.accent)) this.end();
   };
@@ -302,17 +297,10 @@ export class StagePlayer {
     this.canvas.style.transform = number < LAID.length ? `translateY(${down}%) rotate(${askew * side}deg)` : "";
   }
 
-  private paint(scene: Scene, look: Look, dark: boolean, draw: Running["draw"], moment: Moment, number = 0) {
+  private paint(draw: Running["draw"], moment: Moment, number = 0) {
     this.picture.clear(number);
-    this.picture.light = dark ? 1 : DAYLIGHT;
     draw(this.picture, moment);
-    this.renderer.draw({
-      picture: this.picture,
-      backdrop: backdropAt(scene, look, moment, dark),
-      onSet: look.set !== undefined,
-      seconds: moment.t,
-      detail: moment.detail,
-    });
+    this.renderer.draw(this.picture);
   }
 
   /** Reports the end once; the picture goes on moving until `stop`, under whatever fades in over it. */

@@ -2,7 +2,7 @@ import type { Drawing } from "../../../../shared/ingredientArt/drawing";
 import { endingOf } from "../endings";
 import { chance } from "../motion";
 import { HOME, placeOf } from "../pan";
-import { MOST_BLOBS, MOST_QUADS, Picture, SPRITE } from "../picture";
+import { MOST_QUADS, Picture, SPRITE } from "../picture";
 import { type Accent, type Answer, LONGEST, type View, endsAt, momentAt, revealAt } from "../scene";
 import { type Sprite, piece } from "../sprite";
 import { PROGRAMME, SCENES } from ".";
@@ -31,11 +31,11 @@ function ingredientsIn(picture: Picture, { halfWidth, halfHeight }: View): Shown
     const art = sprite.art[0].d;
     if (!art.startsWith("pool") && !art.startsWith("drawn")) continue;
     const g = i * 6;
-    const { geometry, fills } = picture;
+    const { geometry, tints } = picture;
     const x = geometry[g];
     const y = geometry[g + 1];
     const area = Math.abs(geometry[g + 2] * geometry[g + 5] - geometry[g + 3] * geometry[g + 4]);
-    const seen = fills[i] >>> 24 > 3 && area > 0.01;
+    const seen = tints[i] >>> 24 > 3 && area > 0.01;
     if (seen && Math.abs(x) < halfWidth + 10 && Math.abs(y) < halfHeight + 10) shown.push({ art, x, y });
   }
   return shown;
@@ -121,24 +121,21 @@ describe.each(ids)("%s", (id) => {
   it("draws nothing broken, and no more than fits", () => {
     const broken: string[] = [];
     let mostQuads = 0;
-    let mostBlobs = 0;
     for (const view of VIEWS) {
       for (const seed of SEEDS) {
         const scene = played(id, seed, view, POOL, SECRET, "gold", 2.9);
         for (let t = 0; t <= scene.end + 0.3; t += 0.083) {
-          const { count, blobCount, geometry, blobs } = scene.at(t);
+          const { count, geometry } = scene.at(t);
           // Summed up, as a single number that is none makes the sum none.
-          const sum = total(geometry, count * 6) + total(blobs, blobCount * 7);
+          const sum = total(geometry, count * 6);
           if (!Number.isFinite(sum)) broken.push(`${seed} at ${t.toFixed(2)}`);
           mostQuads = Math.max(mostQuads, count);
-          mostBlobs = Math.max(mostBlobs, blobCount);
         }
       }
     }
 
     expect(broken).toEqual([]);
     expect(mostQuads).toBeLessThan(MOST_QUADS);
-    expect(mostBlobs).toBeLessThan(MOST_BLOBS);
   });
 
   it("leaves no drawn ingredient jumping about on its way", () => {
@@ -167,8 +164,8 @@ describe.each(ids)("%s", (id) => {
     const looks = SEEDS.map((seed) => {
       const scene = played(id, seed, PHONE, POOL, SECRET);
       return JSON.stringify([0.8, 1.2, 1.6].map((t) => {
-        const { count, geometry, fills, sprites } = scene.at(t);
-        return [[...geometry.subarray(0, count * 6)], [...fills.subarray(0, count)], sprites.slice(0, count).map((sprite) => sprite?.art[0].d)];
+        const { count, geometry, tints, sprites } = scene.at(t);
+        return [[...geometry.subarray(0, count * 6)], [...tints.subarray(0, count)], sprites.slice(0, count).map((sprite) => sprite?.art[0].d)];
       }));
     });
 

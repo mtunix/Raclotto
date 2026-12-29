@@ -3,7 +3,7 @@ import { propsOf } from "../endings";
 import { chance } from "../motion";
 import { COMMON } from "../pan";
 import { Picture } from "../picture";
-import { type Accent, backdropAt, endsAt, momentAt } from "../scene";
+import { type Accent, endsAt, momentAt } from "../scene";
 import { SCENES } from "../scenes";
 import { piece } from "../sprite";
 import { type StrictBrush, StrictCanvas, stubCanvas } from "../../../../shared/ingredientArt/__fixtures__/strictCanvas";
@@ -31,24 +31,17 @@ it.each(SCENES.map((scene) => [scene.id, scene] as const))("draws %s from the op
 
   ACCENTS.forEach((accent, seed) => {
     const rnd = chance(seed);
-    const look = scene.look(rnd);
     for (const sprite of [...COMMON, ...propsOf(scene, rnd), ...POOL]) stage.sprites.paint(sprite);
     const draw = scene.stage(rnd, POOL);
     const answer = { at: 0, drawn: POOL.slice(0, 4), accent };
     const end = endsAt(scene, 0, accent);
-    if (look.set) expect(stage.build(look.set, seed % 2 === 0, Infinity)).toBe(true);
+    expect(stage.build(scene.set(rnd), seed % 2 === 0, Infinity)).toBe(true);
     for (let t = 0; t <= end; t += 0.13) {
       const moment = momentAt(scene, t, answer, stage.view);
       picture.clear();
       draw(picture, moment);
       const before = brush.drawn;
-      stage.draw({
-        picture,
-        backdrop: backdropAt(scene, look, moment, seed % 2 === 0),
-        seconds: t,
-        onSet: look.set !== undefined,
-        detail: seed % 2 === 0 ? 1 : 0.4,
-      });
+      stage.draw(picture);
       // Sprites a scene makes itself come a frame later, as when it plays.
       stage.sprites.missing.forEach((sprite) => stage.sprites.paint(sprite));
       stage.sprites.missing.clear();
@@ -63,13 +56,12 @@ it("asks for what it has not painted yet, and draws the rest", () => {
   const { renderer: stage, brush } = renderer();
   const picture = new Picture();
   picture.sprite(POOL[0], 0, 0);
-  const frame = { picture, backdrop: { colors: [0, 0, 0], pattern: "plain", strength: 1, heat: 0 }, seconds: 0, onSet: false, detail: 1 } as const;
 
-  stage.draw(frame);
+  stage.draw(picture);
   expect([...stage.sprites.missing]).toEqual([POOL[0]]);
   const without = brush.drawn;
   stage.sprites.paint(POOL[0]);
-  stage.draw(frame);
+  stage.draw(picture);
 
   // The sprite and its shadow.
   expect(brush.drawn - without).toBe(without + 2);

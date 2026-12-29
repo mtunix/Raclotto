@@ -193,7 +193,7 @@ export const pinata: Scene = {
   reveal: 1.95,
   props: [REAR, FRONT, LEG, HEAD, PUPIL, LID, ROPE, STICK, POT, HITTER.palm, HITTER.fist, HITTER.arm, HOLDER.palm, HOLDER.fist],
   endings: ENDINGS,
-  look: () => ({ mood: "cheese", pattern: "plain", set: COURTYARD }),
+  set: () => COURTYARD,
   stage: (rnd: Chance, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

@@ -17,33 +17,13 @@ export function paintSprite(canvas: HTMLCanvasElement, brush: CanvasRenderingCon
   const { width, height } = sizeOf(sprite, fineness);
   canvas.width = Math.min(most, width);
   canvas.height = Math.min(most, height);
-  if (sprite.dots) paintDots(brush, sprite, sprite.dots, canvas.width, canvas.height);
-  else paintArt(brush, sprite, canvas.width);
+  const scale = canvas.width / sprite.width;
+  paint(brush, sprite.art, scale, -sprite.left * scale, -sprite.top * scale);
 }
 
 /** The shadow of the sprite just painted on the canvas; none for what lies flat. */
 export const shadowOf = (canvas: HTMLCanvasElement, sprite: Sprite) =>
   sprite.lift > 0 ? castShadow(canvas, (canvas.width / (sprite.width * sprite.unit)) * PAPER) : null;
-
-/** Paints it tiny, makes each dot either there or not, and enlarges that. */
-function paintDots(brush: CanvasRenderingContext2D, sprite: Sprite, dots: number, width: number, height: number) {
-  const tiny = document.createElement("canvas");
-  const small = tiny.getContext("2d", { willReadFrequently: true });
-  if (!small) return;
-  tiny.width = dots;
-  tiny.height = Math.max(1, Math.round((dots * sprite.height) / sprite.width));
-  paintArt(small, sprite, tiny.width);
-  const image = small.getImageData(0, 0, tiny.width, tiny.height);
-  for (let i = 3; i < image.data.length; i += 4) image.data[i] = image.data[i] > 110 ? 255 : 0;
-  small.putImageData(image, 0, 0);
-  brush.imageSmoothingEnabled = false;
-  brush.drawImage(tiny, 0, 0, width, height);
-}
-
-function paintArt(brush: CanvasRenderingContext2D, sprite: Sprite, width: number) {
-  const scale = width / sprite.width;
-  paint(brush, sprite.art, scale, -sprite.left * scale, -sprite.top * scale);
-}
 
 let trial: CanvasRenderingContext2D | null | undefined;
 

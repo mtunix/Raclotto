@@ -147,7 +147,7 @@ export const drum: Scene = {
   reveal: 1.95,
   props: (rnd) => [STAND, BACK, ...PAINT, ...DOORS, BAR, CRANK, PIN, crankerOf(rnd).palm, crankerOf(rnd).fist, crankerOf(rnd).arm, HELPER.palm, HELPER.fist],
   endings: ENDINGS,
-  look: () => ({ mood: "cream", pattern: "plain", set: FETE }),
+  set: () => FETE,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

@@ -149,7 +149,7 @@ export const fondue: Scene = {
   reveal: 2.06,
   props: [SHUTTER, SILL, BACK, FRONT, ...FORKS, STRAND, PLOP, ...EATERS.flatMap(({ hand }) => hand), HOLDER.palm, HOLDER.fist],
   endings: ENDINGS,
-  look: () => ({ mood: "berry", pattern: "plain", set: HUT }),
+  set: () => HUT,
   stage: (rnd: Chance, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

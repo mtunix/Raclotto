@@ -1,6 +1,6 @@
 import type { Ending } from "./endings";
-import { type Chance, easeInOut, ramp } from "./motion";
-import { type Color, type Picture, mixColor } from "./picture";
+import type { Chance } from "./motion";
+import type { Picture } from "./picture";
 import type { Sprite } from "./sprite";
 
 /**
@@ -26,7 +26,8 @@ export interface Scene {
   props: readonly Sprite[] | ((rnd: Chance) => readonly Sprite[]);
   /** The ways it may hand over the pan; the seed picks one with `endingOf`. Without any the pan ends at `HOME`. */
   endings?: readonly Ending[];
-  look: (rnd: Chance) => Look;
+  /** The sheets it takes place on, glued to the table: they stand still, with the screen's middle at their 0/0. */
+  set: (rnd: Chance) => Sprite;
   /** Settles what the seed decides, then draws moments of it. */
   stage: (rnd: Chance, pool: readonly Sprite[]) => (p: Picture, m: Moment) => void;
 }
@@ -54,34 +55,6 @@ export interface View {
   halfWidth: number;
   halfHeight: number;
 }
-
-export type Pattern = "plain" | "rays" | "dots" | "gingham" | "stripes" | "stars";
-
-/** The backdrop, chosen per scene and seed. */
-export interface Look {
-  mood: Mood;
-  pattern: Pattern;
-  /** How strongly the air trembles from heat, 0 to 1. */
-  heat?: number;
-  /** What lies on the table instead of a pattern, with the screen's middle at its 0/0: the sheets the scene takes place on. */
-  set?: Sprite;
-}
-
-/** Three colours each: the middle, the edge and the pattern. */
-export type MoodColors = readonly [Color, Color, Color];
-
-export const MOODS = {
-  cream: { light: [0xfff3cf, 0xf3c566, 0xfadb8e], dark: [0x6d5430, 0x261c10, 0x7f6338] },
-  cheese: { light: [0xffe27a, 0xf59e0b, 0xffcb3d], dark: [0x8f610c, 0x2e1e06, 0xab7611] },
-  ember: { light: [0xffb866, 0xdc4a0c, 0xff973f], dark: [0x9a3a0c, 0x290e03, 0xb84a11] },
-  herb: { light: [0xdcea9c, 0x7ba02f, 0xc3d975], dark: [0x5a7324, 0x19220a, 0x6d8a2c] },
-  berry: { light: [0xffb9b3, 0xc23a48, 0xf48f8f], dark: [0x8f2b3b, 0x2a0a11, 0xab374a] },
-  plum: { light: [0xd3aeea, 0x64318a, 0xba8ad6], dark: [0x623487, 0x1b0d27, 0x7844a3] },
-  sky: { light: [0xd6f0fa, 0x55add4, 0xb2e0f2], dark: [0x2f6d87, 0x0c1f29, 0x3d83a0] },
-  night: { light: [0x46438f, 0x17143a, 0xfde68a], dark: [0x35326f, 0x0f0d26, 0xfde68a] },
-} as const satisfies Record<string, { light: MoodColors; dark: MoodColors }>;
-
-export type Mood = keyof typeof MOODS;
 
 /** No scene keeps anybody longer than this after the server has answered: the shared screen shows the pan soon after. */
 export const LONGEST = 4.5;
@@ -122,28 +95,5 @@ export function momentAt(scene: Pick<Scene, "cue" | "beat">, t: number, answer: 
     view,
     detail,
     accent: revealed && answer ? answer.accent : "none",
-  };
-}
-
-export interface Backdrop {
-  colors: MoodColors;
-  pattern: Pattern;
-  /** How strongly the pattern shows, 0 to 1. */
-  strength: number;
-  heat: number;
-}
-
-/** What is behind the scene: its own look, which gives way to gold or heat at the end of a pan that earned it. */
-export function backdropAt(scene: Pick<Scene, "reveal">, look: Look, m: Moment, dark: boolean): Backdrop {
-  const shade = dark ? "dark" : "light";
-  const own = MOODS[look.mood][shade];
-  const u = m.accent === "gold" || m.accent === "fire" ? easeInOut(ramp(m.r, scene.reveal - 0.5, scene.reveal)) : 0;
-  const goal = MOODS[m.accent === "gold" ? "cheese" : "ember"][shade];
-  const rays = m.accent === "gold" && u > 0.5;
-  return {
-    colors: u > 0 ? [mixColor(own[0], goal[0], u), mixColor(own[1], goal[1], u), mixColor(own[2], goal[2], u)] : own,
-    pattern: rays ? "rays" : look.pattern,
-    strength: m.accent === "gold" ? Math.abs(1 - 2 * u) : 1,
-    heat: Math.max(look.heat ?? 0, m.accent === "fire" ? u : 0),
   };
 }

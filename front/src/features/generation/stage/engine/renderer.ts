@@ -1,10 +1,10 @@
 import type { Picture } from "../picture";
-import type { Backdrop, View } from "../scene";
+import type { View } from "../scene";
 import type { Sprite } from "../sprite";
 
 /**
  * What the player needs of whatever paints a `Picture`. `WebglRenderer` does it with shaders; `CanvasRenderer` with a
- * plain 2D canvas, for browsers without WebGL. They look alike, not the same.
+ * plain 2D canvas, for browsers without WebGL. Both paint the same.
  */
 export interface Renderer {
   readonly view: View;
@@ -22,7 +22,8 @@ export interface Renderer {
   build: (set: Sprite, dark: boolean, until: number) => boolean;
   /** Leaves nothing of an earlier scene. */
   clear: () => void;
-  draw: (frame: Frame) => void;
+  /** Paints it on the set built last. */
+  draw: (picture: Picture) => void;
   dispose: () => void;
 }
 
@@ -35,16 +36,6 @@ export interface SpriteStore {
   forget: () => void;
   /** Paints one sprite unless it is there, at a share of the usual fineness; false when there is no room left. Its shadow comes with it. */
   paint: (sprite: Sprite, share?: number) => boolean;
-}
-
-export interface Frame {
-  picture: Picture;
-  backdrop: Backdrop;
-  /** Whether the scene plays on the set built last, not before the backdrop. */
-  onSet: boolean;
-  seconds: number;
-  /** The share of small stuff that the device has power for. */
-  detail: number;
 }
 
 /** 100 × 140 units always fit, whatever the shape of the screen. */
