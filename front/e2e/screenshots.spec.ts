@@ -173,6 +173,8 @@ test.describe("screens", () => {
     await capture(browser, baseURL!, "roll-result", table.host, `/${table.session.id}/generate`, {
       wholePage: false,
       prepare: async (rolling) => {
+        // The scene before it, four times over, would take longer than a test may.
+        await rolling.emulateMedia({ reducedMotion: "reduce" });
         // A first draw starts at three fills and a sauce.
         await rolling.getByRole("button", { name: t("generate.generateButton") }).click();
         const result = rolling.getByRole("dialog").filter({ hasText: t("generate.rateThisPan") });

@@ -41,3 +41,12 @@ test.describe("a page whose code is gone", () => {
     await expect(page.getByText(t("history.noPans"))).toBeVisible();
   });
 });
+
+test("paints the logo before any script or stylesheet has come", async ({ page }) => {
+  await page.route("**/assets/**", () => new Promise(() => {}));
+  await page.goto("/login", { waitUntil: "commit" });
+
+  await expect(page.locator(".splash svg")).toBeVisible();
+  await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint").length > 0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

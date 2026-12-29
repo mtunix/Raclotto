@@ -1,191 +1,122 @@
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Card, Progress, Tag, Typography } from "antd";
+import { Flex, Tag } from "antd";
 import { RiseOutlined, TrophyFilled } from "@ant-design/icons";
 import { useAppStore } from "../../AppSlice";
 import { useTranslation } from "react-i18next";
-import type { AchievementDto, LevelDto } from "../../api/generated/model";
-import type { LevelProgress } from "../../model/levelProgress";
+import type { LevelDto, RewardDto } from "../../api/generated/model";
 import { formatNumber, useLanguage } from "../../lib/language";
 import { achievementDescription, achievementTitle } from "../achievementText";
 import { AchievementPoints } from "../AchievementTile/AchievementTile";
-import { skipTo, xpNotificationFrame, type XpStage } from "./xpNotificationTimeline";
+import { type Beat, type Filling, leavingBeat, xpNotificationBeats, type XpStage } from "./xpNotificationTimeline";
 import "./XpNotification.css";
-import { PROGRESS_GRADIENT } from "../progressGradient";
 
-const { Text, Title } = Typography;
+const NOTHING = { beats: [] as Beat[], endsAt: 0 };
 
-
+/**
+ * The XP a roll earned, the level it reached and the achievements it unlocked, one after another; a tap goes on to the next.
+ * It gives way to the next roll until its result is closed, and then goes on with what it hadn't told yet.
+ */
 export function XpNotification() {
     const { t } = useTranslation();
-    const language = useLanguage();
-    const { xpNotification, hideXpNotification } = useAppStore();
+    const xpNotification = useAppStore((state) => state.xpNotification);
+    const hideXpNotification = useAppStore((state) => state.hideXpNotification);
+    const givesWay = useAppStore((state) => state.roll !== "none");
     const { visible, reward, achievements } = xpNotification;
-    // The clock belongs to one notification, so a new one never starts at the last one's end.
-    const [clock, setClock] = useState({ of: xpNotification, ms: 0 });
-    // A click moves the start back, which skips the timeline ahead.
-    const startRef = useRef(0);
-
     const shown = visible && reward?.level ? reward : null;
-    const elapsed = clock.of === xpNotification ? clock.ms : 0;
-    const frame = shown ? xpNotificationFrame(shown, achievements, elapsed) : null;
-    const done = shown !== null && frame === null;
+    const { beats, endsAt } = shown ? xpNotificationBeats(shown, achievements) : NOTHING;
+    // The place belongs to one notification, so a new one never starts at the last one's end.
+    const [place, setPlace] = useState({ of: xpNotification, index: 0 });
+    const index = place.of === xpNotification ? place.index : 0;
+    const beat = beats.at(index);
+    const next = beats.at(index + 1);
+    const lasts = beat ? (next && index + 1 < beats.length ? next.at : endsAt) - beat.at : shown ? 0 : undefined;
+    const last = index >= beats.length - 1;
 
-    useEffect(() => {
-        if (!shown) return;
-        startRef.current = performance.now();
-        let request = requestAnimationFrame(tick);
-        // A declaration: the compiler bails out on a named function expression that schedules itself.
-        function tick() {
-            setClock({ of: xpNotification, ms: performance.now() - startRef.current });
-            request = requestAnimationFrame(tick);
+    const [gaveWay, setGaveWay] = useState(givesWay);
+    if (givesWay !== gaveWay) {
+        setGaveWay(givesWay);
+        // Plain XP is told at a glance; a level-up or an achievement cut off is told again.
+        if (givesWay && beat?.page === "xp" && beat.stage === "gaining") {
+            const nextPage = beats.findIndex(({ page }) => page === "achievement");
+            setPlace({ of: xpNotification, index: nextPage === -1 ? beats.length : nextPage });
         }
-        return () => cancelAnimationFrame(request);
-    }, [shown, xpNotification]);
-
-    useEffect(() => {
-        if (done) hideXpNotification();
-    }, [done, hideXpNotification]);
-
-    if (!shown?.level || !frame) {
-        return null;
     }
 
-    const advance = () => {
-        const now = performance.now() - startRef.current;
-        startRef.current -= skipTo(shown, achievements, now) - now;
-    };
+    useEffect(() => {
+        if (lasts === undefined || givesWay) return;
+        const timer = setTimeout(() => {
+            if (last) hideXpNotification();
+            else setPlace({ of: xpNotification, index: index + 1 });
+        }, lasts);
+        return () => clearTimeout(timer);
+    }, [lasts, last, index, givesWay, xpNotification, hideXpNotification]);
 
-    const levelName = t(shown.level.name, { defaultValue: shown.level.name });
-    const progressTo = (level: LevelDto | string) =>
-        t("xpNotification.progressTo", {
-            level: typeof level === "string" ? level : t(level.name, { defaultValue: level.name }),
-        });
+    if (!shown || !beat || givesWay) return null;
 
-    const progress = (label: string, bar: LevelProgress, className = "") => (
-        <div className={`xp-progress-container ${className}`}>
-            <div className="xp-progress-labels">
-                <Text type="secondary" className="xp-progress-label">
-                    {label}
-                </Text>
-                <Text type="secondary" className="xp-progress-label">
-                    {formatNumber(bar.xpInLevel, language)} / {formatNumber(bar.xpNeeded, language)} XP
-                </Text>
-            </div>
-            <Progress percent={bar.percent} strokeColor={PROGRESS_GRADIENT} showInfo={false} size="small" />
-        </div>
-    );
+    const celebrated = beat.page === "achievement" || beat.stage === "level-up-message" || beat.stage === "new-level-progress";
+    // A stage fades in by being new; leaving, it stays the one it is.
+    const page = beat.page === "xp" ? "xp" : `achievement-${beat.achievement.id}`;
 
-    const earned = (levelTag: boolean) => (
-        <div className="xp-gained">
-            <Text strong className="xp-gained-text">
-                {t("xpNotification.earned", { amount: formatNumber(shown.xp_gained, language) })}
-            </Text>
-            {levelTag && (
-                <Tag color="gold" className="xp-tag">
-                    {levelName}
-                </Tag>
-            )}
-        </div>
-    );
-
-    const levelUp = (
-        <div className="xp-level-up">
-            <span className="xp-level-up-star" aria-hidden>
-                <RiseOutlined />
-            </span>
-            <Text strong className="xp-level-up-text">
-                {t("level.leveledUp")}
-            </Text>
-            <Tag color="gold" className="xp-tag">
-                <strong>{levelName}</strong>
-            </Tag>
-        </div>
-    );
-
-    const renderXpPage = (stage: XpStage, bar: LevelProgress, opacity: number) => {
-        const next = shown.next_level;
-        return (
-            <div className="xp-notification-page" style={{ opacity }}>
-                {stage === "gaining" && (
-                    <>
-                        {earned(true)}
-                        {next && progress(progressTo(next), bar)}
-                    </>
-                )}
-                {stage === "filling-old-level" && (
-                    <>
-                        {earned(false)}
-                        {progress(progressTo(levelName), bar)}
-                    </>
-                )}
-                {stage === "level-up-message" && (
-                    <>
-                        {levelUp}
-                        {/* Kept in the DOM, hidden, so the new level's bar appears without a jump. */}
-                        {next && progress(progressTo(next), bar, "xp-progress-hidden")}
-                    </>
-                )}
-                {stage === "new-level-progress" && (
-                    <>
-                        {levelUp}
-                        {next && progress(progressTo(next), bar, "xp-progress-appearing")}
-                    </>
-                )}
-            </div>
-        );
-    };
-
-    const renderAchievementPage = (achievement: AchievementDto, opacity: number) => (
-        <div className="xp-notification-page achievement-page" style={{ opacity }}>
-            <div className="achievement-unlocked">
-                <span className="achievement-unlocked-icon" aria-hidden>
-                    <TrophyFilled />
-                </span>
-                <Text strong className="achievement-unlocked-text">
-                    {t("achievement.unlocked")}
-                </Text>
-                <Title level={4} className="achievement-unlocked-title">
-                    {achievementTitle(achievement, t)}
-                </Title>
-                <Text type="secondary" className="achievement-unlocked-description">
-                    {achievementDescription(achievement, t)}
-                </Text>
-                <AchievementPoints points={achievement.value} />
-            </div>
-        </div>
-    );
-
-    const cardClass =
-        frame.page === "achievement"
-            ? "achievement-card"
-            : frame.stage === "level-up-message" || frame.stage === "new-level-progress"
-                ? "level-up-card"
-                : "";
-
-    const notificationContent = (
-        <div className="xp-notification-container visible">
-            <Card
-                className={`xp-notification-card ${cardClass}`}
-                role="button"
-                tabIndex={0}
-                onClick={advance}
-                onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        advance();
-                    }
-                }}
+    // In the body, so it lies above modals too.
+    return createPortal(
+        // antd's element, not a div: it carries the variables (`--ant-*`) that end at the app's root.
+        <Flex className={celebrated ? "xp-notification xp-notification-golden" : "xp-notification"} role="status">
+            <button
+                type="button"
+                className="xp-notification-card"
+                onClick={() => setPlace({ of: xpNotification, index: leavingBeat(beats, index) })}
             >
-                <div className="xp-notification-content">
-                    {frame.page === "xp"
-                        ? renderXpPage(frame.stage, frame.bar, frame.opacity)
-                        : renderAchievementPage(frame.achievement, frame.opacity)}
-                </div>
-            </Card>
-        </div>
+                <span key={page} className="xp-notification-page" data-leaving={beat.leaving || undefined}>
+                    {beat.page === "xp" ? (
+                        <XpEarned reward={shown} stage={beat.stage} bar={beat.bar} />
+                    ) : (
+                        <>
+                            <span className="xp-notification-icon" aria-hidden><TrophyFilled /></span>
+                            <span className="xp-notification-text">
+                                <span className="xp-notification-unlocked">{t("achievement.unlocked")}</span>
+                                <strong className="xp-notification-title">{achievementTitle(beat.achievement, t)}</strong>
+                                <span className="xp-notification-note">{achievementDescription(beat.achievement, t)}</span>
+                            </span>
+                            <AchievementPoints points={beat.achievement.value} />
+                        </>
+                    )}
+                </span>
+            </button>
+        </Flex>,
+        document.body,
     );
+}
 
-    // Use portal to render outside the normal DOM hierarchy, ensuring it appears above modals
-    return typeof document !== 'undefined' ? createPortal(notificationContent, document.body) : null;
+function XpEarned({ reward, stage, bar }: { reward: RewardDto; stage: XpStage; bar: Filling }) {
+    const { t } = useTranslation();
+    const language = useLanguage();
+    const nameOf = (level: LevelDto | null) => level && t(level.name, { defaultValue: level.name });
+    const levelName = nameOf(reward.level);
+    const reached = stage === "level-up-message" || stage === "new-level-progress";
+    const goal = stage === "filling-old-level" ? levelName : nameOf(reward.next_level);
+
+    return (
+        <span className="xp-notification-text">
+            <span className="xp-notification-head">
+                {reached && <RiseOutlined key="rise" className="xp-notification-rise" />}
+                <strong className="xp-notification-title">
+                    {reached ? t("level.leveledUp") : t("xpNotification.earned", { amount: formatNumber(reward.xp_gained, language) })}
+                </strong>
+                {stage !== "filling-old-level" && <Tag color="gold" className="xp-notification-level">{levelName}</Tag>}
+            </span>
+            {goal && (
+                // Kept while the new level is announced, unseen, so its bar appears without a jump.
+                <span className="xp-notification-progress" data-waiting={stage === "level-up-message" || undefined}>
+                    <span className="xp-notification-goal">
+                        <span>{t("xpNotification.progressTo", { level: goal })}</span>
+                        <span>{formatNumber(bar.xpInLevel, language)} / {formatNumber(bar.xpNeeded, language)} XP</span>
+                    </span>
+                    <span className="xp-notification-bar" aria-hidden>
+                        <span key={stage} style={{ "--from": `${bar.from}%`, "--to": `${bar.percent}%`, "--ms": `${bar.ms}ms` } as CSSProperties} />
+                    </span>
+                </span>
+            )}
+        </span>
+    );
 }

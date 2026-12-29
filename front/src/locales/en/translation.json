@@ -157,7 +157,6 @@
   "generate": {
     "generateButton": "Draw a pan",
     "skipScene": "Tap to skip",
-    "rollAnotherDice": "Roll Another Dice",
     "restrictionsApplied": "Dietary restrictions applied",
     "availableIngredients": "Available ingredients",
     "availableSauces": "Available sauces",
@@ -171,15 +170,16 @@
     "banditMode": "Bandit",
     "banditColumnCount": "Reels",
     "banditColumnCountHelp": "How many reels spin",
-    "banditNoItems": "No items",
     "banditSpin": "Pull the lever!",
-    "banditSpinning": "Spinning...",
-    "banditCannotSpin": "Cannot Spin",
-    "banditResult": "Your Result!",
+    "banditStop": "Stop!",
+    "banditAgain": "Pull again!",
+    "banditDone": "Done",
+    "banditCannotSpin": "No ingredients for the reels",
     "banditError": "Failed to spin the bandit. Please try again.",
     "rollFailed": "Failed to roll a pan. Please try again.",
     "rollCheese": "Roll Cheese",
     "cheeseLevel": "Cheese Level",
+    "cheeseLevelOf": "{{level}} of 9",
     "pickACount": "Pick at least one ingredient or sauce.",
     "fills": "Ingredients",
     "sauces": "Sauces",
@@ -192,6 +192,7 @@
     "cheeseStrikeUntil": "Cheese strike until {{time}}",
     "cheeseStruck": "Cheese strike: no cheese for this pan",
     "goldenPan": "Golden pan: double XP!",
+    "setOff": "What your pan set off",
     "roundMode": "Round"
   },
   "settings": {
@@ -883,7 +884,8 @@
     "since": "since {{time}}",
     "none": "Picked with the next pan",
     "alwaysAdd": "Always put it in my pan",
-    "inThisPan": "Ingredient of the hour: bonus XP!"
+    "inThisPan": "Ingredient of the hour: bonus XP!",
+    "drawn": "{{ingredient}} is the ingredient of the hour: bonus XP!"
   },
   "party": {
     "title": "Party",
