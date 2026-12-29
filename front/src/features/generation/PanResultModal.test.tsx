@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { EventDto, PanDto } from '../../api/generated/model';
 import { events as recorded, ingredientOfTheHour, rollOutcome } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
@@ -55,6 +55,13 @@ function renderModal(props: HarnessProps = {}) {
 it('shows nothing without a pan', () => {
     renderRoute(<PanResultModal open pan={null} sessionKey="s1" rating={0} onClose={() => {}} onRating={() => {}} />);
 
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+});
+
+it('stands ready, unseen, once the page is idle, so a roll finds it mounted', async () => {
+    renderRoute(<PanResultModal open={false} pan={null} sessionKey="s1" rating={0} onClose={() => {}} onRating={() => {}} />);
+
+    await waitFor(() => expect(document.querySelector('.roll-result-modal')).toBeInTheDocument());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 });
 

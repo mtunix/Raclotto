@@ -95,23 +95,13 @@
     overflow-wrap: anywhere;
 }
 
+/* In place at once below the scene that fades over it. */
 @media (prefers-reduced-motion: no-preference) {
-    .roll-result-list > li {
-        animation: roll-result-in 0.35s var(--rc-ease) calc(0.15s + var(--turn) * 0.07s) backwards;
-    }
-
-    .roll-result-art {
-        animation: roll-result-art-in 0.5s var(--rc-ease-spring) calc(0.2s + var(--turn) * 0.07s) backwards;
+    .roll-result-modal {
+        animation: roll-result-in 0.2s ease-out;
     }
 }
 
 @keyframes roll-result-in {
-    from {
-        transform: translateY(12px);
-        opacity: 0;
-    }
-}
-
-@keyframes roll-result-art-in {
-    from { transform: scale(0.3) rotate(-25deg); }
+    from { opacity: 0; }
 }
