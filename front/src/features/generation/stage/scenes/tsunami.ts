@@ -56,8 +56,8 @@ const panel = (paper: string, foam: string) => cutout(() => [
   cut("-54,52! -36,44 -14,14 14,-6 42,-2 56,20 46,40! 34,26 24,34 32,52 54,56! 55,760! -55,760!", paper, { lift: 1.6, stray: 0.8, holes: oval(-14, 88, 13, 12) + oval(24, 190, 19, 17) + oval(-26, 330, 15) + oval(20, 480, 18) }),
   cut("-50,48 -30,36 -10,10 14,-6 40,-2! 20,6 0,26 -20,50 -36,58", foam, { lift: 0.8 }),
   pen("-30,130 -8,120 14,132", 3, "#DFA32A"), pen("-6,268 16,258 36,270", 3, "#DFA32A"),
-], { lift: 4, coarse: 0.55 });
-const WAVE = [panel(COLORS.cheese, WHITE), panel("#F2B52A", COLORS.butter)] as const;
+], { lift: 1, coarse: 0.55 });
+const WAVE = [panel(COLORS.cheese, WHITE), panel("#F8BC36", "#F4EAD0")] as const;
 const ROLL = cutout(() => [
   cut("-46,0! 46,0! 48,790! -48,790!", "#E3A422", { stray: 0.8 }),
   cut("-40,10! -14,10! -12,780! -40,780!", COLORS.cheese, { lift: 0 }),
@@ -149,7 +149,7 @@ export const tsunami: Scene = {
     const guests = [[-124, 100], [-6, 176], [118, 96], [138, 244], [-140, 266]].map(([x, y], i) => ({ x: x / 5, y: y / 5, turn: between(rnd(20 + i), -0.5, 0.5), turns: between(rnd(30 + i), 0.45, 1.5) }));
     return (p, m) => {
       const { t, r } = m;
-      const { halfWidth } = m.view;
+      const { halfWidth, halfHeight } = m.view;
       const n = m.drawn.length;
       const edge = halfWidth + 13;
 
@@ -186,7 +186,9 @@ export const tsunami: Scene = {
         const y = CREST - 1 + swell + Math.sin(r * 9) * 1.4;
         const lean = side * (0.1 * Math.sin(r * 7) - 0.06 - off * 0.1);
         const tips = easeOut(ramp(r, 0.6, 0.72)) * (1 - ramp(r, 1.22, 1.34));
-        p.push(x, y, lean, side * 1.22, 1.22);
+        // All of her, on a low screen too.
+        const size = Math.min(1.22, (halfHeight + CREST) / 41);
+        p.push(x, y, lean, side * size, size);
         p.sprite(GRANNY.board, 0, 0);
         const wave = off > 0 ? 2.5 + Math.sin(r * 30) * 0.35 : -1.2 + Math.sin(r * 8) * 0.2;
         p.sprite(GRANNY.arm, 5.4, -22.5, 1, wave);
