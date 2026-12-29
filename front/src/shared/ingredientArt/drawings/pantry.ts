@@ -1,6 +1,6 @@
 /** Bread and dough, nuts, herbs, spices and sweets, and what is made to replace meat and cheese. */
 import type { Drawing } from "../drawing";
-import { at, blob, body, box, curve, dots, flat, inked, line, once, oval, shine } from "../shapes";
+import { at, blob, body, box, curve, dots, flat, inked, line, once, oval, shine, cut, pen, pin, put } from "../shapes";
 
 const LEAF = "#6FA52B";
 const VEIN = "#B8E07C";
@@ -229,12 +229,21 @@ export const falafel = once(() => [
     ...at([...body(blob("10 52 14 32 32 14 54 12 78 20 90 42 86 66 68 86 42 88 20 76"), "#B9772F", "#7F4A14", [], 12), flat(blob("24 52 28 36 44 26 62 28 76 42 74 60 60 74 40 74 28 66"), "#A9C25A"), line("M38 40L44 44M58 40L64 46M44 60L52 58M60 60L64 56", 6, "#6F8F2C")], 65, 64, 0.62),
 ]);
 
-export const veggieSausage = once(() => [
-    ...at([
-        ...body(blob("4 50 12 34 34 30 66 30 88 34 96 50 88 66 66 70 34 70 12 66"), "#C9A25C", "#93702F", [line("M26 40L32 60M44 38L50 62M62 38L68 62", 5, "#7D9A3A")]),
-    ], 48, 58, 0.96, -24),
-    ...sprout(28, 26, 0.46),
-]);
+/** Two leaves held on by a brass pin: this one is of plants. */
+const planted = (x: number, y: number, size = 1): Drawing => put([
+    cut("2,2! -8,-16 -30,-22 -40,-14! -30,2 -14,8!", "#7E9A5C", { lift: 1.6 }),
+    pen("-2,-1 -16,-9 -32,-12", 2, "#4C6636"),
+    cut("-2,2! 0,-20 16,-36 32,-36! 32,-16 16,0!", "#5F7F45", { lift: 1.8 }),
+    pen("2,-3 13,-18 26,-30", 2, "#C9D6A4"),
+    ...pin(0, 1, 4.4),
+], x, y, size);
+
+export const veggieSausage = once(() => put([
+    cut("-47,14 -46,-6 -30,-13 -4,-8 18,-16 36,-28 49,-14 46,8 24,24 -4,31 -32,30", "#A07544"),
+    cut("-42,8 -39,-6 -26,-9 -2,-3 20,-12 36,-23! 43,-10 22,9 -4,17 -30,17", "#C09459", { lift: 0.8 }),
+    ...["-29,-1 -34,19", "-8,2 -11,22", "13,-2 14,18", "31,-14 37,5"].map((mark) => pen(mark, 3.4, "#5B3A20")),
+    ...planted(-12, -12, 0.92),
+], 49, 58, 0.96));
 export const veggiePatty = once(() => [
     ...body(blob("8 60 14 44 34 36 60 34 84 42 92 58 84 74 62 84 36 84 16 76"), "#B98F45", "#836121", [
         flat(dots("28 56 50 48 68 56 44 68 74 68", 3.6), "#E8762B"),
