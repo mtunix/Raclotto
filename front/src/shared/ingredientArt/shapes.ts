@@ -93,13 +93,19 @@ export function star(x: number, y: number, outer: number, inner: number, points:
     return `M${nodes.join("L")}Z`;
 }
 
+/** Makes a drawing when it is first asked for: an evening needs twenty of the two hundred, and a phone feels them all. */
+export function once(draw: () => Drawing): () => Drawing {
+    let drawn: Drawing | undefined;
+    return () => (drawn ??= draw());
+}
+
 export const flat = (d: string, fill: string, opacity?: number): Shape => (opacity === undefined ? { d, fill } : { d, fill, opacity });
 export const inked = (d: string, fill: string): Shape => ({ d, fill, ...OUTLINE });
 export const line = (d: string, strokeWidth = DETAIL_WIDTH, stroke: string = INK): Shape => ({ d, stroke, strokeWidth });
 export const shine = (d: string, strokeWidth = 5): Shape => ({ d, stroke: "#FFFFFF", strokeWidth, opacity: 0.65 });
 
-/** Points taken from each segment of an outline. */
-const STEPS = 6;
+/** How far apart the points along an outline are, about: further, and a long shade shows its corners. */
+const STRIDE = 7;
 
 /** Points along each closed outline of the path. */
 export function outlinesOf(d: string): Point[][] {
@@ -111,23 +117,35 @@ export function outlinesOf(d: string): Point[][] {
         const size = { M: 0, L: 1, Q: 2, C: 3 }[command] ?? 0;
         for (let i = 0; size > 0 && i < points.length; i += size) {
             const nodes = [outline[outline.length - 1], ...points.slice(i, i + size)];
-            for (let step = 1; step <= STEPS; step++) outline.push(between(nodes, step / STEPS));
+            const [from, to] = [nodes[0], nodes[size]];
+            const steps = 2 + Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / STRIDE);
+            for (let step = 1; step <= steps; step++) outline.push(between(nodes, step / steps));
         }
     }
     return outlines;
 }
 
 /** De Casteljau: the point at `t` of the curve these nodes span. */
-function between(nodes: Point[], t: number): Point {
-    if (nodes.length === 1) return nodes[0];
-    return between(nodes.slice(1).map(([x, y], i) => [nodes[i][0] + (x - nodes[i][0]) * t, nodes[i][1] + (y - nodes[i][1]) * t]), t);
+function between(nodes: readonly Point[], t: number): Point {
+    const points = nodes.map(([x, y]) => [x, y]);
+    for (let left = points.length - 1; left > 0; left--) {
+        for (let i = 0; i < left; i++) {
+            points[i][0] += (points[i + 1][0] - points[i][0]) * t;
+            points[i][1] += (points[i + 1][1] - points[i][1]) * t;
+        }
+    }
+    return [points[0][0], points[0][1]];
 }
 
-const contains = (outline: Point[], [x, y]: Point) =>
-    outline.reduce((inside, [ax, ay], i) => {
-        const [bx, by] = outline[(i + 1) % outline.length];
-        return ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay) ? !inside : inside;
-    }, false);
+function contains(outline: readonly Point[], [x, y]: Point): boolean {
+    let inside = false;
+    let [ax, ay] = outline[outline.length - 1];
+    for (const [bx, by] of outline) {
+        if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) inside = !inside;
+        [ax, ay] = [bx, by];
+    }
+    return inside;
+}
 
 /** What of the form the light from the top left reaches: its outline, drawn in by `depth` where it faces away. */
 function litPart(d: string, depth: number): string {

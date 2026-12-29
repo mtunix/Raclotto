@@ -10,11 +10,13 @@ import { FOODS, SAUCES } from "./foods";
 import { outlinesOf } from "./shapes";
 
 const DRAWINGS = Object.entries({ ...vegetables, ...fruit, ...animals, ...pantry, ...sauces }).concat(
-    [...neutralFills, ...neutralSauces].map((drawing, i) => [`neutral ${i}`, drawing]),
+    [...neutralFills, ...neutralSauces].map((draw, i) => [`neutral ${i}`, draw]),
 );
 const NUMBERS = { M: 2, L: 2, Q: 4, C: 6, Z: 0 };
 
-describe.each(DRAWINGS)("the drawing %s", (_, drawing) => {
+describe.each(DRAWINGS)("the drawing %s", (_, draw) => {
+    const drawing = draw();
+
     it("has few shapes, each of them painted", () => {
         expect(drawing.length).toBeGreaterThanOrEqual(4);
         // The stage paints them on phones.
