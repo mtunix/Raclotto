@@ -39,7 +39,8 @@ export const wheel: Scene = {
       const { halfHeight } = m.view;
       const come = easeOutBack(ramp(t, 0.02, 0.45), 1.1);
       const leave = easeIn(ramp(r, 1.3, 1.7));
-      const middleY = lerp(-halfHeight - 60, -20, come) - leave * (halfHeight + 50);
+      // The pointer reaches 53 above the hub, and stays in sight on the flattest screen.
+      const middleY = lerp(-halfHeight - 60, -Math.min(20, halfHeight - 55), come) - leave * (halfHeight + 50);
       // Wound up a little, then let go; it brakes over the first part of the reveal.
       const full = 11;
       const spun = (at: number) => (at < 0.55 ? -0.35 * easeInOut(ramp(at, 0.25, 0.55)) : -0.35 + full * (at - 0.55 - (1 - Math.exp(-(at - 0.55) * 6)) / 6));
