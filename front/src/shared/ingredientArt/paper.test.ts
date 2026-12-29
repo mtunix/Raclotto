@@ -45,8 +45,8 @@ it("leaves out the tooth where nobody would see it", () => {
     expect(painted([DRAWING[2], DRAWING[0]], 0.24).drawn).toBeLessThan(painted([DRAWING[2], DRAWING[0]], 2).drawn);
 });
 
-it("skips a path it can't read", () => {
-    expect(painted([{ d: "drawn 3", fill: "#ffffff" }, { d: "m1 1a2 2", fill: "#ffffff" }]).drawn).toBe(0);
+it("leaves a path it can't read to the browser", () => {
+    expect(painted([{ d: "m1 1a2 2", fill: "#ffffff" }]).fills[0]).toMatch(/^m1 1a2 2/);
 });
 
 it("makes a shadow larger than what casts it, but no finer than needed", () => {

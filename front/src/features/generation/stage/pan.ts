@@ -1,8 +1,9 @@
-import { TAU, clamp, cycle, easeInOut, easeOut, easeOutBack, flash, hump, lerp, ramp, ring } from "./motion";
-import { type Color, type Picture, mixColor } from "./picture";
-import { LINE, PAN_ART, PAN_MIDDLE, ink, seat } from "./panArt";
-import type { Moment } from "./scene";
-import { type Sprite, prop } from "./sprite";
+import { cut, oval, pen, tear } from "../../../shared/ingredientArt/shapes";
+import { TAU, cycle, easeOut, hump, lerp, ramp } from "./motion";
+import type { Color, Picture } from "./picture";
+import { GOLDEN_PAN, LINE, PAN, PAN_UNIT, ink, seat } from "./panArt";
+import type { Accent, Moment } from "./scene";
+import { type Sprite, cutout } from "./sprite";
 
 /**
  * The pan every scene ends with: where it stands, where each drawn ingredient sits in it, and what shows that a pan
@@ -12,36 +13,50 @@ import { type Sprite, prop } from "./sprite";
 export const INK: Color = 0x2a1f14;
 export { LINE, ink };
 
-/** How far below its middle a scene stands the pan, and how large, once it is over. */
+/** Where a pan stands, by the middle of its inside, and how large. */
 export interface Pose {
   x: number;
   y: number;
   scale: number;
   turn: number;
 }
-export const HOME: Pose = { x: 0, y: 2, scale: 1.2, turn: 0 };
+/** Where it stands once a scene is over, unless its ending has another place. */
+export const HOME: Pose = { x: 0, y: -8, scale: 1.2, turn: 0.06 };
 
-const PAN_BACK = prop(72, 38, PAN_ART.back, PAN_MIDDLE.x, PAN_MIDDLE.y);
-const PAN_FRONT = prop(72, 40, PAN_ART.front, PAN_MIDDLE.x, PAN_MIDDLE.y - PAN_ART.frontAt);
+const STEEL = cutout(PAN, { unit: PAN_UNIT, lift: 4 });
+const GOLD = cutout(GOLDEN_PAN, { unit: PAN_UNIT, lift: 4 });
 
-/** A flat star with four points, for sparkles. */
-export const SPARKLE = prop(10, 10, [{ d: "M5 0Q5.6 4.4 10 5 5.6 5.6 5 10 4.4 5.6 0 5 4.4 4.4 5 0Z", fill: "#FFFFFF" }]);
-/** A puff of smoke, dust, steam or snow. */
-export const PUFF = prop(22, 20, [
-  {
-    d: "M6.5 17.5C2.5 17.5 1 14.6 1.6 12.2 2.1 10.2 3.7 9.2 5 9.1 4.6 5.4 7.4 2.6 10.8 2.6 13.6 2.6 15.6 4.3 16.2 6.6 19 6.5 21 8.6 21 11.4 21 15 18.6 17.5 15.4 17.5Z",
-    fill: "#FFFFFF",
-    ...ink,
-  },
-  { d: "M6.6 13.6Q7.6 15.2 9.6 15M12.6 6.6Q14 7.6 14 9.2", stroke: "#D9CFC0", strokeWidth: 0.9 },
-]);
-const COIN = prop(12, 12, [
-  { d: "M6 0.6a5.4 5.4 0 1 0 0.01 0Z", fill: "#FBBF24", ...ink },
-  { d: "M6 2.8a3.2 3.2 0 1 0 0.01 0Z", fill: "#FDE68A", stroke: "#B45309", strokeWidth: 0.6 },
-]);
+/** A snippet of white paper, for sparks and confetti in any colour. */
+export const SPARKLE = cutout(() => [cut("-14,-6! 6,-13! 15,2! -4,12!", "#FFFFFF")], { lift: 2 });
+/** What the hole punch left. */
+export const DOT = cutout(() => [cut(oval(0, 0, 7), "#FFFFFF", { stray: 0.5 })], { lift: 1.6 });
+/** A puff of smoke, dust, steam or snow, torn from cotton-white paper. */
+export const PUFF = cutout(() => [tear("-46,18 -40,-4 -26,-8 -18,-34 8,-38 22,-20 42,-14 50,10 34,32 -28,34", "#F4EEE2", 1.8), pen("-22,10 -10,16 0,8", 2, "#CDBFA8")]);
+const COIN = cutout(() => [cut(oval(0, 0, 26), "#E8B93C", { paper: "foil" }), cut(oval(0, 0, 16), "#F4D67C", { lift: 0.6 })], { lift: 2.4 });
+/** Two tongues of a fire that flickers by taking turns. */
+const flame = (tilt: number) =>
+  cutout(() => [
+    cut(`-34,40! -44,2 -${20 + tilt},-22 ${tilt - 14},-74! ${4 + tilt},-36 22,-44 ${24 - tilt},-60! 46,-8 36,40!`, "#C93E2C", { lift: 2 }),
+    cut(`-24,40! -30,10 -${8 + tilt},-8 ${tilt - 6},-44! 14,-14 ${24 - tilt},-28! 30,8 24,40!`, "#E88A2E", { lift: 1.6 }),
+    cut(`-12,40! -16,20 ${tilt / 2 - 4},-14! 14,16 12,40!`, "#F6BE34", { lift: 1.2 }),
+  ]);
+const FLAMES = [flame(4), flame(-6)] as const;
+/** What the cheese strike leaves of the pan's inside. */
+const POURED = cutout(
+  () => [
+    cut("-92,-30 -84,-52 -30,-46 20,-55 78,-50 94,-22 90,30 98,46 70,50 52,38 40,54 12,56 0,42 -22,52 -60,54 -70,36 -96,44 -90,6", "#F6BE34", {
+      lift: 1.4,
+      holes: `${oval(-52, 6, 9, 8)}${oval(34, -22, 7)}${oval(62, 14, 10, 9)}${oval(-8, 22, 6)}`,
+    }),
+    cut("-76,-34! -40,-40! -44,-32! -72,-24!", "#FBDD84", { lift: 0.4 }),
+  ],
+  { unit: PAN_UNIT, lift: 1 },
+);
+const STREAM = cutout(() => [cut("-16,-300! 18,-300! 12,-120 20,0 10,20 -12,18 -20,-20 -8,-140", "#F6BE34"), cut("-10,-300! -2,-300! -4,-100 -8,-10! -12,-60", "#FBDD84", { lift: 0.6 })]);
 
-/** What any scene may need, whatever it shows itself. */
-export const COMMON: readonly Sprite[] = [PAN_BACK, PAN_FRONT, SPARKLE, PUFF, COIN];
+/** What any scene may need, whatever it shows itself, and what only a special pan does. */
+export const COMMON: readonly Sprite[] = [STEEL, SPARKLE, DOT, PUFF];
+export const SPECIAL: Record<Accent, readonly Sprite[]> = { none: [], gold: [GOLD, COIN], fire: FLAMES, cheese: [POURED, STREAM] };
 
 /** Where something is on its way, in the stage's units. */
 export interface Flight {
@@ -51,6 +66,8 @@ export interface Flight {
   turn: number;
   stretch?: number;
   alpha?: number;
+  /** How far it is above the table, in units of paper. */
+  high?: number;
 }
 
 /** A seat of a pan standing somewhere, as a place on the stage. */
@@ -77,14 +94,14 @@ export function thrown(u: number, fromX: number, fromY: number, to: Flight, lift
     y: peak + way * way,
     scale: lerp(fromScale, to.scale, u),
     turn: to.turn - (1 - u) * turns * TAU,
-    stretch: Math.min(0.18, Math.abs(way) * 0.012) * hump(u),
+    high: 14 * hump(u),
   };
 }
 
-/** An ingredient that landed `ago` seconds before: it gives way and comes to rest. */
+/** An ingredient that landed `ago` seconds before: it lies askew at first, then a finger puts it right. */
 export function settled(place: Flight, ago: number): Flight {
-  const give = Math.exp(-ago * 9) * Math.cos(ago * 30) * 0.24;
-  return { ...place, stretch: -give, y: place.y + give * 6 * place.scale };
+  const askew = ago < 0.17 ? 1 - ago / 0.17 : 0;
+  return { ...place, turn: place.turn + askew * 0.12, y: place.y + askew * 1.2 };
 }
 
 /** The usual way into the pan: thrown from somewhere at `start`, seated `seconds` later. Nothing before. */
@@ -94,8 +111,10 @@ export function toSeat(r: number, start: number, seconds: number, fromX: number,
   return u < 1 ? thrown(u, fromX, fromY, to, lift, turns, fromScale) : settled(to, r - start - seconds);
 }
 
-export function drawPiece(p: Picture, sprite: Sprite, { x, y, scale, turn, stretch = 0, alpha = 1 }: Flight, flashing = 0) {
-  p.sprite(sprite, x, y, scale * (1 - stretch), turn, scale * (1 + stretch), alpha, 0xffffff, flashing);
+export function drawPiece(p: Picture, sprite: Sprite, { x, y, scale, turn, stretch = 0, alpha = 1, high = 0 }: Flight) {
+  p.raised += high;
+  p.sprite(sprite, x, y, scale * (1 - stretch), turn, scale * (1 + stretch), alpha);
+  p.raised -= high;
 }
 
 export interface Service {
@@ -112,25 +131,17 @@ export interface Service {
 /** The pan with whatever of the drawn ingredients is in it or on its way, and the finish once it is full. */
 export function servePan(p: Picture, m: Moment, { pose, way, full, under }: Service) {
   const since = m.r - full;
-  const golden = m.accent === "gold" ? easeInOut(ramp(since, 0, 0.35)) : 0;
-  const thump = ring(since, 30, 9) * 0.05;
-  const { x, y, turn } = pose;
-  const wide = pose.scale * (1 + thump);
-  const tall = pose.scale * (1 - thump);
-  if (since > 0) finishBehind(p, m, pose, since);
-
-  p.disc(x, y + 21 * pose.scale, 30 * pose.scale, 0x000000, 0, 0, 5 * pose.scale, 0, 0.16);
-  const steel: Color = golden > 0 ? mixColor(0xffffff, 0xffd34d, golden) : 0xffffff;
-  p.sprite(PAN_BACK, x, y, wide, turn, tall, 1, steel);
+  const { x, y, turn, scale } = pose;
+  if (since > 0 && m.accent === "fire") burn(p, m, pose, since);
+  p.sprite(m.accent === "gold" && since > 0 ? GOLD : STEEL, x, y, scale, turn);
   under?.();
   if (m.accent === "cheese" && since > -0.2) pourCheese(p, m, pose, since + 0.2);
   const count = m.drawn.length;
   for (let i = 0; i < count; i++) {
     const flight = way(i, placeOf(pose, i, count), count);
-    if (flight) drawPiece(p, m.drawn[i], flight, m.accent === "gold" ? 0.45 * flash(since - 0.1 - i * 0.05, 0.3) : 0);
+    if (flight) drawPiece(p, m.drawn[i], flight);
   }
-  p.sprite(PAN_FRONT, x, y, wide, turn, tall, 1, steel);
-  if (since > 0) finishFront(p, m, pose, since);
+  if (since > 0) applaud(p, m, pose, since);
 }
 
 /** The pan coming to where it ends, from somewhere else. */
@@ -143,53 +154,36 @@ export function poseBetween(from: Pose, to: Pose, u: number): Pose {
   };
 }
 
-function finishBehind(p: Picture, m: Moment, { x, y, scale }: Pose, since: number) {
-  const light = easeOut(ramp(since, 0, 0.3));
-  if (m.accent === "gold") {
-    p.glow(x, y, 95 * scale, 0xffb300, 0.75 * light);
-    for (let i = 0; i < 12; i++) {
-      const turn = (i / 12) * TAU + since * 0.5;
-      const reach = 74 * light * (i % 2 ? 0.8 : 1);
-      p.glow(x + Math.cos(turn) * reach * 0.6, y + Math.sin(turn) * reach * 0.6, reach, 0xffe08a, 0.8 * light, 5, turn);
-    }
-  } else if (m.accent === "fire") {
-    p.glow(x, y - 6, 80 * scale, 0xff5a00, 0.6 * light);
-    flames(p, m.t, x, y + 20 * scale, 34 * scale, 34 * scale * easeOutBack(ramp(since, 0, 0.35)), 11);
-  } else {
-    p.glow(x, y, 70 * scale, 0xffe9b0, 0.4 * light);
+const SCRAPS: readonly Color[] = [0xf6be34, 0xc93e2c, 0x2f3e55, 0xa8b797, 0xeba596, 0xf4e9d3, 0xd9843a];
+
+/** Whoever moved all this throws something in the air: what the punch left, coins for a golden pan. It stays where it falls. */
+function applaud(p: Picture, m: Moment, { x, y, scale }: Pose, since: number) {
+  const golden = m.accent === "gold";
+  const count = Math.round((golden ? 14 : 18) * m.detail);
+  for (let i = 0; i < count; i++) {
+    const luck = (key: number) => ((i * 37 + key * 53 + i * i * 11) % 29) / 28;
+    const u = ramp(since, luck(1) * 0.12, 0.42 + luck(2) * 0.12);
+    if (u <= 0) continue;
+    const angle = (i / count) * TAU + luck(3) * 0.6;
+    const [landX, landY] = [Math.cos(angle) * (46 + luck(4) * 12) * scale, (Math.sin(angle) * (34 + luck(5) * 22) + 6) * scale];
+    const size = golden ? 0.8 : 0.75 + luck(6) * 0.5;
+    p.raised = 12 * hump(u);
+    p.sprite(golden ? COIN : i % 3 ? DOT : SPARKLE, x + landX * easeOut(u), y + landY * easeOut(u) - 26 * hump(u), size * (golden && u < 1 ? Math.cos(u * 14 + i) || 0.1 : 1), luck(7) * 6 * u, size, 1, golden ? 0xffffff : SCRAPS[i % SCRAPS.length]);
   }
-  // A ring of air, pushed away as the pan is full.
-  const wave = ramp(since, 0, 0.45);
-  if (wave < 1) p.hoop(x, y, lerp(30, 62, easeOut(wave)) * scale, 1.6 * (1 - wave), 0xffffff, lerp(20, 46, easeOut(wave)) * scale, 0, 0.9 * (1 - wave));
+  p.raised = 0;
 }
 
-function finishFront(p: Picture, m: Moment, { x, y, scale }: Pose, since: number) {
-  const golden = m.accent === "gold";
-  const count = Math.round((golden ? 16 : 8) * m.detail);
-  for (let i = 0; i < count; i++) {
-    const start = (i % 4) * 0.05;
-    const u = ramp(since, start, start + 0.55);
-    if (u <= 0 || u >= 1) continue;
-    const turn = (i / count) * TAU + 0.4 + (i % 3) * 0.2;
-    const reach = lerp(28, 44 + (i % 3) * 7, easeOut(u)) * scale;
-    p.sprite(SPARKLE, x + Math.cos(turn) * reach, y + Math.sin(turn) * reach * 0.8, hump(u) * (0.7 + (i % 3) * 0.35), u * 1.5, hump(u) * (0.7 + (i % 3) * 0.35), 1, golden || i % 2 ? 0xffe27a : 0xffffff);
+/** Paper flames behind a hot pan; each picture has others. */
+function burn(p: Picture, m: Moment, { x, y, scale, turn }: Pose, since: number) {
+  const up = easeOut(ramp(since, 0, 0.3));
+  const number = Math.round(m.t * 12);
+  p.push(x, y, turn, scale);
+  for (let i = 0; i < 7; i++) {
+    const at = i / 3 - 1;
+    const other = (number + i) % 2;
+    p.sprite(FLAMES[other], at * 33, -17 + at * at * 5 - up * 6, up * (other ? 0.95 : -0.95) * (1.1 - 0.25 * Math.abs(at)), at * 0.24, up * (1.2 - 0.3 * Math.abs(at)));
   }
-  if (golden) {
-    const coins = Math.round(16 * m.detail);
-    for (let i = 0; i < coins; i++) {
-      const start = (i / coins) * 0.35;
-      const u = ramp(since, start, start + 0.8);
-      if (u <= 0 || u >= 1) continue;
-      const side = ((i * 37) % 21) / 10 - 1;
-      const spin = Math.cos(u * 16 + i);
-      p.sprite(COIN, x + side * 46 * u * scale, y - 4 + (-150 * u + 190 * u * u) * (0.55 + 0.45 * Math.abs(Math.cos(i * 2.1))), 0.8 * spin, side * u * 3, 0.8);
-    }
-  } else if (m.accent === "fire") {
-    for (let i = 0; i < Math.round(10 * m.detail); i++) {
-      const u = cycle(m.t * 0.9 + i * 0.37, 1);
-      p.disc(x + Math.sin(i * 5.1 + u * 4) * 34 * scale, y + 10 - u * 62, 0.9 * (1 - u) * scale * ramp(since, 0, 0.3), i % 2 ? 0xffd166 : 0xff8c1a);
-    }
-  }
+  p.pop();
 }
 
 /** Fire on a line `half` wide each way, `height` high. */
@@ -208,18 +202,13 @@ export function flames(p: Picture, t: number, x: number, y: number, half: number
   p.pour("fire");
 }
 
-// Rolled cheese melts into the pan, under what lies in it. Only for a pan that got some.
-function pourCheese(p: Picture, m: Moment, { x, y, scale }: Pose, since: number) {
-  const level = easeOut(ramp(since, 0.12, 0.6));
-  const stream = clamp(1 - ramp(since, 0.45, 0.7));
-  const top = -m.view.halfHeight - 10;
-  const tip = lerp(top, y, easeInOut(ramp(since, 0, 0.18)));
-  if (stream > 0) {
-    p.blob(x + Math.sin(since * 14) * 1.5, (lerp(top, tip, ramp(since, 0.45, 0.7)) + tip) / 2, 3.4 * stream, Math.max(2, (tip - top) / 2) * 1.1);
-  }
-  if (level > 0) {
-    p.slab(x, y + 1 * scale, 47 * scale * level, 22 * scale * Math.max(0.3, level));
-    for (let i = 0; i < 5; i++) p.blob(x + (i - 2) * 10 * scale * level, y + (i % 2 ? 9 : 7) * scale, 5 * scale * level, 3.4 * scale * level);
-  }
-  p.pour("cheese");
+// Cheese from above, under what lies in the pan. Only for a pan that got some.
+function pourCheese(p: Picture, m: Moment, { x, y, scale, turn }: Pose, since: number) {
+  const level = ramp(since, 0.08, 0.42);
+  if (level > 0) p.sprite(POURED, x, y, scale * (0.4 + 0.6 * level), turn, scale * (0.3 + 0.7 * level));
+  const top = -m.view.halfHeight - 6;
+  if (since > 0.55) return;
+  const tip = lerp(top, y, ramp(since, 0, 0.16));
+  const lifted = ramp(since, 0.42, 0.55) * (y - top + 70);
+  p.sprite(STREAM, x, tip - lifted, 1.2, 0, Math.max(1.2, (m.view.halfHeight + y) / 52));
 }

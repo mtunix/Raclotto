@@ -1,4 +1,5 @@
-import type { Sprite } from "../sprite";
+import { castShadow, paint } from "../../../../shared/ingredientArt/paper";
+import { PAPER, type Sprite } from "../sprite";
 
 /** Paints sprites from their drawings with a 2D canvas, whichever renderer shows them. */
 
@@ -7,12 +8,16 @@ export const FINEST = 9;
 
 /** Fits the canvas to the sprite at `fineness` pixels a stage unit and paints it; nothing is wider than `most` pixels. */
 export function paintSprite(canvas: HTMLCanvasElement, brush: CanvasRenderingContext2D, sprite: Sprite, fineness: number, most = Infinity) {
-  const scale = sprite.unit * fineness;
+  const scale = sprite.unit * fineness * (sprite.coarse ?? 1);
   canvas.width = Math.min(most, Math.ceil(sprite.width * scale));
   canvas.height = Math.min(most, Math.ceil(sprite.height * scale));
   if (sprite.dots) paintDots(brush, sprite, sprite.dots, canvas.width, canvas.height);
-  else paintArt(brush, sprite, canvas.width, canvas.height);
+  else paintArt(brush, sprite, canvas.width);
 }
+
+/** The shadow of the sprite just painted on the canvas; none for what lies flat. */
+export const shadowOf = (canvas: HTMLCanvasElement, sprite: Sprite) =>
+  sprite.lift > 0 ? castShadow(canvas, (canvas.width / (sprite.width * sprite.unit)) * PAPER) : null;
 
 /** Paints it tiny, makes each dot either there or not, and enlarges that. */
 function paintDots(brush: CanvasRenderingContext2D, sprite: Sprite, dots: number, width: number, height: number) {
@@ -21,7 +26,7 @@ function paintDots(brush: CanvasRenderingContext2D, sprite: Sprite, dots: number
   if (!small) return;
   tiny.width = dots;
   tiny.height = Math.max(1, Math.round((dots * sprite.height) / sprite.width));
-  paintArt(small, sprite, tiny.width, tiny.height);
+  paintArt(small, sprite, tiny.width);
   const image = small.getImageData(0, 0, tiny.width, tiny.height);
   for (let i = 3; i < image.data.length; i += 4) image.data[i] = image.data[i] > 110 ? 255 : 0;
   small.putImageData(image, 0, 0);
@@ -29,22 +34,7 @@ function paintDots(brush: CanvasRenderingContext2D, sprite: Sprite, dots: number
   brush.drawImage(tiny, 0, 0, width, height);
 }
 
-function paintArt(brush: CanvasRenderingContext2D, sprite: Sprite, width: number, height: number) {
-  brush.scale(width / sprite.width, height / sprite.height);
-  brush.lineCap = brush.lineJoin = "round";
-  for (const { d, fill, stroke, strokeWidth = 1, opacity = 1 } of sprite.art) {
-    const path = new Path2D(d);
-    brush.globalAlpha = opacity;
-    if (fill && fill !== "none") {
-      brush.fillStyle = fill;
-      brush.fill(path);
-    }
-    if (stroke && stroke !== "none") {
-      brush.strokeStyle = stroke;
-      brush.lineWidth = strokeWidth;
-      brush.stroke(path);
-    }
-  }
-  brush.setTransform(1, 0, 0, 1, 0, 0);
-  brush.globalAlpha = 1;
+function paintArt(brush: CanvasRenderingContext2D, sprite: Sprite, width: number) {
+  const scale = width / sprite.width;
+  paint(brush, sprite.art, scale, -sprite.left * scale, -sprite.top * scale);
 }

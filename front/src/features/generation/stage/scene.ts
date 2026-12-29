@@ -1,3 +1,4 @@
+import type { Ending } from "./endings";
 import { type Chance, easeInOut, ramp } from "./motion";
 import { type Color, type Picture, mixColor } from "./picture";
 import type { Sprite } from "./sprite";
@@ -18,8 +19,13 @@ export interface Scene {
   /** The wait goes on in whole beats, so the reveal starts where the motion allows it. 0 for anywhere. */
   beat: number;
   reveal: number;
-  /** What it shows beside the cast, painted before it starts. */
-  props: readonly Sprite[];
+  /**
+   * What it shows beside the cast, painted before it starts; by the seed where that decides, as not everything any seed
+   * could want fits in one texture. `propsOf` adds the ending's.
+   */
+  props: readonly Sprite[] | ((rnd: Chance) => readonly Sprite[]);
+  /** The ways it may hand over the pan; the seed picks one with `endingOf`. Without any the pan ends at `HOME`. */
+  endings?: readonly Ending[];
   look: (rnd: Chance) => Look;
   /** Settles what the seed decides, then draws moments of it. */
   stage: (rnd: Chance, pool: readonly Sprite[]) => (p: Picture, m: Moment) => void;
@@ -57,6 +63,8 @@ export interface Look {
   pattern: Pattern;
   /** How strongly the air trembles from heat, 0 to 1. */
   heat?: number;
+  /** What lies on the table instead of a pattern, with the screen's middle at its 0/0: the sheets the scene takes place on. */
+  set?: Sprite;
 }
 
 /** Three colours each: the middle, the edge and the pattern. */
@@ -91,6 +99,9 @@ export function endsAt(scene: Pick<Scene, "cue" | "beat" | "reveal">, answered: 
   const extra = accent === "none" ? 0 : Math.min(ACCENT_SECONDS, LONGEST - cue - reveal);
   return revealAt(scene, answered) + reveal + extra;
 }
+
+/** Pictures a second: things are moved by hand, and nobody has the patience for more. */
+export const PICTURES = 12;
 
 /** The server's answer as the stage needs it. */
 export interface Answer {

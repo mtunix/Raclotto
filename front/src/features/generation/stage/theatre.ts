@@ -73,7 +73,7 @@ export class Theatre {
     return !tooSlow && this.player.work();
   }
 
-  /** Starts the next scene, opening at `origin` in CSS pixels. `onEnd` comes once, after `answer`. */
+  /** Starts the next scene for a tap at `origin`, in CSS pixels. `onEnd` comes once, after `answer`. */
   play(opening: Opening, origin: { x: number; y: number }, onEnd: () => void) {
     // Not the rehearsed one if it shows what this person may no longer get.
     const allowed = this.planned?.pool.every((drawing) => drawing === DIE || opening.pool.includes(drawing));

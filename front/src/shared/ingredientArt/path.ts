@@ -1,3 +1,5 @@
+import type { Drawing } from "./drawing";
+
 /** Reads the paths of drawings: absolute M, L, H, V, C, Q and Z. Of any other path it finds nothing. */
 
 export type Point = readonly [x: number, y: number];
@@ -69,3 +71,18 @@ function between(nodes: readonly Point[], t: number): Point {
 /** The path through these points. */
 export const through = (points: readonly Point[], closed: boolean) =>
     `M${points.map(([x, y]) => `${Math.round(x * 100) / 100} ${Math.round(y * 100) / 100}`).join("L")}${closed ? "Z" : ""}`;
+
+/** What a drawing covers of its grid, with room for the hand that cuts it. */
+export function boundsOf(drawing: Drawing) {
+    const bounds = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const { d, stroke, strokeWidth = 0, torn = 0, stray = 1 } of drawing) {
+        const reach = (stroke ? strokeWidth / 2 : 0) + torn * 3 + stray + 0.5;
+        for (const [x, y] of outlinesOf(d).flat()) {
+            bounds.left = Math.min(bounds.left, x - reach);
+            bounds.top = Math.min(bounds.top, y - reach);
+            bounds.right = Math.max(bounds.right, x + reach);
+            bounds.bottom = Math.max(bounds.bottom, y + reach);
+        }
+    }
+    return bounds;
+}

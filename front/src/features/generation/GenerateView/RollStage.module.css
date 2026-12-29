@@ -9,11 +9,12 @@
 }
 
 /*
- * Waits for the result to open below. Still catches taps, so the second one of a double tap doesn't close it.
+ * Pulled off the table in a few jerks, once the result is open below. Still catches taps, so the second one of a double
+ * tap doesn't close it.
  */
 .fading {
-  opacity: 0;
-  transition: opacity 0.25s 0.1s ease-out;
+  transform: translateY(-112%) rotate(-4deg);
+  transition: transform 0.25s 0.1s steps(4);
 }
 
 .scene,
@@ -58,20 +59,10 @@
   display: grid;
   height: 100%;
   place-items: center;
-  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rc-color-gold) 34%, var(--rc-color-page-bg)), var(--rc-color-page-bg) 75%);
+  background: var(--rc-color-page-bg);
 }
 
 .pan {
   display: block;
   width: min(84vw, 62vh);
-}
-
-.drawn {
-  animation: appear 0.25s ease-out;
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
 }
