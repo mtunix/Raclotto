@@ -26,6 +26,10 @@ class TwinPanEvaluator(EventEvaluator):
     window = timedelta(minutes=15)
     cooldown = timedelta(minutes=15)
 
+    def waits(self, fired_before: bool) -> bool:
+        """A coincidence is told when it happens; nobody could bring it back later."""
+        return False
+
     def evaluate(self, fact: Fact) -> list[Triggered] | None:
         if not isinstance(fact, PanRolled) or fact.session.party is None or fact.pan.hand_picked:
             return None
@@ -55,9 +59,11 @@ class TwinPanEvaluator(EventEvaluator):
         )
         data = TwinPanData(
             pan1_id=pan.id,
+            pan1_user_id=roller.id,
             pan1_user_name=roller.name,
             pan1_session_name=fact.session.name,
             pan2_id=twin.id,
+            pan2_user_id=partner.id,
             pan2_user_name=partner.name,
             pan2_session_name=twin.session.name,
             time_window_minutes=minutes,

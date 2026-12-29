@@ -86,15 +86,14 @@ it("leaves a running bandit spin alone, and keeps the notice", async () => {
     .on("POST", "/pans/generate/bandit", () => new Promise(() => {}));
   const router = open();
   fireEvent.click(await screen.findByRole("tab", { name: "generate.banditMode" }));
-  fireEvent.click(await screen.findByRole("button", { name: "generate.decrease" }));
-  fireEvent.click(screen.getByRole("button", { name: "generate.banditSpin" }));
+  fireEvent.click(await screen.findByRole("button", { name: "generate.banditSpin" }));
   await waitFor(() => expect(fake.last("POST", "/pans/generate/bandit")).toBeDefined());
 
   act(deliver);
 
   await waitFor(() => expect(router.state.location.search).toBe(""));
   expect(screen.queryByText(PAN_NAME)).not.toBeInTheDocument();
-  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "generate.banditStop" })).toBeInTheDocument();
   await settle();
   expect(fake.last("POST", dismissPath)).toBeUndefined();
 });

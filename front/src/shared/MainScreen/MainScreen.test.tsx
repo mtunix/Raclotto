@@ -5,6 +5,7 @@ import { useAuthStore } from '../../AuthSlice';
 import type { SessionDto } from '../../api/generated/model';
 import { events as recorded, me, session } from '../../lib/api/__fixtures__/backendResponses';
 import { announcedAt, sessionEvent } from '../../lib/api/__fixtures__/sessionEvents';
+import { report } from '../../lib/api/changes';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { renderRoutes, settle } from '../../testUtils';
@@ -95,6 +96,23 @@ it('dismisses the newest event and refetches the rest', async () => {
     expect(fake.last('POST', `/events/${events[0].id}/dismiss`)).toBeDefined();
 });
 
+it('keeps what a roll set off to itself while the pan is still being drawn', async () => {
+    const current = inSession();
+    pendingEvents = [];
+    renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+    await settle();
+    act(() => useAppStore.getState().setRoll("drawing"));
+    pendingEvents = events;
+    await act(() => report({ type: 'eventDismissed', sessionKey: current.key }));
+    await settle();
+    expect(screen.queryByText(/^events\.types\.pan_swap\.message/)).not.toBeInTheDocument();
+
+    act(() => useAppStore.getState().setRoll("none"));
+
+    expect(screen.getByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
+    await settle();
+});
+
 it('announces the ingredient of the hour once as a toast and keeps it out of the notice', async () => {
     const current = inSession();
     renderRoutes(routes, `/${current.id}`, { sharedCache: true });
@@ -157,6 +175,30 @@ it('says on the dashboard, which the table may see, only that there is a message
 
     expect(await screen.findByText('events.allergenAdded.theirs')).toBeInTheDocument();
     expect(screen.getByText('pans')).toBeInTheDocument();
+});
+
+it('tells the user in the second person of what is about them, but not on the dashboard, which speaks to the table', async () => {
+    useAuthStore.setState({ user: me });
+    const created_at = new Date(Date.now() - 60_000).toISOString();
+    pendingEvents = [sessionEvent('golden_pan', { user_id: me.id, user_name: 'Ada' }, { id: 903, created_at })];
+    const current = inSession();
+    const { router } = renderRoutes(routes, `/${current.id}/history`, { sharedCache: true });
+    expect(await screen.findByText('events.yours.golden_pan')).toBeInTheDocument();
+
+    await act(() => router.navigate(`/${current.id}/dashboard`));
+
+    expect(screen.getByText('events.types.golden_pan.message')).toBeInTheDocument();
+});
+
+it('keeps an event from the table for as long as its pan is kept from the dashboard', async () => {
+    const current = inSession();
+    pendingEvents = [announcedAt(new Date().toISOString(), swap)];
+    const { router } = renderRoutes(routes, `/${current.id}/history`, { sharedCache: true });
+    expect(await screen.findByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
+
+    await act(() => router.navigate(`/${current.id}/dashboard`));
+
+    expect(screen.queryByText(/^events\.types\.pan_swap\.message/)).not.toBeInTheDocument();
 });
 
 it('reminds a guest to keep their account and leads to the settings', async () => {

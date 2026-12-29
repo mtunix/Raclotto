@@ -28,6 +28,7 @@
 /* The feed beside tonight's standings and the ingredients; a phone puts the standings first. */
 .dashboard-grid {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "standings" "feed" "ingredients";
     gap: 16px;
 }
@@ -157,6 +158,12 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+}
+
+.dashboard-feed-meta .dashboard-feed-tag,
+.dashboard-feed-meta .dashboard-place {
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 .dashboard-feed-time {

@@ -26,6 +26,17 @@ test("leads from a session's bare address to rolling", async ({ page }) => {
   await page.waitForURL(`**/${session.id}/generate`);
 });
 
+test.describe("an address that doesn't exist", () => {
+  test.use({ allowedConsoleErrors: [/No route matches/] });
+
+  test("says so and leads to the start page", async ({ page }) => {
+    await page.goto("/1/nothing");
+    await expect(page.getByRole("heading", { name: t("error.page_not_found.title") })).toBeVisible();
+    await page.getByRole("link", { name: t("error.to_start") }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+  });
+});
+
 test.describe("a page whose code is gone", () => {
   test.use({ allowedConsoleErrors: [/Failed to load/] });
 
@@ -40,4 +51,13 @@ test.describe("a page whose code is gone", () => {
     await page.getByRole("link", { name: t("error.page_not_loaded.reload") }).click();
     await expect(page.getByText(t("history.noPans"))).toBeVisible();
   });
+});
+
+test("paints the logo before any script or stylesheet has come", async ({ page }) => {
+  await page.route("**/assets/**", () => new Promise(() => {}));
+  await page.goto("/login", { waitUntil: "commit" });
+
+  await expect(page.locator(".splash svg")).toBeVisible();
+  await page.waitForFunction(() => performance.getEntriesByName("first-contentful-paint").length > 0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

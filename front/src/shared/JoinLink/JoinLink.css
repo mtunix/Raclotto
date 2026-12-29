@@ -3,8 +3,8 @@
 }
 
 .join-qr-code {
-    background: var(--rc-color-white);
-    padding: 8px;
+    padding: 0;
+    overflow: hidden;
     border-radius: var(--ant-border-radius-sm);
 }
 

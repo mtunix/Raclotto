@@ -15,9 +15,15 @@ class IngredientOfTheHourEvaluator(EventEvaluator):
     """
 
     event_type = EVENT_TYPE
+    # Its hour being up already, it goes before most others.
+    weight = 4
 
     def __init__(self, rng: random.Random | None = None):
         self._rng = rng or random.Random()
+
+    def waits(self, fired_before: bool) -> bool:
+        """The first comes with the first pan, so that every evening has one from the start."""
+        return fired_before
 
     def evaluate(self, fact: Fact) -> Triggered | list[Triggered] | None:
         if not isinstance(fact, PanRolled):

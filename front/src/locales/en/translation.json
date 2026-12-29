@@ -156,7 +156,7 @@
   },
   "generate": {
     "generateButton": "Draw a pan",
-    "rollAnotherDice": "Roll Another Dice",
+    "skipScene": "Tap to skip",
     "restrictionsApplied": "Dietary restrictions applied",
     "availableIngredients": "Available ingredients",
     "availableSauces": "Available sauces",
@@ -170,15 +170,16 @@
     "banditMode": "Bandit",
     "banditColumnCount": "Reels",
     "banditColumnCountHelp": "How many reels spin",
-    "banditNoItems": "No items",
     "banditSpin": "Pull the lever!",
-    "banditSpinning": "Spinning...",
-    "banditCannotSpin": "Cannot Spin",
-    "banditResult": "Your Result!",
+    "banditStop": "Stop!",
+    "banditAgain": "Pull again!",
+    "banditDone": "Done",
+    "banditCannotSpin": "No ingredients for the reels",
     "banditError": "Failed to spin the bandit. Please try again.",
     "rollFailed": "Failed to roll a pan. Please try again.",
     "rollCheese": "Roll Cheese",
     "cheeseLevel": "Cheese Level",
+    "cheeseLevelOf": "{{level}} of 9",
     "pickACount": "Pick at least one ingredient or sauce.",
     "fills": "Ingredients",
     "sauces": "Sauces",
@@ -191,6 +192,7 @@
     "cheeseStrikeUntil": "Cheese strike until {{time}}",
     "cheeseStruck": "Cheese strike: no cheese for this pan",
     "goldenPan": "Golden pan: double XP!",
+    "setOff": "What your pan set off",
     "roundMode": "Round"
   },
   "settings": {
@@ -248,10 +250,11 @@
       "nameTooLong": "Name may be at most {{max}} characters"
     },
     "eventSettings": "Events",
-    "eventSettingsDescription": "Configure event frequency and enable/disable events for this session.",
+    "eventSettingsDescription": "Choose which events this session has and how much time passes at least before the same one comes again. When exactly, and which one, is up to chance.",
     "globalDefault": "Global Default",
-    "frequencyMinutes": "Frequency (minutes)",
-    "optional": "Optional",
+    "shortestPause": "Shortest pause",
+    "minutes": "min",
+    "ownPause": "Default: {{count}} min",
     "changePassword": "Change password",
     "currentPassword": "Current password",
     "newPassword": "New password",
@@ -330,6 +333,15 @@
     "traded": {
       "pan_swap": "Pan swap: it was {{first}} and {{second}}.",
       "sauce_roulette": "Sauce roulette: it was {{first}} and {{second}}."
+    },
+    "yours": {
+      "pan_swap_one": "Swap pans with {{name}}! You both rolled within {{count}} minute of each other.",
+      "pan_swap_other": "Swap pans with {{name}}! You both rolled within {{count}} minutes of each other.",
+      "sauce_roulette": "Sauce roulette! Swap your sauces with {{name}}.",
+      "twin_pan_one": "Twin pans! You and {{name}} in {{place}} rolled the same fillings within {{count}} minute of each other.",
+      "twin_pan_other": "Twin pans! You and {{name}} in {{place}} rolled the same fillings within {{count}} minutes of each other.",
+      "golden_pan": "Golden pan! Whoever rolls next after you earns double XP.",
+      "round": "You rolled a round. Your pan is ready!"
     },
     "tradedPans": "That means “{{first}}” and “{{second}}”.",
     "goldenPanClaimed": "Golden pan! {{name}} rolled next after {{finder}} and earned double XP.",
@@ -608,7 +620,12 @@
       "title": "Page not loaded",
       "message": "The connection may be gone, or there is a new version of Raclotto.",
       "reload": "Reload"
-    }
+    },
+    "page_not_found": {
+      "title": "This page doesn't exist",
+      "message": "The address may be mistyped, or the link out of date."
+    },
+    "to_start": "To the start page"
   },
   "recap": {
     "title": "Session recap",
@@ -872,7 +889,8 @@
     "since": "since {{time}}",
     "none": "Picked with the next pan",
     "alwaysAdd": "Always put it in my pan",
-    "inThisPan": "Ingredient of the hour: bonus XP!"
+    "inThisPan": "Ingredient of the hour: bonus XP!",
+    "drawn": "{{ingredient}} is the ingredient of the hour: bonus XP!"
   },
   "party": {
     "title": "Party",

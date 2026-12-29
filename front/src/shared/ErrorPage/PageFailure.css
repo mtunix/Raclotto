@@ -1,0 +1,28 @@
+.page-failure {
+    padding-inline: 16px;
+}
+
+.page-failure-title {
+    margin: 0;
+    font-size: var(--rc-font-size-xxl);
+    line-height: 1.15;
+    text-wrap: balance;
+}
+
+.page-failure-message {
+    color: var(--ant-color-text-secondary);
+    text-wrap: balance;
+}
+
+.page-failure-detail {
+    margin-top: 8px;
+    font-size: var(--rc-font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+.page-failure-ways {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}

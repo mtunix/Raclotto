@@ -10,5 +10,6 @@ export interface RoundData {
   count: number;
   pans: ServedPan[];
   round_id: string;
+  user_id?: number;
   user_name: string;
 }

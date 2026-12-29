@@ -1,3 +1,6 @@
+import random
+from datetime import timedelta
+
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
 from back.src.interactor.event_data import SauceRouletteData
@@ -17,7 +20,11 @@ class SauceRouletteEvaluator(ChanceEvaluator):
     """
 
     event_type = SAUCE_ROULETTE
-    chance = 1 / 4
+    cooldown = timedelta(minutes=30)
+    weight = 2
+
+    def __init__(self, rng: random.Random | None = None):
+        self._rng = rng or random.Random()
 
     def surprise(self, fact: PanRolled) -> Triggered | None:
         trades = [trade for other in self._newest_of_each(fact.pan) if (trade := self._trade(fact.pan, other))]

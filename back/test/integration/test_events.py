@@ -29,6 +29,9 @@ class Always(EventEvaluator):
 class Broken(EventEvaluator):
     event_type = "broken"
 
+    def waits(self, fired_before: bool) -> bool:
+        return False
+
     def evaluate(self, fact: Fact) -> Triggered | None:
         raise RuntimeError("boom")
 
@@ -148,8 +151,10 @@ class EventsTest(AppTest):
         events = Events([Always()], clock=self.clock)
         events.record(self.rolled())
 
+        self.clock.now += timedelta(minutes=5) - timedelta(seconds=1)
+        self.assertEqual(events.record(self.rolled()), [])
+        # Twice the pause, when it is certain.
         self.clock.now += timedelta(minutes=5)
-
         self.assertEqual(len(events.record(self.rolled())), 1)
 
     def test_a_broken_evaluator_does_not_stop_the_others(self):
@@ -173,7 +178,7 @@ class PanSwapTest(AppTest):
 
     def roll(self, user, minutes_ago: int = 0) -> list[Event]:
         pan = self.make_pan(user, self.session, [self.potato], minutes_ago)
-        return Events().record(PanRolled(pan=pan, user=user, session=self.session))
+        return Events([PanSwapEvaluator()]).record(PanRolled(pan=pan, user=user, session=self.session))
 
     def test_two_users_rolling_close_together_swap(self):
         self.roll(self.ana, minutes_ago=9)
@@ -526,9 +531,11 @@ class TwinPanTest(AppTest):
             event.data,
             {
                 "pan1_id": event.data["pan1_id"],
+                "pan1_user_id": self.ana.id,
                 "pan1_user_name": "ana",
                 "pan1_session_name": "kitchen",
                 "pan2_id": garden_pan.id,
+                "pan2_user_id": self.ben.id,
                 "pan2_user_name": "ben",
                 "pan2_session_name": "garden",
                 "time_window_minutes": 15,

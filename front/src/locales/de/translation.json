@@ -156,7 +156,7 @@
   },
   "generate": {
     "generateButton": "Pfanne ziehen",
-    "rollAnotherDice": "Nochmal würfeln",
+    "skipScene": "Tippen zum Überspringen",
     "restrictionsApplied": "Diätbeschränkungen angewendet",
     "availableIngredients": "Verfügbare Zutaten",
     "availableSauces": "Verfügbare Soßen",
@@ -170,15 +170,16 @@
     "banditMode": "Bandit",
     "banditColumnCount": "Walzen",
     "banditColumnCountHelp": "Wie viele Walzen sich drehen",
-    "banditNoItems": "Keine Elemente",
     "banditSpin": "Hebel ziehen!",
-    "banditSpinning": "Dreht...",
-    "banditCannotSpin": "Kann nicht drehen",
-    "banditResult": "Dein Ergebnis!",
+    "banditStop": "Stopp!",
+    "banditAgain": "Nochmal ziehen!",
+    "banditDone": "Fertig",
+    "banditCannotSpin": "Keine Zutaten für die Walzen",
     "banditError": "Der Bandit hat sich verhakt. Versuch es noch einmal.",
     "rollFailed": "Die Pfanne ließ sich nicht ziehen. Versuch es noch einmal.",
     "rollCheese": "Käse würfeln",
     "cheeseLevel": "Käse-Level",
+    "cheeseLevelOf": "{{level}} von 9",
     "pickACount": "Wähle mindestens eine Zutat oder Soße.",
     "fills": "Zutaten",
     "sauces": "Soßen",
@@ -191,6 +192,7 @@
     "cheeseStrikeUntil": "Käsestreik bis {{time}}",
     "cheeseStruck": "Käsestreik: kein Käse für diese Pfanne",
     "goldenPan": "Goldene Pfanne: doppelte XP!",
+    "setOff": "Das hat deine Pfanne ausgelöst",
     "roundMode": "Runde"
   },
   "settings": {
@@ -248,10 +250,11 @@
       "nameTooLong": "Der Name darf höchstens {{max}} Zeichen lang sein"
     },
     "eventSettings": "Ereignisse",
-    "eventSettingsDescription": "Lege fest, welche Ereignisse in dieser Session vorkommen und wie oft.",
+    "eventSettingsDescription": "Lege fest, welche Ereignisse in dieser Session vorkommen und wie viel Zeit mindestens vergeht, bis dasselbe wieder kommt. Wann genau und welches, entscheidet der Zufall.",
     "globalDefault": "Globale Standardeinstellung",
-    "frequencyMinutes": "Häufigkeit (Minuten)",
-    "optional": "Optional",
+    "shortestPause": "Kürzeste Pause",
+    "minutes": "Min.",
+    "ownPause": "Voreingestellt: {{count}} Min.",
     "changePassword": "Passwort ändern",
     "currentPassword": "Aktuelles Passwort",
     "newPassword": "Neues Passwort",
@@ -330,6 +333,15 @@
     "traded": {
       "pan_swap": "Pfannen-Tausch: {{first}} und {{second}} waren dran.",
       "sauce_roulette": "Saucen-Roulette: {{first}} und {{second}} waren dran."
+    },
+    "yours": {
+      "pan_swap_one": "Tausch deine Pfanne mit {{name}}! Ihr habt beide innerhalb von {{count}} Minute gezogen.",
+      "pan_swap_other": "Tausch deine Pfanne mit {{name}}! Ihr habt beide innerhalb von {{count}} Minuten gezogen.",
+      "sauce_roulette": "Saucen-Roulette! Tausch deine Saucen mit {{name}}.",
+      "twin_pan_one": "Zwillingspfannen! Du und {{name}} ({{place}}) habt innerhalb von {{count}} Minute dieselben Füllungen gezogen.",
+      "twin_pan_other": "Zwillingspfannen! Du und {{name}} ({{place}}) habt innerhalb von {{count}} Minuten dieselben Füllungen gezogen.",
+      "golden_pan": "Goldene Pfanne! Wer nach dir als Nächstes zieht, bekommt doppelte XP.",
+      "round": "Du hast eine Runde gezogen. Deine Pfanne ist da!"
     },
     "tradedPans": "Gemeint sind „{{first}}“ und „{{second}}“.",
     "goldenPanClaimed": "Goldene Pfanne! Nach {{finder}} zog {{name}} und bekam doppelte XP.",
@@ -608,7 +620,12 @@
       "title": "Seite nicht geladen",
       "message": "Vielleicht ist die Verbindung weg, oder es gibt eine neue Version von Raclotto.",
       "reload": "Neu laden"
-    }
+    },
+    "page_not_found": {
+      "title": "Diese Seite gibt es nicht",
+      "message": "Vielleicht ist die Adresse vertippt oder der Link veraltet."
+    },
+    "to_start": "Zur Startseite"
   },
   "recap": {
     "title": "Session-Rückblick",
@@ -872,7 +889,8 @@
     "since": "seit {{time}}",
     "none": "Wird mit der nächsten Pfanne gezogen",
     "alwaysAdd": "Immer in meine Pfanne",
-    "inThisPan": "Zutat der Stunde: Bonus-XP!"
+    "inThisPan": "Zutat der Stunde: Bonus-XP!",
+    "drawn": "{{ingredient}} ist die Zutat der Stunde: Bonus-XP!"
   },
   "party": {
     "title": "Party",

@@ -1,7 +1,7 @@
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from back.src.driver.database import db
 from back.src.entity.event import Event
@@ -57,17 +57,17 @@ class EventRepository(BaseRepository[Event]):
             db.session.query(Event).filter(Event.session_id.in_(session_ids), Event.event_type.in_(event_types)).all()
         )
 
-    def fired_since(self, session_id: int, event_type: str, since: datetime) -> bool:
-        """Whether the event fired in the session after `since`."""
-        return (
-            db.session.query(Event.id)
-            .filter(Event.session_id == session_id, Event.event_type == event_type, Event.created_at > since)
-            .first()
-            is not None
+    def last_of_each(self, session_id: int, event_types: Collection[str]) -> dict[str, datetime]:
+        """When each of these types last fired in the session, without those that never did."""
+        rows = db.session.execute(
+            select(Event.event_type, func.max(Event.created_at))
+            .where(Event.session_id == session_id, Event.event_type.in_(event_types))
+            .group_by(Event.event_type)
         )
+        return dict(rows.all())
 
     def dismiss_for_user(self, event_id: int, user_id: int) -> bool:
-        """False when the event does not exist, is another's or the user dismissed it already."""
+        """False when the event does not exist or is another's; one dismissed already stays so."""
         event = self.by_id(event_id)
         if event is None or event.only_for_user_id not in (None, user_id):
             return False
@@ -79,8 +79,7 @@ class EventRepository(BaseRepository[Event]):
             )
             .first()
         )
-        if dismissed:
-            return False
-        db.session.execute(user_event_dismissals.insert().values(user_id=user_id, event_id=event_id))
-        db.session.flush()
+        if not dismissed:
+            db.session.execute(user_event_dismissals.insert().values(user_id=user_id, event_id=event_id))
+            db.session.flush()
         return True

@@ -7,6 +7,7 @@ from back.src.dto.event import IngredientOfTheHourDto
 from back.src.entity.event import Event
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.raclotto_session import RaclottoSession
+from back.src.interactor.event_evaluators.ingredient_of_the_hour_evaluator import IngredientOfTheHourEvaluator
 from back.src.interactor.events import Events
 from back.src.interactor.ingredient_of_the_hour import EVENT_TYPE, IngredientOfTheHour
 from back.src.interactor.levels import INGREDIENT_OF_THE_HOUR_BONUS, Levels
@@ -33,7 +34,10 @@ class IngredientOfTheHourTest(AppTest):
         return self.now
 
     def roller(self, seed: int = 0) -> PanRoll:
-        return PanRoll(rng=random.Random(seed), name_pan=lambda taken, language: "p", events=Events(clock=self.clock))
+        rng = random.Random(seed)
+        # Alone, as with others the lot decides which comes.
+        events = Events([IngredientOfTheHourEvaluator(rng)], clock=self.clock)
+        return PanRoll(rng=rng, name_pan=lambda taken, language: "p", events=events)
 
     def pick(self, ingredient: Ingredient, minutes_ago: int = 0) -> None:
         self.announce({"ingredient_id": ingredient.id, "ingredient_name": ingredient.name}, minutes_ago)

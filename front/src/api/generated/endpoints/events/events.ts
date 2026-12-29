@@ -20,6 +20,7 @@ import type {
   ErrorResponseDto,
   EventConfigDto,
   EventDto,
+  EventTypeDto,
   GetIngredientOfTheHourParams,
   IngredientOfTheHourDto,
   ListEventConfigsParams,
@@ -323,7 +324,44 @@ export const useSavePartyEventConfig = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Hide an event from the signed-in user; other users still see it.
+ * @summary List the event types that can be configured, each with its own pause.
+ */
+export const listEventTypes = (
+
+ ) => {
+    return orvalMutator<EventTypeDto[]>(
+    {url: `/events/types`, method: 'GET'
+    },
+    );
+  }
+
+
+
+export const getListEventTypesKey = () => [`/events/types`] as const;
+
+export type ListEventTypesQueryResult = NonNullable<Awaited<ReturnType<typeof listEventTypes>>>
+
+/**
+ * @summary List the event types that can be configured, each with its own pause.
+ */
+export const useListEventTypes = <TError = ErrorType<ErrorResponseDto>>(
+   options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof listEventTypes>>, TError> & { swrKey?: Key, enabled?: boolean },  }
+) => {
+  const {swr: swrOptions} = options ?? {}
+
+  const isEnabled = swrOptions?.enabled !== false
+  const swrKey = swrOptions?.swrKey ?? (() => isEnabled ? getListEventTypesKey() : null);
+  const swrFn = () => listEventTypes()
+
+  const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Hide an event from the signed-in user, who may have dismissed it already; other users still see it.
  */
 export const dismissEvent = (
     eventId: number,
@@ -346,7 +384,7 @@ export const getDismissEventMutationKey = (eventId: number,) => [`/events/${even
 export type DismissEventMutationResult = NonNullable<Awaited<ReturnType<typeof dismissEvent>>>
 
 /**
- * @summary Hide an event from the signed-in user; other users still see it.
+ * @summary Hide an event from the signed-in user, who may have dismissed it already; other users still see it.
  */
 export const useDismissEvent = <TError = ErrorType<ErrorResponseDto>>(
   eventId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof dismissEvent>>, TError, Key, Arguments, Awaited<ReturnType<typeof dismissEvent>>> & { swrKey?: string }, }

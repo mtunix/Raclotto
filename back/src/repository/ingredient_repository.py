@@ -59,7 +59,7 @@ class IngredientRepository(BaseRepository[Ingredient]):
             .join(Rating, Rating.pan_id == pan_ingredients.c.pan_id)
             .filter(pan_ingredients.c.pan_id.in_(pan_ids))
             .group_by(Ingredient.id)
-            .order_by(func.avg(Rating.rating).desc())
+            .order_by(func.avg(Rating.rating).desc(), Ingredient.id)
             .first()
         )
         return row

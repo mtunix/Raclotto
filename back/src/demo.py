@@ -44,7 +44,7 @@ from back.src.entity.user import User
 from back.src.interactor.accounts import Accounts
 from back.src.interactor.cheese_strike import CheeseStrike
 from back.src.interactor.diet import CATEGORIES, SUBSTANCES
-from back.src.interactor.events import Events, default_evaluators
+from back.src.interactor.events import Events
 from back.src.interactor.ingredient_catalog import IngredientCatalog
 from back.src.interactor.pan_photos import PanPhotos
 from back.src.interactor.pan_ratings import PanRatings
@@ -59,7 +59,7 @@ PASSWORD = "raclotto-demo"
 # SQLite's field for whose file it is; "demo" in ASCII.
 MARK = 0x64656D6F
 # Chosen so that the evening has a twin pan, a golden pan and a cheese strike.
-_SEED = 15
+_SEED = 9
 
 _Ingredients = tuple[tuple[str, str, str, str, dict[str, Any]], ...]
 # Name, category, allergens, traits, and what else is set; an unchecked one is left to the table.
@@ -116,7 +116,7 @@ class _Evening:
     def __init__(self, begin: datetime):
         self.now = begin
         self.rng = random.Random(_SEED)
-        events = Events(default_evaluators(self.rng), clock=self._clock)
+        events = Events(clock=self._clock, rng=self.rng)
         self.rolls = PanRoll(self.rng, events=events, cheese_strike=CheeseStrike(self._clock))
         self.rounds = Rounds(self.rng, pan_roll=self.rolls, events=events)
         self.sessions = Sessions(clock=self._clock)

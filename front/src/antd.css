@@ -1,17 +1,15 @@
 /* What antd's props and tokens can't reach. */
 
-/* Messages rise from the bottom, near the thumb; antd places them by an inline `top`, which only `!important` overrides. */
+/* Messages come down below the app bar, clear of it and of the main button at the bottom; antd sets their place inline. */
 .ant-message {
     /* stylelint-disable-next-line declaration-no-important -- over antd's inline style */
-    top: auto !important;
-    /* stylelint-disable-next-line declaration-no-important -- with the `top` above */
-    bottom: 24px !important;
+    --notification-top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 8px) !important;
 }
 
-/* Above the tab bar where it shows (Toolbar.css). */
+/* And below the XP notice, which has the same place on a phone (XpNotification.css). */
 @media (width <= 991px) {
-    .ant-message {
-        /* stylelint-disable-next-line declaration-no-important -- with the `top` above */
-        bottom: calc(var(--rc-tab-bar-height) + env(safe-area-inset-bottom) + 16px) !important;
+    body:has(.xp-notification) .ant-message {
+        /* stylelint-disable-next-line declaration-no-important -- over antd's inline style */
+        --notification-top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 156px) !important;
     }
 }

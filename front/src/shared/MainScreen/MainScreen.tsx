@@ -2,13 +2,14 @@ import { useState } from "react";
 import {Alert, Button} from "antd";
 import {TabBar, Toolbar} from "../Toolbar/Toolbar";
 import {EventDisplay, useEventToasts} from "../EventDisplay/EventDisplay";
-import {dismissRounds, dismissSessionEvent, roundPanOf, useSessionEvents} from "../EventDisplay/sessionEvents";
+import {dismissRounds, dismissSessionEvent, roundPanOf, useSessionEvents, useToldEvents} from "../EventDisplay/sessionEvents";
 import {RulesIntroModal} from "../Rules/RulesIntroModal";
 import {useAppStore} from "../../AppSlice";
 import {useAuthStore} from "../../AuthSlice";
 import {useNavigate, Outlet, useLocation} from "react-router";
 import {useTranslation} from "react-i18next";
 import type {TFunction} from "i18next";
+import type { EventDto } from "../../api/generated/model";
 import {PageHeader} from "../PageHeader/PageHeader";
 import { useCurrentSession } from "../currentSession";
 import { AllergenNotice } from "./AllergenNotice";
@@ -26,8 +27,10 @@ export function MainScreen() {
     const userId = useAuthStore((state) => state.user?.id);
     const [guestNoticeClosed, setGuestNoticeClosed] = useState(false);
     
-    const { data: events = [] } = useSessionEvents(sessionKey);
-    useEventToasts(sessionKey, events);
+    const events = useEventsOnceDrawn(sessionKey);
+    const onDashboard = location.pathname.endsWith("/dashboard");
+    const told = useToldEvents(events, onDashboard);
+    useEventToasts(sessionKey, told);
 
     const handleDismissEvent = (eventId: number) => {
         const served = events.filter(({ id }) => id === eventId).map((event) => roundPanOf(event, userId)).at(0);
@@ -42,7 +45,6 @@ export function MainScreen() {
 
     const removeWidthCap = useAppStore((state) => state.removeWidthCap);
     const inSettings = location.pathname.endsWith("/settings");
-    const onDashboard = location.pathname.endsWith("/dashboard");
     const title = pageTitle(location.pathname, t);
     const pageClass = removeWidthCap ? "main-screen main-screen-wide" : "main-screen";
 
@@ -68,7 +70,7 @@ export function MainScreen() {
                     />
                 )}
                 <EventDisplay
-                    events={events}
+                    events={told}
                     onDismiss={handleDismissEvent}
                     onShowPan={(panId) => void navigate(`/${session.id}/generate?pan=${panId}`)}
                     onShowPrivately={onDashboard ? () => void navigate(`/${session.id}/history`) : undefined}
@@ -79,6 +81,18 @@ export function MainScreen() {
             <TabBar/>
         </div>
     );
+}
+
+const NONE: EventDto[] = [];
+
+/** The session's events, new ones only once no pan is being drawn here, which they may be about; an allergen warning doesn't wait. */
+function useEventsOnceDrawn(sessionKey: string): EventDto[] {
+    const { data = NONE } = useSessionEvents(sessionKey);
+    const drawing = useAppStore((state) => state.roll === "drawing");
+    const [known, setKnown] = useState(data);
+    if (!drawing && known !== data) setKnown(data);
+    if (!drawing) return data;
+    return data.filter((event) => event.event_type === "allergen_added" || known.some(({ id }) => id === event.id));
 }
 
 const PAGE_TITLES: [string, string][] = [

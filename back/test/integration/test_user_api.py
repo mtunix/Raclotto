@@ -88,6 +88,16 @@ class TestUserStats(AppTest):
             },
         )
 
+    def test_of_equally_rated_ingredients_the_first_added_is_the_best(self):
+        pan = self.make_pan(self.ana, self.s1, [self.aioli, self.leek, self.potato])
+        self.rate(pan, 5)
+        self.rate(pan, 4, rater=self.ana)
+
+        best = self.stats(self.ana).best_rated_ingredient
+
+        assert best is not None
+        self.assertEqual(best.ingredient.name, "Potato")
+
     def test_stats_over_pans_ratings_and_achievements(self):
         big = self.make_pan(self.ana, self.s1, [self.potato, self.leek, self.aioli])
         mid = self.make_pan(self.ana, self.s1, [self.potato, self.aioli])

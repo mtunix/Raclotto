@@ -1,9 +1,7 @@
-import {useRouteError} from "react-router";
+import {isRouteErrorResponse, useRouteError} from "react-router";
 import {t} from "i18next";
-import {BugOutlined} from "@ant-design/icons";
-import {Row, Col, Typography} from "antd";
 import {failureMessage} from "../../lib/api/failedRequest";
-import "./ErrorPage.css";
+import {PageFailure} from "./PageFailure";
 
 export class RaclottoError extends Error {
     public title: string;
@@ -28,6 +26,13 @@ type ErrorPageProps = {
     error?: RaclottoError
 }
 
+/** What the browser or the server said about `error`, in their own words. */
+function diagnosticOf(error: unknown): string {
+    if (typeof error !== "object" || error === null) return "";
+    if ("statusText" in error) return String(error.statusText);
+    return "message" in error ? String(error.message) : "";
+}
+
 /**
  * Generic error page for when something goes wrong.
  * This page is displayed when an error occurs in the application.
@@ -36,62 +41,17 @@ type ErrorPageProps = {
 export default function ErrorPage(props: ErrorPageProps) {
     const error: unknown = useRouteError();
 
-    const {Title, Paragraph, Text} = Typography;
-
-    function renderRouteError() {
-        const diagnostic = error && typeof error === 'object' 
-            ? ('statusText' in error ? String(error.statusText) : 'message' in error ? String(error.message) : '')
-            : '';
+    if (isRouteErrorResponse(error) && error.status === 404) {
+        return <PageFailure final title={t("error.page_not_found.title")} message={t("error.page_not_found.message")}/>;
+    }
+    if (error) {
         // A failed request shows what its error code means, never the server's English.
-        const errorMessage = failureMessage(error, t, diagnostic);
-        return <>
-            <Title level={1}>{t("error.unexpected.title")}</Title>
-            <Paragraph>{t("error.unexpected.message")}</Paragraph>
-            {errorMessage && <Paragraph><Text type="secondary" italic>{errorMessage}</Text></Paragraph>}
-        </>
+        const detail = failureMessage(error, t, diagnosticOf(error));
+        return <PageFailure title={t("error.unexpected.title")} message={t("error.unexpected.message")} detail={detail}/>;
     }
-
-    function renderPropsError() {
-        if (props.error) {
-            return <>
-                <Title level={1}>{props.error.title}</Title>
-                <Paragraph>{props.error.message}</Paragraph>
-            </>
-        } else {
-            return <>
-                <Title level={1}>{props.title}</Title>
-                <Paragraph>{props.message}</Paragraph>
-            </>
-        }
+    if (props.title && props.message) {
+        const {title, message} = props.error ?? props;
+        return <PageFailure title={title} message={message}/>;
     }
-
-    function renderUnknownError() {
-        return <>
-            <Title level={1}>{t("error.unknown.title")}</Title>
-            <Paragraph>{t("error.unknown.message")}</Paragraph>
-        </>
-    }
-
-    function renderError() {
-        if (error) {
-            return renderRouteError();
-        } else if (props.title && props.message) {
-            return renderPropsError();
-        } else {
-            return renderUnknownError();
-        }
-    }
-
-    return (
-        <div id="error-page" className="error-page">
-            <Row justify="center" align="middle" className="error-page-row">
-                <Col span={2} className="text-center">
-                    <BugOutlined className="error-page-icon" />
-                </Col>
-                <Col span={18}>
-                    {renderError()}
-                </Col>
-            </Row>
-        </div>
-    );
+    return <PageFailure title={t("error.unknown.title")} message={t("error.unknown.message")}/>;
 }

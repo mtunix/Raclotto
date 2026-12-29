@@ -1,8 +1,9 @@
 import { type RefObject, useEffect, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { PanDto, RollOutcomeDto } from "../../api/generated/model";
+import type { EventDto, PanDto, RollOutcomeDto } from "../../api/generated/model";
 import { report } from "../../lib/api/changes";
 import { useChange } from "../../lib/api/useChange";
+import { useAppStore } from "../../AppSlice";
 import { useAuthStore } from "../../AuthSlice";
 import { useImageGeneration } from "../../shared/imageGeneration";
 import { ratePan } from "../rating/ratePan";
@@ -25,15 +26,23 @@ import { applyRollOutcome, celebrateRoll, type LevelUp } from "./applyRollOutcom
 export type RollState =
   | { phase: "idle" }
   | { phase: "rolling"; animationDone: boolean; levelUpId?: number; before: Rollable }
-  | { phase: "revealing"; pan: PanDto; leveledUp: boolean; levelUpId?: number }
-  | { phase: "result"; pan: PanDto; leveledUp: boolean; levelUpId?: number }
+  | ({ phase: "revealing" } & Rolled)
+  | ({ phase: "result" } & Rolled)
   | { phase: "picture"; levelUpId: number };
+
+interface Rolled {
+  pan: PanDto;
+  leveledUp: boolean;
+  levelUpId?: number;
+  /** What the roll set off at the table; what a round's did, the table hears otherwise. */
+  events?: EventDto[];
+}
 
 type Rollable = Extract<RollState, { phase: "idle" | "result" }>;
 
 export type RollEvent =
   | { type: "roll"; animated: boolean }
-  | { type: "rolled"; pan: PanDto; levelUp: LevelUp }
+  | { type: "rolled"; pan: PanDto; levelUp: LevelUp; events: EventDto[] }
   | { type: "failed" }
   | { type: "served"; pan: PanDto }
   | { type: "animationDone" }
@@ -59,6 +68,7 @@ export function rollSession(state: RollState, event: RollEvent): RollState {
         pan: event.pan,
         leveledUp,
         levelUpId: leveledUp && newLevelId !== undefined ? newLevelId : state.levelUpId,
+        events: event.events,
       };
       return state.animationDone ? { phase: "result", ...outcome } : { phase: "revealing", ...outcome };
     }
@@ -90,6 +100,7 @@ export interface RollOptions {
 }
 
 export interface RollSession {
+  sessionKey: string;
   state: RollState;
   /** The stars given to the result; 0 until rated. */
   rating: number;
@@ -128,6 +139,15 @@ export function useRollSession(sessionKey: string): RollSession {
     if (currentRef.current.phase === "idle") celebrate();
   };
 
+  const progress = state.phase === "idle" ? "none" : state.phase === "rolling" || state.phase === "revealing" ? "drawing" : "shown";
+  useEffect(() => {
+    // Another view's roll may be on.
+    if (progress === "none") return;
+    const { setRoll } = useAppStore.getState();
+    setRoll(progress);
+    return () => setRoll("none");
+  }, [progress]);
+
   // A view left with its result open still owes the notification.
   useEffect(() => () => celebrateOnce(uncelebratedRef), []);
 
@@ -137,13 +157,14 @@ export function useRollSession(sessionKey: string): RollSession {
     }
     celebrate();
     send({ type: "roll", animated });
-    setRating(0);
     let rolled: PanDto | undefined;
     return run(
       () =>
         request().then((outcome) => {
           uncelebratedRef.current = outcome;
-          send({ type: "rolled", pan: outcome.pan, levelUp: applyRollOutcome(outcome, sessionKey) });
+          // A failed roll leaves the pan before it, with its stars.
+          setRating(0);
+          send({ type: "rolled", pan: outcome.pan, levelUp: applyRollOutcome(outcome, sessionKey), events: outcome.events });
           rolled = outcome.pan;
         }),
       { failed: t(failure), showFailure },
@@ -176,6 +197,7 @@ export function useRollSession(sessionKey: string): RollSession {
   };
 
   return {
+    sessionKey,
     state,
     rating,
     roll,
