@@ -26,6 +26,17 @@ test("leads from a session's bare address to rolling", async ({ page }) => {
   await page.waitForURL(`**/${session.id}/generate`);
 });
 
+test.describe("an address that doesn't exist", () => {
+  test.use({ allowedConsoleErrors: [/No route matches/] });
+
+  test("says so and leads to the start page", async ({ page }) => {
+    await page.goto("/1/nothing");
+    await expect(page.getByRole("heading", { name: t("error.page_not_found.title") })).toBeVisible();
+    await page.getByRole("link", { name: t("error.to_start") }).click();
+    await page.waitForURL((url) => url.pathname === "/");
+  });
+});
+
 test.describe("a page whose code is gone", () => {
   test.use({ allowedConsoleErrors: [/Failed to load/] });
 

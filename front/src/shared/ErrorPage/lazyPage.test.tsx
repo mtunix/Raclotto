@@ -21,5 +21,6 @@ it('says that a page did not load, and offers to load the app anew', async () =>
     expect(screen.getByText('error.page_not_loaded.title')).toBeInTheDocument();
     expect(screen.getByText('error.page_not_loaded.message')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'error.page_not_loaded.reload' })).toHaveAttribute('href', '/pans?page=2');
+    expect(screen.getByRole('link', { name: 'error.to_start' })).toHaveAttribute('href', '/');
     expect(logged).toHaveBeenCalledWith('Failed to load a page:', gone);
 });
