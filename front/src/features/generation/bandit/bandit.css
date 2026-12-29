@@ -152,11 +152,13 @@
     inset: 0;
     background: linear-gradient(180deg, color-mix(in srgb, var(--rc-color-ink) 62%, transparent), transparent 26% 74%, color-mix(in srgb, var(--rc-color-ink) 62%, transparent));
     content: "";
+    border-radius: calc(var(--ant-border-radius-sm) - 2px);
 }
 
 .bandit-strip {
     position: absolute;
     inset: calc(var(--peek) - var(--cell)) 0 auto;
+    will-change: transform;
 }
 
 .bandit-cell {
@@ -461,7 +463,7 @@
     .bandit[data-phase="spinning"] .bandit-bulbs { animation-duration: 0.7s; }
     .bandit[data-phase="spinning"] .bandit-bulbs-other { animation-delay: -0.35s; }
 
-    .bandit-reel[data-stopped]::before { animation: bandit-hit 0.55s ease-out backwards; }
+    .bandit-reel[data-stopped]::before { animation: bandit-hit 0.55s ease-out; }
 
     .bandit[data-phase="won"] { animation: bandit-hop 0.45s var(--rc-ease); }
 
@@ -473,18 +475,17 @@
     .bandit-drop { animation: bandit-drop 1.1s cubic-bezier(0.2, 0.7, 0.5, 1) forwards; }
 }
 
-/* The frame that lights up around what a reel stopped on. */
+/* The flash as a reel stops, and the frame that then stays lit around it. */
 .bandit-reel::before {
     position: absolute;
     z-index: 1;
     inset: 0;
-    border: 3px solid var(--rc-color-gold);
-    border-radius: calc(var(--ant-border-radius-sm) - 2px);
+    background: var(--rc-color-gold-light);
     content: "";
     opacity: 0;
 }
 
-.bandit-reel[data-stopped]::before { opacity: 1; }
+.bandit-reel[data-stopped]::after { box-shadow: inset 0 0 0 3px var(--rc-color-gold); }
 
 @keyframes bandit-bulbs {
     0% { opacity: 1; }
@@ -510,12 +511,7 @@
 }
 
 @keyframes bandit-hit {
-    0% {
-        background: color-mix(in srgb, var(--rc-color-gold-light) 85%, transparent);
-        opacity: 1;
-    }
-
-    100% { background: transparent; }
+    from { opacity: 0.85; }
 }
 
 @keyframes bandit-hop {

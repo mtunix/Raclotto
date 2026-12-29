@@ -2,8 +2,9 @@ import { OVERRUN } from "./reelStrips";
 
 /**
  * How the bandit's reels move: they jerk back, run up to speed and turn for as long as the server takes, then brake one after
- * another, run a little past their stop and snap back onto it. All of it is laid out on the document's timeline as
- * animations of `transform`, so the browser turns the reels without a script or a render per frame.
+ * another, run a little past their stop and snap back onto it. All of it is laid out on the document's timeline as one
+ * animation of `transform` per strip, so the browser turns the reels without a script or a render per frame. One at a time:
+ * a second on the same strip, even a finished one, takes both off the compositor and onto the busy main thread.
  *
  * Positions are cells (`reelStrips.ts`). They fall while a reel turns, as its strip comes down.
  */
@@ -66,6 +67,19 @@ export function braking(cells: number, since: number, standsAt: number): Braking
     return { at, from: at + way, brakesAt: planned + late, standsAt: standsAt + late };
 }
 
+/** A strip's place at a moment, and the curve on which it goes on from there. */
+export type Frame = [position: number, time: number, easing?: string];
+
+/** A strip of `cells` at full speed between two moments: down to its first position, back on the last and down again. */
+export function turning(cells: number, since: number, begins: number, ends: number): Frame[] {
+    const lap = cells / CELLS_PER_MS;
+    const frames: Frame[] = [[positionAt(cells, since, begins), begins]];
+    for (let time = since + (Math.floor((begins - since) / lap) + 1) * lap; time < ends; time += lap) {
+        frames.push([1, time], [cells + 1, time]);
+    }
+    return [...frames, [positionAt(cells, since, ends), ends]];
+}
+
 /** The transform that brings `position` into the window of a reel of `cells`. */
 export function shift(position: number, cells: number): string {
     return `translateY(${(-(position - 1) / (cells + OVERRUN)) * 100}%)`;
@@ -78,6 +92,9 @@ export interface Turning {
     release: (reel: number) => void;
 }
 
+// Far longer than a server takes; after that the strip would stand.
+const LONGEST_TURN_MS = 30_000;
+
 const canAnimate = (strip: HTMLElement) =>
     typeof strip.animate === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -85,12 +102,20 @@ const canAnimate = (strip: HTMLElement) =>
 export function turn(strips: readonly HTMLElement[], cells: readonly number[], from: readonly number[]): Turning {
     const now = () => Number(document.timeline?.currentTime ?? 0);
     const begin = now();
-    const since: number[] = [];
+    const reels: ({ since: number; start: number; runUp: Frame[] } | undefined)[] = [];
+    const release = (reel: number) => strips[reel]?.getAnimations?.().forEach((animation) => animation.cancel());
 
-    const play = (reel: number, frames: [position: number, offset: number, easing?: string][], start: number, options: KeyframeAnimationOptions) => {
+    const play = (reel: number, frames: Frame[]) => {
+        release(reel);
+        const [, start] = frames[0];
+        const duration = frames[frames.length - 1][1] - start;
         const animation = strips[reel].animate(
-            frames.map(([position, offset, easing = "linear"]) => ({ transform: shift(position, cells[reel]), offset, easing })),
-            options,
+            frames.map(([position, time, easing = "linear"]) => ({
+                transform: shift(position, cells[reel]),
+                offset: Math.min(1, (time - start) / duration),
+                easing,
+            })),
+            { duration, fill: "both" },
         );
         animation.startTime = start;
     };
@@ -101,28 +126,27 @@ export function turn(strips: readonly HTMLElement[], cells: readonly number[], f
         const start = begin + (reel * 200) / strips.length;
         const atRest = from[reel] - RUNUP_CELLS < 1 ? from[reel] + n : from[reel];
         const back = atRest + WINDUP_CELLS;
-        const running = back - RUNUP_CELLS;
-        since[reel] = start + WINDUP_MS + RUNUP_MS - (n + 1 - running) / CELLS_PER_MS;
-        // Each lies over the one before it: the run-up over the turning, the brake over both.
-        play(reel, [[n + 1, 0], [1, 1]], since[reel], { duration: n / CELLS_PER_MS, iterations: Infinity });
-        play(reel, [[atRest, 0, "ease-out"], [back, WINDUP_MS / (WINDUP_MS + RUNUP_MS), PUSH], [running, 1]], start, {
-            duration: WINDUP_MS + RUNUP_MS,
-            fill: "backwards",
-        });
+        const running = start + WINDUP_MS + RUNUP_MS;
+        const since = running - (n + 1 - (back - RUNUP_CELLS)) / CELLS_PER_MS;
+        const runUp: Frame[] = [[atRest, start, "ease-out"], [back, start + WINDUP_MS, PUSH]];
+        reels[reel] = { since, start, runUp };
+        play(reel, [...runUp, ...turning(n, since, running, running + LONGEST_TURN_MS)]);
     });
 
     return {
         brake(reel, ms) {
             const n = cells[reel];
-            if (since[reel] === undefined) return { at: from[reel], ms };
+            const spun = reels[reel];
+            if (!spun) return { at: from[reel], ms };
             const time = now();
-            const { at, from: held, brakesAt, standsAt } = braking(n, since[reel], time + ms);
-            play(reel, [[held, 0, BRAKE], [at - PAST_CELLS, BRAKE_MS / (BRAKE_MS + SNAP_MS), "ease-in-out"], [at, 1]], brakesAt, {
-                duration: BRAKE_MS + SNAP_MS,
-                fill: "forwards",
-            });
+            const { since, start, runUp } = spun;
+            const { at, from: held, brakesAt, standsAt } = braking(n, since, time + ms);
+            const running = start + WINDUP_MS + RUNUP_MS;
+            // The whole way again up to the brake, so nothing jumps where it takes over; hurried, the run-up is cut short.
+            const before = brakesAt > running ? [...runUp, ...turning(n, since, running, brakesAt)] : runUp.filter(([, at]) => at < brakesAt);
+            play(reel, [...before, [held, brakesAt, BRAKE], [at - PAST_CELLS, standsAt - SNAP_MS, "ease-in-out"], [at, standsAt]]);
             return { at, ms: standsAt - time };
         },
-        release: (reel) => strips[reel]?.getAnimations?.().forEach((animation) => animation.cancel()),
+        release,
     };
 }

@@ -1,4 +1,4 @@
-import { braking, positionAt, shift, stopTimes } from "./reelMotion";
+import { braking, positionAt, shift, stopTimes, turning } from "./reelMotion";
 
 it("lets the first reel stand after about two seconds, whatever the server took of them", () => {
     expect(stopTimes(3, 0)[0]).toBeGreaterThanOrEqual(1500);
@@ -30,6 +30,13 @@ it("turns a strip from its last position to its first and over again", () => {
     expect(positionAt(12, 1000, 1000 + turn / 2)).toBeCloseTo(7);
     expect(positionAt(12, 1000, 1000 + 5.5 * turn)).toBeCloseTo(7);
     expect(positionAt(12, 1000, 1000 - turn / 2)).toBeCloseTo(7);
+});
+
+it("lays the turning out as straight ways down, back on the last position at each turn", () => {
+    const lap = 12 / 14 * 1000;
+    const frames = turning(12, 1000, 1000 + lap / 2, 1000 + 2.5 * lap);
+    expect(frames.map(([position]) => Math.round(position))).toEqual([7, 1, 13, 1, 13, 7]);
+    expect(frames.map(([, time]) => Math.round((time - 1000) / lap * 2) / 2)).toEqual([0.5, 1, 1, 2, 2, 2.5]);
 });
 
 it("brakes where the strip is at that moment, onto a whole cell", () => {
