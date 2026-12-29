@@ -1,7 +1,7 @@
 /** The hand every drawing shares: how its pieces are cut, put in place and marked. */
 import { type Drawing, GRID, OUTLINE, type Shape } from "./drawing";
 import { dense } from "./cut";
-import { type Move, type Point, mapPath, outlinesOf, round } from "./path";
+import { type Move, type Point, mapPath, outlinesOf, round, through } from "./path";
 
 export const INK = OUTLINE.stroke;
 /** What marks are drawn with, unless they have a colour of their own. */
@@ -76,6 +76,29 @@ export const dots = (centres: string, r: number, ry = r, degrees = 0) =>
 export function box(x: number, y: number, width: number, height: number, r: number): string {
     const [right, bottom] = [x + width, y + height];
     return `M${x + r} ${y}L${right - r} ${y}Q${right} ${y} ${right} ${y + r}L${right} ${bottom - r}Q${right} ${bottom} ${right - r} ${bottom}L${x + r} ${bottom}Q${x} ${bottom} ${x} ${bottom - r}L${x} ${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+}
+
+/** A band along a curve, as wide as `from` at its beginning and `to` at its rounded end: a tentacle, hose, noodle or rope. */
+export function ribbon(points: string, from: number, to: number) {
+    const line = dense(outlinesOf(curve(points))[0], 6, false);
+    const last = line.length - 1;
+    /** The place at that share of the length, `aside` from the middle by a share of half the width. */
+    const on = (share: number, aside = 0): Point => {
+        const i = Math.round(share * last);
+        const [[ax, ay], [bx, by]] = [line[Math.max(0, i - 2)], line[Math.min(last, i + 2)]];
+        const long = Math.hypot(bx - ax, by - ay) || 1;
+        const half = (widthAt(share) / 2) * aside;
+        return [line[i][0] - ((by - ay) / long) * half, line[i][1] + ((bx - ax) / long) * half];
+    };
+    const widthAt = (share: number) => from + (to - from) * share ** 0.85;
+    const [tip, near] = [line[last], line[Math.max(0, last - 2)]];
+    const ahead = Math.atan2(tip[1] - near[1], tip[0] - near[0]);
+    const end = Array.from({ length: 5 }, (_, i): Point => {
+        const angle = ahead + Math.PI / 2 - ((i + 1) / 6) * Math.PI;
+        return [tip[0] + (Math.cos(angle) * to) / 2, tip[1] + (Math.sin(angle) * to) / 2];
+    });
+    const edge = (aside: number) => line.map((_, i) => on(i / last, aside));
+    return { form: through([...edge(1), ...end, ...edge(-1).reverse()], true), on, widthAt };
 }
 
 /** A star with `points` rounded tips, such as a tomato's calyx. */

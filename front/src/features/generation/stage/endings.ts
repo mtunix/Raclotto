@@ -76,9 +76,9 @@ export const CARRIED: Ending = {
   under: (p, m, since) => {
     if (since < 0) return;
     const u = ramp(since, 0, LAID);
-    const x = lerp(m.view.halfWidth + 20, -31, easeOut(u));
+    const x = lerp(m.view.halfWidth + 40, -21, easeOut(u));
     const sniff = m.r > 0 ? Math.sin(m.t * 5) * 0.05 : 0;
-    dachshund(p, x, 32 - Math.abs(Math.sin(u * TAU)) * 1.5, 1.08, { step: u < 1 ? x + 200 : 0, wag: Math.sin(m.t * 14), nod: 0.28 + sniff, tongue: u >= 1 });
+    dachshund(p, x, 33 - Math.abs(Math.sin(u * TAU)) * 1.5, 0.94, { step: u < 1 ? x + 200 : 0, wag: Math.sin(m.t * 14), nod: 0.28 + sniff, tongue: u >= 1 });
   },
   over: () => {},
 };
