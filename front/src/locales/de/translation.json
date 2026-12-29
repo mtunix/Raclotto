@@ -156,6 +156,7 @@
   },
   "generate": {
     "generateButton": "Pfanne ziehen",
+    "skipScene": "Tippen zum Überspringen",
     "restrictionsApplied": "Diätbeschränkungen angewendet",
     "availableIngredients": "Verfügbare Zutaten",
     "availableSauces": "Verfügbare Soßen",
