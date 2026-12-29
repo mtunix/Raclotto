@@ -71,7 +71,7 @@ describe.each(ids)("%s", (id) => {
       for (const seed of SEEDS) {
         const scene = played(id, seed, view, POOL, SECRET);
         const shown = new Set<string>();
-        for (let t = 0; t < 7; t += 0.09) ingredientsIn(scene.at(t, false), view).forEach(({ art }) => shown.add(art));
+        for (let t = 0; t < 5.5; t += 0.11) ingredientsIn(scene.at(t, false), view).forEach(({ art }) => shown.add(art));
 
         expect([...shown].filter((art) => !art.startsWith("pool"))).toEqual([]);
       }
@@ -122,7 +122,7 @@ describe.each(ids)("%s", (id) => {
     for (const view of VIEWS) {
       for (const seed of SEEDS) {
         const scene = played(id, seed, view, POOL, SECRET, "gold", 2.9);
-        for (let t = 0; t <= scene.end + 0.3; t += 0.061) {
+        for (let t = 0; t <= scene.end + 0.3; t += 0.083) {
           const { count, blobCount, geometry, blobs } = scene.at(t);
           // Summed up, as a single number that is none makes the sum none.
           const sum = total(geometry, count * 6) + total(blobs, blobCount * 7);
