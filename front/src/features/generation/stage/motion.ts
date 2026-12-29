@@ -12,23 +12,10 @@ export const cycle = (t: number, period: number) => (((t / period) % 1) + 1) % 1
 export const easeIn = (u: number) => u * u * u;
 export const easeOut = (u: number) => 1 - (1 - u) ** 3;
 export const easeInOut = (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (2 - 2 * u) ** 3 / 2);
-/** Overshoots its goal and comes back. */
-export const easeOutBack = (u: number, over = 1.7) => 1 + (over + 1) * (u - 1) ** 3 + over * (u - 1) ** 2;
-/** Takes a step back before it goes. */
-export const easeInBack = (u: number, over = 1.7) => (over + 1) * u ** 3 - over * u ** 2;
-export const easeOutBounce = (u: number) => {
-  if (u < 1 / 2.75) return 7.5625 * u * u;
-  if (u < 2 / 2.75) return 7.5625 * (u - 1.5 / 2.75) ** 2 + 0.75;
-  if (u < 2.5 / 2.75) return 7.5625 * (u - 2.25 / 2.75) ** 2 + 0.9375;
-  return 7.5625 * (u - 2.625 / 2.75) ** 2 + 0.984375;
-};
 /** Up and down again: 0 at both ends, 1 in the middle. */
 export const hump = (u: number) => 4 * u * (1 - u);
 /** A knock at 0 that rings out: starts at 0, swings, dies away. Zero before it. */
 export const ring = (t: number, speed = 26, damping = 7) => (t <= 0 ? 0 : Math.sin(t * speed) * Math.exp(-t * damping));
-/** A flash at 0 that fades; zero before it. */
-export const flash = (t: number, seconds = 0.25) => (t < 0 ? 0 : Math.max(0, 1 - t / seconds) ** 2);
-
 /** Repeatable chance: the same key always gives the same number in [0, 1). */
 export type Chance = (key: number) => number;
 

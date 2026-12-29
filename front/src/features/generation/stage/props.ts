@@ -1,6 +1,6 @@
 import type { Drawing } from "../../../shared/ingredientArt/drawing";
-import { cut, flat, once, oval, pen, pin, put, tape } from "../../../shared/ingredientArt/shapes";
-import { type Sprite, cutout } from "./sprite";
+import { cut, flat, once, oval, pen, pin, put } from "../../../shared/ingredientArt/shapes";
+import { cutout } from "./sprite";
 
 /** Things that lie about on the table, for any scene and any ending. */
 
@@ -26,7 +26,6 @@ export const COLORS = {
 } as const;
 
 export const PIN = cutout(() => pin(0, 0, 6), { lift: 0.8 });
-export const TAPE = cutout(() => tape(0, 0), { lift: 0.4 });
 
 /** What scissors leave: a few triangles of these colours, around 0/0. */
 export const snippets = (...colors: string[]): Drawing =>
@@ -79,5 +78,3 @@ export const BOARD = cutout(
 export const FORK = cutout(() => [
   cut("-9,-20! -26,-34 -27,-96! -20,-97! -17,-52! -11,-52! -10,-98! -3,-98! -2,-52! 4,-52! 6,-98! 13,-97! 13,-52! 19,-52! 21,-96! 28,-94! 27,-34 9,-19! 12,120 0,134 -11,120", COLORS.steel, { paper: "foil", stray: 0.4 }),
 ]);
-
-export const sprites = (record: Record<string, Sprite>): Sprite[] => Object.values(record);

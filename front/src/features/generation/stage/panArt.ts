@@ -1,14 +1,10 @@
-import { type Drawing, OUTLINE } from "../../../shared/ingredientArt/drawing";
+import type { Drawing } from "../../../shared/ingredientArt/drawing";
 import { cut, once, pen, pin } from "../../../shared/ingredientArt/shapes";
 
 /** The pan's drawing and where things lie in it, apart from the scenes: the still shows it without loading them. */
 
 /** How wide an ingredient is at scale 1. */
 export const PIECE = 20;
-
-/** The outline of props from before there was paper. */
-export const LINE = 0.8;
-export const ink = { stroke: OUTLINE.stroke, strokeWidth: LINE } as const;
 
 const RIM = "-116,-44 -110,-64 -90,-75 0,-77 92,-74 111,-63 117,-42 120,44 112,66 92,75 0,77 -92,76 -114,66 -121,42";
 const INSIDE = "-102,-38 -97,-52 -82,-61 0,-63 84,-60 97,-51 101,-36 104,36 98,52 82,58 0,60 -82,59 -99,52 -105,36";

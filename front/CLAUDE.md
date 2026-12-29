@@ -100,6 +100,8 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 | `lib/language.ts`, `i18n.ts`, `AntdLocale.tsx` | The language shown, and everything formatted in it |
 | `model/` | Diet and allergens, traits, permissions, levels, card frames, limits |
 | `features/generation/` | Classic, bandit and hand-picked rolls, rounds, the pan a round served |
+| `features/generation/stage/`, `features/generation/bandit/` | The scenes that cover a roll and who chooses them (ADR 0023); the slot machine |
+| `shared/ingredientArt/` | An ingredient's picture by its name, never against its flags; the painter of cut paper |
 | `features/history/`, `features/rating/` | Lists of pans, their photos, deleting and rating them |
 | `features/ingredients/` | The catalog, allergen review, preparation types |
 | `features/dashboard/`, `features/recap/` | The big screen; the recap and its image |

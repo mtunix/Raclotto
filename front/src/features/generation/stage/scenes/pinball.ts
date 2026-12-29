@@ -91,7 +91,7 @@ export const pinball: Scene = {
   reveal: 1.95,
   props: (rnd) => [BOARD, ...LIDS, ...Object.values(FACES), BANG, PENCIL, PEG, KNOB, HANDS[2].finger, HANDS[2].arm, HANDS[0].finger, HANDS[0].arm, helperOf(rnd).palm, helperOf(rnd).fist],
   endings: ENDINGS,
-  look: () => ({ mood: "cheese", pattern: "plain", set: TABLE }),
+  set: () => TABLE,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

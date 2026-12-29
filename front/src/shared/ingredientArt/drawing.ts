@@ -33,6 +33,3 @@ export type Paper = "plain" | "card" | "news" | "squared" | "check" | "foil" | "
 export type Drawing = readonly Shape[];
 
 export const GRID = 100;
-
-/** The brand's outline: the die of the logo has it too. */
-export const OUTLINE = { stroke: "#2A1F14", strokeWidth: 4 } as const;

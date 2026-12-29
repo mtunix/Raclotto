@@ -56,6 +56,8 @@ export function picturesFor(plan: BoxPlan, night: boolean) {
     /** What already has its colours for the night. */
     const plain = (key: string, draw: () => Drawing): Job => ({ key, draw });
     const strip = (y: number, height: number) => ({ box: { x: 0, y, width, height } });
+    /** The cat has other caps beside it wherever the last reel is. */
+    const placesOf = (caps: readonly Cap[]) => caps.map(({ x }) => Math.round(x)).join();
     const kind = (gold = false) => `${low ? "low" : "tall"}${gold ? ":gold" : ""}`;
 
     const torn = job("torn", lamp, () => tornArt(SLIP), { box: { x: 0, y: 0, width: SLIP, height: TORN } });
@@ -63,7 +65,7 @@ export function picturesFor(plan: BoxPlan, night: boolean) {
 
     return {
         back: (gold: boolean) => job(`back:${kind(gold)}`, lamp, () => backArt(plan, gold), strip(0, lid + 20)),
-        sign: (caps: readonly Cap[], gold: boolean) => job(`sign:${kind(gold)}:${rows[0].y}`, lamp, () => signArt(plan, caps, gold), strip(lid - 6, rows[0].y - lid + 6)),
+        sign: (caps: readonly Cap[], gold: boolean) => job(`sign:${kind(gold)}:${rows[0].y}:${placesOf(caps)}`, lamp, () => signArt(plan, caps, gold), strip(lid - 6, rows[0].y - lid + 6)),
         /** Rows alike share a picture, wherever they are: it is painted as if they were the first. */
         row(row: Row, gold: boolean) {
             const lift = <P extends Place>(place: P): P => ({ ...place, y: place.y - row.y });
@@ -74,12 +76,12 @@ export function picturesFor(plan: BoxPlan, night: boolean) {
         foot(gold: boolean) {
             const lift = (place: Place) => ({ ...place, y: place.y - foot.y });
             const lifted = { ...plan, foot: lift(foot), button: lift(plan.button), slot: plan.slot - foot.y, height: plan.height - foot.y };
-            return job(`foot:${kind(gold)}:${lifted.height}:${rows.at(-1)?.gaps[0]?.filler}`, lamp, () => footArt(lifted, gold), strip(0, foot.height + 3));
+            return job(`foot:${kind(gold)}:${lifted.height}:${rows.some(({ gaps }) => gaps.some(({ filler }) => filler === "glass"))}`, lamp, () => footArt(lifted, gold), strip(0, foot.height + 3));
         },
         mount: job("mount", lamp, mountArt),
         spoon: job("spoon", lamp, spoonArt),
         band: job("band", lamp, bandArt),
-        lights: (caps: readonly Cap[], set: 0 | 1) => job(`lights:${kind()}:${set}`, undefined, () => capsArt(caps.filter((one) => one.set === set), true), strip(lid, sign)),
+        lights: (caps: readonly Cap[], set: 0 | 1) => job(`lights:${kind()}:${set}:${placesOf(caps)}`, undefined, () => capsArt(caps.filter((one) => one.set === set), true), strip(lid, sign)),
         card: job("card", lamp, () => cardArt(plan.button)),
         button: (color: string) => job(`button:${color}`, lamp, () => buttonArt(plan.button, color)),
         frame: (reel: Place) => job(`frame:${reel.width}:${reel.height}`, lamp, () => frameArt(reel, low)),
@@ -122,7 +124,7 @@ export function picturesFor(plan: BoxPlan, night: boolean) {
         hips: plain("hips", () => onPage(hipsArt(dog.scale), lamp)),
         folds: plain("folds", () => onPage(foldsArt(dog.folds, dog.scale), lamp)),
         tail: (wag: 0 | 1) => plain(`tail:${wag}`, () => onPage(tailArt(wag, dog.scale), lamp)),
-        lamp: plain("lamp", () => lampArt(lid - 14)),
+        lamp: plain(`lamp:${lid}`, () => lampArt(lid - 14)),
         torn,
         star,
         /** What the slip shows once it comes out. */

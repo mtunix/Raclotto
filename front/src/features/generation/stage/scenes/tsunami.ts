@@ -147,7 +147,7 @@ export const tsunami: Scene = {
   reveal: 2.1,
   props: (rnd) => [...WAVE, ROLL, ...Object.values(GRANNY), ...handsOf(rnd).flatMap(({ palm, fist, arm }) => [palm, fist, arm])],
   endings: ENDINGS,
-  look: () => ({ mood: "cream", pattern: "plain", set: BEACH }),
+  set: () => BEACH,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);

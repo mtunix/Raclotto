@@ -125,7 +125,7 @@ export const ufo: Scene = {
   reveal: 2.15,
   props: [SAUCER, DOME, LINE, BEAM, ...Object.values(COW), ...Object.values(VISITOR)],
   endings: ENDINGS,
-  look: () => ({ mood: "cream", pattern: "plain", set: MEADOW }),
+  set: () => MEADOW,
   stage: (rnd, pool) => {
     const cast = castOf(pool, shuffled(rnd, pool.length));
     const ending = endingOf(rnd, ENDINGS);
