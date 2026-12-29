@@ -1,6 +1,6 @@
 import type { Drawing } from "./drawing";
 import { SOFT, castShadow, pasteUp } from "./paper";
-import { easel } from "./prints";
+import { easel, prepareTiles } from "./prints";
 
 /**
  * Drawings as finished pictures for the page: painted once per size, however many places show them, a slice each frame,
@@ -34,6 +34,7 @@ let frame = 0;
 function* painting(drawing: Drawing, size: number): Generator<void, void> {
     const [piece, picture] = [easel(size, size), easel(size, size)];
     if (!piece || !picture) return;
+    yield* prepareTiles("tooth");
     const scale = size / SHOWN;
     yield* pasteUp(piece.brush, drawing, scale, EDGE * scale, EDGE * scale);
     const shadow = castShadow(piece.canvas, scale);

@@ -38,3 +38,11 @@ function paintArt(brush: CanvasRenderingContext2D, sprite: Sprite, width: number
   const scale = width / sprite.width;
   paint(brush, sprite.art, scale, -sprite.left * scale, -sprite.top * scale);
 }
+
+let trial: CanvasRenderingContext2D | null | undefined;
+
+/** Browsers only note what is painted on a canvas until it is first shown. This has them do it at once, so that the slices of work are honest and the first picture isn't late. */
+export function paintNow(canvas: HTMLCanvasElement) {
+  if (trial === undefined) trial = document.createElement("canvas").getContext("2d");
+  trial?.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
+}
