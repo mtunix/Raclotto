@@ -50,15 +50,14 @@ const KIOSK = cutout(() => [
 ], { lift: 3 });
 
 /** Three times the same would have been something. */
-const SPOTS = [-19, 0.5, 20] as const;
+const SPOTS = [-13, 7.5, 28] as const;
 const SMALL = cutout(() => [
-  cut("-158,-96! 154,-101! 160,92! -154,98!", COLORS.cream, { lift: 1, stray: 1 }),
-  cut("-148,-87! 145,-91! 146,-56! -147,-52!", LILAC, { lift: 0.8 }),
-  cut(star(-118, -71, 13, 6, 5, 8), GOLD, { lift: 0.8 }),
-  cut(star(116, -74, 14, 6, 5, -10), GOLD, { lift: 0.8 }),
-  pen("-76,-68 -52,-76 -28,-66 -4,-76 22,-68 48,-76 74,-70", 4, VIOLET),
-  ...SPOTS.map((x, i) => cut(oval(x * 5, 18 + (i % 2) * 3, 47, 49), "#E7D9BC", { lift: 0.4 })),
-  pen("-130,82 -60,80 -10,83", 2.4, "#B5A583"),
+  cut("-82,-190! 78,-196! 84,194! -78,198!", COLORS.cream, { lift: 1, stray: 1 }),
+  cut("-72,-181! 69,-186! 71,-128! -70,-123!", LILAC, { lift: 0.8 }),
+  cut(star(-46, -154, 14, 6, 5, 8), GOLD, { lift: 0.8 }),
+  cut(star(46, -157, 14, 6, 5, -10), GOLD, { lift: 0.8 }),
+  pen("-22,-150 -10,-162 2,-150 12,-161 24,-153", 4, VIOLET),
+  ...SPOTS.map((y, i) => cut(oval((i % 2) * 3, y * 5, 48, 47), "#E7D9BC", { lift: 0.4 })),
 ], { lift: 3 });
 const DAB = cutout(() => [tear("-50,-10 -40,-42 -4,-52 36,-44 52,-8 44,34 8,50 -34,44", COLORS.steel, 1.6, { paper: "foil" })], { lift: 0.8 });
 const BALL = cutout(() => crumpled(0, 0, 1.25, 0), { lift: 6 });
@@ -158,7 +157,7 @@ function gripped(p: Picture, { palm, fist, arm }: Hand, thing: Sprite, x: number
 const START = 0.3;
 const ROUND = 1.05;
 /** Where the first card lies, and when each of its fields is scratched, in seconds of a round. */
-const FIRST = { x: -2, y: -8 };
+const FIRST = { x: -9, y: -3 };
 const FIELD = [0.3, 0.42, 0.54] as const;
 const CRUMPLED = 0.84;
 /** The big one is on the table; under its foil nobody sees what is in the pan before. */
@@ -202,17 +201,17 @@ export const scratch: Scene = {
       const shown = (field: number) => cast(number * 2 + (field === (odd + number) % 3 ? 1 : 0));
       if (r < 0 && t > START) {
         const come = easeOut(ramp(u, 0, 0.16));
-        const y = lerp(-halfHeight - 30, FIRST.y, come);
+        const x = lerp(-halfWidth - 24, FIRST.x, come);
         if (u < CRUMPLED) {
-          p.push(FIRST.x, y, askew + (1 - come) * 0.3);
+          p.push(x, FIRST.y, askew - (1 - come) * 0.3);
           p.sprite(SMALL, 0, 0);
-          SPOTS.forEach((x, i) => {
-            if (u < FIELD[i] + 0.04) p.sprite(DAB, x, 3.8 + (i % 2) * 0.6, 1, i * 1.3);
-            if (u >= FIELD[i]) p.sprite(shown(i), x, 3.8 + (i % 2) * 0.6, u < FIELD[i] + 0.04 ? 0 : 0.76, lean[i]);
+          SPOTS.forEach((y, i) => {
+            if (u < FIELD[i] + 0.04) p.sprite(DAB, (i % 2) * 0.6, y, 1, i * 1.3);
+            if (u >= FIELD[i] + 0.04) p.sprite(shown(i), (i % 2) * 0.6, y, 0.78, lean[i]);
           });
           p.pop();
         }
-        if (u < 0.34) touch(p, SELLER, "flat", FIRST.x + 6, y + 2 - ramp(u, 0.18, 0.34) * (halfHeight + 40), 0.66, Math.PI + 0.1);
+        if (u < 0.34) touch(p, SELLER, "flat", x + 5 - ramp(u, 0.18, 0.34) * (halfWidth + 30), FIRST.y - 8, 0.66, Math.PI / 2 + 0.12);
       }
       // Not worth keeping: the ball it becomes is gone before the next one is on the table.
       const thrown = r < 0 ? (u >= CRUMPLED ? u - CRUMPLED : number > 0 ? u + ROUND - CRUMPLED : -1) : t - START - number * ROUND + ROUND - CRUMPLED;
@@ -227,7 +226,7 @@ export const scratch: Scene = {
         const slap = easeOut(ramp(r, 0, LANDED));
         const jolt = ring(r - LANDED, 30, 11) * 1.2;
         const place = ending.home;
-        const pose: Pose = { ...place, y: lerp(-halfHeight - 70, place.y, slap) + jolt, turn: place.turn + (1 - slap) * 0.24 };
+        const pose: Pose = { ...place, x: lerp(-halfWidth - 60, place.x, slap) + jolt, turn: place.turn - (1 - slap) * 0.24 };
         p.sprite(TICKET, pose.x, pose.y + 1, 1, pose.turn);
         servePan(p, m, { pose, full: 1.36, way: (_, seat) => (r < LANDED ? null : seat) });
         const wiped = lerp(-52, 60, ramp(r, WIPE, WIPE + 0.2));
@@ -239,7 +238,7 @@ export const scratch: Scene = {
           });
           p.pop();
         }
-        if (r < 0.36) touch(p, SELLER, "flat", pose.x + 8, pose.y - 24 - ramp(r, 0.2, 0.36) * (halfHeight + 30), 0.66, Math.PI + 0.1);
+        if (r < 0.36) touch(p, SELLER, "flat", pose.x - 24 - ramp(r, 0.2, 0.36) * (halfWidth + 10), pose.y - 12, 0.66, Math.PI / 2 + 0.12);
         // What the coin takes off curls up and jumps aside.
         for (let i = 0; i < 16; i++) {
           const tile = tiles[(i * 5 + 2) % tiles.length];
@@ -257,9 +256,9 @@ export const scratch: Scene = {
       let away = 1 - easeOut(ramp(t, 0.34, 0.52));
       if (r < 0) {
         const near = ramp(u, FIELD[0] - 0.1, FIELD[0] - 0.02) * (1 - ramp(u, FIELD[2] + 0.12, FIELD[2] + 0.24));
-        const along = lerp(SPOTS[0] - 4, SPOTS[2] + 4, ramp(u, FIELD[0] - 0.02, FIELD[2] + 0.08));
+        const along = lerp(SPOTS[0] - 3, SPOTS[2] + 4, ramp(u, FIELD[0] - 0.02, FIELD[2] + 0.08));
         const rub = Math.sin(u * 46) * 6;
-        at = { x: lerp(rest.x, FIRST.x + along + rub * 0.35, near), y: lerp(rest.y, FIRST.y + 5 + rub, near) };
+        at = { x: lerp(rest.x, FIRST.x + 2 + rub, near), y: lerp(rest.y, FIRST.y + along + rub * 0.35, near) };
       } else {
         const row = clamp((r - DIG) / ROW, 0, ROWS - 0.001);
         const [line, share] = [Math.floor(row), row % 1];
