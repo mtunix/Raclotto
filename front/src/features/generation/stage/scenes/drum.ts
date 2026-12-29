@@ -104,7 +104,6 @@ export const drum: Scene = {
       servePan(p, m, {
         pose: stand,
         full: 1.42,
-        reveal: 1.95,
         way: (i, place, n) => {
           const start = 0.12 + (i / n) * 0.5;
           const u = (m.r - start) / 0.62;

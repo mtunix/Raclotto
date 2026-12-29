@@ -132,7 +132,6 @@ export const dice: Scene = {
         servePan(p, m, {
           pose,
           full: 1.32,
-          reveal: 1.75,
           way: (i, place, n) => {
             const at = cast[i % count];
             return toSeat(m.r, burst + 0.03 + (i / n) * 0.22, 0.62, at.x, at.y - 5, place, 34 + (i % 3) * 7, (i % 2 ? 1 : -1) * 1, 0.5);

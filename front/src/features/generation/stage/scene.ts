@@ -77,8 +77,8 @@ export type Mood = keyof typeof MOODS;
 
 /** No scene keeps anybody longer than this after the server has answered: the shared screen shows the pan soon after. */
 export const LONGEST = 4.5;
-/** What an accent adds to the end of a scene. */
-export const ACCENT_SECONDS = 0.6;
+/** What an accent adds to the end of a scene that has the time. */
+const ACCENT_SECONDS = 0.6;
 
 /** When the reveal starts for an answer that came at `answered`, all in seconds after the tap. */
 export function revealAt({ cue, beat }: Pick<Scene, "cue" | "beat">, answered: number): number {
@@ -87,7 +87,9 @@ export function revealAt({ cue, beat }: Pick<Scene, "cue" | "beat">, answered: n
 }
 
 export function endsAt(scene: Pick<Scene, "cue" | "beat" | "reveal">, answered: number, accent: Accent): number {
-  return revealAt(scene, answered) + scene.reveal + (accent === "none" ? 0 : ACCENT_SECONDS);
+  const { cue, reveal } = scene;
+  const extra = accent === "none" ? 0 : Math.min(ACCENT_SECONDS, LONGEST - cue - reveal);
+  return revealAt(scene, answered) + reveal + extra;
 }
 
 /** The server's answer as the stage needs it. */

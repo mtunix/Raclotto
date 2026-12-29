@@ -82,7 +82,6 @@ export const toaster: Scene = {
         servePan(p, m, {
           pose,
           full: 1.66,
-          reveal: 2.1,
           way: (i, place) => {
             const lands = first + i * every;
             const slot = (i % 2 ? 13 : -13);

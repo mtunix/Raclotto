@@ -107,7 +107,6 @@ export const cloche: Scene = {
           servePan(p, m, {
             pose,
             full: 1.3,
-            reveal: 1.85,
             way: (i, place, n) => {
               // Jumps up as if it had been squeezed in, one after the other.
               const v = ramp(opened, 0.04 + (i / n) * 0.18, 0.48 + (i / n) * 0.18);

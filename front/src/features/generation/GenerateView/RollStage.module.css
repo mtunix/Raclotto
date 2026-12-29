@@ -1,0 +1,94 @@
+/* Above everything, the messages too: nothing covers the reveal. */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Still catches taps, so the second one of a double tap doesn't close the result below. */
+.fading {
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
+}
+
+.scene,
+.scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.skip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* Late, and out of the way: whoever wants to skip looks for it, nobody else should. */
+.hint {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 14px);
+  left: 50%;
+  padding: 6px 14px;
+  border-radius: var(--rc-radius-pill);
+  background: color-mix(in srgb, var(--rc-color-black) 32%, transparent);
+  color: var(--rc-color-white);
+  font-family: inherit;
+  font-size: var(--rc-font-size-sm);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: hint 0.4s 0.9s both;
+}
+
+@keyframes hint {
+  from {
+    opacity: 0;
+  }
+}
+
+.still {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  background: var(--rc-color-page-bg);
+}
+
+.pan {
+  position: relative;
+  width: min(84vw, 62vh);
+}
+
+.pan svg {
+  display: block;
+  width: 100%;
+}
+
+/* The inside of the pan, as shares of its drawing. */
+.drawn {
+  position: absolute;
+  inset: 8% 15% 54%;
+  display: flex;
+  flex-wrap: wrap;
+  place-content: center;
+  animation: appear 0.25s ease-out;
+}
+
+.pan .piece {
+  width: 24%;
+}
+
+.drawn[data-count="many"] .piece {
+  width: 16%;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

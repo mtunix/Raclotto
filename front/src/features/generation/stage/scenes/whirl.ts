@@ -83,7 +83,6 @@ export const whirl: Scene = {
         servePan(p, m, {
           pose: pan,
           full: 1.28,
-          reveal: 1.8,
           way: (i, place, n) => {
             // In the eye of it from the start, spiralling down to the seat.
             const start = 0.02 + (i / n) * 0.1;

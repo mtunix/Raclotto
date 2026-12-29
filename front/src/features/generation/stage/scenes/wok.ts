@@ -55,7 +55,7 @@ export const wok: Scene = {
           const fresh = since < 0 ? easeOutBack(ramp(t, 0.12 + i * 0.04, 0.36 + i * 0.03)) : 1;
           return { x: land.x + (v < 1 ? Math.sin(v * Math.PI) * side * (i - 1.5) * 4 : 0), y: land.y - hump(v) * (high + (i % 2) * 8) - (1 - fresh) * 70, turn: easeInOut(v) * TAU * (i % 2 ? 1 : -1), sprite };
         };
-        if (r < 0) servePan(p, m, { pose, full: 9, reveal: 1.9, way: () => null });
+        if (r < 0) servePan(p, m, { pose, full: 9, way: () => null });
         for (let i = 0; i < count; i++) {
           const { x, y, turn, sprite } = body(i);
           if (y > -halfHeight - 20) p.sprite(sprite, x, y, 1.02, turn);
@@ -65,7 +65,6 @@ export const wok: Scene = {
         servePan(p, m, {
           pose,
           full: 1.4,
-          reveal: 1.9,
           way: (i, place, n) => {
             const lands = 1.08 + (i / n) * 0.26;
             const v = ramp(r, lands - 0.42, lands);

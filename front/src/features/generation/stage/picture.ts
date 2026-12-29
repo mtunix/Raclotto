@@ -9,8 +9,8 @@ import type { Sprite } from "./sprite";
  * Units: the middle of the screen is 0/0, y points down, and 100 × 140 always fit (`View`).
  */
 
-const MOST = 1400;
-const MOST_BLOBS = 160;
+export const MOST_QUADS = 1400;
+export const MOST_BLOBS = 160;
 const DEEPEST = 12;
 
 export const SPRITE = 0;
@@ -43,15 +43,15 @@ const SLAB_EDGE = 0.882;
 
 export class Picture {
   count = 0;
-  readonly kinds = new Uint8Array(MOST);
-  readonly sprites: (Sprite | null)[] = new Array<Sprite | null>(MOST).fill(null);
+  readonly kinds = new Uint8Array(MOST_QUADS);
+  readonly sprites: (Sprite | null)[] = new Array<Sprite | null>(MOST_QUADS).fill(null);
   /** Per quad: its middle, then its half axes. */
-  readonly geometry = new Float32Array(MOST * 6);
-  readonly fills = new Uint32Array(MOST);
+  readonly geometry = new Float32Array(MOST_QUADS * 6);
+  readonly fills = new Uint32Array(MOST_QUADS);
   /** A shape's outline, or what a sprite flashes in. */
-  readonly lines = new Uint32Array(MOST);
+  readonly lines = new Uint32Array(MOST_QUADS);
   /** A shape's corner radius and line width. */
-  readonly edges = new Float32Array(MOST * 2);
+  readonly edges = new Float32Array(MOST_QUADS * 2);
 
   blobCount = 0;
   /** Per blob: its middle, its half axes and whether it is a slab. */
@@ -220,7 +220,7 @@ export class Picture {
   private add(kind: number, sprite: Sprite | null, x: number, y: number, ax: number, ay: number, bx: number, by: number, fill: Color, alpha: number, line: Color, lineAlpha: number): number {
     const opacity = this.opacity;
     const shown = (kind === SHAPE ? Math.max(alpha, lineAlpha) : alpha) * opacity;
-    if (shown < 0.004 || this.count >= MOST) return -1;
+    if (shown < 0.004 || this.count >= MOST_QUADS) return -1;
     const at = this.count++;
     const { a, b, c, d, geometry } = this;
     const g = at * 6;

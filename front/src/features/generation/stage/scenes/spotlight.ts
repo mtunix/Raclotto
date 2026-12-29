@@ -83,7 +83,6 @@ export const spotlight: Scene = {
         servePan(p, m, {
           pose,
           full: 1.48,
-          reveal: 1.95,
           way: (i, place, n) => {
             const start = 0.22 + (i / n) * 0.3;
             const u = ramp(on, start, start + 0.32);

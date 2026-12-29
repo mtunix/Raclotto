@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, type PointerEvent } from "react";
 import { Tabs } from "antd";
 import { BanditView } from "../BanditView";
 import { rollPan } from "../../../api/generated/endpoints/pans/pans";
@@ -6,7 +6,6 @@ import { useListIngredients } from "../../../api/generated/endpoints/ingredients
 import { askOnce } from "../../../lib/api/askOnce";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { useTranslation } from "react-i18next";
-import { GenerationAnimation } from "../animations/GenerationAnimation";
 import { useRollSession } from "../rollSession";
 import styles from "./GenerateView.module.css";
 import { RollSessionModals } from "../RollSessionModals";
@@ -17,9 +16,11 @@ import { useServedPan } from "../servedPan";
 import { UncheckedNotice } from "../UncheckedNotice";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { useClassicRollCounts } from "./useClassicRollCounts";
-import { useRollAnimation } from "./useRollAnimation";
+import { RollStage } from "./RollStage";
+import { useRollStage } from "./useRollStage";
 import { useCurrentSession } from "../../../shared/currentSession";
 import { useAuthStore } from "../../../AuthSlice";
+import { usePrefersDark } from "../../../AppTheme";
 import { canManageSession } from "../../../model/permissions";
 
 export function GenerateView() {
@@ -39,7 +40,6 @@ export function GenerateView() {
 
   const panRoll = useRollSession(sessionKey);
   const { state } = panRoll;
-  const animation = useRollAnimation(panRoll);
   // The bandit has a roll of its own, which goes away with the tabs while this one shows a result.
   const banditBusyRef = useRef(false);
   const onBanditBusyChange = useCallback((busy: boolean) => {
@@ -47,6 +47,11 @@ export function GenerateView() {
   }, []);
   useServedPan(session, (pan) => !banditBusyRef.current && panRoll.serve(pan));
   const availableIngredients = ingredients.filter((i) => i.available && i.applicable !== false);
+  const stage = useRollStage(panRoll, availableIngredients, usePrefersDark());
+  const tappedRef = useRef<{ x: number; y: number } | null>(null);
+  const onPointerDown = ({ clientX: x, clientY: y }: PointerEvent) => {
+    tappedRef.current = { x, y };
+  };
 
   function onGenerateClicked() {
     const asked = {
@@ -55,7 +60,7 @@ export function GenerateView() {
       ...(rollPreparationType ? { roll_prep_type: true } : {}),
       roll_cheese: rollCheese,
     };
-    animation.start();
+    stage.start(tappedRef.current ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 });
     void panRoll
       .roll(
         () => askOnce(["roll", sessionKey, asked], (roll_id) => rollPan({ ...asked, roll_id }, { session_key: sessionKey })),
@@ -63,24 +68,17 @@ export function GenerateView() {
       )
       .then((pan) => {
         if (pan) counts.follow(pan);
-        else animation.cancel();
       });
   }
 
   return (
     <>
-      {animation.visible && (
-        <GenerationAnimation
-          ingredients={availableIngredients}
-          fading={animation.fading}
-          onDurationChange={animation.onDurationChange}
-        />
-      )}
+      <RollStage stage={stage} drawn={state.phase === "revealing" || state.phase === "result" ? state.pan.ingredients : []} />
 
       <RollSessionModals roll={panRoll} />
 
       {(state.phase === "idle" || state.phase === "picture") && (
-        <div className={styles.page}>
+        <div className={styles.page} onPointerDownCapture={onPointerDown}>
           <aside className={styles.side}>
             <IngredientOfTheHourCard sessionKey={sessionKey} optIn />
           </aside>

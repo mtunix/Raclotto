@@ -137,7 +137,6 @@ export const kraken: Scene = {
         servePan(p, m, {
           pose: stand,
           full: 1.6,
-          reveal: 2.05,
           way: (i, seatPlace, n) => {
             const start = 1.02 + (i / n) * 0.18;
             if (r < 1.02) return null;

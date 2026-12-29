@@ -121,7 +121,6 @@ export const race: Scene = {
         servePan(p, m, {
           pose: poseBetween(pose, HOME, easeInOut(ramp(r, 1.42, 1.75))),
           full: 1.54,
-          reveal: 2.05,
           way: (i, place) => {
             const jump = 0.86 + (i / n) * 0.24;
             const u = (r - jump) / 0.42;

@@ -140,7 +140,6 @@ export const scratch: Scene = {
         servePan(p, m, {
           pose,
           full: 2.0,
-          reveal: 2.45,
           way: (i, place) => {
             const { x, y } = field(i);
             const cos = Math.cos(turn);

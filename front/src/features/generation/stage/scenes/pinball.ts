@@ -129,7 +129,6 @@ export const pinball: Scene = {
         servePan(p, m, {
           pose: poseBetween(pose, HOME, easeInOut(ramp(r, 1.25, 1.62))),
           full: 1.42,
-          reveal: 1.95,
           way: (i, place) => {
             const { start, first, second, v } = flights[i];
             if (v < 0) return null;

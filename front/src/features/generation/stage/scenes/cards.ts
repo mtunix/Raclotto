@@ -111,7 +111,6 @@ export const cards: Scene = {
       servePan(p, m, {
         pose,
         full: 1.66,
-        reveal: 2.1,
         way: (i, place) => {
           if (r < 1.1) return null;
           const { x, y } = spot(i);

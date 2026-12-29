@@ -161,6 +161,14 @@ export class Renderer {
     this.view = { halfWidth: w / this.unit / 2, halfHeight: h / this.unit / 2 };
   }
 
+  /** Leaves nothing of an earlier scene. */
+  clear() {
+    const { gl } = this;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  }
+
   draw({ picture, backdrop: { colors, pattern, strength, heat }, seconds, iris }: Frame) {
     const { gl, canvas, unit } = this;
     if (gl.isContextLost()) return;

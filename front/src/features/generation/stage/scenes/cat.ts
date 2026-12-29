@@ -130,7 +130,6 @@ export const cat: Scene = {
         servePan(p, m, {
           pose: own,
           full: 1.62,
-          reveal: 2.1,
           way: (i, place) => {
             // In a row before the paw; whoever reaches the edge goes over it.
             const gap = 15;

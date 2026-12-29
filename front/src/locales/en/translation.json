@@ -156,6 +156,7 @@
   },
   "generate": {
     "generateButton": "Draw a pan",
+    "skipScene": "Tap to skip",
     "rollAnotherDice": "Roll Another Dice",
     "restrictionsApplied": "Dietary restrictions applied",
     "availableIngredients": "Available ingredients",

@@ -1,6 +1,6 @@
-import { OUTLINE } from "../../../shared/ingredientArt/drawing";
 import { TAU, clamp, cycle, easeInOut, easeOut, easeOutBack, flash, hump, lerp, ramp, ring } from "./motion";
 import { type Color, type Picture, mixColor } from "./picture";
+import { LINE, PAN_ART, ink } from "./panArt";
 import type { Moment } from "./scene";
 import { type Sprite, prop } from "./sprite";
 
@@ -10,9 +10,7 @@ import { type Sprite, prop } from "./sprite";
  */
 
 export const INK: Color = 0x2a1f14;
-/** One line width for all props, so they look drawn by the same hand; an ingredient's outline is as wide. */
-export const LINE = 0.8;
-export const ink = { stroke: OUTLINE.stroke, strokeWidth: LINE } as const;
+export { LINE, ink };
 
 /** How far below its middle a scene stands the pan, and how large, once it is over. */
 export interface Pose {
@@ -23,35 +21,8 @@ export interface Pose {
 }
 export const HOME: Pose = { x: 0, y: 2, scale: 1.2, turn: 0 };
 
-// The pan from above at a slant; its grid is the stage's, with the middle of its inside at 36/19.
-const RIM = "M15 1.5H57Q61 1.5 61.8 5.5L66.6 31Q67.4 35.5 63 35.5H9Q4.6 35.5 5.4 31L10.2 5.5Q11 1.5 15 1.5Z";
-const INSIDE = "M17.2 5H54.8Q57.8 5 58.4 8L62.4 29.4Q63 32.6 59.6 32.6H12.4Q9 32.6 9.6 29.4L13.6 8Q14.2 5 17.2 5Z";
-const PAN_BACK = prop(
-  72,
-  38,
-  [
-    { d: RIM, fill: "#D8CDBB", ...ink },
-    { d: INSIDE, fill: "#51443A", ...ink },
-    { d: "M17.6 6.6H54.4Q56.4 6.6 56.9 8.8L57.5 12H14.5L15.1 8.8Q15.6 6.6 17.6 6.6Z", fill: "#3A2F27" },
-    { d: "M14.4 14 12.2 27", stroke: "#6E5F52", strokeWidth: 1 },
-  ],
-  36,
-  19,
-);
-const PAN_FRONT = prop(
-  72,
-  40,
-  [
-    { d: "M32.4 9H39.6L40.2 17H31.8Z", fill: "#A89B88", ...ink },
-    { d: "M31 16H41Q42.6 16 42.7 17.6L43.4 34Q43.4 39 36 39T28.6 34L29.3 17.6Q29.4 16 31 16Z", fill: "#C2410C", ...ink },
-    { d: "M32.2 19 31.6 33", stroke: "#F0803C", strokeWidth: 1.4 },
-    { d: "M36 33.4a1.5 1.5 0 1 0 0.01 0Z", fill: "#7C2D08" },
-    { d: "M5.4 1Q5 9.5 9.4 9.5H62.6Q67 9.5 66.6 1Q65.4 3.6 62.2 3.6H9.8Q6.6 3.6 5.4 1Z", fill: "#BDB09C", ...ink },
-    { d: "M10 6.4H40", stroke: "#EFE7DA", strokeWidth: 1.2 },
-  ],
-  36,
-  -11,
-);
+const PAN_BACK = prop(72, 38, PAN_ART.back, 36, 19);
+const PAN_FRONT = prop(72, 40, PAN_ART.front, 36, 19 - PAN_ART.frontAt);
 
 /** A flat star with four points, for sparkles. */
 export const SPARKLE = prop(10, 10, [{ d: "M5 0Q5.6 4.4 10 5 5.6 5.6 5 10 4.4 5.6 0 5 4.4 4.4 5 0Z", fill: "#FFFFFF" }]);
@@ -166,8 +137,6 @@ export interface Service {
   way: (index: number, place: Flight, count: number) => Flight | null;
   /** When the last one has landed, in seconds after the reveal started. */
   full: number;
-  /** Seconds the reveal takes, without an accent's. */
-  reveal: number;
   /** Something between the pan and what lies in it. */
   under?: () => void;
 }

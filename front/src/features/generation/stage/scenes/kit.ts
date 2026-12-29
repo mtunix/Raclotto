@@ -1,7 +1,7 @@
-import { type Chance, TAU, clamp, easeIn, easeInOut, easeOut, easeOutBack, flash, hump, lerp, pick, ramp } from "../motion";
+import { type Chance, TAU, clamp, easeIn, easeOut, easeOutBack, flash, hump, pick, ramp } from "../motion";
 import { HOME, INK, PUFF, type Pose, SPARKLE, poseBetween } from "../pan";
 import type { Color, Picture } from "../picture";
-import type { Moment, View } from "../scene";
+import type { Moment } from "../scene";
 import type { Sprite } from "../sprite";
 
 /** What several scenes do the same way. */
@@ -66,10 +66,5 @@ export function castOf(pool: readonly Sprite[], order: readonly number[]) {
   return (index: number): Sprite => pool[order[index % order.length]];
 }
 
-export const offBelow = (view: View, extra = 30) => view.halfHeight + extra;
-export const offSide = (view: View, side: number, extra = 25) => side * (view.halfWidth + extra);
-
 /** A thing that leaves by falling, turning as it goes: how far down, and its turn. */
 export const fallen = (since: number, spin = 2) => (since <= 0 ? { y: 0, turn: 0 } : { y: since * since * 330 - since * 45, turn: since * spin });
-
-export const swap = (from: number, to: number, u: number) => lerp(from, to, easeInOut(u));

@@ -103,7 +103,6 @@ export const factory: Scene = {
         servePan(p, m, {
           pose: poseBetween(pose, HOME, easeInOut(ramp(r, 1.32, 1.66))),
           full: 1.42,
-          reveal: 1.95,
           way: (i, place, n) => toSeat(r, 0.56 + (i / n) * 0.42, 0.27, side * 0, 18 + up, place, 0, i % 2 ? 0.5 : -0.5, 0.5),
         });
       }

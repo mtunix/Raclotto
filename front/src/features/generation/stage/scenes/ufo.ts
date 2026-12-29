@@ -96,7 +96,6 @@ export const ufo: Scene = {
         servePan(p, m, {
           pose: { ...HOME, y: lerp(halfHeight + 45, HOME.y + 10, rise) - easeInOut(ramp(r, 1.4, 1.75)) * 10 + Math.sin(t * 4) * 0.8 * (1 - ramp(r, 1.4, 1.7)) },
           full: 1.62,
-          reveal: 2.15,
           way: (i, place, n) => {
             const start = 0.55 + (i / n) * 0.34;
             const u = ramp(r, start, start + 0.72);

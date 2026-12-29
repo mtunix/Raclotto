@@ -94,7 +94,6 @@ export const juggle: Scene = {
         servePan(p, m, {
           pose: stand,
           full: 1.42,
-          reveal: 1.95,
           way: (i, place, n) => toSeat(r, 0.38 + (i / n) * 0.5, 0.36, place.x * 1.6, -halfHeight - 14, place, 0, i % 2 ? 1 : -1),
         });
       }

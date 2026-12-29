@@ -98,7 +98,6 @@ export const rocket: Scene = {
         servePan(p, m, {
           pose: poseBetween({ ...HOME, y: halfHeight + 45 }, HOME, rise),
           full: 1.52,
-          reveal: 1.9,
           way: (i, place, n) => {
             if (pop < 0) return null;
             const side = ((i + 0.5) / n) * 2 - 1;

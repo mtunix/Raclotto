@@ -109,7 +109,6 @@ export const tsunami: Scene = {
         servePan(p, m, {
           pose,
           full: 1.62,
-          reveal: 2.1,
           way: (i, place, n) => {
             // Leaping out of the ebb like dolphins.
             const start = 0.62 + (i / n) * 0.3;

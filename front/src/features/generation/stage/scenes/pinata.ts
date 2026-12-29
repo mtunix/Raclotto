@@ -106,7 +106,6 @@ export const pinata: Scene = {
         servePan(p, m, {
           pose: fromBelow(m, 0.28, 0.42),
           full: 1.3,
-          reveal: 1.75,
           way: (i, place, n) => {
             const u = (final - i * 0.02) / 0.95;
             if (u < 0) return null;

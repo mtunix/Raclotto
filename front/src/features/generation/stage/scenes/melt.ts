@@ -38,7 +38,6 @@ export const melt: Scene = {
         servePan(p, m, {
           pose: { ...HOME, scale: HOME.scale * lerp(0.86, 1, grow) },
           full: 1.28,
-          reveal: 1.75,
           way: (i, place, n) => {
             const start = 0.62 + (i / n) * 0.28;
             const u = ramp(r, start, start + 0.38);

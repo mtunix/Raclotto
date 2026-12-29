@@ -114,7 +114,6 @@ export const avalanche: Scene = {
         servePan(p, m, {
           pose,
           full: 1.24,
-          reveal: 1.8,
           way: (i, place, n) => {
             const start = 0.06 + (i / n) * 0.16;
             const u = ramp(crash, start, start + 0.6);

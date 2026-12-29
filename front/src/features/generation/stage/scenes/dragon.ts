@@ -115,7 +115,6 @@ export const dragon: Scene = {
         servePan(p, m, {
           pose: { ...stand, y: stand.y - blowing * 3 + Math.sin(t * 40) * 0.4 * blowing },
           full: 1.66,
-          reveal: 2.2,
           way: (i, place, n) => {
             const start = 0.42 + (i / n) * 0.3;
             const u = ramp(r, start, start + 0.5);

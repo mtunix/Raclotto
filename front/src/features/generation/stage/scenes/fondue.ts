@@ -106,7 +106,6 @@ export const fondue: Scene = {
         servePan(p, m, {
           pose,
           full: 1.58,
-          reveal: 2.05,
           way: (i, place, n) => {
             const { u, x, y, turn } = pulled(i);
             if (u <= 0) return null;

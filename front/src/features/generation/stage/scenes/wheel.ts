@@ -95,7 +95,6 @@ export const wheel: Scene = {
         servePan(p, m, {
           pose: stand,
           full: 1.62,
-          reveal: 2.1,
           way: (i, place, n) => {
             if (!won) return null;
             // From its field, or from the hub for those that found none.

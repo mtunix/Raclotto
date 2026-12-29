@@ -109,7 +109,6 @@ export const crane: Scene = {
         servePan(p, m, {
           pose,
           full: 1.45,
-          reveal: 1.95,
           way: (i, place, n) => {
             if (r < 1.04) return null;
             const from = grabbed(i);

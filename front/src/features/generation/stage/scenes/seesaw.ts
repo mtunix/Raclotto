@@ -94,7 +94,6 @@ export const seesaw: Scene = {
         servePan(p, m, {
           pose,
           full: 1.6,
-          reveal: 2.05,
           way: (i, place, n) => {
             const start = 1.02 + (i / n) * 0.26;
             return toSeat(r, start, 0.3, place.x + ((i % 3) - 1) * 5, -halfHeight - 16, place, 0, i % 2 ? 0.7 : -0.7, place.scale);

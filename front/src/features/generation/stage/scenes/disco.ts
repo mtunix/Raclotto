@@ -117,7 +117,6 @@ export const disco: Scene = {
         servePan(p, m, {
           pose,
           full: 1.7,
-          reveal: 2.2,
           way: (i, place, n) => {
             const start = 1.12 + (i / n) * 0.24;
             const v = ramp(r, start, start + 0.34);

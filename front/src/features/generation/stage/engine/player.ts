@@ -19,6 +19,8 @@ const SLOW_FRAME_MS = 24;
 const SLOW_FRAMES = 8;
 /** A hiccup is played on rather than skipped, but the clock never lags more than this, in seconds. */
 const MOST_LAG = 0.35;
+/** The parts of a scene tried out beforehand. */
+const REHEARSED = [0.2, 0.5, 0.75, 1];
 const IRIS_SECONDS = 0.34;
 /** On the light backdrops. */
 const DAYLIGHT = 0.4;
@@ -52,13 +54,14 @@ interface Running {
 
 export class StagePlayer {
   readonly canvas: HTMLCanvasElement;
-  /** Set once the context is gone; then only a new player helps. */
-  lost = false;
+  private readonly onLost: () => void;
   private readonly picture = new Picture();
   private readonly renderer: Renderer;
   /** All sprites of the scene played or prepared, and those of them still to be painted. */
   private needed: Sprite[] = [];
   private wanted: Sprite[] = [];
+  /** Moments of the prepared scene still to be tried out, so the browser has compiled it all before it is on. */
+  private rehearsal: (() => void)[] = [];
   private cleared = false;
   private checked = false;
   private usable = true;
@@ -69,32 +72,50 @@ export class StagePlayer {
   private ratio = Math.min(SHARPEST, window.devicePixelRatio || 1);
   private detail = 1;
   private slowFrames = 0;
-  private readonly onLost = (event: Event) => {
-    event.preventDefault();
+  private lost = false;
+  private readonly onContextLost = () => {
     this.lost = true;
     this.end();
+    this.onLost();
   };
   private readonly onResize = () => this.fit();
 
-  /** Nothing where the browser has no WebGL. */
-  static create(): StagePlayer | null {
+  /** Nothing where the browser has no WebGL; `onLost` says that it took the context back, then only a new player helps. */
+  static create(onLost: () => void = () => {}): StagePlayer | null {
+    if (typeof WebGLRenderingContext === "undefined") return null;
     const canvas = document.createElement("canvas");
     const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-    return gl ? new StagePlayer(canvas, gl) : null;
+    return gl ? new StagePlayer(canvas, gl, onLost) : null;
   }
 
-  private constructor(canvas: HTMLCanvasElement, gl: WebGLRenderingContext) {
+  private constructor(canvas: HTMLCanvasElement, gl: WebGLRenderingContext, onLost: () => void) {
+    this.onLost = onLost;
     this.canvas = canvas;
     this.renderer = new Renderer(gl, canvas, this.picture);
-    canvas.addEventListener("webglcontextlost", this.onLost);
+    canvas.addEventListener("webglcontextlost", this.onContextLost);
     window.addEventListener("resize", this.onResize);
     this.fit();
   }
 
-  /** Says what the next scene needs; `work` then paints it. */
-  prepare({ scene, pool }: Pick<Production, "scene" | "pool">) {
+  /** Says what the next scene needs; `work` then paints it and tries it out. Not while one is played. */
+  prepare(production: Production) {
+    this.stop();
+    this.need(production);
+    const { scene, seed, pool, dark } = production;
+    this.rehearsal = REHEARSED.map((share) => () => {
+      const rnd = chance(seed);
+      const total = scene.cue + scene.reveal;
+      const answer = { at: 0, drawn: pool.slice(0, 3).map(piece), accent: "gold" } as const;
+      const moment = momentAt(scene, share * total, answer, this.renderer.view);
+      this.paint(scene, scene.look(rnd), dark, scene.stage(rnd, pool.map(piece)), moment, { x: 0, y: 0 });
+      this.wantMissing();
+    });
+  }
+
+  private need({ scene, pool }: Pick<Production, "scene" | "pool">) {
     this.needed = [...COMMON, ...scene.props, ...pool.map(piece)];
     this.wanted = [...this.needed];
+    this.rehearsal = [];
     this.cleared = false;
   }
 
@@ -121,14 +142,16 @@ export class StagePlayer {
         atlas.forget();
         this.wanted = [...this.needed];
       }
-      if (performance.now() >= until) break;
+      if (performance.now() >= until) return true;
     }
-    return this.wanted.length > 0;
+    if (!this.running) this.rehearsal.shift()?.();
+    return this.wanted.length > 0 || this.rehearsal.length > 0;
   }
 
   play(show: Show) {
     this.stop();
-    this.prepare(show);
+    this.need(show);
+    this.renderer.clear();
     const rnd = chance(show.seed);
     const pool = show.pool.map(piece);
     this.running = {
@@ -164,7 +187,7 @@ export class StagePlayer {
 
   dispose() {
     this.stop();
-    this.canvas.removeEventListener("webglcontextlost", this.onLost);
+    this.canvas.removeEventListener("webglcontextlost", this.onContextLost);
     window.removeEventListener("resize", this.onResize);
     this.renderer.dispose();
     this.canvas.remove();
@@ -174,7 +197,7 @@ export class StagePlayer {
   still({ scene, seed, pool, dark }: Production, t: number, answer: { at: number; drawn: readonly Drawing[]; accent: Accent } | null, width: number, height: number, ratio: number) {
     this.renderer.resize(width, height, ratio);
     this.renderer.atlas.setFineness(unitFor(width, height) * ratio);
-    this.prepare({ scene, pool });
+    this.need({ scene, pool });
     if (answer) this.needed.push(...answer.drawn.map(piece));
     this.wanted = [...this.needed];
     const rnd = chance(seed);

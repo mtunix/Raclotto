@@ -105,7 +105,7 @@ export const arcade: Scene = {
         const pose = poseBetween(shipPose, HOME, easeOutBack(ramp(r, 1.36, 1.72), 1));
         if (sharp) {
           p.glow(0, 0, 110, 0xffffff, flash(r - 1.36, 0.3));
-          servePan(p, m, { pose, full: 1.72, reveal: 2.2, way: (_, place) => settled(place, r - 1.36) });
+          servePan(p, m, { pose, full: 1.72, way: (_, place) => settled(place, r - 1.36) });
         } else {
           p.sprite(SHIP, 0, bottom - 12, 1.25);
           const n = m.drawn.length;
