@@ -1,5 +1,6 @@
 .start-header {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: var(--ant-margin);
@@ -9,9 +10,11 @@
 }
 
 .start-welcome {
+    /* As narrow as its longest word; below that the button goes to the next line. */
+    flex: 1 1 min-content;
     min-width: 0;
     margin: 0;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     font-family: var(--rc-font-display);
     font-size: var(--rc-font-size-xl);
     font-weight: 700;
@@ -49,4 +52,9 @@
     width: 100%;
     justify-content: center;
     margin-top: 24px;
+}
+
+.start-rules-button {
+    height: auto;
+    white-space: normal;
 }

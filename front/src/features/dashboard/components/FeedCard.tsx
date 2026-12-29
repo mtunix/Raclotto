@@ -73,14 +73,14 @@ function PanFeedItem({ pan, place, now }: { pan: PanDto; place?: SessionSummaryD
                         <Text type="secondary">{t("dashboard.notRatedYet")}</Text>
                     )}
                     {pan.highlights.includes("golden_pan") && (
-                        <Tag color="gold" icon={<CrownOutlined />}>{t("generate.goldenPan")}</Tag>
+                        <Tag color="gold" icon={<CrownOutlined />} className="dashboard-feed-tag">{t("generate.goldenPan")}</Tag>
                     )}
                     {pan.ingredient_of_the_hour && (
-                        <Tag color="gold" icon={<FireOutlined />}>
+                        <Tag color="gold" icon={<FireOutlined />} className="dashboard-feed-tag">
                             {t("ingredientOfTheHour.title")}
                         </Tag>
                     )}
-                    {pan.preparation_type && <Tag>{pan.preparation_type.name}</Tag>}
+                    {pan.preparation_type && <Tag className="dashboard-feed-tag">{pan.preparation_type.name}</Tag>}
                 </Flex>
             </div>
         </li>

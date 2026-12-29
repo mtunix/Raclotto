@@ -198,7 +198,7 @@ export function SessionSelector() {
                 </Col>
             </Row>
             <Space className="start-rules-link">
-                <Button type="link" onClick={() => navigate("/rules")}>
+                <Button type="link" className="start-rules-button" onClick={() => navigate("/rules")}>
                     {t("rules.newHere")}
                 </Button>
             </Space>
