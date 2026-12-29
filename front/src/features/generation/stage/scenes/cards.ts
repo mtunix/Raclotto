@@ -29,14 +29,14 @@ const table = (back: string) => cutout(() => [
   pen("-232,-404 -40,-412 228,-410", 3, "#46608A"),
   pen("-232,-404 -238,0 -230,392", 3, "#46608A"),
   pen("228,-410 234,20 230,384", 3, "#46608A"),
-  // Coffee, long cold, and what it left on the felt.
+  // A cup, long empty, and what it left on the felt.
   pen("150,-300 172,-318 204,-316 224,-294 222,-262 200,-242", 3.4, "#22324D"),
   cut(oval(-160, -318, 72, 68), COLORS.cream, { lift: 2.4, stray: 1.2 }),
   cut(oval(-162, -320, 50, 47), "#E2D4B8", { lift: 0.5 }),
   cut("-116,-330! -86,-352 -66,-336 -72,-308 -104,-300!", COLORS.brick, { lift: 1.4, holes: oval(-92, -327, 12, 13) }),
   cut(oval(-164, -322, 45, 43), COLORS.brick, { lift: 2.6 }),
-  cut(oval(-164, -321, 36, 34), "#5A3726", { lift: 0.4 }),
-  pen("-184,-330 -170,-338 -156,-326 -146,-332", 3, "#A9764D"),
+  cut(oval(-164, -321, 36, 34), "#E2D4B8", { lift: 0.4 }),
+  cut(oval(-163, -318, 23, 21), COLORS.cream, { lift: 0.4 }),
   cut("-214,-262! -118,-250! -112,-262 -104,-250 -110,-238! -216,-252!", COLORS.steel, { paper: "foil", lift: 1.8, stray: 0.4 }),
   // The honest part of the deck.
   ...[[4, 5, 6], [2, 1, 3]].flatMap(([x, y, degrees]) => put([cut(CARD, COLORS.cream, { lift: 1.4, stray: 0.6 })], 176 + x, 300 + y, 0.84, 12 + degrees)),

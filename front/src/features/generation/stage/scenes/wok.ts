@@ -1,4 +1,4 @@
-import { cut, oval, pen, pin, put, tear, thread } from "../../../../shared/ingredientArt/shapes";
+import { cut, oval, pen, pin, put, star, tear, thread } from "../../../../shared/ingredientArt/shapes";
 import { CARRIED, type Ending, endingOf, handOver } from "../endings";
 import { between, easeInOut, easeOut, hump, lerp, ramp, ring, shuffled } from "../motion";
 import { HOME, settled } from "../pan";
@@ -37,32 +37,36 @@ const STALL = cutout(() => [
   // The counter: two crates and a board.
   cut("-256,176! 254,168! 252,430! -254,436!", "#B4581B", { lift: 2 }),
   ...alike(...["-250,250 250,244", "-250,338 250,332"].map((slat) => [pen(slat, 3, "#8E4111")])),
-  // The sign painter was paid in noodles.
+  // The delivery, the opening hours, and who is in charge.
   ...put([
     cut("-46,-54! 45,-57! 48,55! -45,58!", COLORS.cream, { lift: 1.8 }),
-    ...alike(...["-14,-14 -20,-26 -10,-36", "4,-16 -2,-28 8,-40"].map((steam) => [pen(steam, 3, "#B5A583")])),
-    cut("-30,2 -24,-10 -12,-4 -4,-14 8,-6 18,-13 30,2!", COLORS.cheese, { lift: 0.8 }),
-    cut("-37,-1! 37,-3! 28,26 14,36! -14,37! -28,25", COLORS.blue, { lift: 1.4 }),
+    cut("-34,18! -30,-2 -8,-4! 0,14! 14,12! 20,-22! 28,-22! 34,20!", COLORS.blue, { lift: 1.2 }),
+    cut("-32,-10! -4,-12! -4,-4! -31,-2!", COLORS.dark, { lift: 0.8 }),
+    pen("14,-24 23,-24 30,-28", 4),
+    ...alike(...[-20, 26].map((x) => [cut(oval(x, 23, 11), COLORS.dark, { lift: 1, stray: 0.5 }), cut(oval(x, 23, 4), COLORS.steel, { lift: 0.4, stray: 0.3 })])),
     ...pin(0, -47, 4),
   ], -148, 262, 1, -4),
   ...put([
-    cut("-45,-56! 47,-54! 45,57! -47,54!", COLORS.butter, { lift: 1.8 }),
-    cut("-24,-22 -8,-28 10,-16 20,6 34,28! 8,20 -10,6", COLORS.red, { lift: 1.4 }),
-    cut("-34,-34 -20,-36 -6,-28 -14,-18 -27,-16", COLORS.green, { lift: 1 }),
+    cut("-45,-56! 47,-54! 45,57! -47,54!", COLORS.night, { lift: 1.8 }),
+    cut("10,-34 -14,-28 -28,-4 -20,22 4,34 24,26! 4,16 -4,-4 0,-22", COLORS.cream, { lift: 1.2 }),
+    ...alike(...["24,-26", "28,2"].map((place) => {
+      const [x, y] = place.split(",").map(Number);
+      return [cut(star(x, y, 9, 4, 5, x), COLORS.cream, { lift: 0.8 })];
+    })),
     ...pin(1, -46, 4),
   ], -8, 268, 1, 3),
   ...put([
-    cut("-46,-55! 46,-57! 47,54! -44,57!", COLORS.cream, { lift: 1.8 }),
-    cut("18,2! 38,-18! 34,2 39,22!", "#4F8583", { lift: 0.8 }),
-    cut("-38,3 -22,-16 2,-19 24,2 2,22 -22,20", "#7FA3AC", { lift: 1.4 }),
-    cut(oval(-24, -2, 4.4), COLORS.dark, { stray: 0.3 }),
+    cut("-46,-55! 46,-57! 47,54! -44,57!", COLORS.sage, { lift: 1.8 }),
+    cut("-30,55! -28,6 -32,-32! -14,-20 8,-20 26,-32! 26,6 30,53!", COLORS.dark, { lift: 1.2 }),
+    ...alike(...[-13, 11].map((x) => [cut(oval(x, -4, 6, 7), COLORS.cream, { lift: 0.6, stray: 0.4 }), pen(`${x + 1},-6 ${x + 1},-1`, 3)])),
+    cut("-3,6! 3,6! 0,10!", COLORS.pink, { lift: 0.4, stray: 0.3 }),
     ...pin(-1, -47, 4),
   ], 134, 260, 1, -2),
   cut("-268,152! 264,144! 266,182! -266,190!", "#C99055", { paper: "wood", lift: 3.4 }),
-  // Chilli in a glass; somebody has warned everybody.
+  // Tips, and one trouser button.
   cut("196,96! 236,94! 238,150! 194,152!", "#D6E4E2", { lift: 2, opacity: 0.9 }),
-  cut("200,112! 233,110! 234,146! 198,148!", COLORS.red, { lift: 0.4 }),
-  cut("192,86! 240,84! 240,100! 192,102!", COLORS.choc, { lift: 1.4 }),
+  ...alike(...[[207, 141], [225, 140], [216, 131]].map(([x, y]) => [cut(oval(x, y, 9, 8), "#C98A3C", { paper: "foil", lift: 0.6, stray: 0.4 })])),
+  cut(oval(226, 125, 7), COLORS.blue, { lift: 0.6, stray: 0.4 }),
   // Two rings of gas.
   cut("-190,128! -14,124! -6,154! -198,158!", COLORS.choc, { lift: 2.4 }),
   tear("-184,140! -20,136! -20,142! -184,146!", COLORS.steel, 0.6, { lift: 0.4 }),

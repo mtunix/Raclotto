@@ -34,7 +34,7 @@ const KIOSK = cutout(() => [
   ...put([cut("-262,-450! 258,-446! 256,434! -260,430!", VIOLET, { lift: 2, stray: 1.4 })], 0, 0, 0.97, 0.5),
   // What nobody buys here, as all come for the tickets.
   ...put(magazine("#7FA3AC", COLORS.cream, [cut("-30,60! -20,0 0,-24 22,0 32,60!", COLORS.brick, { lift: 1.2 }), cut(oval(0, -26, 17, 19), "#E3B48F", { lift: 1 })]), -186, -352, 1, -7),
-  ...put(magazine(COLORS.cheese, COLORS.red, [cut("-40,40 -20,2 16,-10 42,20 26,52 -18,58", COLORS.green, { lift: 1.2 }), pen("-20,28 10,10 28,24", 3, "#46612F")]), -60, -362, 1, 3),
+  ...put(magazine(COLORS.cheese, COLORS.red, [cut("-48,44! -46,20 -26,16! -14,-4! 18,-6! 30,16! 46,22 48,42!", "#3E8B8A", { lift: 1.2 }), cut("-16,14! -8,1! 14,0! 21,13!", COLORS.cream, { lift: 0.4 }), ...alike(...[-26, 26].map((x) => [cut(oval(x, 44, 12), COLORS.dark, { lift: 1, stray: 0.5 })]))]), -60, -362, 1, 3),
   ...put([cut("-70,-84! 74,-88! 76,86! -68,90!", COLORS.cream, { paper: "news", lift: 2 }), cut("-60,-74! 64,-78! 64,-54! -60,-50!", COLORS.dark, { lift: 0.4 }), cut("-56,-34! 6,-37! 7,16! -55,18!", "#A9A294", { lift: 0.4 })], 78, -348, 1, -3),
   ...put(magazine(COLORS.pink, COLORS.night, [cut(star(0, 14, 36, 16, 5, 10), COLORS.butter, { lift: 1.2 })]), 200, -356, 1, 6),
   cut("-262,-306! 260,-314! 260,-268! -260,-260!", COLORS.kraft, { paper: "card", lift: 3 }),
