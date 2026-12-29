@@ -6,6 +6,7 @@ import { COLORS, PIN, pencil, snippets } from "../props";
 import { HANDS, limb } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** The chef juggles on a wheel of cheese, and an egg counts along until neither knows any more how many there are. */
@@ -17,17 +18,16 @@ const SKIN = "#D8A07A";
 const RING = cutout(() => [
   cut("-246,-436! 242,-441! 246,404! -240,410!", ROSE, { lift: 2.4, stray: 1.5 }),
   // The tent, in strips, as the pink ran out.
-  ...[-198, -98, 4, 102, 196].map((x, i) => cut(`${x - 24},-440! ${x + 22 + (i % 2) * 6},-440! ${x + 27},196! ${x - 26},198!`, i === 3 ? "#EDB6B4" : "#EAA9AB", { lift: 0.6, stray: 1.4 })),
+  ...alike(...[-198, -98, 4, 102, 196].map((x, i) => [cut(`${x - 24},-440! ${x + 22 + (i % 2) * 6},-440! ${x + 27},196! ${x - 26},198!`, "#EAA9AB", { lift: 0.6, stray: 1.4 })])),
   cut("-262,-446! -168,-440! -186,-300 -214,-150 -262,-40!", DEEP, { lift: 2.6, stray: 1.6 }),
   cut("264,-446! 172,-442! 184,-290 222,-160 266,-60!", DEEP, { lift: 2.6, stray: 1.6 }),
-  pen("-222,-430 -226,-300 -244,-150", 3, "#96405A"),
-  pen("226,-430 224,-310 246,-170", 3, "#96405A"),
+  ...alike([pen("-222,-430 -226,-300 -244,-150", 3, "#96405A")], [pen("226,-430 224,-310 246,-170", 3, "#96405A")]),
   // Its hem.
-  ...Array.from({ length: 7 }, (_, i) => cut(`${i * 76 - 270},-452! ${i * 76 - 192},-452! ${i * 76 - 194},-378 ${i * 76 - 230},-${350 - (i % 3) * 7} ${i * 76 - 268},-380`, i % 2 ? COLORS.cream : COLORS.red, { lift: 2.2 })),
+  ...[[0, 2, 4, 6], [1, 3, 5]].flatMap((flaps, white) => alike(...flaps.map((i) => [cut(`${i * 76 - 270},-452! ${i * 76 - 192},-452! ${i * 76 - 194},-378 ${i * 76 - 230},-${350 - (i % 3) * 7} ${i * 76 - 268},-380`, white ? COLORS.cream : COLORS.red, { lift: 2.2 })]))),
   tear("-256,216! -120,202! 40,212! 150,200! 256,214! 256,446! -256,446!", COLORS.stick, 2.2, { lift: 2 }),
-  ...["-180,250 -172,252", "-90,262 -84,259", "30,300 36,303", "118,246 126,247", "190,292 196,288", "-140,300 -132,304", "70,254 75,257"].map((straw) => pen(straw, 3, "#B99055")),
+  ...alike(...["-180,250 -172,252", "-90,262 -84,259", "30,300 36,303", "118,246 126,247", "190,292 196,288", "-140,300 -132,304", "70,254 75,257"].map((straw) => [pen(straw, 3, "#B99055")])),
   cut("-262,380! -120,358 0,352 130,360 262,378! 264,462! -266,466!", COLORS.red, { lift: 3, stray: 1.4 }),
-  ...[-206, -104, 6, 108, 212].map((x, i) => cut(star(x, 408 + Math.abs(i - 2) * 5, 22, 10, 5, i * 17), COLORS.butter, { lift: 1.2 })),
+  cut([-206, -104, 6, 108, 212].map((x, i) => star(x, 408 + Math.abs(i - 2) * 5, 22, 10, 5, i * 17)).join(""), COLORS.butter, { lift: 1.2 }),
   ...tape(-236, -300, 84, 60),
   ...put(pencil(), -400, 90, 1, 74),
   ...put(snippets(DEEP, COLORS.cream, COLORS.red, COLORS.cheese), 400, -60, 1.2),

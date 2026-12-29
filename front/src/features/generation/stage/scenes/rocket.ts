@@ -150,7 +150,7 @@ export const rocket: Scene = {
   cue: 1.55,
   beat: 0,
   reveal: 1.95,
-  props: (rnd) => [...CLOUDS, BENCH, SCORCH, TUBE, INSIDE, CONE, STICK, ...STREAMERS, FUSE, MATCH, FLAME, ...Object.values(MOUSE), CHUTE, helperOf(rnd).palm, helperOf(rnd).fist, HANDS[1].palm, HANDS[1].fist, HANDS[2].palm, HANDS[2].fist],
+  props: (rnd) => [...CLOUDS, BENCH, SCORCH, TUBE, INSIDE, CONE, STICK, ...STREAMERS, FUSE, MATCH, FLAME, ...Object.values(MOUSE), CHUTE, helperOf(rnd).palm, helperOf(rnd).fist, HANDS[1].palm, HANDS[1].fist, HANDS[2].palm, HANDS[2].fist, HANDS[2].arm, HANDS[1].arm],
   endings: ENDINGS,
   look: () => ({ mood: "sky", pattern: "plain", set: HEAVEN }),
   stage: (rnd, pool) => {
@@ -187,7 +187,7 @@ export const rocket: Scene = {
       const pushing = HANDS[2];
       p.sprite(pushing.palm, x, stickY + 100, 1.05);
       p.sprite(STICK, x, stickY - 4, 1, 0);
-      p.sprite(pushing.fist, x, stickY + 100, 1.05);
+      for (const part of [pushing.fist, pushing.arm]) p.sprite(part, x, stickY + 100, 1.05);
 
       p.sprite(BENCH, 0, 43);
       if (lit > 0) p.sprite(SCORCH, rocketX, BASE + 1.5, side);
@@ -262,7 +262,7 @@ export const rocket: Scene = {
         p.sprite(hand.palm, grip.x, grip.y + 2, 0.62 * side, side * -0.14, 0.62);
         p.sprite(MATCH, tip.x, tip.y, 1, side * -0.24);
         if (!out && r < 0.2) p.sprite(FLAME, tip.x, tip.y - 1, 0.9 + Math.sin(t * 40) * 0.12, side * (blowing > 0 ? -0.7 * blowing : 0) + Math.sin(t * 25) * 0.1, 0.95);
-        p.sprite(hand.fist, grip.x, grip.y + 2, 0.62 * side, side * -0.14, 0.62);
+        for (const part of [hand.fist, hand.arm]) p.sprite(part, grip.x, grip.y + 2, 0.62 * side, side * -0.14, 0.62);
       }
       if (out) {
         const gone = ramp(u, 0.42, 0.72);

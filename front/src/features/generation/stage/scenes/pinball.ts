@@ -3,9 +3,10 @@ import { CLOTHS, type Ending, PAPERED, endingOf, handOver } from "../endings";
 import { type Chance, TAU, clamp, easeIn, easeInOut, easeOut, hump, lerp, pick, ramp, ring, shuffled } from "../motion";
 import { HOME, settled } from "../pan";
 import { COLORS, pencil, snippets } from "../props";
-import { HANDS } from "../puppets";
+import { HANDS, touch } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** Pinball from a drawer: nails, rubber bands and a pencil. Three jar lids are in the way and take it personally. */
@@ -15,7 +16,7 @@ const PLAY = "#F0CB77";
 
 const TABLE = cutout(() => [
   cut("-247,-437! 243,-443! 246,438! -243,443!", OCHRE, { lift: 2.4, stray: 1.5 }),
-  ...[-190, -62, 74, 198].map((x) => flat(`M${x - 22} -440L${x + 20} -441L${x + 24} 440L${x - 18} 441Z`, "#D49C38")),
+  flat([-190, -62, 74, 198].map((x) => `M${x - 22} -440L${x + 20} -441L${x + 24} 440L${x - 18} 441Z`).join(""), "#D49C38"),
   ...tape(-236, 428, 40), ...tape(232, -426, 46),
   // What else was in the drawer.
   ...put([cut("-46,-4! 44,-6! 46,6! -46,8!", COLORS.steel, { paper: "foil", stray: 0.3 }), cut(oval(-50, 1, 10, 13), COLORS.steel, { paper: "foil", lift: 1 })], -180, 408, 1, -24),
@@ -35,14 +36,13 @@ const BOARD = cutout(() => [
   // Rubber bands between nails: things bounce off them.
   ...["-196,60! -196,168! -132,206! -196,60!", "192,56! 196,166! 136,204! 192,56!"].map((band) => thread(band, 7, COLORS.red, 2)),
   ...["-86,-262! -30,-288!", "36,-290! 92,-262!"].map((band) => thread(band, 6, "#6C8F54", 2)),
-  ...nail(-196, 60), ...nail(-196, 168), ...nail(-132, 206), ...nail(192, 56), ...nail(196, 166), ...nail(136, 204),
-  ...nail(-86, -262), ...nail(-30, -288), ...nail(36, -290), ...nail(92, -262),
+  ...alike(nail(-196, 60), nail(-196, 168), nail(-132, 206), nail(192, 56), nail(196, 166), nail(136, 204), nail(-86, -262), nail(-30, -288), nail(36, -290), nail(92, -262)),
   cut("-244,-350! 240,-356! 246,360! 148,364! 150,330! -146,332! -148,362! -248,358!", "#97502F", {
     paper: "card", lift: 2.6, stray: 1.3,
     holes: "M-206 332L-208 -190C-206 -330 -110 -334 0 -334C110 -334 204 -330 206 -190L204 332Z",
   }),
   ...tape(-226, -30, 88, 52),
-  ...pin(-226, -336, 6), ...pin(222, -340, 6), ...pin(224, 330, 6), ...pin(-228, 326, 6),
+  ...alike(pin(-226, -336, 6), pin(222, -340, 6), pin(224, 330, 6), pin(-228, 326, 6)),
 ], { lift: 6, coarse: 0.85 });
 
 /** Three lids, each from another jar. */
@@ -89,7 +89,7 @@ export const pinball: Scene = {
   cue: 1.45,
   beat: 0,
   reveal: 1.95,
-  props: (rnd) => [BOARD, ...LIDS, ...Object.values(FACES), BANG, PENCIL, PEG, KNOB, HANDS[2].finger, HANDS[0].finger, helperOf(rnd).palm, helperOf(rnd).fist],
+  props: (rnd) => [BOARD, ...LIDS, ...Object.values(FACES), BANG, PENCIL, PEG, KNOB, HANDS[2].finger, HANDS[2].arm, HANDS[0].finger, HANDS[0].arm, helperOf(rnd).palm, helperOf(rnd).fist],
   endings: ENDINGS,
   look: () => ({ mood: "cheese", pattern: "plain", set: TABLE }),
   stage: (rnd, pool) => {
@@ -188,7 +188,7 @@ export const pinball: Scene = {
       const play = 1 - easeOut(ramp(t, 0.24, 0.42)) + away;
       for (const [at, { due }, hand] of [[-38, left, HANDS[0]], [38, right, HANDS[2]]] as const) {
         p.sprite(KNOB, at, 60, 1);
-        if (play < 1) p.sprite(hand.finger, at + Math.sign(at) * 0.6, 61 - due * 1.6 + play * 90, 0.62 * -Math.sign(at), Math.sign(at) * -0.12, 0.62);
+        if (play < 1) touch(p, hand, "finger", at + Math.sign(at) * 0.6, 61 - due * 1.6 + play * 90, 0.62, Math.sign(at) * -0.12, at < 0 ? 1 : -1);
       }
       p.pop();
 

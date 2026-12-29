@@ -1,5 +1,5 @@
 import { cut, oval, pen, pin, put, ribbon, star, tape, tear, thread } from "../../../../shared/ingredientArt/shapes";
-import { BOARDED, CLOTHS, type Ending, LAID, endingOf, handOver } from "../endings";
+import { CLOTHS, type Ending, LAID, PAPERED, endingOf, handOver } from "../endings";
 import { type Chance, TAU, clamp, easeIn, easeInOut, easeOut, hump, lerp, pick, ramp, ring, shuffled } from "../motion";
 import { HOME, settled } from "../pan";
 import type { Picture } from "../picture";
@@ -7,6 +7,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { HANDS } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** Bath time, seen from above. A toe pulls the plug, all goes down the drain, and the duck is what gets stuck in it. */
@@ -18,16 +19,15 @@ const PALE = "#BFE3DC";
 
 const TUB = cutout(() => [
   cut("-247,-440! 244,-437! 246,441! -244,438!", TILE, { lift: 2.4, stray: 1.4 }),
-  ...[-168, -84, 2, 86, 170].map((x) => pen(`${x},-438 ${x + 3},0 ${x - 1},438`, 3, "#7FC2BC")),
-  ...[-384, -300, 300, 386].map((y) => pen(`-244,${y} 0,${y - 3} 244,${y + 2}`, 3, "#7FC2BC")),
+  pen([-168, -84, 2, 86, 170].map((x) => `M${x} -438L${x + 3} 0L${x - 1} 438`).join("") + [-384, -300, 300, 386].map((y) => `M-244 ${y}L0 ${y - 3}L244 ${y + 2}`).join(""), 3, "#7FC2BC"),
   cut("-190,-338 0,-354 194,-334 218,-190 220,190 194,344 0,362 -194,342 -220,180 -216,-190", COLORS.cream, { lift: 4, stray: 1.6 }),
   cut("-170,-306 0,-322 172,-302 192,-180 194,180 170,312 0,330 -170,310 -194,170 -190,-180", WATER, { lift: 0.6, stray: 1.4 }),
   // The rim throws its shadow on the water.
   cut("-170,-306! 0,-322 172,-302! 192,-180 176,-240 150,-284 0,-300 -150,-286 -170,-240 -176,-160 -180,170 -170,310! -194,170 -190,-180", "#0d4a4a30", { lift: 0 }),
   // The tap, of kitchen foil.
   cut("-20,-392! 22,-394! 20,-300 14,-262 -12,-262 -18,-300", COLORS.steel, { paper: "foil", lift: 3 }),
-  cut(oval(-62, -352, 19, 18), COLORS.steel, { paper: "foil", lift: 2, stray: 0.6 }), cut(oval(66, -354, 19, 18), COLORS.steel, { paper: "foil", lift: 2, stray: 0.6 }),
-  ...pin(-62, -352, 5), ...pin(66, -354, 5),
+  cut(oval(-62, -352, 19, 18) + oval(66, -354, 19, 18), COLORS.steel, { paper: "foil", lift: 2, stray: 0.6 }),
+  ...alike(pin(-62, -352, 5), pin(66, -354, 5)),
   // Soap, and the brush.
   ...put([cut("-34,-18 0,-24 34,-18 38,8 20,20 -22,20 -38,6", COLORS.pink, { lift: 2 }), pen("-16,-4 0,-8 16,-2", 3, "#C98075")], 206, -120, 0.9, 82),
   ...put([
@@ -69,7 +69,7 @@ const FOOT = cutout(() => [
 ], { lift: 5 });
 const FOAM = cutout(() => [
   tear("-96,24 -104,-6 -70,-30 -34,-22 -10,-42 34,-34 52,-14 90,-20 104,12 72,34 -40,38", "#F6F3EA", 2, { stray: 1.4 }),
-  ...["-60,-2 -50,-8 -40,-2", "0,-14 12,-20 22,-12", "46,8 58,2 68,10"].map((bubble) => pen(bubble, 2.4, "#BFD8D4")),
+  ...alike(...["-60,-2 -50,-8 -40,-2", "0,-14 12,-20 22,-12", "46,8 58,2 68,10"].map((bubble) => [pen(bubble, 2.4, "#BFD8D4")])),
 ], { lift: 3 });
 
 const DUCK = {
@@ -119,7 +119,7 @@ const AFLOAT: Ending = {
   },
   over: () => {},
 };
-const ENDINGS = [AFLOAT, BOARDED, CLOTHS[0]];
+const ENDINGS = [AFLOAT, PAPERED, CLOTHS[0]];
 const helperOf = (rnd: Chance) => pick(rnd(8), HANDS);
 
 const HOLE = { x: 0, y: -14 };

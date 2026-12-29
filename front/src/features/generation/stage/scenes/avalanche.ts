@@ -8,6 +8,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { HANDS } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** A snowflake tickles the goat's nose, and down comes the mountain. What it had on top was grated. */
@@ -28,27 +29,24 @@ const fir = (x: number, y: number, scale: number): Drawing => put([
 const alps = (side: 1 | -1) => {
   const at = (points: string) => seen(side, points);
   return cutout(() => [
-    cut("-246,-441! 243,-437! 246,436! -243,441!", "#BBD3DF", { lift: 2.4, stray: 1.5 }),
+    cut("-246,-441! 243,-437! 246,436! -243,441!", "#D8C6DC", { lift: 2.4, stray: 1.5 }),
     tear(at("-256,-60! -214,-168! -180,-128! -120,-236! -70,-150! -20,-190! 40,-90! 40,200! -256,200!"), "#9DBCCB", 2.2, { lift: 2 }),
     tear(at("-140,-198! -120,-236! -94,-190! -104,-180! -118,-196! -130,-182!"), SNOW, 1.6, { lift: 0.8 }),
     tear(at("-224,-150! -214,-168! -196,-146! -210,-150!"), SNOW, 1.4, { lift: 0.8 }),
-    ...fir(side * 214, 34, 1), ...fir(side * -60, 96, 1.1), ...fir(side * -84, 118, 0.85),
+    ...alike(fir(side * 214, 34, 1), fir(side * -60, 96, 1.1)), ...fir(side * -84, 118, 0.85),
     // Where the goat stands: nobody knows how it got there.
     tear(at("-196,420! -190,120 -178,-40 -190,-72! -96,-78! -106,-30 -92,130 -70,420!"), "#A9BCC4", 2, { lift: 2.6 }),
     tear(at("-198,-62! -190,-84 -140,-90 -92,-84 -90,-68! -112,-56 -130,-66 -160,-50!"), SNOW, 1.6, { lift: 1.2 }),
-    pen(at("-160,-10 -150,60 -164,130"), 2.6, "#7E98A4"),
-    pen(at("-124,20 -118,90"), 2.6, "#7E98A4"),
+    ...alike([pen(at("-160,-10 -150,60 -164,130"), 2.6, "#7E98A4")], [pen(at("-124,20 -118,90"), 2.6, "#7E98A4")]),
     // The mountain, and what it is made of under all that snow.
     tear(at("-96,430! -70,230! -30,120! 0,20! 40,-70! 88,-190! 128,-214! 176,-150! 262,-40! 262,430!"), SHADE, 2.4, { lift: 3 }),
     cut(at("52,-100! 86,-196! 126,-222! 178,-152! 212,-104! 176,-112 150,-92! 112,-108 84,-88!"), COLORS.cheese, { lift: 1.6, stray: 1.3 }),
     cut(at("126,-222! 178,-152! 212,-104! 176,-112 150,-92! 140,-130!"), "#E3A52A", { lift: 0.6 }),
     cut(oval(side * 98, -134, 24, 22), "#A86F14", { lift: 0.5 }),
     flat(oval(side * 101, -130, 20, 17), "#7D4F0E"),
-    cut(oval(side * 158, -118, 10, 11), "#B87C1A", { lift: 0.5 }),
-    cut(oval(side * 116, -184, 8, 7), "#B87C1A", { lift: 0.5 }),
+    cut(oval(side * 158, -118, 10, 11) + oval(side * 116, -184, 8, 7), "#B87C1A", { lift: 0.5 }),
     tear(at("10,60! 60,30 110,70 170,20 262,60! 262,430! -20,430! -30,180!"), SNOW, 2, { lift: 1.2 }),
-    pen(at("40,110 70,140 60,190"), 2.6, "#B4C8D0"),
-    pen(at("150,90 190,130 184,170"), 2.6, "#B4C8D0"),
+    ...alike([pen(at("40,110 70,140 60,190"), 2.6, "#B4C8D0")], [pen(at("150,90 190,130 184,170"), 2.6, "#B4C8D0")]),
     ...fir(side * 206, 140, 1.15),
     ...tape(side * -234, -428, side * -42), ...tape(side * 236, 428, side * -40),
     ...put(pencil(), side * -404, 60, 1, 70),
@@ -172,7 +170,7 @@ export const avalanche: Scene = {
   cue: 1.5,
   beat: 0,
   reveal: 1.98,
-  props: (rnd) => [CAP, LUMP, BANK, FLAKE, SHRED, ROPE, GRATER, ...Object.values(GOAT), HANDS[3].palm, HANDS[3].fist, helperOf(rnd).palm, helperOf(rnd).fist],
+  props: (rnd) => [CAP, LUMP, BANK, FLAKE, SHRED, ROPE, GRATER, ...Object.values(GOAT), HANDS[3].palm, HANDS[3].fist, HANDS[3].arm, helperOf(rnd).palm, helperOf(rnd).fist],
   endings: ENDINGS,
   look: (rnd) => ({ mood: "sky", pattern: "plain", set: sideOf(rnd) > 0 ? SETS.right : SETS.left }),
   stage: (rnd, pool) => {
@@ -270,7 +268,7 @@ export const avalanche: Scene = {
         p.push(gx, gy, side * 0.12);
         p.sprite(HANDS[3].palm, 0, -15, 0.72, Math.PI);
         p.sprite(GRATER, 0, 0, 0.92);
-        p.sprite(HANDS[3].fist, 0, -15, 0.72, Math.PI);
+        for (const part of [HANDS[3].fist, HANDS[3].arm]) p.sprite(part, 0, -15, 0.72, Math.PI);
         p.pop();
       }
       p.sprite(BANK, 0, 47, side, 0, 1);

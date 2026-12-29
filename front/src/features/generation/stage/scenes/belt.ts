@@ -1,4 +1,4 @@
-import { box, cut, flat, oval, pen, pin, put, star, tape, tear } from "../../../../shared/ingredientArt/shapes";
+import { box, cut, dots, flat, oval, pen, pin, put, star, tape, tear } from "../../../../shared/ingredientArt/shapes";
 import { CARRIED, type Ending, LAID, endingOf, handOver } from "../endings";
 import { type Chance, TAU, clamp, cycle, easeIn, easeInOut, easeOut, hump, lerp, pick, ramp, ring, shuffled } from "../motion";
 import { HOME, settled } from "../pan";
@@ -7,6 +7,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { HANDS } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** An owl on the day shift stamps whatever comes along the belt, asleep if need be. Then somebody finds out how fast one can crank. */
@@ -17,18 +18,18 @@ const MIST = "#B7C6CC";
 
 const FACTORY = cutout(() => [
   cut("-246,-441! 244,-437! 247,440! -243,437!", WALL, { lift: 2.4, stray: 1.5 }),
-  ...[-330, -220, -110, 0].map((y, i) => flat(`M-244 ${y}L244 ${y - 4}L244 ${y - 1}L-244 ${y + 4}Z`, i % 2 ? "#7F97A4" : "#7D94A1")),
+  flat([-330, -220, -110, 0].map((y) => `M-244 ${y}L244 ${y - 4}L244 ${y - 1}L-244 ${y + 4}Z`).join(""), "#7E95A3"),
   // Windows nobody has cleaned.
   ...[-150, 30].flatMap((x, i) => [
     cut(`${x - 62},-396! ${x + 64},-400! ${x + 62},-262! ${x - 60},-258!`, IRON, { lift: 1.6, stray: 1.3 }),
-    ...[0, 1, 2, 3].map((k) => cut(box(x - 50 + (k % 2) * 54, -388 + Math.floor(k / 2) * 62 - (k % 2) * 2, 46, 52, 3), k === (i ? 1 : 2) ? "#DCE5DF" : MIST, { lift: 0.5 })),
+    ...[false, true].map((clean) => cut([0, 1, 2, 3].filter((k) => (k === (i ? 1 : 2)) === clean).map((k) => box(x - 50 + (k % 2) * 54, -388 + Math.floor(k / 2) * 62 - (k % 2) * 2, 46, 52, 3)).join(""), clean ? "#DCE5DF" : MIST, { lift: 0.5 })),
   ]),
   // Pipes from the packing foil.
   cut("146,-441! 184,-441! 186,-210 172,-190 246,-186! 246,-150! 150,-152 140,-176 146,-206", COLORS.steel, { paper: "foil", lift: 2.6 }),
   cut("138,-330! 192,-332! 192,-312! 138,-309!", IRON, { lift: 1.2 }),
-  cut(oval(212, -168, 22, 22), COLORS.cream, { lift: 2, stray: 0.7 }), pen("212,-168 222,-180", 3.4, COLORS.red), pen("198,-162 201,-163", 3), pen("205,-181 206,-179", 3), pen("226,-161 224,-162", 3),
+  cut(oval(212, -168, 22, 22), COLORS.cream, { lift: 2, stray: 0.7 }), pen("212,-168 222,-180", 3.4, COLORS.red), flat(dots("199,-162 205,-180 225,-161", 1.8), "#33221A"),
   tear("-256,300! -120,290 40,302 256,288! 256,446! -256,446!", IRON, 2, { lift: 2 }),
-  ...[-180, -90, 10, 110, 200].map((x) => cut(`${x - 20},310! ${x + 16},309! ${x - 12},342! ${x - 48},343!`, COLORS.cheese, { lift: 0.5 })),
+  cut([-180, -90, 10, 110, 200].map((x) => `M${x - 20} 310L${x + 16} 309L${x - 12} 342L${x - 48} 343Z`).join(""), COLORS.cheese, { lift: 0.5 }),
   ...tape(-236, -426, -42), ...tape(234, 428, -44),
   ...put(pencil(), -404, 70, 1, 98),
   ...put(snippets(IRON, COLORS.cheese, COLORS.cream, COLORS.brick), 404, -50, 1.2),
@@ -67,7 +68,7 @@ const OWL = {
   body: cutout(() => [
     cut("-74,40 -84,-40 -70,-110 -30,-140 34,-142 74,-108 88,-34 76,42 40,80! -44,82!", PLUME, { stray: 1.6 }),
     cut("-46,56 -52,-20 -34,-80 4,-92 42,-78 56,-16 48,56 0,78", "#E6CFA6", { lift: 1 }),
-    ...["-32,-40 -24,-30 -14,-41", "2,-46 12,-35 22,-47", "-22,-8 -13,2 -4,-9", "18,-10 27,0 37,-11", "-34,24 -26,33 -16,23", "4,24 13,34 22,22"].map((feather) => pen(feather, 3, "#B08A5C")),
+    ...alike(...["-32,-40 -24,-30 -14,-41", "2,-46 12,-35 22,-47", "-22,-8 -13,2 -4,-9", "18,-10 27,0 37,-11", "-34,24 -26,33 -16,23", "4,24 13,34 22,22"].map((feather) => [pen(feather, 3, "#B08A5C")])),
     cut("-12,-98! 16,-100! 8,-80! 18,-28! 2,-10! -13,-26! -4,-80!", COLORS.brick, { lift: 1.6 }),
   ], { lift: 4 }),
   /** Its joint is the neck. */

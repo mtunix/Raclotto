@@ -8,6 +8,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { HANDS } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** Ingredients race in matchbox cars, round after round. The snail, which nobody watches, has it all in its trailer. */
@@ -42,25 +43,21 @@ const MEADOW = cutout(() => [
   cut(oval(135, -347, 31, 30), COLORS.butter, { lift: 1 }),
   tear("-212,-330 -190,-362 -156,-352 -132,-376 -100,-356 -62,-350 -52,-322 -96,-312 -176,-312", COLORS.cream, 2, { lift: 2.6 }),
   tear("-256,-196! -170,-262 -80,-228 10,-270 120,-214 256,-262! 256,20! -256,20!", LEAF, 1.8, { lift: 2 }),
-  ...[[-196, -262, 1], [-168, -272, 1.25], [186, -262, 1.1]].flatMap(([x, y, scale]) => put([
+  ...alike(...[[-196, -262, 1], [-168, -272, 1.25], [186, -262, 1.1]].map(([x, y, scale]) => put([
     cut("-4,20! 5,20! 4,-10! -4,-10!", COLORS.choc),
     cut("-22,2 -14,-30 2,-50 18,-28 24,2 0,10", COLORS.green, { lift: 1.6, stray: 1.4 }),
-  ], x, y, scale)),
+  ], x, y, scale))),
   tear("-256,-160! -140,-196 20,-172 140,-192 256,-158! 256,446! -256,446!", GRASS, 1.8, { lift: 2 }),
   // The track: once out, once back.
-  cut("-262,-132! -60,-142 120,-136 262,-128! 262,-74! 60,-80 -130,-76 -262,-70!", COLORS.stick, { lift: 1, stray: 1.6 }),
-  cut("-262,2! -70,-8 110,0 262,-6! 262,78! 70,82 -120,76 -262,84!", COLORS.stick, { lift: 1, stray: 1.6 }),
-  ...[-214, -120, -18, 86, 190].flatMap((x, i) => [
-    flat(`M${x} ${-107 + (i % 2) * 3}L${x + 40} -109L${x + 40} -103L${x} -101Z`, "#F6E9CC"),
-    flat(`M${x - 14} ${36 + (i % 2) * 3}L${x + 38} 34L${x + 38} 42L${x - 14} 44Z`, "#F6E9CC"),
-  ]),
+  ...alike([cut("-262,-132! -60,-142 120,-136 262,-128! 262,-74! 60,-80 -130,-76 -262,-70!", COLORS.stick, { lift: 1, stray: 1.6 })], [cut("-262,2! -70,-8 110,0 262,-6! 262,78! 70,82 -120,76 -262,84!", COLORS.stick)]),
+  flat([-214, -120, -18, 86, 190].map((x, i) => `M${x} ${-107 + (i % 2) * 3}L${x + 40} -109L${x + 40} -103L${x} -101ZM${x - 14} ${36 + (i % 2) * 3}L${x + 38} 34L${x + 38} 42L${x - 14} 44Z`).join(""), "#F6E9CC"),
   tear("-256,158! -100,146 60,156 256,142! 256,448! -256,448!", FRESH, 1.8, { lift: 1.4 }),
   // Where it is over, for whoever gets there.
   cut("138,-4! 178,-6! 196,214! 152,216!", COLORS.cream, { lift: 0.8 }),
   ...put([squares(-19, -106, 19, 106, 3, 12)], 166, 105, 1, -4.4),
-  ...tuft(-206, 122, 1), ...tuft(-96, 112, 0.8), ...tuft(66, 122, 0.9), ...tuft(20, -34, 0.8), ...tuft(-150, -38, 0.9), ...tuft(214, -36, 0.8),
-  ...tuft(-188, 326, 1.4, GRASS), ...tuft(92, 366, 1.3, GRASS), ...tuft(-40, 404, 1.2, GRASS),
-  ...daisy(-136, 300, 1, COLORS.cream), ...daisy(-160, 372, 1.2, COLORS.pink), ...daisy(30, 330, 1, COLORS.cream), ...daisy(168, 402, 1.2, COLORS.cream), ...daisy(-222, 214, 0.9, COLORS.cream),
+  ...alike(tuft(-206, 122, 1), tuft(-96, 112, 0.8), tuft(66, 122, 0.9), tuft(20, -34, 0.8), tuft(-150, -38, 0.9), tuft(214, -36, 0.8)),
+  ...alike(tuft(-188, 326, 1.4, GRASS), tuft(92, 366, 1.3, GRASS), tuft(-40, 404, 1.2, GRASS)),
+  ...alike(daisy(-136, 300, 1, COLORS.cream), daisy(30, 330, 1, COLORS.cream), daisy(168, 402, 1.2, COLORS.cream), daisy(-222, 214, 0.9, COLORS.cream)), ...daisy(-160, 372, 1.2, COLORS.pink),
   ...tape(-238, -428, -42), ...tape(236, 430, -40),
   ...put(pencil(), -408, 120, 1, 81),
   ...put(snippets(LEAF, COLORS.red, COLORS.cream, FRESH, COLORS.cheese), 408, 60, 1.2),
@@ -173,7 +170,6 @@ function snail(p: Picture, t: number, { x, y, stretch, look, awake }: Pace) {
     p.pop();
   }
   p.sprite(SNAIL.neck, reach, 0);
-  
   p.sprite(SNAIL.shell, -stretch, -3.4, 1, stretch * 0.08);
   p.sprite(SNAIL.scarf, reach + 6.4, -8.4, 0.8, Math.sin(t * 8) * 0.07 - stretch * 0.1);
   p.pop();

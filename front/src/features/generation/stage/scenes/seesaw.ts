@@ -8,6 +8,7 @@ import { COLORS, pencil, snippets } from "../props";
 import { DOG, HANDS, dachshund } from "../puppets";
 import type { Scene } from "../scene";
 import { cutout } from "../sprite";
+import { alike } from "./alike";
 import { castOf } from "./kit";
 
 /** Four against a chick on the seesaw. Then the dachshund, who has watched this for long enough, joins in with all he weighs. */
@@ -17,7 +18,7 @@ const SAND = "#DE8B45";
 
 const house = (x: number, width: number, height: number, color: string, windows: string): Drawing => [
   cut(`${x},20! ${x + 4},${-height}! ${x + width},${-height - 8}! ${x + width - 2},20!`, color, { lift: 1.6, stray: 1.3 }),
-  ...Array.from({ length: 6 }, (_, i) => flat(box(x + 14 + (i % 2) * (width / 2 - 6), 20 - height + Math.floor(i / 2) * 38 - (i % 2) * 3, 17, 21, 2), i === 3 || i === 4 ? COLORS.butter : windows)),
+  ...[false, true].map((lit) => flat([0, 1, 2, 3, 4, 5].filter((i) => (i === 3 || i === 4) === lit).map((i) => box(x + 14 + (i % 2) * (width / 2 - 6), 20 - height + Math.floor(i / 2) * 38 - (i % 2) * 3, 17, 21, 2)).join(""), lit ? COLORS.butter : windows)),
 ];
 
 const PLAYGROUND = cutout(() => [
@@ -30,7 +31,7 @@ const PLAYGROUND = cutout(() => [
   ...house(150, 100, 168, "#8C4B45", "#6B3430"),
   ...house(78, 80, 104, "#A9604B", "#7C4034"),
   // The bars. Nobody was ever told not to climb them.
-  ...["-62,40 -44,-32 14,-62 74,-34 94,40", "-22,40 -12,-20 14,-62 42,-20 54,40", "-56,2 14,12 88,0", "-38,-32 14,-22 68,-34"].map((bar) => thread(bar, 5, COLORS.night, 2)),
+  ...alike(...["-62,40 -44,-32 14,-62 74,-34 94,40", "-22,40 -12,-20 14,-62 42,-20 54,40", "-56,2 14,12 88,0", "-38,-32 14,-22 68,-34"].map((bar) => [thread(bar, 5, COLORS.night, 2)])),
   tear("-258,16! -130,2 0,14 130,4 258,18! 258,444! -258,444!", SAND, 2.2, { lift: 2, stray: 1.3 }),
   tear("-258,226! -120,214 40,230 258,212! 258,444! -258,444!", "#E9A05A", 2, { lift: 1.2 }),
   cut("-226,300 -196,280 -130,284 -112,306 -142,322 -210,320", "#D98B4A", { lift: 0.5 }),
