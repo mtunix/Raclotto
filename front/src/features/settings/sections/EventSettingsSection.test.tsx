@@ -31,7 +31,7 @@ const savedPanSwap = () =>
         .map((r) => r.body as { event_type?: string })
         .filter((body) => body.event_type === 'pan_swap')
         .at(-1);
-const frequency = () => screen.getByRole('spinbutton', { name: `${PAN_SWAP}: settings.shortestPause` });
+const frequency = () => screen.getByRole('spinbutton', { name: `${PAN_SWAP}: settings.shortestPause (settings.minutes)` });
 
 // Saving refetches through SWR's global cache, so every test gets a session key of its own.
 let sessions = 0;
@@ -51,7 +51,7 @@ describe('a session creator', () => {
 
         expect(fake.last('GET', '/events/configs')?.query).toEqual({ session_key: current.key });
         expect(toggle()).not.toBeChecked();
-        expect(screen.queryByRole('spinbutton', { name: `${PAN_SWAP}: settings.shortestPause` })).not.toBeInTheDocument();
+        expect(screen.queryByRole('spinbutton', { name: `${PAN_SWAP}: settings.shortestPause (settings.minutes)` })).not.toBeInTheDocument();
         expect(saveButton()).toBeDisabled();
     });
 

@@ -6,6 +6,7 @@ from back.src.entity.ingredient import IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
 from back.src.interactor.achievements import AchievementChanges, Achievements
+from back.src.interactor.events import Events
 from back.src.interactor.facts import Fact, PanDeleted
 from back.src.interactor.pan_roll import PanRoll, RollOptions
 from back.src.interactor.pans import Pans
@@ -138,6 +139,7 @@ class PansTest(AppTest):
         self.assertIn("First Blood!", held(self.ana))
 
     def test_an_event_that_named_the_pan_stays_in_the_evenings_feed_but_calls_for_no_trade(self):
+        Events().configure("pan_swap", enabled=True, frequency_minutes=0)
         pan = self.roll_pan(self.ana)
         self.roll_pan(self.ben)
         [swap] = db.session.query(Event).filter_by(event_type="pan_swap").all()

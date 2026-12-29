@@ -19,8 +19,8 @@ export function EventPauseField({ event, value, ownPause, disabled, onChange }: 
     const { t } = useTranslation();
     const helpId = useId();
     return (
-        <div>
-            <div className="settings-field-head settings-event-pause">
+        <div className="settings-event-pause">
+            <div className="settings-field-head">
                 <Typography.Text>{t("settings.shortestPause")}</Typography.Text>
                 <Typography.Text id={helpId} type="secondary" className="settings-field-help">
                     {t("settings.ownPause", { count: ownPause })}
@@ -33,10 +33,11 @@ export function EventPauseField({ event, value, ownPause, disabled, onChange }: 
                 value={value}
                 onChange={onChange}
                 disabled={disabled}
-                aria-label={`${event}: ${t("settings.shortestPause")}`}
+                suffix={t("settings.minutes")}
+                aria-label={`${event}: ${t("settings.shortestPause")} (${t("settings.minutes")})`}
                 aria-describedby={helpId}
                 size="large"
-                className="full-width"
+                className="settings-event-minutes"
                 placeholder={String(ownPause)}
             />
         </div>

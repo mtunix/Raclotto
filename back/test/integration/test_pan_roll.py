@@ -11,6 +11,7 @@ from back.src.entity.ingredient import IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.user import User, user_sessions
 from back.src.interactor.achievements import Achievements
+from back.src.interactor.events import Events
 from back.src.interactor.ingredient_of_the_hour import EVENT_TYPE
 from back.src.interactor.pan_names import SUFFIXES
 from back.src.interactor.pan_roll import (
@@ -513,6 +514,7 @@ class TestRollRoutes(AppTest):
 
     def test_triggered_events_come_back_with_their_data(self):
         ben = self.make_user("ben", meat=True)
+        Events().configure("pan_swap", enabled=True, frequency_minutes=0)
         self.assert_outcome(self.roll("/pans/generate", {"num_fill": 1, "num_sauce": 1}))
         outcome = self.assert_outcome(self.roll("/pans/generate", {"num_fill": 1, "num_sauce": 1}, user=ben))
 
