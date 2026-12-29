@@ -31,9 +31,14 @@ test("spins the bandit onto a pan", async ({ page }) => {
   await page.getByRole("tab", { name: t("generate.banditMode") }).click();
   await page.getByRole("button", { name: t("generate.banditSpin") }).click();
 
-  const result = page.getByRole("dialog").filter({ hasText: t("generate.rollAnotherDice") });
-  await expect(result).toBeVisible({ timeout: 20_000 });
-  await expect(result.getByText(PANTRY_NAMES).first()).toBeVisible();
-  await result.locator(".ant-rate-star").nth(4).click();
-  await expect(result.locator(".ant-rate-star-full")).toHaveCount(5);
+  // The slip comes out of the machine once its last reel stands.
+  const slip = page.locator(".bandit-slip");
+  await expect(slip.getByRole("heading")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("status").filter({ hasText: t("generate.yourPan") })).toContainText(PANTRY_NAMES);
+  await slip.locator(".ant-rate-star").nth(4).click();
+  await expect(slip.locator(".ant-rate-star-full")).toHaveCount(5);
+
+  await slip.getByRole("button", { name: t("generate.banditDone") }).click();
+  await expect(slip).toBeHidden();
+  await expect(page.getByRole("button", { name: t("generate.banditSpin") })).toBeEnabled();
 });
