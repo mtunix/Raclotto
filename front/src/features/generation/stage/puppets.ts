@@ -269,10 +269,12 @@ export function dachshund(p: Picture, x: number, y: number, scale: number, { ste
   p.pop();
 }
 
-/** A potato of the family, in a boat folded from the newspaper. */
+/** A cork that went to sea, in a boat folded from the newspaper. */
 export const sailor = once((): Drawing => [
-  cut("-46,10 -42,-16 -22,-31 2,-27 20,-35 41,-25 49,-5 42,18 20,32 -4,27 -30,34", "#BD8B52", { stray: 1.3 }),
-  ...["-12,-8 -11,-7", "6,-10 7,-9"].map((eye) => pen(eye, 5.4)),
-  cut(oval(-3, 5, 4, 5.4), "#3A1C14", { lift: 0.3 }),
-  ...["26,-13 28,-9 32,-8", "-32,-4 -28,-6 -25,-3"].map((eye) => pen(eye, 2.4, "#6B4022")),
+  cut("-25,-34! 24,-36! 27,34! -28,35!", "#C99A66", { stray: 1.1 }),
+  ...["-14,14 -12,17", "13,-2 15,2", "17,22 14,24", "-17,-6 -16,-2", "4,28 7,27"].map((pore) => pen(pore, 3, "#9A6B3C")),
+  ...["-9,-6 -8,-5", "9,-8 10,-7"].map((eye) => pen(eye, 5.4)),
+  cut(oval(1, 7, 4, 5.4), "#3A1C14", { lift: 0.3 }),
+  cut("-30,-30 0,-35 30,-32 27,-42! -27,-41!", COLORS.night, { lift: 1.2 }),
+  cut("-27,-40! -31,-56 0,-64 32,-57 27,-41!", "#FBF5E6", { lift: 1.2 }),
 ]);
