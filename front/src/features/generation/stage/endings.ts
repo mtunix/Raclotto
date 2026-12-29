@@ -75,7 +75,7 @@ export const BOARDED: Ending = {
 const NEWS = cutout(() => [
   cut("-236,-170! -4,-184! 0,176! -228,186!", COLORS.cream, { paper: "news", turn: -2 }),
   cut("-4,-184! 232,-172! 240,182! 0,176!", "#EDE2CC", { paper: "news", turn: 2, lift: 0.6 }),
-  // A picture in the paper: somebody with a fish, or a hat.
+  // A picture in the paper: somebody with a hat, or a hill.
   cut("60,-150! 196,-146! 194,-62! 58,-66!", "#B9B2A2", { lift: 0.4 }),
   cut("92,-70! 100,-100 124,-122 150,-102 160,-68!", "#6F6A60", { lift: 0.4 }),
 ], { lift: 3, coarse: 0.8 });
