@@ -54,7 +54,7 @@ const FAIR = cutout(() => [
   tear("-256,262! -90,248 60,262 260,244! 260,456! -254,458!", DUSK.ground, 2, { lift: 2 }),
   // What the evening leaves on the ground.
   ...put(snippets(COLORS.pink, COLORS.cheese, COLORS.blue), 150, 352, 0.8),
-  ...put([cut("-13,-20! 13,-20! 1,26!", COLORS.kraft, { lift: 1.2 }), cut("-22,-20 -20,-46 0,-58 22,-44 20,-20 0,-14", COLORS.pink, { lift: 1.4 })], -178, 372, 1, 104),
+  ...put([cut("-3,0! 3,0! 4,92! -4,92!", COLORS.stick, { lift: 1.2 }), ...[0, 90, 180, 270].flatMap((degrees, i) => put([cut("0,0! 0,-38! 28,-30!", i % 2 ? COLORS.cream : COLORS.blue, { lift: 1.2 })], 0, 0, 1, degrees)), ...pin(0, 0, 5)], -178, 350, 1, 58),
   thread("-256,-352 -150,-318 -20,-310 130,-326 256,-366", 2, COLORS.dark),
   ...alike(...BULBS.map((x) => hung(x, [cut("-4,-8! 5,-8! 5,2! -4,2!", COLORS.dark, { lift: 0.6 })]))),
   ...inTurns(3, BULBS.map((x, i) => hung(x, [cut(oval(0, 13, 9, 12), BULB[i % 3], { lift: 1.4 })]))),
@@ -96,26 +96,27 @@ const PEG = cutout(() => [
 ], { lift: 8 });
 const POST = cutout(() => [cut("-15,-8! 14,-12! 18,560! -18,560!", "#8A5230", { paper: "wood", turn: 90 }), ...pin(0, 14, 7)], { lift: 5, coarse: 0.8 });
 
-/** Gingerbread, with icing by an unsteady hand; and a balloon for the pan, as it won. */
+/** A cushion from the shooting gallery, sewn in a hurry. */
 const HEART = cutout(() => {
-  const heart = (s: number) => [[0, -118], [-54, -186], [-140, -200], [-222, -150], [-240, -58], [-196, 40], [-104, 130], [0, 214], [108, 128], [200, 36], [242, -62], [220, -154], [138, -204], [56, -188]].map(([x, y], i) => `${x * s},${y * s}${i % 7 ? "" : "!"}`).join(" ");
-  const wave = Array.from({ length: 64 }, (_, i) => {
-    const points = heart(0.89).split(" ").map((node) => node.replace("!", "").split(",").map(Number));
-    const at = (i / 64) * points.length;
-    const [a, b] = [points[Math.floor(at)], points[(Math.floor(at) + 1) % points.length]];
-    const inwards = i % 2 ? 0.95 : 1;
-    return `${(lerp(a[0], b[0], at % 1) * inwards).toFixed(1)},${(lerp(a[1], b[1], at % 1) * inwards).toFixed(1)}`;
-  }).join(" ");
+  const heart = (s: number) => [[0, -118], [-54, -186], [-140, -200], [-222, -150], [-240, -58], [-196, 40], [-104, 130], [0, 214], [108, 128], [200, 36], [242, -62], [220, -154], [138, -204], [56, -188]].map(([x, y], i) => [x * s, y * s, i % 7 ? "" : "!"] as const);
+  const cloth = (s: number) => heart(s).map(([x, y, corner]) => `${x},${y}${corner}`).join(" ");
+  const seam = heart(0.9);
+  // Every other stitch goes under.
+  const stitches = Array.from({ length: 46 }, (_, i) => {
+    const [from, to] = [i, i + 0.55].map((stitch) => {
+      const at = (stitch / 46) * seam.length;
+      const [a, b] = [seam[Math.floor(at) % seam.length], seam[(Math.floor(at) + 1) % seam.length]];
+      return `${lerp(a[0], b[0], at % 1).toFixed(1)},${lerp(a[1], b[1], at % 1).toFixed(1)}`;
+    });
+    return [pen(`${from} ${to}`, 5, "#FBF3E2")];
+  });
   return [
-    cut(heart(1.06), "#8F4E27", { stray: 1.6 }),
-    cut(heart(1.02), "#A8622F", { lift: 1 }),
-    pen(`${wave} ${wave.split(" ")[0]}`, 7, "#FBF3E2"),
-    ...["-176,-128", "-128,-156", "170,-134", "126,-160"].map((place, i) => {
-      const [x, y] = place.split(",").map(Number);
-      return cut(star(x, y, 17, 8, 5, i * 20), i % 2 ? COLORS.pink : "#FBF3E2", { lift: 1.2 });
-    }),
+    cut(cloth(1.04), "#9C3D52", { stray: 1.6 }),
+    cut(cloth(1), "#C9607A", { lift: 1.4 }),
+    ...alike(...stitches),
+    ...put([cut("-34,-28! 32,-31! 35,27! -32,30!", COLORS.blue, { paper: "check", print: "#4F7382", lift: 1.2 }), pen("-26,-20 -18,-20", 3, "#FBF3E2"), pen("16,-22 24,-22", 3, "#FBF3E2"), pen("-24,22 -16,22", 3, "#FBF3E2"), pen("18,20 26,20", 3, "#FBF3E2")], 172, -112, 1, 14),
   ];
-}, { lift: 5, coarse: 0.85 });
+}, { lift: 6, coarse: 0.85 });
 const BALLOON = cutout(() => [
   thread("0,66 -7,140 6,220 -4,330", 1.8, COLORS.cream, 1),
   cut("-52,-12 -40,-52 0,-70 42,-50 52,-8 34,36 0,60 -36,34", COLORS.red, { lift: 2, stray: 1.2 }),

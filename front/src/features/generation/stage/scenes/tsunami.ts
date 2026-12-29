@@ -93,19 +93,22 @@ const TOWEL = cutout(() => [
   ...[-190, -112, -34, 44, 122, 200].map((x, i) => cut(`${x - 21},-174! ${x + 21},-175! ${x + 23},172! ${x - 19},173!`, i % 2 ? "#9DBDC0" : COLORS.blue, { lift: 0.4 })),
   ...Array.from({ length: 13 }, (_, i) => [thread(`-237,${-156 + i * 26} -254,${-154 + i * 26}`, 3, COLORS.cream, 1), thread(`239,${-164 + i * 26} 255,${-162 + i * 26}`, 3, COLORS.cream, 1)]).flat(),
 ], { lift: 4, coarse: 0.7 });
-const CRAB = {
+const GULL = {
   body: cutout(() => [
-    ...[-1, 1].flatMap((side) => [12, 24, 34].map((y, i) => pen(`${side * 30},${y - 8} ${side * (54 - i * 5)},${y - 2} ${side * (58 - i * 6)},${y + 14}`, 5, "#A33C22"))),
-    pen("-12,-20 -15,-38", 4, "#A33C22"), pen("12,-20 14,-40", 4, "#A33C22"),
-    cut("-44,-2 -26,-24 0,-28 28,-23 44,0 30,22 0,28 -30,22", COLORS.brick, { lift: 2, stray: 1.4 }),
-    ...[[-15, -42], [15, -44]].flatMap(([x, y]) => [cut(oval(x, y, 9), WHITE, { lift: 1 }), cut(oval(x + 1, y + 1, 4), COLORS.dark, { lift: 0.4 })]),
-    pen("-10,6 0,11 11,5", 3, "#7E2A1C"),
+    pen("-4,30 -6,62 -22,64", 5, "#D9822B"), pen("16,30 18,60 3,63", 5, "#D9822B"),
+    cut("-40,-14 -26,8 0,32 34,30 62,8 84,-6! 50,-14 20,-26 -14,-32", WHITE, { lift: 2, stray: 1.2 }),
+    cut("-12,-16 24,-20 60,-4 100,-8! 66,12 22,16 -6,4", "#A9B4B8", { lift: 1.6 }), cut("66,-3! 100,-8! 74,8!", COLORS.night, { lift: 0.4 }),
   ], { lift: 4 }),
-  claw: cutout(() => [pen("0,0 14,-16", 7, "#A33C22"), cut("8,-20 8,-42 24,-54! 24,-40! 36,-50 42,-34 30,-18 16,-14", COLORS.brick, { lift: 1.8 })], { lift: 5 }),
+  head: cutout(() => [
+    cut("14,34! -10,30! -22,6 -20,-16 0,-28 20,-18 24,4", WHITE, { lift: 1.8, stray: 1.2 }),
+    cut("-18,-10! -56,2! -58,12! -44,9! -18,6!", "#E8952F", { lift: 1.4 }), pen("-20,-2 -44,4", 2.4, "#A85C16"),
+    cut(oval(-4, -10, 6), COLORS.dark, { lift: 0.4 }), pen("-15,-22 2,-19", 4, COLORS.dark),
+  ], { lift: 5 }),
+  yarn: cutout(() => [thread("0,0 -9,24 7,52 0,80", 5, "#5E8FA0", 0.4)], { lift: 2 }),
 };
-/** On a towel. Somebody small has a claim on that spot, and lifts both claws. */
-const RESERVED: Ending = {
-  props: [TOWEL, ...Object.values(CRAB)],
+/** On a towel. Somebody found a loose thread in it, and will not be reasoned with. */
+const TUGGED: Ending = {
+  props: [TOWEL, ...Object.values(GULL)],
   home: { ...HOME, x: 2, y: -9, turn: 0.05 },
   under: (p, m, since) => {
     if (since < 0) return;
@@ -117,17 +120,21 @@ const RESERVED: Ending = {
   },
   over: (p, m, since) => {
     if (since < 0) return;
-    const u = easeOut(ramp(since, 0, 0.36));
-    const x = lerp(m.view.halfWidth + 16, 35, u);
-    const angry = u < 1 ? 0.3 : 0.3 + 0.32 * Math.abs(Math.sin(since * 13));
-    p.push(x, 42 - Math.abs(Math.sin(u * 16)) * 1.6, -0.06);
-    p.sprite(CRAB.claw, 7.4, -1, 1.1, -0.2 + angry * 0.4);
-    p.sprite(CRAB.claw, -7.4, -1, -1.1, 0.2 - angry * 0.4, 1.1);
-    p.sprite(CRAB.body, 0, 0, 1.1);
-    p.pop();
+    const u = easeOut(ramp(since, 0, 0.3));
+    const x = lerp(m.view.halfWidth + 24, 36, u);
+    const pulls = since > 0.34 ? 0.5 - 0.5 * Math.cos((since - 0.34) * 11) : 0;
+    const y = 49 - Math.abs(Math.sin(u * 13)) * 1.8;
+    const beak = { x: x - 18.6 + pulls * 5, y: y - 6.4 + pulls * 2.4 };
+    if (since > 0.34) {
+      const hem = { x: 15, y: 29 };
+      const [across, down] = [beak.x - hem.x, beak.y - hem.y];
+      p.sprite(GULL.yarn, hem.x, hem.y, 1.2 - pulls, -Math.atan2(across, down), Math.hypot(across, down) / 16);
+    }
+    p.sprite(GULL.body, x + pulls * 3, y, 1.1, pulls * 0.16);
+    p.sprite(GULL.head, beak.x + 12.6, beak.y - 2.2, 1.1, pulls * 0.1 - (1 - u) * 0.3);
   },
 };
-const ENDINGS = [RESERVED, PAPERED];
+const ENDINGS = [TUGGED, PAPERED];
 /** Two for the roll, and one for the pan. */
 const handsOf = (rnd: Chance) => pick(rnd(9), [[HANDS[2], HANDS[1], HANDS[3]], [HANDS[3], HANDS[2], HANDS[1]], [HANDS[1], HANDS[3], HANDS[2]]] as const);
 
