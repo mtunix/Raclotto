@@ -115,7 +115,7 @@ export const arcade: Scene = {
   cue: 1.75,
   beat: STEP * 2,
   reveal: 2.2,
-  props: [SCREEN, CONSOLE, HERO, HEART, TALLY, FIFTH, HOLE, PLAYER.finger, PLAYER.arm, PUSHER.finger, PUSHER.arm, HANDS[0].palm, HANDS[0].fist],
+  props: [SCREEN, CONSOLE, HERO, HEART, TALLY, FIFTH, HOLE, PLAYER.finger, PLAYER.arm, PUSHER.finger, PUSHER.arm, PLAYER.palm, PLAYER.fist],
   endings: ENDINGS,
   look: () => ({ mood: "cream", pattern: "plain", set: DESK }),
   stage: (rnd, pool) => {
@@ -185,6 +185,7 @@ export const arcade: Scene = {
       if (r < 0) return;
       const out = (i: number) => 0.4 + (i / n) * 0.42;
       handOver(p, m, ending, {
+        hand: PLAYER,
         full: 1.42,
         below: { x: 3, y: 50, scale: 0.98, turn: -0.05 },
         come: 0.42,
