@@ -33,8 +33,8 @@ export interface SpriteStore {
   /** Pixels a stage unit is wide on this screen; sprites painted for another size are forgotten. */
   setFineness: (pixelsPerUnit: number) => void;
   forget: () => void;
-  /** Paints one sprite unless it is there; false when there is no room left. Its shadow comes with it. */
-  paint: (sprite: Sprite) => boolean;
+  /** Paints one sprite unless it is there, at a share of the usual fineness; false when there is no room left. Its shadow comes with it. */
+  paint: (sprite: Sprite, share?: number) => boolean;
 }
 
 export interface Frame {

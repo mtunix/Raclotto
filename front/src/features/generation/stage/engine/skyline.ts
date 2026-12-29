@@ -1,12 +1,14 @@
-/** Packs rectangles into a square as they come, each where it ends highest up on what is already there. */
+/** Packs rectangles into a sheet as they come, each where it ends highest up on what is already there. */
 export class Skyline {
   private readonly side: number;
+  private readonly height: number;
   private readonly gap: number;
   /** From left to right: where each step begins and how far down it is taken. */
   private steps: { x: number; y: number }[] = [];
 
-  constructor(side: number, gap: number) {
+  constructor(side: number, gap: number, height = side) {
     this.side = side;
+    this.height = height;
     this.gap = gap;
     this.clear();
   }
@@ -23,7 +25,7 @@ export class Skyline {
       const right = x + width + gap;
       if (right > side) break;
       const y = Math.max(...steps.filter((step, i) => step.x < right && (steps[i + 1]?.x ?? side) > x).map((step) => step.y));
-      if (y + height + gap <= side && (!best || y < best.y)) best = { x, y };
+      if (y + height + gap <= this.height && (!best || y < best.y)) best = { x, y };
     }
     if (best) this.raise(best.x, best.x + width + gap, best.y + height + gap);
     return best;
