@@ -1,4 +1,4 @@
-/* Above everything, the messages too: nothing covers the reveal. */
+/* Above the page, its bars and messages. */
 .stage {
   position: fixed;
   inset: 0;
@@ -8,10 +8,12 @@
   user-select: none;
 }
 
-/* Still catches taps, so the second one of a double tap doesn't close the result below. */
+/*
+ * Waits for the result to open below. Still catches taps, so the second one of a double tap doesn't close it.
+ */
 .fading {
   opacity: 0;
-  transition: opacity 0.25s ease-out;
+  transition: opacity 0.25s 0.1s ease-out;
 }
 
 .scene,

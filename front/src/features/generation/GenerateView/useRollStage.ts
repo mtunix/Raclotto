@@ -11,7 +11,8 @@ import type { Theatre } from "../stage/theatre";
  * loading. Either way it ends with `animationDone`, at the latest `LONGEST_MS` after the server has answered.
  */
 
-const FADE_OUT_MS = 250;
+/** As long as `.fading` takes. */
+const FADE_OUT_MS = 350;
 /** How long the still shows the drawn ingredients. */
 const STILL_MS = 900;
 /** The shared screen holds a pan back only a little longer than this. */

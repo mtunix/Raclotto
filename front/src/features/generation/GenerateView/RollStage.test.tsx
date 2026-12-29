@@ -87,7 +87,7 @@ it("plays a scene from the tap, gives it the pan, and makes way for the result",
 
   show(result);
   expect(theatre.canvas).toBeInTheDocument();
-  await pass(300);
+  await pass(400);
   expect(theatre.canvas).not.toBeInTheDocument();
   expect(theatre.stop).toHaveBeenCalled();
 });
@@ -137,7 +137,7 @@ it("goes away when the roll failed, and gets the next scene ready", async () => 
   const { show } = await roll();
   show(idle);
 
-  await pass(300);
+  await pass(400);
   expect(skipButton()).not.toBeInTheDocument();
   await pass(5000);
 
