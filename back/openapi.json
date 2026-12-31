@@ -1245,6 +1245,23 @@
         "title": "EventTypeDto",
         "type": "object"
       },
+      "FavoritePanDto": {
+        "properties": {
+          "pan": {
+            "$ref": "#/components/schemas/PanDto"
+          },
+          "stars": {
+            "title": "Stars",
+            "type": "number"
+          }
+        },
+        "required": [
+          "pan",
+          "stars"
+        ],
+        "title": "FavoritePanDto",
+        "type": "object"
+      },
       "FrameOptionDto": {
         "description": "One option of a card frame's slot, and what it takes to wear it; all three null: anyone may.",
         "properties": {
@@ -2114,6 +2131,27 @@
           "data"
         ],
         "title": "IngredientOfTheHourEventDto",
+        "type": "object"
+      },
+      "IngredientPairDto": {
+        "properties": {
+          "first": {
+            "$ref": "#/components/schemas/IngredientDto"
+          },
+          "pan_count": {
+            "title": "Pan Count",
+            "type": "integer"
+          },
+          "second": {
+            "$ref": "#/components/schemas/IngredientDto"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "pan_count"
+        ],
+        "title": "IngredientPairDto",
         "type": "object"
       },
       "IngredientRatingDto": {
@@ -3264,6 +3302,118 @@
           "sessions"
         ],
         "title": "PartyDto",
+        "type": "object"
+      },
+      "PersonalRecapDto": {
+        "description": "A session summed up for the signed-in user alone.",
+        "properties": {
+          "cheese_pan_count": {
+            "title": "Cheese Pan Count",
+            "type": "integer"
+          },
+          "favorite_pan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FavoritePanDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_pan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "golden_pan_count": {
+            "title": "Golden Pan Count",
+            "type": "integer"
+          },
+          "ingredient_count": {
+            "title": "Ingredient Count",
+            "type": "integer"
+          },
+          "largest_pan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PanDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IngredientPairDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pan_count": {
+            "title": "Pan Count",
+            "type": "integer"
+          },
+          "participant_count": {
+            "title": "Participant Count",
+            "type": "integer"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Place"
+          },
+          "ratings_given": {
+            "title": "Ratings Given",
+            "type": "integer"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionDto"
+          },
+          "top_ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/IngredientUsageDto"
+            },
+            "title": "Top Ingredients",
+            "type": "array"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session",
+          "pan_count",
+          "xp",
+          "place",
+          "participant_count",
+          "ingredient_count",
+          "first_pan",
+          "largest_pan",
+          "top_ingredients",
+          "favorite_pan",
+          "cheese_pan_count",
+          "golden_pan_count",
+          "pair",
+          "ratings_given"
+        ],
+        "title": "PersonalRecapDto",
         "type": "object"
       },
       "PlaceDto": {
@@ -10759,6 +10909,74 @@
           }
         ],
         "summary": "Sum up a session: best, worst and boldest pan, favorite ingredient, and each participant.",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/sessions/recap/me": {
+      "get": {
+        "operationId": "getMyRecap",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Session Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalRecapDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Sum up a session for the signed-in user; 0 pans when they have none there. Nobody can ask for another's.",
         "tags": [
           "sessions"
         ]

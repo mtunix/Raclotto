@@ -27,6 +27,12 @@
   --rc-font-size-celebration-name: clamp(28px, min(4vw, 7vh), 72px);
   --rc-font-size-celebration-text: clamp(17px, min(1.7vw, 3vh), 32px);
 
+  /* A card of somebody's evening as a story: by the card's size, which is its container. */
+  --rc-font-size-story-figure: clamp(72px, min(42cqw, 24cqh), 230px);
+  --rc-font-size-story-title: clamp(25px, min(9.4cqw, 6.6cqh), 46px);
+  --rc-font-size-story-name: clamp(19px, min(6.4cqw, 4.6cqh), 31px);
+  --rc-font-size-story-text: clamp(16px, min(4.8cqw, 3.4cqh), 22px);
+
   --rc-radius-pill: 999px;
 
   --rc-shadow-1: 0 1px 2px rgb(42 31 20 / 5%), 0 2px 10px rgb(42 31 20 / 6%);
@@ -98,6 +104,8 @@
   --rc-color-scrap-card: #ead9b4;
   --rc-color-scrap-red: #9c3417;
   --rc-color-scrap-blue: #7fa3ac;
+  --rc-color-scrap-pink: #eba596;
+  --rc-color-scrap-night: #2f3e55;
 
   /* The ingredient of the hour, on a ground of its own: a flame on either scheme. */
   --rc-color-hour: #ea580c;
@@ -172,5 +180,7 @@
     --rc-color-scrap-orange: #e7893b;
     --rc-color-scrap-sage: #b6a973;
     --rc-color-scrap-card: #dfb577;
+    --rc-color-scrap-pink: #e08a63;
+    --rc-color-scrap-night: #2d3438;
   }
 }

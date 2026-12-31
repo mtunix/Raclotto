@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
-import {Segmented, Card, Grid, message, Button, Input, Flex, Typography} from "antd";
-import { FileSearchOutlined, PlusOutlined } from "@ant-design/icons";
+import { useState, useEffect, useRef } from "react";
+import {Segmented, Card, Grid, message, Button, Flex} from "antd";
+import { FileSearchOutlined, PlusOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import {useTranslation} from "react-i18next";
 import { useChange } from "../../../lib/api/useChange";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
@@ -9,31 +9,29 @@ import { useListPreparationTypes } from "../../../api/generated/endpoints/prepar
 import {IngredientType} from "../../../api/generated/model";
 import type {
     IngredientForUserDto,
-    PrepTypeDto,
     UpdateIngredientBody,
 } from "../../../api/generated/model";
 import {ingredientCatalog} from "../ingredientCatalog";
+import { SEARCHABLE_FROM, searched } from "../kitchenSearch";
 import {leftOut} from "../leftOut";
-import { isDefaultPreparationType, preparationTypes } from "../preparationTypes";
 import {IngredientListView} from "./IngredientListView";
 import {AddIngredientModal} from "./AddIngredientModal";
+import { AddSeveralModal, type SeveralSource } from "./AddSeveralModal";
 import {EditIngredientModal} from "./EditIngredientModal";
+import { EmptyKitchen } from "./EmptyKitchen";
+import { KitchenSearch } from "./KitchenSearch";
+import { PreparationTypePanel } from "./PreparationTypePanel";
 import {AllergenReviewModal} from "./AllergenReviewModal";
 import {toReview} from "../allergenReview";
-import {ConfirmDeleteButton} from "../../../shared/ConfirmDeleteButton";
-import {ItemList, ItemRow} from "../../../shared/ItemList/ItemList";
-import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../../../shared/MainScreen/MainScreen.css";
 import "./KitchenManagement.css";
-import { LoadingBlock } from "../../../shared/Loading/Loading";
-import { EmptyState } from "../../../shared/EmptyState/EmptyState";
-import { PanIcon } from "../../../shared/icons/DomainIcons";
 import { useCurrentSession } from "../../../shared/currentSession";
 import { displayName } from "../../../shared/displayName";
 
-const {Text} = Typography;
-
 type Segment = "ingredients" | "sauces" | "prepTypes";
+
+/** The dialogs that go through many ingredients. */
+type Dialog = { kind: "review" } | { kind: "several"; source: SeveralSource; type: IngredientType };
 
 export function KitchenManagement() {
     const { t } = useTranslation();
@@ -45,19 +43,22 @@ export function KitchenManagement() {
     const [isEditModalVisible, setIsEditModalVisible] = useState(false);
     const [isAddIngredientModalVisible, setIsAddIngredientModalVisible] = useState(false);
     const [addIngredientModalType, setAddIngredientModalType] = useState<IngredientType>(IngredientType.FILL);
-    const [isAddingPrepType, setIsAddingPrepType] = useState(false);
-    const [newPrepTypeName, setNewPrepTypeName] = useState("");
-    const [reviewing, setReviewing] = useState(false);
+    const [dialog, setDialog] = useState<Dialog | null>(null);
+    const [typedSearch, setTypedSearch] = useState("");
+    // Kept here, since the panel that shows it goes with every other tab and search.
+    const [newPrepType, setNewPrepType] = useState<string | null>(null);
     const reviewButtonRef = useRef<HTMLButtonElement>(null);
-    const reviewedRef = useRef(false);
+    const openerRef = useRef<Element | null>(null);
+    const hadDialogRef = useRef(false);
     const kitchenRef = useRef<HTMLDivElement>(null);
     const { run } = useChange();
     
     const swr = {onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true};
-    const { data: ingredients = [], isLoading: loadingIngredients, error: ingredientsError } =
+    const { data, isLoading: loadingIngredients, error: ingredientsError } =
         useListIngredients({session_key: sessionKey}, {swr});
     const { data: prepTypes = [], isLoading: loadingPrepTypes } =
         useListPreparationTypes({session_key: sessionKey}, {swr});
+    const ingredients = data ?? [];
     
     useEffect(() => {
         if (ingredientsError) {
@@ -66,14 +67,30 @@ export function KitchenManagement() {
     }, [ingredientsError, t]);
 
     useEffect(() => {
-        // With nothing left to check, the button is gone.
-        if (!reviewing && reviewedRef.current) (reviewButtonRef.current ?? kitchenRef.current)?.focus();
-        reviewedRef.current = reviewing;
-    }, [reviewing]);
+        if (!dialog && hadDialogRef.current) {
+            // What opened it may be gone: the review button with nothing left to check, the first step of an empty kitchen.
+            const opener = openerRef.current;
+            const back = opener instanceof HTMLButtonElement && opener.isConnected ? opener : (reviewButtonRef.current ?? kitchenRef.current);
+            back?.focus();
+        }
+        hadDialogRef.current = dialog !== null;
+    }, [dialog]);
 
     const unchecked = toReview(ingredients).length;
     // The form follows the list, which someone else's edit changes under it.
     const edited = ingredients.find((ingredient) => ingredient.id === editingIngredient?.id) ?? editingIngredient;
+
+    // A search underway stays, however few are left.
+    const searchable = ingredients.length >= SEARCHABLE_FROM || typedSearch !== "";
+    const searching = typedSearch.trim() !== "";
+    const found = searched(ingredients, typedSearch);
+    const foundPrepTypes = searched(prepTypes, typedSearch);
+    const matches = found.length + foundPrepTypes.length;
+
+    const openDialog = (next: Dialog) => {
+        openerRef.current = document.activeElement;
+        setDialog(next);
+    };
 
     const onDelete = (ingredient: IngredientForUserDto) => {
         void run(() => ingredientCatalog.remove(sessionKey, ingredient.id), { failed: t("ingredient.updateFailed") });
@@ -112,141 +129,53 @@ export function KitchenManagement() {
         setIsAddIngredientModalVisible(true);
     };
 
-    const onPrepTypeDelete = (type: PrepTypeDto) => {
-        void run(() => preparationTypes.remove(sessionKey, type), {
-            failed: t("ingredient.deleteFailed"),
-            succeeded: t("ingredient.preparationTypeDeleted"),
-        });
-    };
-
-    const onPrepTypeAddClick = () => {
-        setIsAddingPrepType(true);
-        setNewPrepTypeName("");
-    };
-
-    const onPrepTypeAddCancel = () => {
-        setIsAddingPrepType(false);
-        setNewPrepTypeName("");
-    };
-
-    const onPrepTypeAdd = () => {
-        if (!newPrepTypeName.trim()) return;
-        void run(
-            () =>
-                preparationTypes.add(sessionKey, newPrepTypeName).then(() => {
-                    setIsAddingPrepType(false);
-                    setNewPrepTypeName("");
-                }),
-            { failed: t("ingredient.preparationTypeAddFailed") },
-        );
-    };
-
-    const renderPrepTypes = () => {
-        return (
-            <>
-                {loadingPrepTypes ? (
-                    <LoadingBlock rows={4} />
-                ) : prepTypes.length === 0 ? (
-                    <EmptyState compact icon={<PanIcon />} title={t("ingredient.noPrepTypes")} />
-                ) : (
-                    <>
-                        <ItemList
-                            items={prepTypes}
-                            rowKey={(prepType) => prepType.id}
-                            renderItem={(prepType: PrepTypeDto) => (
-                                <ItemRow
-                                    className={isDefaultPreparationType(prepType) ? "kitchen-prep-type kitchen-prep-type-default" : "kitchen-prep-type"}
-                                >
-                                    <div className="kitchen-prep-type-content">
-                                        <span className="kitchen-prep-type-name">
-                                            {prepType.name}
-                                            {isDefaultPreparationType(prepType) && (
-                                                <Text type="secondary" className="kitchen-prep-type-default-note">
-                                                    ({t("ingredient.default")})
-                                                </Text>
-                                            )}
-                                        </span>
-                                        {!isDefaultPreparationType(prepType) && (
-                                            <ConfirmDeleteButton
-                                                onConfirm={() => onPrepTypeDelete(prepType)}
-                                                label={t("ingredient.deletePreparationType")}
-                                                danger={true}
-                                            />
-                                        )}
-                                    </div>
-                                </ItemRow>
-                            )}
-                        />
-                        {isAddingPrepType && (
-                            <div className="kitchen-prep-type-new">
-                                <Input
-                                    size="large"
-                                    placeholder={t("ingredient.preparationTypeName")}
-                                    aria-label={t("ingredient.preparationTypeName")}
-                                    maxLength={MAX_NAME_LENGTH}
-                                    value={newPrepTypeName}
-                                    onChange={(e) => setNewPrepTypeName(e.target.value)}
-                                    onPressEnter={onPrepTypeAdd}
-                                    onKeyDown={(e) => { if (e.key === "Escape") onPrepTypeAddCancel(); }}
-                                    // eslint-disable-next-line jsx-a11y-x/no-autofocus -- the field appears because the user asked to add a type
-                                    autoFocus
-                                />
-                                <Flex justify="flex-end" gap={8}>
-                                    <Button onClick={onPrepTypeAddCancel}>
-                                        {t("common.cancel")}
-                                    </Button>
-                                    <Button
-                                        type="primary"
-                                        onClick={onPrepTypeAdd}
-                                        disabled={!newPrepTypeName.trim()}
-                                    >
-                                        {t("common.save")}
-                                    </Button>
-                                </Flex>
-                            </div>
-                        )}
-                    </>
-                )}
-            </>
-        );
-    };
-
-    const addButton = (label: string, onClick: () => void) => (
-        <div className="mb-16">
-            <Button type="dashed" size="large" icon={<PlusOutlined />} onClick={onClick} block>
-                {label}
-            </Button>
-        </div>
-    );
-
     const ingredientPanel = (type: IngredientType) => (
         <>
-            {type === IngredientType.FILL
-                ? addButton(t("ingredient.addIngredient"), () => handleAddIngredientClick(IngredientType.FILL))
-                : addButton(t("ingredient.addSauce"), () => handleAddIngredientClick(IngredientType.SAUCE))}
+            <Flex wrap gap={8} className="mb-16 kitchen-adding">
+                <Button type="dashed" size="large" icon={<PlusOutlined />} onClick={() => handleAddIngredientClick(type)} className="kitchen-add">
+                    {type === IngredientType.FILL ? t("ingredient.addIngredient") : t("ingredient.addSauce")}
+                </Button>
+                <Button
+                    type="dashed"
+                    size="large"
+                    icon={<UnorderedListOutlined aria-hidden />}
+                    onClick={() => openDialog({ kind: "several", source: "names", type })}
+                    aria-label={type === IngredientType.FILL ? t("kitchen.severalFills") : t("kitchen.severalSauces")}
+                    className="kitchen-add"
+                >
+                    {t("kitchen.several")}
+                </Button>
+            </Flex>
             <IngredientListView
-                ingredients={ingredients}
+                ingredients={found}
                 loading={loadingIngredients}
                 onDelete={onDelete}
                 onRefill={onRefill}
                 onEdit={onEdit}
                 onLeaveOut={onLeaveOut}
                 type={type}
+                searching={searching}
             />
         </>
     );
 
-    const panels: { key: Segment; label: string; content: ReactNode }[] = [
-        { key: "ingredients", label: t("ingredient.ingredients"), content: ingredientPanel(IngredientType.FILL) },
-        { key: "sauces", label: t("ingredient.sauces"), content: ingredientPanel(IngredientType.SAUCE) },
+    const matchesOf = (type: IngredientType) => found.filter((ingredient) => ingredient.type === type).length;
+    const panels = [
+        { key: "ingredients" as const, label: t("ingredient.ingredients"), matches: matchesOf(IngredientType.FILL), content: ingredientPanel(IngredientType.FILL) },
+        { key: "sauces" as const, label: t("ingredient.sauces"), matches: matchesOf(IngredientType.SAUCE), content: ingredientPanel(IngredientType.SAUCE) },
         {
-            key: "prepTypes",
+            key: "prepTypes" as const,
             label: t("ingredient.preparationTypes"),
+            matches: foundPrepTypes.length,
             content: (
-                <>
-                    {!isAddingPrepType && addButton(t("ingredient.addPreparationType"), onPrepTypeAddClick)}
-                    {renderPrepTypes()}
-                </>
+                <PreparationTypePanel
+                    sessionKey={sessionKey}
+                    prepTypes={prepTypes}
+                    shown={foundPrepTypes}
+                    loading={loadingPrepTypes}
+                    name={newPrepType}
+                    onName={setNewPrepType}
+                />
             ),
         },
     ];
@@ -254,14 +183,18 @@ export function KitchenManagement() {
     return (
         <div ref={kitchenRef} tabIndex={-1} className="kitchen">
             {unchecked > 0 && (
-                <Button ref={reviewButtonRef} size="large" block icon={<FileSearchOutlined />} onClick={() => setReviewing(true)} className="mb-16">
+                <Button ref={reviewButtonRef} size="large" block icon={<FileSearchOutlined />} onClick={() => openDialog({ kind: "review" })} className="mb-16">
                     {t("ingredient.review", { count: unchecked })}
                 </Button>
             )}
-            {/* Wide enough, the three lists stand side by side; narrower, a switch shows one at a time. */}
-            {wide ? (
-                <div className="kitchen-columns">
-                    {panels.map((panel) => (
+            {data?.length === 0 && (
+                <EmptyKitchen onAdd={(source) => openDialog({ kind: "several", source, type: IngredientType.FILL })} />
+            )}
+            {searchable && <KitchenSearch search={typedSearch} onSearch={setTypedSearch} matches={matches} />}
+            {/* Wide enough, the three lists stand side by side; narrower, a switch shows one at a time, or a search what it found in each. */}
+            {wide || searching ? (
+                <div className={wide ? "kitchen-columns" : "kitchen-results"}>
+                    {panels.filter((panel) => wide || panel.matches > 0).map((panel) => (
                         <Card
                             key={panel.key}
                             variant="borderless"
@@ -288,8 +221,19 @@ export function KitchenManagement() {
                 </Card>
             )}
 
-            {reviewing && (
-                <AllergenReviewModal ingredients={ingredients} sessionKey={sessionKey} onClose={() => setReviewing(false)} />
+            {dialog?.kind === "review" && (
+                <AllergenReviewModal ingredients={ingredients} sessionKey={sessionKey} onClose={() => setDialog(null)} />
+            )}
+            {dialog?.kind === "several" && (
+                <AddSeveralModal
+                    key={sessionKey}
+                    ingredients={ingredients}
+                    sessionKey={sessionKey}
+                    source={dialog.source}
+                    type={dialog.type}
+                    onClose={() => setDialog(null)}
+                    onReview={() => setDialog({ kind: "review" })}
+                />
             )}
 
             <AddIngredientModal
@@ -297,6 +241,7 @@ export function KitchenManagement() {
                 onCancel={() => setIsAddIngredientModalVisible(false)}
                 initialType={addIngredientModalType}
                 context={addIngredientModalType === IngredientType.SAUCE ? 'sauces' : 'ingredients'}
+                kitchen={ingredients}
             />
 
             <EditIngredientModal
@@ -304,8 +249,8 @@ export function KitchenManagement() {
                 visible={isEditModalVisible}
                 onCancel={handleEditCancel}
                 onSave={handleEditSave}
+                kitchen={ingredients}
             />
         </div>
     );
 }
-

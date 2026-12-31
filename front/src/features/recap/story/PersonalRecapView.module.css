@@ -1,0 +1,48 @@
+.page {
+    max-width: var(--rc-page-width-reading);
+    margin: 0 auto;
+    padding: var(--rc-page-top) var(--rc-page-gutter) var(--rc-page-bottom);
+}
+
+.text {
+    font-size: var(--rc-font-size-lg);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.text h1,
+.text h2 { font-family: var(--rc-font-display); line-height: 1.15; }
+
+.text h1 { margin: 24px 0 8px; font-size: var(--rc-font-size-xxl); }
+.text h2 { margin: 28px 0 4px; font-size: var(--rc-font-size-xl); }
+.text p { margin: 0 0 4px; }
+.text ol { padding-inline-start: 1.4em; margin: 0; }
+
+/* Beside the story, for screen readers. */
+.unseen {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+
+.preview {
+    display: block;
+    width: min(100%, 34vh);
+    height: auto;
+    margin: 0 auto 16px;
+    aspect-ratio: 1080 / 1920;
+    background: var(--rc-color-kraft);
+    box-shadow: 0 3px 8px var(--rc-color-paper-shade);
+}
+
+.choice {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+    cursor: pointer;
+    gap: 12px;
+}
+
+.hint { margin: 0 0 16px; }

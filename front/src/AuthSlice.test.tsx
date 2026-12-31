@@ -109,7 +109,38 @@ describe("loading the user", () => {
   });
 });
 
+describe("a token that is refused", () => {
+  it("is taken out of the storage", () => {
+    useAuthStore.getState().login(loginResult.token, loginResult.user);
+
+    useAuthStore.getState().expire();
+
+    expect(localStorage.getItem("auth_token")).toBeNull();
+    expect(localStorage.getItem("auth_user_id")).toBeNull();
+  });
+
+  it("leaves the newer one that another tab has stored", () => {
+    useAuthStore.getState().login(loginResult.token, loginResult.user);
+    localStorage.setItem("auth_token", "newer");
+
+    useAuthStore.getState().expire();
+
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(localStorage.getItem("auth_token")).toBe("newer");
+    expect(localStorage.getItem("auth_user_id")).toBe(String(loginResult.user.id));
+  });
+});
+
 describe("signing out", () => {
+  it("also drops a newer token that another tab has stored", () => {
+    useAuthStore.getState().login(loginResult.token, loginResult.user);
+    localStorage.setItem("auth_token", "newer");
+
+    useAuthStore.getState().logout();
+
+    expect(localStorage.getItem("auth_token")).toBeNull();
+  });
+
   it("forgets the token and the user", () => {
     useAuthStore.getState().login(loginResult.token, loginResult.user);
 

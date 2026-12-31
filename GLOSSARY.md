@@ -92,6 +92,13 @@ reimported (listed ones updated, new ones created, unlisted ones made unavailabl
 an ingredient or takes an allergen away from one.
 Code: `IngredientCatalog`, `IngredientExportDto`. Changes report `IngredientAdded` or `CatalogChanged`.
 
+**Starter list**:
+The usual things on a raclette table, built into the app, to tick when filling a catalog. A starter is a
+suggestion: once added it is an ordinary, unchecked ingredient. It names the allergens such a thing contains or
+often contains; that it leaves one out says nothing.
+Code: `STARTERS` (`starterList.ts`), its names under `starter.*` in the translations. UI: "Suggestions".
+_Avoid_: preset, template, default ingredients
+
 **Available**:
 Whether rolls may draw an ingredient. Deleting an ingredient makes it unavailable; it stays in the
 catalog and in its pans. Refilling makes it available again, unchecked.
@@ -443,6 +450,14 @@ What a session came to: pan and rating counts, the best and worst rated pan, the
 is closed, and to anyone opening a closed session they cannot reactivate. Its best, boldest and
 worst pans can be saved or shared as an image, with their photos.
 Code: `SessionRecaps().of`, `Recap`, `SessionRecapDto`.
+
+**Personal recap**:
+What a session came to for one person, shown to them alone, as it tells what they eat: their pans, XP and place, their
+first, largest and favorite pan (by their own stars), the ingredients they got most often and the two that kept each
+other company, their golden pans and those with rolled cheese. It is there once they have a pan in the session, open or closed, as
+a story of paper cards or as text. Its image names and shows ingredients only if they switch that on.
+Code: `PersonalRecaps().of`, `PersonalRecap`, `PersonalRecapDto`, `getMyRecap`; `chaptersOf`, `Story`. UI: "Your evening".
+_Avoid_: wrapped, poster
 
 ## Profile pictures
 

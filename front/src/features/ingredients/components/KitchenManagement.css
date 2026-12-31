@@ -9,6 +9,67 @@
     align-items: start;
 }
 
+/* What a search found in each list, one below the other. */
+.kitchen-results {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* A phone shows what was found at once. */
+.kitchen-results .kitchen-adding {
+    display: none;
+}
+
+/* Side by side where both fit. */
+.kitchen-add {
+    flex: 1 1 auto;
+}
+
+.kitchen-search {
+    margin-bottom: 16px;
+}
+
+/* As tall as a finger needs, without making the field taller while there is something to clear. */
+.kitchen-search-clear {
+    margin: -8px -12px -8px 0;
+}
+
+.kitchen-search-status {
+    padding-inline: 8px;
+    color: var(--ant-color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.kitchen-search-status:not(:empty) {
+    padding-top: 4px;
+}
+
+.kitchen-new {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.kitchen-new-art {
+    display: flex;
+    gap: 8px;
+    width: min(100%, 400px);
+}
+
+.kitchen-new-art > * {
+    flex: 1;
+    min-width: 0;
+}
+
+.kitchen-new-title,
+.kitchen-new-text {
+    max-width: 48ch;
+    margin: 0;
+}
+
 /* A column is too narrow for a row of tags to scroll; they wrap below the name. */
 .kitchen-columns .ingredient-display-compact-main,
 .kitchen-columns .ingredient-tags-container {
