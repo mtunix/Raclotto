@@ -3,16 +3,14 @@
     venv/bin/python -m back.test.e2e_server
 
 Those that go by the calendar are listed but never earned: on New Year's Day the first pan would change the screenshots.
+The rest is `python -m back.src.main` itself, from reading `.env` on.
 """
 
-import os
-
-from dotenv import load_dotenv
+import runpy
 
 from back.src.entity.achievement import AchievementKey
 from back.src.interactor.achievement_evaluator import AchievementEvaluator, History
 from back.src.interactor.achievement_registry import EVALUATORS
-from back.src.main import create_app, serve
 
 
 class _NeverEarned(AchievementEvaluator):
@@ -21,7 +19,6 @@ class _NeverEarned(AchievementEvaluator):
 
 
 if __name__ == "__main__":
-    load_dotenv()
     for key in (AchievementKey.happy_new_year, AchievementKey.second_to_none, AchievementKey.easter_egg):
         EVALUATORS[key] = _NeverEarned()
-    serve(create_app(os.environ))
+    runpy.run_module("back.src.main", run_name="__main__", alter_sys=True)
