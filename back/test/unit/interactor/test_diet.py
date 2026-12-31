@@ -165,6 +165,11 @@ class TestSettleCheck(unittest.TestCase):
         self.assertTrue(self.voided({"name": "Käse"}, name="Kase "))
         self.assertTrue(self.voided({"name": "Käse"}, name=None))
 
+    def test_any_change_somebody_can_see_makes_it_another_name(self):
+        for name in ("pesto", "Pesto rosso", "Pesto \U0001f95c", "Pesto!"):
+            with self.subTest(name):
+                self.assertTrue(self.voided({"name": name}, name="Pesto"))
+
     def test_a_check_stands_if_it_is_based_on_the_stored_version(self):
         check = {"spicy": 1, "allergens_checked": True}
         self.assertEqual(settle_check(check, ingredient("vegan"), "v1"), check)
