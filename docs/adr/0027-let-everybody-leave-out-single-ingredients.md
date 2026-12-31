@@ -47,9 +47,13 @@ Rejected:
 ## Consequences
 
 - What others can still work out, as they can about a diet, never with the reason:
-  - Whoever manages a session can roll a round with little on the shelf and see who gets no pan.
-  - Over an evening, what is never in somebody's pans shows in the history.
+  - Whoever manages a session can roll a round that asks for as many ingredients as there are on the shelf. What is
+    missing in somebody's pan is at once what they don't get.
+  - They can also roll one with little on the shelf and see who gets no pan. For whoever avoids an allergen, the number
+    of ingredients still to be checked comes with it, and it goes down by the unchecked ones they leave out.
+  - Everybody sees in the history what is never in somebody's pans.
 - A left out ingredient still has to be checked for the others: it stays in the review.
 - `Diet.of` reads the rows of its user. They are loaded only when asked for, since every request loads the signed-in
-  user; whoever asks for many gets them by `UserRepository.eaters`. `test_budgets.py` holds that for a
-  round, `test_left_out.py` for a bingo and a warning.
+  user. A bingo, a trade and a label warning get everybody's at once by `UserRepository.eaters`. A round asks once for each
+  eater, since `Achievements.record` expires everything loaded with its first pan. `test_left_out.py` holds the first,
+  `test_budgets.py` the second.
