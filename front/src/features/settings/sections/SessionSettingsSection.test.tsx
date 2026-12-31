@@ -92,6 +92,51 @@ describe('whoever manages the session', () => {
         expect(saveButton()).toBeEnabled();
     });
 
+    it.each([
+        ['blanks between its words', 'Küche  und   Flur', 'Küche und Flur'],
+        ['an umlaut in two parts and a character nobody sees', 'Ka\u0308se\u200B', 'Käse'],
+    ])('settles on the name as it is stored, without %s', async (_, typed, stored) => {
+        fake.on('PATCH', `/sessions/${session.id}`, () => {
+            listed = [{ ...session, name: stored }];
+            return listed[0];
+        });
+        await renderSection();
+
+        fireEvent.change(nameInput(), { target: { value: typed } });
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByText('common.saved')).toBeInTheDocument();
+        expect(fake.last('PATCH', `/sessions/${session.id}`)?.body).toEqual({ name: stored });
+        expect(nameInput()).toHaveValue(stored);
+        expect(saveButton()).toBeDisabled();
+    });
+
+    it('shows the name somebody else gave the session right after one was saved here', async () => {
+        fake.on('PATCH', `/sessions/${session.id}`, () => {
+            listed = [{ ...session, name: 'Sunday' }];
+            return { ...session, name: 'Friday' };
+        });
+        await renderSection();
+
+        fireEvent.change(nameInput(), { target: { value: 'Friday' } });
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByText('common.saved')).toBeInTheDocument();
+        await waitFor(() => expect(nameInput()).toHaveValue('Sunday'));
+        expect(saveButton()).toBeDisabled();
+    });
+
+    it('shows the stored name instead of a typed one to whoever may no longer manage the session', async () => {
+        await renderSection();
+        fireEvent.change(nameInput(), { target: { value: 'Fri' } });
+
+        listed = [{ ...session, may_manage: false }];
+        await act(() => report({ type: 'sessionChangedElsewhere' }));
+
+        expect(nameInput()).toBeDisabled();
+        expect(nameInput()).toHaveValue(session.name);
+    });
+
     it('says why renaming was refused, such as a closed session', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         fake.on('PATCH', `/sessions/${session.id}`, sessionClosed);

@@ -13,6 +13,7 @@ import { ImportIngredientsModal } from "./ImportIngredientsModal";
 import { PartySettingsCard } from "./PartySettingsCard";
 import { SettingsAction } from "./SettingsField";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
+import { cleanName } from "../../../model/names";
 import "../SettingsView.css";
 
 /** The current session: its name, its ingredient catalog as a file, who manages it too, its party, its recap and its end. */
@@ -23,27 +24,24 @@ export function SessionSettingsSection() {
     const sessionKey = session.key;
     const canManage = session.may_manage;
 
-    const [name, setName] = useState(session.name);
+    // What somebody typed here; without it, or without the right to save it, the field shows the session's name.
+    const [draft, setDraft] = useState<string | null>(null);
+    const name = canManage && draft !== null ? draft : session.name;
+    const chosen = cleanName(name);
+    const canSave = canManage && draft !== null && chosen !== "" && chosen !== session.name;
     const renaming = useChange();
     const closing = useChange();
     const [importOpen, setImportOpen] = useState(false);
     const [promptOpen, setPromptOpen] = useState(false);
     const [confirmingEnd, setConfirmingEnd] = useState(false);
 
-    // The field follows a name given elsewhere, but not while somebody is typing one here.
-    const [namedFrom, setNamedFrom] = useState(session.name);
-    if (session.name !== namedFrom) {
-        setNamedFrom(session.name);
-        if (name === namedFrom) setName(session.name);
-    }
-
     function saveName() {
-        const chosen = name.trim();
-        if (!chosen) return;
-        setName(chosen);
+        if (!canSave) return;
         void renaming.run(() => sessionLifecycle.rename(session, chosen), {
             failed: t("common.saveFailed"),
             succeeded: t("common.saved"),
+        }).then((saved) => {
+            if (saved) setDraft(null);
         });
     }
 
@@ -74,7 +72,7 @@ export function SessionSettingsSection() {
                     <Input
                         size="large"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={({ target }) => setDraft(target.value === session.name ? null : target.value)}
                         placeholder={t("common.enterName")}
                         maxLength={MAX_NAME_LENGTH}
                         onPressEnter={saveName}
@@ -87,7 +85,7 @@ export function SessionSettingsSection() {
                             size="large"
                             onClick={saveName}
                             loading={renaming.pending}
-                            disabled={!name.trim() || name === session.name}
+                            disabled={!canSave}
                         >
                             {t("common.save")}
                         </Button>
