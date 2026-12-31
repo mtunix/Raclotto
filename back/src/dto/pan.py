@@ -6,7 +6,7 @@ from typing import Annotated
 from pydantic import AfterValidator, Field, StringConstraints, field_validator
 
 from back.src.dto.achievement import AchievementDto
-from back.src.dto.base import MAX_NAME_LENGTH, Name, RequestDto, RequestId, ResponseDto, Timestamp
+from back.src.dto.base import Name, OptionalName, RequestDto, RequestId, ResponseDto, Timestamp
 from back.src.dto.event import EventDto
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.level import LevelDto
@@ -235,7 +235,7 @@ class CreatePanBody(RollOnceBody):
 
     ingredients: list[int] = Field(min_length=1)
     # Empty or missing: a random name.
-    name: str | None = Field(default=None, max_length=MAX_NAME_LENGTH)
+    name: OptionalName | None = None
 
 
 class ListPansQuery(RequestDto):

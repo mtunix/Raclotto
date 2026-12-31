@@ -86,6 +86,24 @@ class TestLogin(AuthTest):
         self.assertEqual(self.login_from("10.0.0.2", "ana").status_code, 200)
         self.assertEqual(self.login_from("10.0.0.1", "ana@example.com").status_code, 200)
 
+    def test_what_is_typed_around_a_name_makes_it_no_other_account(self):
+        spellings = ("ana", "ana ", " ANA", "a\u200bna", "ana\u3164")
+        statuses = [self.login_from("10.0.0.1", name, "wrong").status_code for name in spellings]
+
+        self.assertEqual(statuses, [401] * 5)
+        self.assertEqual(self.login_from("10.0.0.1", "ana\u200b\u200b").status_code, 429)
+
+    def test_an_older_account_of_the_same_look_clears_no_failures(self):
+        self.make_user("ana ").password = hash_password("hers-12345")
+        db.session.commit()
+        for _ in range(4):
+            self.login_from("10.0.0.1", "ana", "wrong")
+
+        self.assertEqual(self.login_from("10.0.0.1", "ana ", "hers-12345").status_code, 200)
+
+        self.assertEqual(self.login_from("10.0.0.1", "ana", "wrong").status_code, 401)
+        self.assertEqual(self.login_from("10.0.0.1", "ana").status_code, 429)
+
     def test_a_successful_login_forgets_the_failures(self):
         for _ in range(4):
             self.login_from("10.0.0.1", "ana", "wrong")
@@ -530,6 +548,16 @@ class TestGuestJoin(AuthTest):
 
         self.assertTrue(self.join(name="cleo").json["user"]["nuts"])
         self.assertEqual(self.pointers(self.join(name="dan", nuts=None)), ["/body/nuts"])
+
+    def test_names_nobody_can_tell_apart_are_one_person(self):
+        self.assertEqual(self.join(name=" b\u200ben ").json["user"]["name"], "ben")
+
+        for name in ("ben", "ben ", "b\u200ben", "\tben"):
+            with self.subTest(name=ascii(name)):
+                self.assertEqual(self.join(name=name).status_code, 400)
+        for name in ("   ", "\u200b"):
+            with self.subTest(name=ascii(name)):
+                self.assertEqual(self.pointers(self.join(name=name)), ["/body/name"])
 
     def test_a_taken_name_unknown_code_or_closed_session_is_refused(self):
         taken, unknown = self.join(name="ana"), self.join(join_code="nope")

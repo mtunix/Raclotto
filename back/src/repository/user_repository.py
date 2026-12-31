@@ -20,6 +20,10 @@ class UserRepository(BaseRepository[User]):
     def by_name(self, name: str) -> User | None:
         return db.session.query(User).filter_by(name=name).first()
 
+    def names(self) -> list[tuple[int, str]]:
+        """(user id, name) of every user, oldest first."""
+        return [(row[0], row[1]) for row in db.session.query(User.id, User.name).order_by(User.id)]
+
     def any_admin(self) -> bool:
         return db.session.query(User).filter_by(is_admin=True).first() is not None
 

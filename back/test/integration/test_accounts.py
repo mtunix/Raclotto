@@ -60,6 +60,82 @@ class SignInTest(AccountsTest):
         self.assertGreater(fastest("nobody"), fastest("ana") / 2)
 
 
+class OldNamesTest(AccountsTest):
+    """Names stored before names were cleaned, beside those that come in cleaned."""
+
+    DIET = {**dict.fromkeys(CATEGORIES, False), **dict.fromkeys(SUBSTANCES, True), "vegan": True}
+
+    def setUp(self):
+        super().setUp()
+        self.session = self.make_session("s1", creator=self.ana)
+
+    def old(self, user: User, name: str) -> User:
+        user.name = name
+        db.session.commit()
+        return user
+
+    def test_their_owners_sign_in_with_what_they_always_typed(self):
+        for old, today in (("ben ", "ben"), ("ju\u0308rgen", "j\u00fcrgen"), ("c\u200bleo", "cleo"), ("  ", "dan")):
+            with self.subTest(name=ascii(old)):
+                user = self.old(self.accounts.create_user(today, None, "correct horse"), old)
+                self.assertEqual(self.accounts.sign_in(old, "correct horse"), user)
+
+    def test_whatever_else_is_typed_around_a_name_or_an_email_signs_in(self):
+        for typed in (" ana ", "ana\u200b", " ana@example.com"):
+            with self.subTest(typed=ascii(typed)):
+                self.assertEqual(self.accounts.sign_in(typed, "correct horse"), self.ana)
+        self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, " \u200b", "correct horse")
+
+    def test_nobody_else_gets_a_name_that_looks_the_same(self):
+        self.old(self.ana, "a\u200bna ")
+
+        self.refused(AccountError.Kind.TAKEN, self.accounts.create_user, "ana", None, "pw-12345")
+        self.refused(AccountError.Kind.TAKEN, self.accounts.join_as_guest, self.session.join_code, "ana", None)
+        self.refused(AccountError.Kind.TAKEN, self.accounts.seat, self.ana, self.session, "ana", self.DIET)
+        ben = self.accounts.create_user("ben", None, "pw-12345")
+        self.refused(AccountError.Kind.TAKEN, self.accounts.update_profile, ben, {"name": "ana", "nuts": False})
+        self.assertEqual((ben.name, ben.nuts), ("ben", True))
+
+    def test_nor_an_email_that_would_sign_in_as_them(self):
+        for email in ("ana ", "a\u200bna", "ana@example.com ", " ana@example.com"):
+            with self.subTest(email=ascii(email)):
+                self.refused(AccountError.Kind.TAKEN, self.accounts.create_user, "ben", email, "pw-12345")
+
+    def test_their_owner_may_clean_it(self):
+        self.old(self.ana, " ana")
+
+        self.accounts.update_profile(self.ana, {"name": "ana"})
+
+        self.assertEqual(self.ana.name, "ana")
+
+    def test_whose_namesake_took_the_clean_name_still_changes_everything_else(self):
+        self.old(self.ana, " ana")
+        self.old(self.accounts.create_user("ben", None, "pw-12345"), "ana")
+
+        self.accounts.update_profile(self.ana, {"name": " ana", "nuts": False})
+
+        self.assertFalse(self.ana.nuts)
+        self.refused(AccountError.Kind.TAKEN, self.accounts.update_profile, self.ana, {"name": "ana"})
+
+    def test_a_guest_who_joins_again_by_their_id_is_the_same(self):
+        code, join_id = self.session.join_code, "a-join-of-the-test"
+        guest, _ = self.accounts.join_as_guest(code, "ben", None, {}, join_id)
+        self.old(guest, "ben ")
+
+        again, _ = self.accounts.join_as_guest(code, "ben", None, {"nuts": False}, join_id)
+
+        self.assertEqual((again, guest.nuts), (guest, False))
+        self.refused(AccountError.Kind.TAKEN, self.accounts.join_as_guest, code, "ben", None, {}, "another-id-of-it")
+
+    def test_a_seated_guest_is_known_by_it(self):
+        oma = self.old(self.accounts.seat(self.ana, self.session, "oma", self.DIET), "oma ")
+
+        self.refused(AccountError.Kind.SEATED_BEFORE, self.accounts.seat, self.ana, self.session, "oma", self.DIET)
+        again = self.accounts.seat(self.ana, self.session, "oma", {**self.DIET, "nuts": False}, same_person=True)
+
+        self.assertEqual((again, oma.nuts), (oma, False))
+
+
 class InviteTest(AccountsTest):
     def test_an_invite_is_usable_until_it_expires(self):
         invite = self.accounts.invite(self.ana, valid_days=3)

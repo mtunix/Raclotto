@@ -24,6 +24,7 @@ from back.src.entity.user import User
 from back.src.interactor.accounts import AccountError, Accounts
 from back.src.interactor.card_frames import CardFrames, FrameLocked
 from back.src.interactor.levels import Levels
+from back.src.interactor.names import clean_name
 from back.src.interactor.profile_pictures import PictureError
 
 
@@ -99,6 +100,11 @@ _SIGN_IN_ERRORS = {
 _PASSWORD_ERRORS = {
     AccountError.Kind.WRONG_PASSWORD: ErrorSpec(
         ApiErrorCode.incorrect_parameters, 400, "Wrong password", "The current password is wrong"
+    )
+}
+_RENAME_ERRORS = {
+    AccountError.Kind.TAKEN: ErrorSpec(
+        ApiErrorCode.conflict, 409, "Conflict", "The change conflicts with existing data"
     )
 }
 _FRAME_ERRORS = {FrameLocked: ErrorSpec(ApiErrorCode.frame_locked, 403, "Frame locked")}
@@ -199,14 +205,18 @@ class AuthApi(BaseApi):
     def login(self, body: LoginBody) -> AuthResultDto:
         """Sign in with name or email and password; too many failures from one address pause the account there."""
         throttle = login_throttle()
-        key = f"{request.remote_addr}|{body.name_or_email.casefold()}"
+        # Whatever else is typed around a name is the same account to `sign_in`.
+        name = clean_name(body.name_or_email)
+        key = f"{request.remote_addr}|{name.casefold()}"
         _refuse_if_paused(throttle, key, "sign-ins")
         try:
             user = Accounts().sign_in(body.name_or_email, body.password)
         except AccountError:
             throttle.failed(key)
             raise
-        throttle.succeeded(key)
+        # Another spelling may be another, older account, which must not clear the failures at this one.
+        if name == body.name_or_email:
+            throttle.succeeded(key)
         return AuthResultDto(token=_token(user), user=_me(user))
 
     @BaseApi.endpoint("/me", ["GET"], response=MeDto, operation_id="getMe")
@@ -239,8 +249,7 @@ class AuthApi(BaseApi):
         body=UpdateMeBody,
         response=MeDto,
         operation_id="updateMe",
-        errors=(409,),
-        raises={**_FRAME_ERRORS, **_PICTURE_ERRORS},
+        raises={**_FRAME_ERRORS, **_PICTURE_ERRORS, **_RENAME_ERRORS},
     )
     @require_auth
     def update_me(self, body: UpdateMeBody) -> MeDto:

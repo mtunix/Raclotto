@@ -160,6 +160,11 @@ class TestSettleCheck(unittest.TestCase):
         self.assertFalse(self.voided({"name": "Leek", "nuts": False, "available": True}))
         self.assertFalse(self.voided({"available": False}))
 
+    def test_a_name_stored_before_names_were_cleaned_is_no_other_one(self):
+        self.assertFalse(self.voided({"name": "Käse"}, name=" Ka\u0308\u200bse "))
+        self.assertTrue(self.voided({"name": "Käse"}, name="Kase "))
+        self.assertTrue(self.voided({"name": "Käse"}, name=None))
+
     def test_a_check_stands_if_it_is_based_on_the_stored_version(self):
         check = {"spicy": 1, "allergens_checked": True}
         self.assertEqual(settle_check(check, ingredient("vegan"), "v1"), check)

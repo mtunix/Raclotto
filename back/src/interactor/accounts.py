@@ -23,7 +23,9 @@ person again, there or at another of the manager's sessions, states their diet a
 user starts at the lowest level, with the diet they chose from the first moment on, so no roll
 serves them what they avoid, and their first picture is the one generation starts from. A profile
 change keeps the diet normalized, puts a new picture into the history and wears only the card frame
-options ``CardFrames`` unlocks. The endpoint commits the request's transaction (ADR 0008).
+options ``CardFrames`` unlocks. Names come here cleaned (``clean_name``). One stored before that is taken
+for what it would be today, while its owner signs in with what they always typed. The endpoint
+commits the request's transaction (ADR 0008).
 Changing the password bumps the user's token version, which signs out every other device.
 """
 
@@ -42,6 +44,7 @@ from back.src.interactor.card_frames import CardFrames
 from back.src.interactor.clean_picture import CleanPicture
 from back.src.interactor.diet import Diet
 from back.src.interactor.levels import Levels
+from back.src.interactor.names import clean_name
 from back.src.interactor.permissions import Permissions
 from back.src.interactor.profile_pictures import ProfilePictures
 from back.src.interactor.sessions import Sessions, refuse_if_closed
@@ -172,7 +175,7 @@ class Accounts:
 
     def _joined_with(self, name: str, join_id: str | None) -> User | None:
         """The guest of this name if ``join_id`` is theirs; nobody once they have a password."""
-        guest = self._users.by_name(name)
+        guest = self._named(name)
         if join_id is None or guest is None or guest.password is not None or guest.join_id_hash is None:
             return None
         return guest if compare_digest(guest.join_id_hash, _hashed(join_id)) else None
@@ -191,7 +194,7 @@ class Accounts:
         name must not get each other's diet. Then ``diet`` replaces theirs.
         """
         refuse_if_closed(session)
-        guest = self._users.by_name(name)
+        guest = self._named(name)
         if guest is None or not Permissions(manager).may_change_guest(guest):
             guest = self.create_user(name, None, None)
             guest.seated = True
@@ -213,8 +216,12 @@ class Accounts:
         db.session.flush()
 
     def sign_in(self, name_or_email: str, password: str) -> User:
-        """The account named by its name or email, if ``password`` is its; an unknown one takes as long to refuse."""
-        user = self._users.by_email_or_name(name_or_email)
+        """The account named by its name or email, if ``password`` is its; an unknown one takes as long to refuse.
+
+        As typed first: a name or email stored before names were cleaned may have what cleaning takes away.
+        """
+        find = self._users.by_email_or_name
+        user = find(name_or_email) or find(clean_name(name_or_email))
         if not verify_password(password, user.password if user else None) or user is None:
             raise AccountError(AccountError.Kind.BAD_CREDENTIALS)
         return user
@@ -231,10 +238,13 @@ class Accounts:
     def update_profile(self, user: User, changes: dict[str, Any]) -> None:
         """Set the given profile fields; a ``profile_picture`` among them, None included, replaces the picture.
 
-        Raises ``FrameLocked``, changing nothing, for a card frame option the user may not wear.
+        Raises ``FrameLocked``, changing nothing, for a card frame option the user may not wear, and
+        ``AccountError`` for another user's name.
         """
         picture = self._cleaned(changes.get("profile_picture"))
         self._frames.refuse_locked(user, changes)
+        if changes.get("name", user.name) != user.name and self._named(changes["name"], besides=user) is not None:
+            raise AccountError(AccountError.Kind.TAKEN)
         for field, value in changes.items():
             if field != "profile_picture":
                 setattr(user, field, value)
@@ -260,7 +270,21 @@ class Accounts:
 
     def _email_taken(self, email: str, name: str) -> bool:
         """Whether signing in with it could mean anybody but the account called ``name``."""
-        return self._users.by_email(email) is not None or (email != name and self._users.by_name(email) is not None)
+        cleaned = clean_name(email)
+        if self._users.by_email(email) is not None or self._users.by_email(cleaned) is not None:
+            return True
+        namesakes = (self._users.by_name(email), self._named(cleaned))
+        return any(user is not None and user.name != name for user in namesakes)
+
+    def _named(self, name: str, besides: User | None = None) -> User | None:
+        """The user of this cleaned name, or one but ``besides`` whose name, stored before that, cleans to it."""
+        user = self._users.by_name(name)
+        if user is not None and user is not besides:
+            return user
+        for user_id, stored in self._users.names():
+            if clean_name(stored) == name and (besides is None or user_id != besides.id):
+                return self._users.by_id(user_id)
+        return None
 
     def set_admin(self, user: User, is_admin: bool) -> None:
         """Whether ``user`` is an admin; who may change it is ``Permissions.change_admin``."""
@@ -269,7 +293,7 @@ class Accounts:
 
     def create_user(self, name: str, email: str | None, password: str | None, is_admin: bool = False) -> User:
         """A new user; without a password, a guest."""
-        if (email and self._email_taken(email, name)) or self._users.by_name(name):
+        if (email and self._email_taken(email, name)) or self._named(name) is not None:
             raise AccountError(AccountError.Kind.TAKEN)
         first_level = Levels().starting()
         user = User(

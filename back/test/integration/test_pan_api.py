@@ -10,6 +10,7 @@ from back.src.entity.pan import Pan, pan_ingredients
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
+from back.src.interactor.pan_names import SUFFIXES
 from back.src.interactor.pan_photos import MAX_PHOTO_BYTES
 from back.test.support import AppTest
 from back.test.unit.interactor.test_clean_picture import EXIF, PLAIN, START
@@ -221,6 +222,18 @@ class TestPanApi(AppTest):
                 response = self.call(method, "/pans/999", self.ana, body=body)
                 self.assertEqual(response.status_code, 404, response.json)
                 self.assertEqual(response.json["errors"][0]["title"], "Pan not found")
+
+    def test_a_picked_pan_whose_name_nobody_would_see_gets_a_generated_one(self):
+        def named(name: str) -> str:
+            body = {"ingredients": [self.potato.id], "name": name}
+            response = self.call("POST", "/pans", self.ana, body=body, query={"session_key": "s1"})
+            self.assertEqual(response.status_code, 200, response.json)
+            return response.json["pan"]["name"]
+
+        self.assertEqual(named(" My\u200b  pan "), "My pan")
+        for name in ("", "   ", "\u200b"):
+            with self.subTest(name=ascii(name)):
+                self.assertTrue(named(name).endswith(SUFFIXES[self.ana.language]))
 
     def test_patch_renames(self):
         pan = self.make_pan(self.ana, self.s1, [self.potato])
