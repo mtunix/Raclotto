@@ -15,6 +15,7 @@ import { useGetAvailableCounts, useListIngredients } from "../../api/generated/e
 import { useGetPanFilterOptions, useListPans } from "../../api/generated/endpoints/pans/pans";
 import { useListPreparationTypes } from "../../api/generated/endpoints/preparation-type/preparation-type";
 import {
+    useGetMyRecap,
     useGetSessionByKey,
     useGetSessionRecap,
     useListSeatedGuests,
@@ -38,6 +39,7 @@ import {
     pictureHistory,
     prepTypes,
     rollOutcome,
+    personalRecap,
     seatedGuest,
     session,
     sessionRecap,
@@ -66,6 +68,7 @@ const cached = {
     filters: probe(() => useGetPanFilterOptions({ session_key: key }), "/pans/filters", panFilterOptions),
     stats: probe(() => useGetStats({ session_key: key }), "/stats", stats),
     recap: probe(() => useGetSessionRecap({ session_key: key }), "/sessions/recap", sessionRecap),
+    myRecap: probe(() => useGetMyRecap({ session_key: key }), "/sessions/recap/me", personalRecap),
     achievements: probe(() => useListAchievements(), "/achievements", achievementStatuses),
     frames: probe(() => useListCardFrames(), "/auth/me/frames", cardFrames),
     authorProfile: probe(() => useGetUserProfile(author), `/users/${author}`, userProfile),
@@ -103,7 +106,7 @@ const table: [string, Change, Cached[]][] = [
     [
         "a roll without events",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo", "session", "sessions"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions"],
     ],
     [
         "a roll that picked the ingredient of the hour",
@@ -113,49 +116,49 @@ const table: [string, Change, Cached[]][] = [
             outcome: { ...rolled, events: [sessionEvent("ingredient_of_the_hour", null)] },
         },
         [
-            "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo", "session", "sessions",
+            "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions",
             "events", "ingredientOfTheHour",
         ],
     ],
     [
         "a roll with another event",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [sessionEvent("pan_swap", null)] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo", "session", "sessions", "events"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions", "events"],
     ],
     [
         "a round for the author",
         { type: "roundRolled", sessionKey: key, round: { pans: [rolled.pan], skipped: [] } },
         [
-            "pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo",
+            "pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo",
             "events", "ingredientOfTheHour",
         ],
     ],
     [
         "the author's own pan of a round",
         { type: "panServed", sessionKey: key, pan },
-        ["pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo"],
+        ["pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo"],
     ],
     ["a bingo started, or a card taken", { type: "bingoChanged", sessionKey: key }, ["bingo"]],
     ["a win at bingo one poll heard of", { type: "bingoWon", sessionKey: key }, ["bingo", "events", "stats"]],
-    ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "seatedGuests"]],
-    ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap"]],
+    ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "myRecap", "seatedGuests"]],
+    ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap", "myRecap"]],
     [
         "a roll that got the golden pan an earlier event promised",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, pan: { ...rolled.pan, highlights: ["golden_pan"] }, events: [] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo", "session", "sessions", "events"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions", "events"],
     ],
     [
         "a rating",
         { type: "panRated", pan, raterId: rater },
         [
-            "pans", "filters", "achievements", "frames", "stats", "recap", "authorProfile", "authorStats", "raterProfile",
+            "pans", "filters", "achievements", "frames", "stats", "recap", "myRecap", "authorProfile", "authorStats", "raterProfile",
             "raterStats",
         ],
     ],
     [
         "a deleted pan",
         { type: "panDeleted", pan },
-        ["filters", "achievements", "stats", "recap", "authorProfile", "authorStats"],
+        ["filters", "achievements", "stats", "recap", "myRecap", "authorProfile", "authorStats"],
     ],
     ["a profile change", { type: "profileChanged", userId: author }, ["pans", "filters", "authorProfile", "authorPictures"]],
     ["a diet change", { type: "dietChanged" }, ["ingredients", "counts", "ingredientOfTheHour"]],
@@ -167,11 +170,11 @@ const table: [string, Change, Cached[]][] = [
     ["a dismissed event", { type: "eventDismissed", sessionKey: key }, ["events"]],
     ["a created or reactivated session", { type: "sessionOpened" }, ["sessions"]],
     ["a renamed session", { type: "sessionRenamed", sessionKey: key }, ["session", "sessions"]],
-    ["a closed session", { type: "sessionClosed", sessionKey: key }, ["session", "sessions", "stats", "recap"]],
+    ["a closed session", { type: "sessionClosed", sessionKey: key }, ["session", "sessions", "stats", "recap", "myRecap"]],
     [
         "a party change",
         { type: "partyChanged", sessionKeys: [key, "elsewhere"] },
-        ["session", "sessions", "stats", "recap"],
+        ["session", "sessions", "stats", "recap", "myRecap"],
     ],
     ["a kept account", { type: "accountClaimed" }, ["imageGeneration"]],
 ];
