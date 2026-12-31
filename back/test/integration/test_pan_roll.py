@@ -52,6 +52,15 @@ class TestSplitColumns(unittest.TestCase):
             f, s = split_columns(6, 5, 1, rng)
             self.assertEqual((f, s), (5, 1))
 
+    def test_a_pan_is_mostly_fills_with_a_sauce_or_two(self):
+        rng = random.Random(7)
+        for total, most in ((3, 1.0), (5, 2.0), (7, 2.6), (12, 4.0)):
+            sauces = [split_columns(total, 40, 40, rng)[1] for _ in range(500)]
+            with self.subTest(total=total):
+                self.assertLessEqual(max(sauces), total // 2)
+                self.assertLessEqual(sum(sauces) / len(sauces), most)
+                self.assertEqual(len(set(sauces)) > 1, total > 3)
+
 
 class TestWeightedSample(unittest.TestCase):
     def test_draws_distinct_items_in_proportion_to_their_weight(self):
