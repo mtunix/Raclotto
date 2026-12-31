@@ -136,4 +136,16 @@ describe("a browser that keeps nothing", () => {
         expect(displayToken()).toBe(newDisplay.token);
         for (const method of storage) method.mockRestore();
     });
+
+    it("goes by the storage again once that takes a token, which another tab may replace", async () => {
+        const { displayToken, openAnew } = await freshly();
+        const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(refuse);
+        await openAnew();
+        full.mockRestore();
+        await openAnew();
+
+        localStorage.setItem("display_token", "rcd_of_another_tab");
+
+        expect(displayToken()).toBe("rcd_of_another_tab");
+    });
 });

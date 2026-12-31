@@ -206,6 +206,17 @@ describe("a user who couldn't be loaded", () => {
     expect(localStorage.getItem("auth_user_id")).toBe(userId);
   });
 
+  it("is asked for by one try at a time, also when a view asks in between", async () => {
+    await pass(3);
+    await useAuthStore.getState().fetchUser();
+    expect(asked()).toBe(2);
+
+    await pass(4);
+    expect(asked()).toBe(2);
+    await pass(1);
+    expect(asked()).toBe(3);
+  });
+
   it("leaves whoever signed in meanwhile alone when the request for the last one fails late", async () => {
     let fail: (error: Error) => void = () => {};
     fake.on("GET", "/auth/me", () => new Promise((_, reject) => (fail = reject)));
