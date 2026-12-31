@@ -256,6 +256,144 @@ describe('ingredients and sauces', () => {
     });
 });
 
+describe('the search', () => {
+    const field = () => screen.getByRole('textbox', { name: 'kitchen.search' });
+    const search = (text: string) => fireEvent.change(field(), { target: { value: text } });
+    const extra = (name: string, theirs: Partial<IngredientForUserDto> = {}) => ({ ...potato, name, ...theirs });
+
+    beforeEach(() => {
+        const names = ['Mais', 'Lauch', 'Birnen', 'Oliven!', 'Zwiebeln', 'Käsekuchen', 'Cornichons'];
+        stock = [
+            ...ingredientsForUser,
+            ...names.map((name) => extra(name)),
+            extra('Raclettekäse', { available: false }),
+            extra('Schmelzkäsesoße', { type: IngredientType.SAUCE, applicable: false }),
+        ].map((item, i) => ({ ...item, id: i + 1 }));
+    });
+
+    it('is offered only once there is enough to search', async () => {
+        stock = ingredientsForUser;
+        await renderKitchen();
+
+        expect(screen.queryByRole('textbox', { name: 'kitchen.search' })).not.toBeInTheDocument();
+    });
+
+    it('finds in every list, unavailable and folded ones too, and clears', async () => {
+        fake.on('GET', '/preparation_type', [...prepTypes, { ...prepType, name: 'Käsig' }]);
+        await renderKitchen();
+        search('KASE');
+
+        for (const name of ['Käsekuchen', 'Raclettekäse', 'Schmelzkäsesoße']) expect(screen.getByText(name)).toBeInTheDocument();
+        expect(screen.queryByText('Käsig')).not.toBeInTheDocument();
+        expect(screen.queryByText(potato.name as string)).not.toBeInTheDocument();
+        expect(screen.getByText('kitchen.matches')).toBeInTheDocument();
+        expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)).toEqual(['ingredient.ingredients', 'ingredient.sauces']);
+
+        fireEvent.click(screen.getByRole('button', { name: 'kitchen.clearSearch' }));
+        expect(field()).toHaveValue('');
+        expect(field()).toHaveFocus();
+        expect(screen.getByText(potato.name as string)).toBeInTheDocument();
+        expect(screen.queryByText('Raclettekäse')).not.toBeInTheDocument();
+    });
+
+    it('says when nothing matches', async () => {
+        await renderKitchen();
+        search('Trüffel');
+
+        expect(screen.getByText('kitchen.noMatch')).toBeInTheDocument();
+    });
+
+    it('filters all three columns of a wide screen', async () => {
+        setViewportWidth(1280);
+        fake.on('GET', '/preparation_type', [...prepTypes, { ...prepType, name: 'Käse drüber' }]);
+        await renderKitchen();
+        await screen.findByText(defaultPrepType.name);
+        search('käse');
+
+        for (const name of ['Käsekuchen', 'Schmelzkäsesoße', 'Käse drüber']) expect(screen.getByText(name)).toBeInTheDocument();
+        for (const name of [potato.name as string, defaultPrepType.name]) expect(screen.queryByText(name)).not.toBeInTheDocument();
+        search('Käsekuchen');
+        expect(screen.getAllByText('kitchen.noMatchHere')).toHaveLength(2);
+    });
+});
+
+describe('a name that is there already', () => {
+    const typeName = (dialog: HTMLElement, name: string) =>
+        fireEvent.change(within(dialog).getByPlaceholderText('common.enterName'), { target: { value: name } });
+
+    it('is said while adding, and can be added all the same', async () => {
+        await renderKitchen();
+        fake.on('POST', '/ingredients', ingredient);
+        fireEvent.click(buttonWith('ingredient.addIngredient'));
+        const dialog = await screen.findByRole('dialog');
+        typeName(dialog, 'Something else');
+        expect(within(dialog).queryByText('kitchen.nameThere')).not.toBeInTheDocument();
+        typeName(dialog, ` ${(potato.name as string).toUpperCase()} `);
+
+        expect(within(dialog).getByText('kitchen.nameThere')).toBeInTheDocument();
+        expect(within(dialog).queryByText('ingredient.makeAvailable')).not.toBeInTheDocument();
+        fireEvent.click(buttonWith('common.create', dialog));
+        await waitFor(() => expect(fake.last('POST', '/ingredients')).toBeDefined());
+    });
+
+    it('is offered again instead of a new one when it is unavailable', async () => {
+        stock = stock.map((i) => (i.id === leek.id ? { ...i, available: false } : i));
+        await renderKitchen();
+        fake.on('POST', '/ingredients/refill', () => {
+            stock = stock.map((i) => (i.id === leek.id ? { ...i, available: true } : i));
+            return { ...ingredient, id: leek.id };
+        });
+        fireEvent.click(buttonWith('ingredient.addIngredient'));
+        const dialog = await screen.findByRole('dialog');
+        typeName(dialog, leek.name as string);
+        expect(within(dialog).getByText('kitchen.nameUnavailable')).toBeInTheDocument();
+        fireEvent.click(buttonWith('ingredient.makeAvailable', dialog));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(fake.last('POST', '/ingredients/refill')?.body).toEqual({ id: leek.id });
+        expect(fake.last('POST', '/ingredients')).toBeUndefined();
+        expect(await screen.findByText(leek.name as string)).toBeInTheDocument();
+    });
+
+    it('is said while renaming, but not of the ingredient itself', async () => {
+        await renderKitchen();
+        fireEvent.click(within(itemOf(leek.name as string)).getByTitle('common.edit'));
+        const dialog = await screen.findByRole('dialog');
+        typeName(dialog, `${leek.name} `);
+        expect(within(dialog).queryByText('kitchen.nameThere')).not.toBeInTheDocument();
+        typeName(dialog, potato.name as string);
+
+        expect(within(dialog).getByText('kitchen.nameThere')).toBeInTheDocument();
+        expect(buttonWith('common.save', dialog)).toBeEnabled();
+    });
+
+    it('can be made available while renaming, which keeps the form and what was changed in it', async () => {
+        stock = stock.map((i) => (i.id === leek.id ? { ...i, available: false } : i));
+        await renderKitchen();
+        fake.on('POST', '/ingredients/refill', () => {
+            stock = stock.map((i) => (i.id === leek.id ? { ...i, available: true } : i));
+            return { ...ingredient, id: leek.id };
+        });
+        fireEvent.click(within(itemOf(potato.name as string)).getByTitle('common.edit'));
+        const dialog = await screen.findByRole('dialog');
+        typeName(dialog, leek.name as string);
+        fireEvent.click(buttonWith('ingredient.makeAvailable', dialog));
+
+        expect(await within(dialog).findByText('kitchen.nameThere')).toBeInTheDocument();
+        expect(within(dialog).getByPlaceholderText('common.enterName')).toHaveValue(leek.name);
+    });
+
+    it('is said of a preparation type, and does not keep it from being added', async () => {
+        await renderKitchen();
+        await openTab('ingredient.preparationTypes');
+        fireEvent.click(buttonWith('ingredient.addPreparationType'));
+        fireEvent.change(screen.getByPlaceholderText('ingredient.preparationTypeName'), { target: { value: defaultPrepType.name.toUpperCase() } });
+
+        expect(screen.getByText('kitchen.preparationTypeThere')).toBeInTheDocument();
+        expect(buttonWith('common.save')).toBeEnabled();
+    });
+});
+
 describe('preparation types', () => {
     it("lists the defaults and the session's own, and lets only the session's own be deleted", async () => {
         fake.on('GET', '/preparation_type', [...prepTypes, prepType]);

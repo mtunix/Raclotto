@@ -16,11 +16,13 @@ interface IngredientListViewProps {
     onRefill: (ingredient: IngredientForUserDto) => void;
     onEdit: (ingredient: IngredientForUserDto) => void;
     type: IngredientType;
+    /** The ingredients are what a search found, so nothing of them stays folded away. */
+    searching?: boolean;
 }
 
 export function IngredientListView(props: IngredientListViewProps) {
     const { t } = useTranslation();
-    const { ingredients, loading, onDelete, onRefill, onEdit, type } = props;
+    const { ingredients, loading, onDelete, onRefill, onEdit, type, searching = false } = props;
 
     const renderIngredients = () => {
         const filteredIngredients = ingredients.filter(ingredient => ingredient.type === type);
@@ -35,10 +37,11 @@ export function IngredientListView(props: IngredientListViewProps) {
         const awaitingCheck = filteredIngredients.filter(ingredient => ingredient.available && ingredient.awaits_check);
         const unavailableIngredients = filteredIngredients.filter(ingredient => !ingredient.available);
 
+        const groupKey = (name: string) => `ingredients-${type}-${name}`;
         const collapseItems = [];
 
         const availableGroup = (key: string, label: string, items: IngredientForUserDto[]) => ({
-            key: `ingredients-${type}-${key}`,
+            key: groupKey(key),
             label: (
                 <Space>
                     <span className="ingredient-group-label">{label}</span>
@@ -70,7 +73,7 @@ export function IngredientListView(props: IngredientListViewProps) {
         // Add unavailable ingredients
         if (unavailableIngredients.length > 0) {
             collapseItems.push({
-                key: `ingredients-${type}-unavailable`,
+                key: groupKey("unavailable"),
                 label: (
                     <Space>
                         <span className="ingredient-group-label ingredient-group-unavailable">
@@ -104,7 +107,7 @@ export function IngredientListView(props: IngredientListViewProps) {
                     <EmptyState
                         compact
                         icon={type === IngredientType.FILL ? <IngredientIcon /> : <SauceIcon />}
-                        title={type === IngredientType.FILL ? t("ingredient.noIngredients") : t("ingredient.noSauces")}
+                        title={searching ? t("kitchen.noMatchHere") : type === IngredientType.FILL ? t("ingredient.noIngredients") : t("ingredient.noSauces")}
                     />
                 ) : (
                     <>
@@ -123,7 +126,12 @@ export function IngredientListView(props: IngredientListViewProps) {
                             />
                         )}
                         {collapseItems.length > 0 && (
-                            <Collapse items={collapseItems} className={availableApplicable.length > 0 ? "mt-16" : undefined} />
+                            <Collapse
+                                key={searching ? "searching" : "all"}
+                                defaultActiveKey={searching ? ["awaiting-check", "non-applicable", "unavailable"].map(groupKey) : undefined}
+                                items={collapseItems}
+                                className={availableApplicable.length > 0 ? "mt-16" : undefined}
+                            />
                         )}
                     </>
                 )}
