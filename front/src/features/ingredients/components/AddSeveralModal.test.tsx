@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { IngredientType, type ImportIngredientsBody, type IngredientForUserDto } from '../../../api/generated/model';
 import { ingredient, ingredientsForUser, session } from '../../../lib/api/__fixtures__/backendResponses';
+import { ANSWER_MS } from '../../../lib/api/changes';
 import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import de from '../../../locales/de/translation.json';
@@ -299,6 +300,24 @@ describe('nothing arrives twice', () => {
         expect(await screen.findByText('kitchen.addFailed')).toBeInTheDocument();
         expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeDisabled();
         expect(imports()).toBe(0);
+    });
+
+    it('gives up on a fetch that hangs, and goes on once one is answered', async () => {
+        const dialog = await open('kitchen.fromSuggestions');
+        tick(dialog, 'potatoes');
+        fake.on('GET', '/ingredients', () => new Promise(() => {}));
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+            await act(() => vi.advanceTimersByTimeAsync(2 * ANSWER_MS));
+            expect(dialog.getByText('kitchen.reloading kitchen.reloadNoAnswer')).toBeInTheDocument();
+            fake.on('GET', '/ingredients', () => stock);
+            await act(() => vi.advanceTimersByTimeAsync(ANSWER_MS + RETRY_MS));
+            await waitFor(() => expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeEnabled());
+            expect(imports()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it.each([

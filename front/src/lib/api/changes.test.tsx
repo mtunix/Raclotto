@@ -45,7 +45,7 @@ import {
     userStats,
 } from "./__fixtures__/backendResponses";
 import { sessionEvent } from "./__fixtures__/sessionEvents";
-import { type Change, latestIngredients, onChange, report } from "./changes";
+import { ANSWER_MS, type Change, latestIngredients, onChange, report } from "./changes";
 import { FakeTransport } from "./fakeTransport";
 import { setTransport, type Transport } from "./transport";
 
@@ -233,4 +233,19 @@ it("puts a session's latest ingredients into its cached list, and rejects when t
     fake.on("GET", path, () => { throw new Error("offline"); });
     await expect(latestIngredients(key)).rejects.toThrow("offline");
     expect(result.current.data).toEqual([]);
+});
+
+it("gives up on a session's latest ingredients when no answer comes for too long", async () => {
+    vi.useFakeTimers();
+    try {
+        fake.on("GET", cached.ingredients[1], () => new Promise(() => {}));
+        const failed = vi.fn();
+        latestIngredients(key).catch(failed);
+        await vi.advanceTimersByTimeAsync(ANSWER_MS - 1);
+        expect(failed).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+        expect(failed).toHaveBeenCalledOnce();
+    } finally {
+        vi.useRealTimers();
+    }
 });

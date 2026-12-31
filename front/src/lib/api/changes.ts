@@ -79,11 +79,26 @@ export async function report(change: Change): Promise<void> {
     await Promise.all(refetches(change));
 }
 
-/** A session's ingredients as they are now, which its cached list then shows; unlike `report`, rejects when no answer comes. */
-export async function latestIngredients(sessionKey: string): Promise<IngredientForUserDto[]> {
-    const ingredients = await listIngredients({ session_key: sessionKey });
-    await mutate(getListIngredientsKey({ session_key: sessionKey }), ingredients, { revalidate: false });
-    return ingredients;
+/** How long an answer may take before it counts as none; the transport itself waits as long as the browser does. */
+export const ANSWER_MS = 10_000;
+
+function answered<T>(request: Promise<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`No answer within ${ANSWER_MS} ms`)), ANSWER_MS);
+        request.then(resolve, reject).finally(() => clearTimeout(timer));
+    });
+}
+
+/**
+ * A session's ingredients as they are now, which its cached list then shows; unlike `report`, rejects when no answer
+ * comes within `ANSWER_MS`.
+ */
+export function latestIngredients(sessionKey: string): Promise<IngredientForUserDto[]> {
+    const fetched = listIngredients({ session_key: sessionKey }).then(async (ingredients) => {
+        await mutate(getListIngredientsKey({ session_key: sessionKey }), ingredients, { revalidate: false });
+        return ingredients;
+    });
+    return answered(fetched);
 }
 
 function refetches(change: Change): Promise<unknown>[] {
