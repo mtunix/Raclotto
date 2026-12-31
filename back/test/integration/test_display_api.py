@@ -8,6 +8,8 @@ from back.src.auth.middleware import authenticate_display, authenticate_user_or_
 from back.src.auth.throttle import MAX_DISPLAYS, MAX_WRONG_CODES, LoginThrottle, network_of
 from back.src.driver.clock import utc_now
 from back.src.driver.database import db
+from back.src.dto.bingo import BingoGameDto
+from back.src.dto.ingredient import IngredientDto
 from back.src.entity.display import Display
 from back.src.entity.event import Event
 from back.src.entity.raclotto_session import RaclottoSession
@@ -222,7 +224,26 @@ class WhatADisplaySeesTest(DisplayTest):
         shown = self.ask(self.paired(), "/events/ingredient-of-the-hour?session_key=s1").json["ingredient"]
 
         self.assertFalse(for_ana["ingredient"]["applicable"])
-        self.assertEqual((shown["name"], shown["applicable"], shown["awaits_check"]), ("Salami", True, False))
+        self.assertEqual(shown["name"], "Salami")
+        # Everything the answer adds to the ingredient itself. A field that is new here is about whoever asks, unless
+        # shown otherwise: a display has to get what is true of nobody.
+        added = {name: shown[name] for name in shown.keys() - IngredientDto.model_fields.keys()}
+        self.assertEqual(
+            added, {"applicable": True, "awaits_check": False, "label_version": for_ana["ingredient"]["label_version"]}
+        )
+
+    def test_the_fields_of_each_answer(self):
+        # A new one may be about whoever asks: decide what a display gets, then name it here.
+        fields = {
+            "/stats": "pans events counters standings places ingredients_top_rated ingredients_most_used leaderboard",
+            "/bingo": "game",
+            "/events/ingredient-of-the-hour": "ingredient chosen_at bonus_xp",
+        }
+        token = self.paired()
+        for path, names in fields.items():
+            with self.subTest(path):
+                self.assertEqual(set(self.ask(token, f"{path}?session_key=s1").json), set(names.split()))
+        self.assertEqual(set(BingoGameDto.model_fields), {"key", "turn", "players", "winners", "card"})
 
     def test_the_bingo_game_without_anybodys_card(self):
         for n in range(24):
