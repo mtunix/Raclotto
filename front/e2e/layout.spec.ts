@@ -21,7 +21,7 @@ for (const width of [320, 390]) {
       await backend.post("/pans/generate", roll, { session_key: session.key });
 
       const views = ["", "dashboard", "generate", "history", "add", "achievements", "settings", "profile"];
-      for (const view of ["/", ...views.map((name) => `/${session.id}/${name}`)]) {
+      for (const view of ["/", `/recap/${session.key}`, ...views.map((name) => `/${session.id}/${name}`)]) {
         await page.goto(view);
         await page.waitForLoadState("networkidle");
         // Not against innerWidth: a phone's browser widens that along with the page.
