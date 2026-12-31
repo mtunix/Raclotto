@@ -135,8 +135,8 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
 
-    /* The dots of a shortened name stand a little outside its line. */
-    padding-inline: 0.25em;
+    /* Chromium puts the dots of a shortened line up to half their width outside it. */
+    padding-inline: 0.5em;
 }
 
 .panPicture { width: min(76cqw, 36cqh); }
@@ -174,9 +174,15 @@
 }
 
 /* The more often, the larger. */
-.topPicture { width: calc(min(11cqh, 22cqw) * (0.55 + 0.45 * var(--share))); flex: none; margin-inline-end: auto; }
-.topList li > .topPicture { margin-inline: calc((min(11cqh, 22cqw) - min(11cqh, 22cqw) * (0.55 + 0.45 * var(--share))) / 2); }
-.topName { flex: 1; -webkit-line-clamp: 2; }
+.topPicture {
+    --size: min(11cqh, 22cqw);
+    --part: calc(0.55 + 0.45 * var(--share));
+
+    width: calc(var(--size) * var(--part));
+    flex: none;
+    margin-inline: calc(var(--size) * (1 - var(--part)) / 2);
+}
+.topName { flex: 1; padding-inline: 0 0.25em; hyphens: auto; -webkit-line-clamp: 2; }
 
 .topCount {
     flex: none;
@@ -190,11 +196,14 @@
     display: flex;
     width: 100%;
     justify-content: center;
+
+    /* Tilted towards each other: closer, and one hides the end of the other's name. */
+    gap: 7%;
     margin-top: calc(23cqh - max(96px, 13cqh));
     margin-bottom: 3cqh;
 }
 
-.hung { width: min(46%, 30cqh); filter: drop-shadow(0 3px 3px var(--rc-color-paper-shade)); }
+.hung { width: min(44%, 30cqh); filter: drop-shadow(0 3px 3px var(--rc-color-paper-shade)); }
 .left { rotate: -5deg; }
 .right { margin-top: 1.4cqh; rotate: 6deg; }
 
@@ -277,6 +286,11 @@
 @container (height < 640px) {
     .panName { -webkit-line-clamp: 1; }
     .largest .title { font-size: var(--rc-font-size-story-name); }
+
+    /* Or the last line gets below the counter, and the fifth ingredient off its paper. */
+    .favorite .name { -webkit-line-clamp: 2; }
+    .topList { gap: 0.4cqh; }
+    .topPicture { --size: min(10cqh, 22cqw); }
 }
 
 /* The controls. */
