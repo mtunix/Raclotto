@@ -6,7 +6,8 @@ import {dismissRounds, dismissSessionEvent, roundPanOf, useSessionEvents, useTol
 import {RulesIntroModal} from "../Rules/RulesIntroModal";
 import {useAppStore} from "../../AppSlice";
 import {useAuthStore} from "../../AuthSlice";
-import {BingoProvider} from "../bingo/BingoProvider";
+import {BingoContext} from "../bingo/useBingo";
+import {useHeldBingo} from "../bingo/useHeldBingo";
 import {useNavigate, Outlet, useLocation} from "react-router";
 import {useTranslation} from "react-i18next";
 import type {TFunction} from "i18next";
@@ -28,7 +29,9 @@ export function MainScreen() {
     const userId = useAuthStore((state) => state.user?.id);
     const [guestNoticeClosed, setGuestNoticeClosed] = useState(false);
     
-    const events = useEventsOnceDrawn(sessionKey);
+    const { data = NONE } = useSessionEvents(sessionKey);
+    const { game, tells } = useHeldBingo(sessionKey, data);
+    const events = useEventsOnceDrawn(data).filter(tells);
     const onDashboard = location.pathname.endsWith("/dashboard");
     const told = useToldEvents(events, onDashboard);
     useEventToasts(sessionKey, told);
@@ -77,7 +80,7 @@ export function MainScreen() {
                     onShowPrivately={onDashboard ? () => void navigate(`/${session.id}/history`) : undefined}
                 />
                 {title !== undefined && <PageHeader title={title} />}
-                <BingoProvider><Outlet/></BingoProvider>
+                <BingoContext value={game}><Outlet/></BingoContext>
             </main>
             <TabBar/>
         </div>
@@ -87,8 +90,7 @@ export function MainScreen() {
 const NONE: EventDto[] = [];
 
 /** The session's events, new ones only once no pan is being drawn here, which they may be about; an allergen warning doesn't wait. */
-function useEventsOnceDrawn(sessionKey: string): EventDto[] {
-    const { data = NONE } = useSessionEvents(sessionKey);
+function useEventsOnceDrawn(data: EventDto[]): EventDto[] {
     const drawing = useAppStore((state) => state.roll === "drawing");
     const [known, setKnown] = useState(data);
     if (!drawing && known !== data) setKnown(data);

@@ -37,6 +37,8 @@ export type Change =
     | { type: "panServed"; sessionKey: string; pan: PanDto }
     /** The signed-in user started a bingo game, or got a card in the running one. */
     | { type: "bingoChanged"; sessionKey: string }
+    /** One of the polls told of somebody's win at bingo, which the others would only find out seconds later. */
+    | { type: "bingoWon"; sessionKey: string }
     /** Somebody without a phone was added, or their diet stated anew. */
     | { type: "guestSeated"; sessionId: number }
     /** `pan` as it is after the rating, with its new average. */
@@ -108,6 +110,12 @@ function refetches(change: Change): Promise<unknown>[] {
             return newPans([change.pan], change.sessionKey);
         case "bingoChanged":
             return [swr(getGetBingoKey({ session_key: change.sessionKey }))];
+        case "bingoWon":
+            return [
+                swr(getGetBingoKey({ session_key: change.sessionKey })),
+                swr(getListEventsKey({ session_key: change.sessionKey })),
+                byPath(getGetStatsKey()[0]),
+            ];
         case "guestSeated":
             return [sessionFigures(), swr(getListSeatedGuestsKey(change.sessionId))];
         case "panRated": {

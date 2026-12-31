@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useAppStore } from "../../AppSlice";
 import { useAuthStore } from "../../AuthSlice";
@@ -6,7 +7,9 @@ import { report } from "../../lib/api/changes";
 import { bingo, bingoCards, me, session } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
-import { BingoProvider } from "../../shared/bingo/BingoProvider";
+import { BingoContext } from "../../shared/bingo/useBingo";
+import { useHeldBingo } from "../../shared/bingo/useHeldBingo";
+import { useCurrentSession } from "../../shared/currentSession";
 import { renderInSession, settle } from "../../testUtils";
 import { BingoGameCard } from "../dashboard/components/BingoGameCard";
 import { BingoHint } from "../generation/BingoHint";
@@ -15,6 +18,11 @@ import { BingoView } from "./BingoView";
 const game = bingo.game!;
 const card = game.card!;
 const none: BingoDto = { game: null };
+
+/** The game as `MainScreen` gives it to the views. */
+function BingoProvider({ children }: { children: ReactNode }) {
+    return <BingoContext value={useHeldBingo(useCurrentSession().key, []).game}>{children}</BingoContext>;
+}
 
 let fake: FakeTransport;
 let previous: Transport;
