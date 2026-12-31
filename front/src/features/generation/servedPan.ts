@@ -47,7 +47,7 @@ export function useServedPan(session: SessionDto, serve: (pan: PanDto) => boolea
         if (!left) void message.error(latestRef.current.t("round.panFailed"));
       })
       .finally(() => {
-        if (!left) latestRef.current.setParams({}, { replace: true });
+        if (!left) latestRef.current.setParams({}, { replace: true, preventScrollReset: true });
       });
     return () => {
       left = true;
