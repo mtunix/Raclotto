@@ -36,6 +36,9 @@ Rejected:
 ## Consequences
 
 - It earns nothing, no XP and no achievement, so there is no reason to send more than one means.
+- The table that hears greetings can't mute them: no switch covers them. Each person can only dismiss what they were
+  shown, for themselves, or whoever manages the session takes it out of the party. The fifteen seconds and the single
+  notice keep that bearable.
 - A greeting is kept like any event and shows in the feed of the table that heard it and in the party's, which tell the
   last three, so that a cheerful evening leaves room for the rest.
 - A greeting that is dropped from the enum leaves its old events without their data, and the browser then tells them as
