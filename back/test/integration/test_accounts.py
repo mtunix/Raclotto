@@ -178,6 +178,14 @@ class OldNamesTest(AccountsTest):
         cleos = self.make_session("s3", creator=cleo)
         self.refused(AccountError.Kind.TAKEN, self.accounts.seat, cleo, cleos, "oma", self.DIET, True)
 
+    def test_of_two_of_ones_own_the_name_as_typed_goes_first(self):
+        older = self.old(self.accounts.seat(self.ana, self.session, "opa", self.DIET), "oma ")
+        exact = self.old(self.accounts.seat(self.ana, self.session, "omi", self.DIET), "oma")
+
+        again = self.accounts.seat(self.ana, self.session, "oma", {**self.DIET, "nuts": False}, True)
+
+        self.assertEqual((again, exact.nuts, older.nuts), (exact, False, True))
+
 
 class InviteTest(AccountsTest):
     def test_an_invite_is_usable_until_it_expires(self):
