@@ -112,12 +112,12 @@
 @media (height >= 500px) {
     /* Keeps what gets the focus clear of the footer. */
     .add-several-scroll {
-        scroll-padding-bottom: calc(var(--add-several-footer) + 8px);
+        scroll-padding-bottom: calc(var(--add-several-footer) + var(--new-year-room, 0px) + 8px);
     }
 
     .add-several-footer {
         position: sticky;
-        bottom: 0;
+        bottom: var(--new-year-room, 0);
         z-index: 1;
         padding-block: 12px;
         background-color: var(--ant-color-bg-elevated);
