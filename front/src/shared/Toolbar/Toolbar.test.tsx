@@ -27,6 +27,7 @@ afterEach(() => {
 const views: [string, string][] = [
     ['nav.dashboard', 'dashboard'],
     ['nav.draw', 'generate'],
+    ['bingo.title', 'bingo'],
     ['nav.history', 'history'],
     ['nav.ingredients', 'add'],
     ['nav.achievements', 'achievements'],
@@ -77,7 +78,6 @@ it('marks the open view as the current page', async () => {
 
 it.each([
     ['nav.profile', `/${session.id}/profile/${me.id}`],
-    ['bingo.title', `/${session.id}/bingo`],
     ['nav.settings', `/${session.id}/settings`],
     ['nav.rules', '/rules'],
 ])('opens %s from the account menu', async (label, path) => {
