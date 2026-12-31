@@ -22,6 +22,7 @@ afterEach(() => {
 });
 
 const nameInput = () => screen.getByPlaceholderText('common.enterName');
+const chip = (flag: string) => screen.getByRole('button', { name: `tags.${flag}` });
 const saveButton = () => screen.getByRole('button', { name: 'common.save' });
 
 async function renderSection(user: MeDto = me) {
@@ -146,6 +147,70 @@ it('leaves a color stored before the backend checked colors out of the save', as
 
     expect(await screen.findByText('common.saved')).toBeInTheDocument();
     expect(fake.last('PATCH', '/auth/me')?.body).not.toHaveProperty('color');
+});
+
+it('keeps what is being edited when the user changes meanwhile, and takes over the rest', async () => {
+    fake.on('PATCH', '/auth/me', { ...me, name: 'Grace', nuts: false, egg: false, is_guest: false });
+    await renderSection({ ...me, is_guest: true });
+    fireEvent.change(nameInput(), { target: { value: 'Grace' } });
+    fireEvent.click(screen.getByText('tags.nuts'));
+
+    // Keeping the account, and another device, which has avoided egg since.
+    act(() => useAuthStore.setState({ user: { ...me, is_guest: false, egg: false } }));
+
+    expect(nameInput()).toHaveValue('Grace');
+    expect(chip('nuts')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('egg')).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(saveButton());
+    expect(await screen.findByText('common.saved')).toBeInTheDocument();
+    expect(fake.last('PATCH', '/auth/me')?.body).toEqual({ name: 'Grace', nuts: false });
+    await waitFor(() => expect(saveButton()).toBeDisabled());
+});
+
+it('keeps how somebody restricts what they eat when another device allows more', async () => {
+    const vegetarian = { ...me, meat: false };
+    await renderSection(vegetarian);
+    fireEvent.click(chip('vegetarian'));
+    expect(chip('vegetarian')).toHaveAttribute('aria-pressed', 'false');
+
+    act(() => useAuthStore.setState({ user: { ...vegetarian, meat: true } }));
+
+    expect(chip('meat')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('vegetarian')).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('takes over what another device avoids since, also beside an edit here', async () => {
+    fake.on('PATCH', '/auth/me', { ...me, meat: false, vegetarian: false, nuts: false });
+    await renderSection({ ...me, meat: true, vegetarian: true, vegan: true });
+    fireEvent.click(chip('meat'));
+
+    act(() => useAuthStore.setState({ user: { ...me, meat: false, vegetarian: false, vegan: true, nuts: false } }));
+
+    expect(chip('vegetarian')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('nuts')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('vegan')).toHaveAttribute('aria-pressed', 'true');
+    expect(saveButton()).toBeDisabled();
+});
+
+it("shows what was stored after saving, though the backend tidied the name", async () => {
+    fake.on('PATCH', '/auth/me', { ...me, name: 'Grace' });
+    await renderSection();
+
+    fireEvent.change(nameInput(), { target: { value: ' Grace ' } });
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(nameInput()).toHaveValue('Grace'));
+    await waitFor(() => expect(saveButton()).toBeDisabled());
+});
+
+it('shows somebody else their own settings, whatever was being edited', async () => {
+    await renderSection();
+    fireEvent.change(nameInput(), { target: { value: 'Grace' } });
+
+    act(() => useAuthStore.setState({ user: { ...me, id: me.id + 1, name: 'Ben' } }));
+
+    expect(nameInput()).toHaveValue('Ben');
+    expect(saveButton()).toBeDisabled();
 });
 
 it('keeps the changes when saving fails', async () => {
