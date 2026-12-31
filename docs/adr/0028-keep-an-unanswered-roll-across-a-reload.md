@@ -35,7 +35,8 @@ in `sessionStorage`, which outlives a reload but not a closed tab, and stayed th
   within ten minutes under the same name gets that guest's account, as before without a reload.
 - **A sign-out ends that for every tab.** A join is asked before anybody is signed in, so its key names no user, and
   another tab may still hold it. When somebody last signed out is kept in `localStorage`, and what was asked under nobody
-  before that no longer counts, also in a tab that slept through it.
+  before that no longer counts, also in a tab that slept through it. A 401 is a sign-out only for the token it was asked
+  with: a wrong password, which has none, ends nothing.
 
 Rejected:
 

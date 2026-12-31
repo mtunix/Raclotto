@@ -2,6 +2,7 @@ import { getMe, login } from "../../api/generated/endpoints/auth/auth";
 import { useAuthStore } from "../../AuthSlice";
 import { issuedAt, refreshIfStale } from "../../tokenRefresh";
 import { loginResult } from "./__fixtures__/backendResponses";
+import { askOnce } from "./askOnce";
 import { axiosTransport, setTransport, type Transport, UnauthorizedError } from "./transport";
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
@@ -16,7 +17,18 @@ const unauthorized = { isAxiosError: true, response: { status: 401, data: { erro
 
 let previous: Transport;
 
+/** Asks for something whose answer gets lost, and returns the id it was asked with. */
+async function askInVain(question: unknown): Promise<string> {
+  let used = "";
+  await askOnce(question, (id) => {
+    used = id;
+    return Promise.reject(new Error("Network Error"));
+  }).catch(() => {});
+  return used;
+}
+
 beforeEach(() => {
+  localStorage.clear();
   previous = setTransport(axiosTransport);
   request.mockReset();
 });
@@ -72,4 +84,30 @@ it("other errors pass through unchanged", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
 
   await expect(login({ name_or_email: "", password: "" })).rejects.toBe(badRequest);
+});
+
+it("a wrong password is no sign-out: a join without an answer keeps its id, and another tab its user", async () => {
+  const join = ["join", "code", "Ada"];
+  const first = await askInVain(join);
+  localStorage.setItem("auth_token", "of-another-tab");
+  request.mockRejectedValueOnce(unauthorized);
+
+  await expect(login({ name_or_email: "Ada", password: "wrong" })).rejects.toBeInstanceOf(UnauthorizedError);
+
+  expect(await askInVain(join)).toBe(first);
+  expect(localStorage.getItem("auth_token")).toBe("of-another-tab");
+});
+
+it("a late 401 for the last user's token leaves whoever signed in since signed in", async () => {
+  useAuthStore.getState().login(loginResult.token, loginResult.user);
+  let refuse: (error: unknown) => void = () => {};
+  request.mockImplementationOnce(() => new Promise((_, reject) => (refuse = reject)));
+  const late = getMe();
+  useAuthStore.getState().logout();
+  useAuthStore.getState().login("someone-elses-token", { ...loginResult.user, id: loginResult.user.id + 1 });
+
+  refuse(unauthorized);
+
+  await expect(late).rejects.toBeInstanceOf(UnauthorizedError);
+  expect(useAuthStore.getState().token).toBe("someone-elses-token");
 });

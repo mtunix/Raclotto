@@ -22,7 +22,7 @@ async function newPage(as: typeof user | null = user) {
     }).catch(() => {});
     return used;
   };
-  return { ask, askOnce, signOut: () => auth.getState().logout() };
+  return { ask, askOnce, signIn: () => auth.getState().login(token, user), signOut: () => auth.getState().logout() };
 }
 
 /** The questions kept for this tab or for the device. */
@@ -136,6 +136,7 @@ it("doesn't give a guest's account to whoever joins under their name in another 
   const other = turnTo([]);
   const guest = await newPage(null);
   expect(await guest.ask(join, answered)).toBe(first);
+  guest.signIn();
   vi.setSystemTime(Date.now() + MINUTE);
   guest.signOut();
   vi.setSystemTime(Date.now() + 1);
