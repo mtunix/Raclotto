@@ -54,6 +54,28 @@ it('says when nobody checked it for an allergen the user avoids', async () => {
     expect(screen.queryByText('ingredient.nonApplicable')).not.toBeInTheDocument();
 });
 
+it('says when the user left it out themself, but never on a screen the table looks at', async () => {
+    const ingredient = { ...ingredientOfTheHour.ingredient!, applicable: false, left_out: true };
+    fake.on('GET', '/events/ingredient-of-the-hour', { ...ingredientOfTheHour, ingredient });
+    const { unmount } = renderRoute(<IngredientOfTheHourCard sessionKey="s1" />);
+    expect(await screen.findByText('ingredient.leftOut')).toBeInTheDocument();
+    expect(screen.queryByText('ingredient.nonApplicable')).not.toBeInTheDocument();
+    unmount();
+
+    for (const reason of [{ left_out: true }, { awaits_check: true }, {}]) {
+        fake.on('GET', '/events/ingredient-of-the-hour', {
+            ...ingredientOfTheHour,
+            ingredient: { ...ingredientOfTheHour.ingredient!, applicable: false, ...reason },
+        });
+        const screenOfAll = renderRoute(<IngredientOfTheHourCard sessionKey="s1" onBigScreen />);
+        expect(await screen.findByText(name)).toBeInTheDocument();
+        for (const text of ['ingredient.leftOut', 'ingredient.unchecked', 'ingredient.nonApplicable']) {
+            expect(screen.queryByText(text)).not.toBeInTheDocument();
+        }
+        screenOfAll.unmount();
+    }
+});
+
 it('lets the user opt in to always getting it, saved on their profile', async () => {
     renderRoute(<IngredientOfTheHourCard sessionKey="s1" optIn />);
 
