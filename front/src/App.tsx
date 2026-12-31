@@ -3,12 +3,14 @@ import './antd.css';
 import {Outlet, useLocation} from "react-router";
 import {Row, Col, Layout} from "antd";
 import { BrandLogo } from "./shared/BrandLogo/BrandLogo";
+import {useUpdateWithNextPage} from "./shared/update/update";
 import {XpNotification} from "./shared/XpNotification/XpNotification";
 
 const {Content} = Layout;
 
 export function App() {
     const location = useLocation();
+    useUpdateWithNextPage();
     // The pages outside a session carry the logo; inside one the app bar does.
     const showLogo = ['/login', '/register', '/'].includes(location.pathname) || location.pathname.startsWith('/join/');
 

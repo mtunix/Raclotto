@@ -1,4 +1,5 @@
 import axios from "axios";
+import { learnBuild } from "./appBuild";
 import { learnServerTime } from "./serverClock";
 
 /**
@@ -126,11 +127,20 @@ function dropEmpty(
   return result;
 }
 
+let changing = 0;
+
+/** Whether a request that may change something has no answer yet, which loading the page anew would cut off. */
+export function changesUnderway(): boolean {
+  return changing > 0;
+}
+
 /** Production adapter: axios, JSON headers, bearer token, 401 for that token → logout. */
 export const axiosTransport: Transport = {
   async request(method, path, options = {}) {
     const asking = auth;
     const token = asking.token();
+    const changes = method !== "GET";
+    if (changes) changing += 1;
     try {
       const response = await axios.request<unknown>({
         method,
@@ -145,6 +155,7 @@ export const axiosTransport: Transport = {
         timeout: method === "GET" ? LONGEST_READ_MS : 0,
       });
       learnServerTime(response.headers.date);
+      learnBuild(response.headers["x-raclotto-build"]);
       return response.data === "" ? undefined : response.data;
     } catch (error: unknown) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
@@ -155,6 +166,8 @@ export const axiosTransport: Transport = {
       }
       if (!options.signal?.aborted) console.error("Error:", error);
       throw error;
+    } finally {
+      if (changes) changing -= 1;
     }
   },
 };

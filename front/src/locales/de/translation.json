@@ -1380,5 +1380,9 @@
     "noScreen": "Doch kein Bildschirm? Zur App",
     "ended": "Diese Session ist beendet. Das ist der Endstand.",
     "newCode": "Anderen Abend zeigen? Neuer Code"
+  },
+  "update": {
+    "available": "Es gibt eine neue Version von Raclotto.",
+    "load": "Neu laden"
   }
 }

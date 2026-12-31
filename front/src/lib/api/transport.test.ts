@@ -1,5 +1,5 @@
 import { serverNow } from "./serverClock";
-import { axiosTransport, setAuthHooks } from "./transport";
+import { axiosTransport, changesUnderway, setAuthHooks } from "./transport";
 
 const { request } = vi.hoisted(() => ({
   request: vi.fn(() => Promise.resolve({ data: { ok: true }, headers: { date: "Thu, 24 Dec 2099 19:00:00 GMT" } })),
@@ -13,6 +13,23 @@ describe("axiosTransport", () => {
     await axiosTransport.request("GET", "/things");
 
     expect(new Date(serverNow()).toISOString()).toMatch(/^2099-12-24T19:0/);
+  });
+
+  it("knows of a change until it has its answer, and of a read never", async () => {
+    let answer = () => {};
+    const asked = () => new Promise<never>((resolve) => (answer = () => resolve({ data: "", headers: {} } as never)));
+    request.mockImplementationOnce(asked);
+    const read = axiosTransport.request("GET", "/things");
+    expect(changesUnderway()).toBe(false);
+    answer();
+    await read;
+
+    request.mockImplementationOnce(asked);
+    const change = axiosTransport.request("POST", "/things");
+    expect(changesUnderway()).toBe(true);
+    answer();
+    await change;
+    expect(changesUnderway()).toBe(false);
   });
 
   it("says that it knows greetings, which the server keeps from pages that don't", async () => {

@@ -1380,5 +1380,9 @@
     "noScreen": "Not a screen? Go to the app",
     "ended": "This session is over. This is the final standing.",
     "newCode": "Show another evening? New code"
+  },
+  "update": {
+    "available": "There is a new version of Raclotto.",
+    "load": "Reload"
   }
 }

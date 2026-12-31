@@ -10,6 +10,7 @@ from werkzeug.exceptions import NotFound
 from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, init_api_rules, one_transaction, serialize_error
 from back.src.api.registry import APIS
 from back.src.driver.clock import use_timezone
+from back.src.driver.frontend_build import send_build
 from back.src.driver.migrations import migrate
 from back.src.driver.security_headers import send_security_headers
 from back.src.driver.seeding import seed_admin, seed_defaults
@@ -99,6 +100,7 @@ class App(Flask):
         self.add_url_rule(rule="/<path:path>", view_func=self.serve, methods=["GET"])
 
         self.init_logging()
+        send_build(self, self.frontend_folder)
         send_security_headers(self)
 
         self.register_error_handler(ApiError, self.invalid_api_usage)

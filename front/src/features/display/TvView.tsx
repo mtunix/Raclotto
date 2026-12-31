@@ -8,6 +8,7 @@ import { onChange } from "../../lib/api/changes";
 import { BingoContext } from "../../shared/bingo/useBingo";
 import { useHeldBingo } from "../../shared/bingo/useHeldBingo";
 import { CurrentSessionProvider } from "../../shared/currentSession";
+import { useUpdateAtOnce } from "../../shared/update/update";
 import { Dashboard } from "../dashboard/components/Dashboard";
 import { askAsDisplay } from "./displayToken";
 import { useDisplay } from "./useDisplay";
@@ -61,5 +62,7 @@ function Screen() {
 
 /** `/tv`: a screen nobody signs in on. It shows a code, and once whoever manages a session typed that, the session's dashboard. */
 export function TvView() {
+    // Nobody may stand near to tap a notice.
+    useUpdateAtOnce();
     return <SWRConfig value={AS_DISPLAY}><Screen /></SWRConfig>;
 }

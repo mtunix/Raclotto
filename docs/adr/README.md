@@ -42,3 +42,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0033](0033-rebuild-the-database-after-cleaning-pictures.md) | Rebuild the database after cleaning pictures | accepted | 2026-12-31 |
 | [0034](0034-take-what-the-form-says-for-a-check.md) | Take what the form says for a check | accepted; ingredients nobody has checked by now still open | 2026-12-31 |
 | [0035](0035-let-a-bingo-game-choose-its-size.md) | Let a bingo game choose its size | accepted | 2026-12-31 |
+| [0036](0036-let-an-open-page-load-an-update-itself.md) | Let an open page load an update itself | accepted | 2026-12-31 |

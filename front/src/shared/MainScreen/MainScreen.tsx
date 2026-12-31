@@ -15,6 +15,7 @@ import type { EventDto } from "../../api/generated/model";
 import {PageHeader} from "../PageHeader/PageHeader";
 import { useCurrentSession } from "../currentSession";
 import { NewYear } from "../NewYear/NewYear";
+import { UpdateNotice } from "../update/UpdateNotice";
 import { AllergenNotice } from "./AllergenNotice";
 import "./MainScreen.css";
 
@@ -61,6 +62,7 @@ export function MainScreen() {
             {/* The dashboard has its own, inside what it fills the screen with. */}
             {session.active && !onDashboard && <NewYear />}
             <main className="main-screen-page">
+                <UpdateNotice />
                 {/* Both notices lead to the settings, which have their own. */}
                 {!inSettings && <AllergenNotice settingsPath={`/${session.id}/settings`} />}
                 {isGuest && !guestNoticeClosed && !inSettings && (

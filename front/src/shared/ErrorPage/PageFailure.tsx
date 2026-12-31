@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Button, Result } from "antd";
 import { useTranslation } from "react-i18next";
 import { createPath, useLocation } from "react-router";
+import { useUpdateAtOnce } from "../update/update";
 import "./PageFailure.css";
 
 interface PageFailureProps {
@@ -17,6 +18,8 @@ interface PageFailureProps {
 export function PageFailure({ title, message, detail, final = false }: PageFailureProps) {
     const { t } = useTranslation();
     const location = useLocation();
+    // An update is the likely reason, and its page the cure.
+    useUpdateAtOnce();
     return (
         <Result
             className="page-failure"

@@ -23,7 +23,8 @@ type EventDisplayProps = {
 
 type NoticeProps = { icon: ReactNode; text: string; warns?: boolean; onShow?: () => void; showLabel?: string; onDismiss?: () => void };
 
-function Notice({ icon, text, warns = false, onShow, showLabel, onDismiss }: NoticeProps) {
+/** One line at the top of a page, with a way to what it is about. */
+export function Notice({ icon, text, warns = false, onShow, showLabel, onDismiss }: NoticeProps) {
     const { t } = useTranslation();
     return (
         <div className={warns ? "event-notice event-notice-warning" : "event-notice"} role={warns ? "alert" : "status"}>
