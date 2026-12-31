@@ -1,0 +1,174 @@
+/* A card cut from paper, as light by night as the slot machine's under its lamp. */
+.sheet {
+  container-type: inline-size;
+  padding: 8px 6px 10px;
+  background: var(--rc-color-slip);
+  color: var(--rc-color-ink);
+  clip-path: polygon(0.4% 0.5%, 34% 0, 71% 0.4%, 99.7% 0, 100% 52%, 99.5% 99.7%, 62% 100%, 28% 99.6%, 0 100%, 0.3% 47%);
+}
+
+.heading {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  justify-items: center;
+  margin-bottom: 6px;
+}
+
+/* Scraps of the papers the app is made of, each with a letter. */
+.heading span {
+  width: 34px;
+  padding: 1px 0 2px;
+  background: var(--scrap);
+  font-family: var(--rc-font-display);
+  font-size: var(--rc-font-size-xl);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  transform: rotate(var(--turn));
+}
+
+.heading span:nth-child(1) { --scrap: var(--rc-color-scrap-orange); --turn: -4deg; }
+.heading span:nth-child(2) { --scrap: var(--rc-color-scrap-sage); --turn: 3deg; }
+.heading span:nth-child(3) { --scrap: var(--rc-color-cheese); --turn: -2deg; }
+.heading span:nth-child(4) { --scrap: var(--rc-color-scrap-blue); --turn: 4deg; }
+.heading span:nth-child(5) { --scrap: var(--rc-color-scrap-card); --turn: -3deg; }
+
+.grid,
+.row {
+  display: grid;
+  gap: 3px;
+}
+
+.row {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.place {
+  min-width: 0;
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 5 / 6;
+  margin: 0;
+  padding: 2px;
+  border: 0;
+  background: var(--rc-color-label);
+  box-shadow: inset 0 0 0 1px var(--rc-color-reel-seam);
+  font: inherit;
+  font-size: var(--rc-font-size-xs);
+  line-height: 1.15;
+  color: inherit;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cell:focus-visible {
+  outline: 3px solid var(--rc-color-ink);
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.cell[data-read] {
+  box-shadow: inset 0 0 0 2px var(--rc-color-ink);
+}
+
+.cell[data-in-line] {
+  box-shadow: inset 0 0 0 3px var(--rc-color-stop);
+  font-weight: 700;
+}
+
+.cell[data-ran-out] {
+  background: var(--rc-color-scrap-card);
+}
+
+.cell[data-ran-out] .name > span {
+  text-decoration: line-through;
+}
+
+/* Not clamped by lines: a word is a box of its own (BrokenName.tsx), which counts as one. */
+.name {
+  position: relative;
+  max-width: 100%;
+  max-height: calc(4 * 1.15em);
+  overflow: hidden;
+  text-align: center;
+  overflow-wrap: anywhere;
+  hyphens: manual;
+}
+
+.pan {
+  display: block;
+  font-size: var(--rc-font-size-xl);
+}
+
+.slice {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  fill: var(--rc-color-cheese);
+  filter: drop-shadow(0 1px 1px var(--rc-color-paper-shade));
+  animation: stick var(--rc-duration-fast) var(--rc-ease) both;
+}
+
+.tick {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--rc-color-stop);
+  stroke-width: 2.6px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@keyframes stick {
+  from { opacity: 0; transform: scale(1.25) rotate(5deg); }
+}
+
+.reading {
+  min-height: 2.6em;
+  margin: 10px 4px 0;
+  font-size: var(--rc-font-size-sm);
+  line-height: 1.3;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@container (width >= 310px) {
+  .name {
+    max-height: calc(5 * 1.15em);
+  }
+}
+
+@container (width >= 480px) {
+  .cell {
+    padding: 6px;
+    aspect-ratio: 1;
+    font-size: var(--rc-font-size-md);
+  }
+
+  .heading span {
+    width: 44px;
+  }
+
+  .tick {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slice {
+    animation: none;
+  }
+}

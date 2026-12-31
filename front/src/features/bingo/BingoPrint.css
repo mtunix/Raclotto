@@ -1,0 +1,71 @@
+/* Only on paper, and there nothing else. */
+.bingo-print {
+  display: none;
+}
+
+@media print {
+  body:has(> .bingo-print) > :not(.bingo-print) {
+    display: none;
+  }
+
+  body:has(> .bingo-print) {
+    background: none;
+  }
+
+  .bingo-print {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8mm;
+    color: var(--rc-color-black);
+  }
+
+  .bingo-print-card {
+    break-inside: avoid;
+  }
+
+  .bingo-print-name {
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--rc-font-size-print-name);
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
+  }
+
+  .bingo-print-session {
+    margin: 0 0 2mm;
+    overflow: hidden;
+    font-size: var(--rc-font-size-print-label);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bingo-print-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    border: solid var(--rc-color-black);
+    border-width: 0.4mm 0 0 0.4mm;
+  }
+
+  .bingo-print-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 20mm;
+    padding: 0.6mm;
+    overflow: hidden;
+    border: solid var(--rc-color-black);
+    border-width: 0 0.4mm 0.4mm 0;
+    font-size: var(--rc-font-size-print-label);
+    line-height: 1.1;
+    text-align: center;
+    overflow-wrap: anywhere;
+    hyphens: manual;
+  }
+
+  .bingo-print-free {
+    font-weight: 700;
+    text-decoration: line-through;
+  }
+}

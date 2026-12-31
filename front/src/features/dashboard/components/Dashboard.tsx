@@ -10,6 +10,7 @@ import { useHeldStats } from "../heldStats";
 import { usePanCelebration } from "../panCelebration";
 import { useFullscreen } from "../useFullscreen";
 import { useWakeLock } from "../useWakeLock";
+import { BingoGameCard } from "./BingoGameCard";
 import { CountersCard } from "./CountersCard";
 import { FeedCard } from "./FeedCard";
 import { HeadToHeadCard } from "./HeadToHeadCard";
@@ -112,6 +113,7 @@ export function Dashboard() {
                     ) : (
                         <LeaderboardCard entries={stats?.leaderboard ?? []} currentUserId={currentUser?.id} />
                     )}
+                    {scope === "session" && <BingoGameCard />}
                 </div>
                 <div className="dashboard-area-ingredients">
                     <IngredientsCard rated={stats?.ingredients_top_rated ?? []} used={stats?.ingredients_most_used ?? []} />

@@ -24,6 +24,7 @@ beforeEach(() => {
     pendingEvents = events;
     fake = new FakeTransport()
         .on('GET', '/events', () => pendingEvents)
+        .on('GET', '/bingo', { game: null })
         .on('POST', `/events/${hourEvent.id}/dismiss`, undefined)
         .on('POST', `/events/${events[0].id}/dismiss`, undefined);
     previous = setTransport(fake);

@@ -6,6 +6,7 @@ import {dismissRounds, dismissSessionEvent, roundPanOf, useSessionEvents, useTol
 import {RulesIntroModal} from "../Rules/RulesIntroModal";
 import {useAppStore} from "../../AppSlice";
 import {useAuthStore} from "../../AuthSlice";
+import {BingoProvider} from "../bingo/BingoProvider";
 import {useNavigate, Outlet, useLocation} from "react-router";
 import {useTranslation} from "react-i18next";
 import type {TFunction} from "i18next";
@@ -76,7 +77,7 @@ export function MainScreen() {
                     onShowPrivately={onDashboard ? () => void navigate(`/${session.id}/history`) : undefined}
                 />
                 {title !== undefined && <PageHeader title={title} />}
-                <Outlet/>
+                <BingoProvider><Outlet/></BingoProvider>
             </main>
             <TabBar/>
         </div>
@@ -103,6 +104,7 @@ const PAGE_TITLES: [string, string][] = [
     ["/achievements", "toolbar.achievementsTitle"],
     ["/dashboard", "toolbar.dashboardTitle"],
     ["/profile", "profile.title"],
+    ["/bingo", "bingo.title"],
 ];
 
 /** The title of the session's page at `path`; the address of the session alone has none, it leads on to rolling. */

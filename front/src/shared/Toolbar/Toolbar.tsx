@@ -18,7 +18,7 @@ import { useGetUserProfile } from "../../api/generated/endpoints/users/users";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { JoinLinkButton } from "../JoinLink/JoinLink";
 import { BrandLogo } from "../BrandLogo/BrandLogo";
-import { IngredientIcon, PanIcon } from "../icons/DomainIcons";
+import { BingoIcon, IngredientIcon, PanIcon } from "../icons/DomainIcons";
 import { UserAvatar } from "../UserAvatar/UserAvatar";
 import { useSignOut } from "../useSignOut";
 import { useCurrentSession } from "../currentSession";
@@ -57,6 +57,7 @@ export function Toolbar() {
 
   const accountMenu: MenuProps["items"] = [
     { key: "profile", icon: <UserOutlined />, label: t("nav.profile"), onClick: () => void navigate(`/${session.id}/profile/${currentUser?.id ?? ""}`) },
+    { key: "bingo", icon: <BingoIcon />, label: t("bingo.title"), onClick: () => void navigate(`/${session.id}/bingo`) },
     { key: "settings", icon: <SettingOutlined />, label: t("nav.settings"), onClick: () => void navigate(`/${session.id}/settings`) },
     { key: "rules", icon: <ReadOutlined />, label: t("nav.rules"), onClick: () => void navigate("/rules") },
     { type: "divider" },

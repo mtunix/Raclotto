@@ -34,7 +34,14 @@
 }
 
 .dashboard-area-feed { grid-area: feed; }
-.dashboard-area-standings { grid-area: standings; }
+
+.dashboard-area-standings {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    grid-area: standings;
+}
+
 .dashboard-area-ingredients { grid-area: ingredients; }
 
 @media (width >= 992px) {

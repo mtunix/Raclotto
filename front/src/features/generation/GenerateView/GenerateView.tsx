@@ -14,6 +14,7 @@ import { RoundView } from "../RoundView";
 import { useTableRound } from "../round";
 import { useServedPan } from "../servedPan";
 import { UncheckedNotice } from "../UncheckedNotice";
+import { BingoHint } from "../BingoHint";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { useClassicRollCounts } from "./useClassicRollCounts";
 import { RollStage } from "./RollStage";
@@ -82,6 +83,7 @@ export function GenerateView() {
         <div className={styles.page} inert={state.phase === "rolling" || state.phase === "revealing"} onPointerDownCapture={onPointerDown}>
           <aside className={styles.side}>
             <IngredientOfTheHourCard sessionKey={sessionKey} optIn />
+            <BingoHint />
           </aside>
           <div className={styles.main}>
             <UncheckedNotice />
