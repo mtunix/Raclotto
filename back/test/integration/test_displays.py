@@ -37,7 +37,8 @@ class DisplaysTest(AppTest):
     def test_a_code_is_taken_however_it_is_typed(self):
         for typed in ("ACDEFH", "acdefh", " acd efh ", "ACD-EFH"):
             with self.subTest(typed):
-                display, _ = Displays(codes=lambda: "ACDEFH").open()
+                # Only once: a code that was still taken would be drawn again for ever.
+                display, _ = Displays(codes=iter(["ACDEFH"]).__next__).open()
 
                 self.assertIs(Displays().pair(self.ana, self.session, typed), display)
 
@@ -48,6 +49,7 @@ class DisplaysTest(AppTest):
         code = self.code(display)
         Displays().pair(self.ana, self.session, code)
 
+        self.assertEqual((display.code, display.code_expires_at), (None, None))
         with self.assertRaises(DisplayError):
             Displays().pair(self.ana, self.make_session("s2"), code)
 
