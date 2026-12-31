@@ -1301,7 +1301,7 @@
     "lostSince": "Keine Verbindung seit {{time}}"
   },
   "display": {
-    "thisIsAScreen": "Das hier ist ein Fernseher am Tisch? Koppeln",
+    "thisIsAScreen": "Ist das der Fernseher am Tisch? Koppeln",
     "screens": "Bildschirme",
     "description": "Zeig das Dashboard auf einem Fernseher, ohne dass sich dort jemand anmeldet. Öffne dort {{address}} und gib hier den Code ein, der erscheint.",
     "code": "Code vom Bildschirm",
@@ -1319,7 +1319,7 @@
     "hint": "Öffne {{address}} auf dem Fernseher. Den Code, der dort erscheint, gibst du in den Einstellungen der Session ein.",
     "enterCode": "Code eingeben",
     "waitingTitle": "Bildschirm koppeln",
-    "whereToType": "Gib diesen Code auf deinem Handy in den Einstellungen der Session unter „Bildschirme“ ein.",
+    "whereToType": "Wer die Session verwaltet, gibt diesen Code am Handy in den Einstellungen der Session unter „Bildschirme“ ein.",
     "opening": "Der Code kommt gleich.",
     "openFailed": "Gerade gibt es keinen Code. Gleich wird es noch einmal versucht.",
     "noScreen": "Doch kein Bildschirm? Zur App",

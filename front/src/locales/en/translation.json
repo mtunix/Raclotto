@@ -1301,7 +1301,7 @@
     "lostSince": "No connection since {{time}}"
   },
   "display": {
-    "thisIsAScreen": "Is this a TV at the table? Pair it",
+    "thisIsAScreen": "Is this the TV at the table? Pair it",
     "screens": "Screens",
     "description": "Show the dashboard on a TV without anybody signing in there. Open {{address}} on it and enter the code it shows here.",
     "code": "Code on the screen",
@@ -1319,7 +1319,7 @@
     "hint": "Open {{address}} on the TV. Enter the code it shows in the session's settings.",
     "enterCode": "Enter code",
     "waitingTitle": "Pair this screen",
-    "whereToType": "Enter this code on your phone, in the session's settings under “Screens”.",
+    "whereToType": "Whoever manages the session enters this code on their phone, in the session's settings under “Screens”.",
     "opening": "The code is on its way.",
     "openFailed": "There is no code right now. It will be tried again in a moment.",
     "noScreen": "Not a screen? Go to the app",
