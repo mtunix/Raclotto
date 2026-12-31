@@ -1309,7 +1309,6 @@
     "paired": "Bildschirm gekoppelt",
     "pairFailed": "Der Bildschirm ließ sich nicht koppeln.",
     "none": "Noch ist kein Bildschirm gekoppelt.",
-    "screen": "Bildschirm",
     "pairedBy": "Gekoppelt von {{name}} · {{when}}",
     "pairedAt": "Gekoppelt · {{when}}",
     "unpair": "Bildschirm entkoppeln",

@@ -7,7 +7,7 @@ import { useListDisplays } from "../../../api/generated/endpoints/displays/displ
 import type { DisplayDto, SessionDto } from "../../../api/generated/model";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
 import { useChange } from "../../../lib/api/useChange";
-import { formatWhen, useLanguage } from "../../../lib/language";
+import { formatDateTime, formatWhen, useLanguage } from "../../../lib/language";
 import { ConfirmDeleteButton } from "../../../shared/ConfirmDeleteButton";
 import { ItemList, ItemMeta, ItemRow } from "../../../shared/ItemList/ItemList";
 import { SCREENS, screens, tvAddress } from "../screens";
@@ -81,6 +81,7 @@ export function ScreensCard({ session }: { session: SessionDto }) {
                 empty={<Typography.Text type="secondary">{error ? t("display.loadFailed") : t("display.none")}</Typography.Text>}
                 renderItem={(display) => {
                     const when = formatWhen(display.paired_at, language);
+                    const at = formatDateTime(display.paired_at, language);
                     const how = display.paired_by
                         ? t("display.pairedBy", { when, name: display.paired_by.name })
                         : t("display.pairedAt", { when });
@@ -90,11 +91,11 @@ export function ScreensCard({ session }: { session: SessionDto }) {
                                 <ConfirmDeleteButton
                                     onConfirm={() => unpair(display)}
                                     icon={<DisconnectOutlined />}
-                                    label={`${t("display.unpair")}: ${how}`}
+                                    label={`${t("display.unpair")}: ${at}, ${how}`}
                                 />
                             }
                         >
-                            <ItemMeta avatar={<DesktopOutlined />} title={t("display.screen")} description={how} />
+                            <ItemMeta avatar={<DesktopOutlined />} title={<time dateTime={display.paired_at}>{at}</time>} description={how} />
                         </ItemRow>
                     );
                 }}

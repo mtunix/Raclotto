@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { mutate } from "swr";
 import type { DisplayDto } from "../../../api/generated/model";
 import { displays, session } from "../../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "../../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../../lib/api/transport";
+import { formatDateTime } from "../../../lib/language";
 import { renderRoute, settle } from "../../../testUtils";
 import { ScreensCard } from "./ScreensCard";
 
@@ -43,7 +44,7 @@ it("pairs the screen that shows the code, and then lists it", async () => {
     expect(field()).toHaveValue("ACD EFH");
     fireEvent.click(pairButton());
 
-    expect(await screen.findByText("display.screen")).toBeInTheDocument();
+    expect(await screen.findByText("display.pairedBy")).toBeInTheDocument();
     expect(fake.last("POST", "/displays/pair")?.body).toEqual({ session_key: session.key, code: "ACD EFH" });
     await waitFor(() => expect(field()).toHaveValue(""));
 });
@@ -76,4 +77,14 @@ it("unpairs a screen only on the second click", async () => {
     fireEvent.click(unpair());
 
     expect(await screen.findByText("display.none")).toBeInTheDocument();
+});
+
+it("tells screens apart by when they were paired, to the second, and by whom", async () => {
+    const times = ["2026-12-31T19:42:05", "2026-12-31T19:42:31"];
+    await open({ ...display, id: 1, paired_at: times[0] }, { ...display, id: 2, paired_at: times[1], paired_by: null });
+
+    const [first, second] = times.map((time) => screen.getByText(formatDateTime(time, undefined)).closest("li")!);
+    expect(first).toHaveTextContent("display.pairedBy");
+    expect(second).toHaveTextContent("display.pairedAt");
+    expect(within(first).getByRole("button").getAttribute("aria-label")).toContain(formatDateTime(times[0], undefined));
 });

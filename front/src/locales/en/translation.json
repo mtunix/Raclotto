@@ -1309,7 +1309,6 @@
     "paired": "Screen paired",
     "pairFailed": "The screen couldn't be paired.",
     "none": "No screen is paired yet.",
-    "screen": "Screen",
     "pairedBy": "Paired by {{name}} · {{when}}",
     "pairedAt": "Paired · {{when}}",
     "unpair": "Unpair screen",
