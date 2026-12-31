@@ -191,7 +191,7 @@ The server takes the place, the time and the like out of every profile picture. 
 did so are cleaned at the first start after the update, which takes some seconds longer. **The copy of the
 database from just before, in `instance/backups/`, and your own earlier backups still hold them as they were
 uploaded:** delete those once you are sure you won't go back. The database file and its `-wal` file no longer
-hold them, unless the log says `The WAL file may still hold pictures`; then the next start tries again.
+hold them, unless the log says `The database files may still hold pictures`; then the next start tries again.
 
 A picture that can't be cleaned, such as a GIF or a damaged file, stays as it is. Each start says how many
 there are, and for each the user's id and why:

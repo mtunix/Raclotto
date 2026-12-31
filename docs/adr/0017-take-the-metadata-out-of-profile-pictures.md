@@ -1,6 +1,6 @@
 # Take the metadata out of profile pictures
 
-- Status: accepted
+- Status: accepted; how the database file loses what was replaced superseded by 0033
 - Date: 2026-12-24
 
 ## Context

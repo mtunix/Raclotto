@@ -507,6 +507,18 @@ class CleanStoredOnFileTest(unittest.TestCase):
         self.assertEqual(self.files_with_the_secret(), [])
         self.assertEqual(self.path.with_name("raclotto.db-wal").stat().st_size, 0)
 
+    def test_a_start_that_dies_before_the_rebuild_leaves_it_to_the_next(self):
+        self.store(*(self.photo(colour) for colour in range(4)))
+        with patch("back.src.interactor.profile_pictures.wipe_traces", return_value=False):
+            self.clean()
+        self.dispose()
+        self.assertEqual(self.files_with_the_secret(), ["raclotto.db"])
+
+        self.assertEqual(self.clean(), [])
+
+        self.assertEqual(self.files_with_the_secret(), [])
+        self.assertEqual(self.execute("PRAGMA user_version"), [(0,)])
+
     def test_a_wal_that_cannot_be_emptied_is_said_and_tried_again_with_nothing_left_to_clean(self):
         self.killed_while_storing(self.photo())
         with closing(sqlite3.connect(self.path)) as reader, patch("back.src.driver.database._CHECKPOINT_SECONDS", 0):
@@ -514,7 +526,7 @@ class CleanStoredOnFileTest(unittest.TestCase):
             reader.execute("SELECT COUNT(*) FROM user").fetchone()
             messages = self.clean()
         self.assertEqual(len(messages), 2)
-        self.assertIn("The WAL file may still hold pictures", messages[1])
+        self.assertIn("The database files may still hold pictures", messages[1])
         self.assertEqual(self.files_with_the_secret(), ["raclotto.db-wal"])
 
         self.assertEqual(self.clean(), [])
