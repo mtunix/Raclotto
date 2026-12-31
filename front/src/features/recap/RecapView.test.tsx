@@ -47,6 +47,8 @@ it('names who won the last bingo, and says nothing of one that nobody won or pla
     const { unmount } = renderRecap(sessionRecap);
     const winners = await screen.findByRole('list', { name: 'bingo.winners' });
     expect(winners).toHaveTextContent(bingo.game!.winners[0].user.name);
+    // Nobody plays on in a session that is over.
+    expect(screen.queryByText(/bingo\.players/)).not.toBeInTheDocument();
     expect(fake.last('GET', '/bingo')?.query).toEqual({ session_key: sessionRecap.session.key });
     unmount();
 
