@@ -17,6 +17,7 @@ import { IngredientDisplay } from "../../shared/IngredientDisplay/IngredientDisp
 import { LoadingPage } from "../../shared/Loading/Loading";
 import { PanCardPhoto } from "../../shared/PanCard/PanCardPhoto";
 import { PanPhotoButton } from "../history/components/PanPhotoButton";
+import { RecapBingo } from "./RecapBingo";
 import { RecapImageButtons } from "./RecapImageButtons";
 import "./RecapView.css";
 import { EmptyState } from "../../shared/EmptyState/EmptyState";
@@ -210,6 +211,8 @@ export function RecapView() {
                     {!recap.best_pan && <Text type="secondary">{t("recap.nothingRated")}</Text>}
                 </>
             )}
+
+            <RecapBingo sessionKey={sessionKey} />
 
             <Card title={t("recap.participants")} className="mt-24">
                 <Table

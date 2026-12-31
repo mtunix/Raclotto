@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useAuthStore } from '../../AuthSlice';
 import type { SessionRecapDto } from '../../api/generated/model';
-import { me, sessionRecap } from '../../lib/api/__fixtures__/backendResponses';
+import { bingo, me, sessionRecap } from '../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { currentPath, renderRoutes, settle, setViewportWidth } from '../../testUtils';
@@ -11,7 +11,7 @@ let fake: FakeTransport;
 let previous: Transport;
 
 beforeEach(() => {
-    fake = new FakeTransport();
+    fake = new FakeTransport().on('GET', '/bingo', { game: null });
     previous = setTransport(fake);
 });
 
@@ -40,6 +40,24 @@ it('shows the best and the boldest pan and ranks the participants by XP', async 
         expect(within(rows[rank]).getByText(participant.user.name)).toBeInTheDocument();
     });
     expect(within(rows[0]).getAllByRole('cell')[0]).toHaveTextContent(/^1$/);
+});
+
+it('names who won the last bingo, and says nothing of one that nobody won or played', async () => {
+    fake.on('GET', '/bingo', bingo);
+    const { unmount } = renderRecap(sessionRecap);
+    const winners = await screen.findByRole('list', { name: 'bingo.winners' });
+    expect(winners).toHaveTextContent(bingo.game!.winners[0].user.name);
+    expect(fake.last('GET', '/bingo')?.query).toEqual({ session_key: sessionRecap.session.key });
+    unmount();
+
+    for (const game of [null, { ...bingo.game!, winners: [] }]) {
+        fake.on('GET', '/bingo', { game });
+        const { unmount: leave } = renderRecap(sessionRecap);
+        await screen.findByText(sessionRecap.session.name);
+        await settle();
+        expect(screen.queryByText('bingo.title')).not.toBeInTheDocument();
+        leave();
+    }
 });
 
 it('puts the figures under the name on a phone, so the table fits without scrolling', async () => {

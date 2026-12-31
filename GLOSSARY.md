@@ -238,8 +238,8 @@ Code: `cheese_level`, `rolled_cheese`. UI: "Roll Cheese", "Cheese Level".
 **Bingo game**:
 A game beside the rolls, at most one a session, started by whoever manages it. Everybody has a card, and every rolled pan
 marks its ingredients on all of them. The first full line wins, and the game goes on for the others. A new game replaces
-the old one, a closed session keeps its last.
-Code: `Bingo`, `BingoGame`, `startBingo`, `getBingo`, `BingoDto`; `BingoProvider`, `useBingo`. UI: "Bingo".
+the old one, a closed session keeps its last, and its recap names who won it.
+Code: `Bingo`, `BingoGame`, `startBingo`, `getBingo`, `BingoDto`; `useHeldBingo`, `useBingo`. UI: "Bingo".
 _Avoid_: round (that is a roll for the table)
 
 **Bingo card**:
