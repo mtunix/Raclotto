@@ -15,7 +15,6 @@ describe("draftOf", () => {
       sweet: false,
       category: "vegetarian",
       allergens: { histamine: false, gluten: false, fructose: false, lactose: false, nuts: false, egg: false, shellfish: false },
-      allergensChecked: false,
       traits: [],
     });
   });
@@ -35,7 +34,7 @@ describe("draftOf", () => {
 });
 
 describe("bodyOf", () => {
-  it("sends the category as one flag each, and every allergen", () => {
+  it("sends the category as one flag each, and every allergen as checked", () => {
     const body = bodyOf({ ...draftOf(null, IngredientType.FILL), name: "Tuna", category: "fish" });
 
     expect(body).toEqual({
@@ -55,14 +54,14 @@ describe("bodyOf", () => {
       nuts: false,
       egg: false,
       shellfish: false,
-      allergens_checked: false,
+      allergens_checked: true,
       traits: [],
     });
   });
 });
 
 describe("traitPatch", () => {
-  const draft = { ...draftOf(aioli, IngredientType.FILL), allergensChecked: true };
+  const draft = draftOf(aioli, IngredientType.FILL);
 
   it("enters the allergen egg with the trait egg, and leaves it when the trait goes", () => {
     const egg = { ...draft, ...traitPatch(draft, "egg", true) };
@@ -82,7 +81,7 @@ describe("changesOf", () => {
   const cheese = { ...aioli, nuts: true, allergens_checked: true };
   const draft = draftOf(cheese, IngredientType.FILL);
 
-  it("sends only what the user changed, the category as a whole", () => {
+  it("sends only what the user changed, the category as a whole, and no check for what is not on the label", () => {
     expect(changesOf(draft, cheese)).toEqual({});
     expect(changesOf({ ...draft, spicy: 2, category: "fish" }, cheese)).toEqual({
       spicy: 2,
@@ -91,8 +90,6 @@ describe("changesOf", () => {
       vegan: false,
       fish: true,
     });
-    const egg = { ...draft, name: "Mayo", allergens: { ...draft.allergens, egg: true }, allergensChecked: false };
-    expect(changesOf(egg, cheese)).toEqual({ name: "Mayo", egg: true, allergens_checked: false });
   });
 
   it("sends the traits as a whole, and only when one changed", () => {
@@ -102,25 +99,43 @@ describe("changesOf", () => {
     expect(changesOf({ ...draft, traits: ["cheese", "dough"] }, tagged)).toEqual({ traits: ["cheese", "dough"] });
   });
 
-  it("sends a check with the version the form was filled from", () => {
-    const changes = changesOf({ ...draft, name: "Mayo", allergens: { ...draft.allergens, lactose: false } }, cheese);
+  it.each([true, false])("sends another name or allergen as a check of the version in the form (checked before: %s)", (checked) => {
+    const before = { ...cheese, allergens_checked: checked };
+    const check = { allergens_checked: true, label_version: before.label_version };
 
-    expect(changes).toEqual({ name: "Mayo", lactose: false, allergens_checked: true, label_version: cheese.label_version });
+    expect(changesOf({ ...draft, name: "Mayo" }, before)).toEqual({ name: "Mayo", ...check });
+    expect(changesOf({ ...draft, allergens: { ...draft.allergens, egg: true } }, before)).toEqual({ egg: true, ...check });
+    expect(changesOf({ ...draft, allergens: { ...draft.allergens, nuts: false } }, before)).toEqual({ nuts: false, ...check });
+  });
+
+  it("never checks what nobody has checked for a change beside the label, or a blank in the name", () => {
+    const unchecked = { ...cheese, allergens_checked: false };
+
+    for (const change of [{ spicy: 2 }, { sweet: true }, { wildcard: true }, { category: "fish" as const }, { type: IngredientType.FILL }, { traits: ["cheese" as const] }, { name: `${cheese.name} ` }]) {
+      expect(changesOf({ ...draft, ...change }, unchecked)).not.toHaveProperty("allergens_checked");
+    }
+  });
+
+  it("takes the egg of a trait for no word about the other allergens, but keeps a check that was there", () => {
+    const egg = { ...draft, ...traitPatch(draft, "egg", true) };
+
+    expect(changesOf(egg, { ...cheese, allergens_checked: false })).toEqual({ traits: ["egg"], egg: true });
+    expect(changesOf(egg, cheese)).toMatchObject({ traits: ["egg"], egg: true, allergens_checked: true });
   });
 });
 
 describe("rebase", () => {
   const draft = draftOf(pork, IngredientType.FILL);
-  const mine = { ...draft, spicy: 3, allergens: { ...draft.allergens, egg: true }, allergensChecked: true };
+  const mine = { ...draft, spicy: 3, allergens: { ...draft.allergens, egg: true } };
 
-  it("keeps the user's changes and their check while the label is the same", () => {
+  it("keeps the user's changes while the label is the same", () => {
     expect(rebase(mine, pork, { ...pork, sweet: true, spicy: 1 })).toEqual({ ...mine, sweet: true });
   });
 
-  it("puts the user's allergens on top of someone else's and asks for a new check", () => {
+  it("puts the user's allergens on top of someone else's", () => {
     const rebased = rebase(mine, pork, { ...pork, name: "Peanut sauce", nuts: true, label_version: "theirs" });
 
-    expect(rebased).toMatchObject({ name: "Peanut sauce", spicy: 3, allergensChecked: false });
+    expect(rebased).toMatchObject({ name: "Peanut sauce", spicy: 3 });
     expect(rebased.allergens).toMatchObject({ egg: true, nuts: true, gluten: false });
   });
 
@@ -138,22 +153,15 @@ describe("rebase", () => {
     expect(rebase(change, tagged, { ...tagged, traits: ["cheese", "butter"] }).traits).toEqual(["chili", "butter"]);
   });
 
-  it("puts the allergen egg back on, unchecked, when someone else made it an egg", () => {
+  it("puts the allergen egg back on when someone else made it an egg", () => {
     const eggy = { ...pork, egg: true };
-    const unticked = { ...draftOf(eggy, IngredientType.FILL), allergensChecked: true };
+    const unticked = draftOf(eggy, IngredientType.FILL);
     unticked.allergens = { ...unticked.allergens, egg: false };
 
     const rebased = rebase(unticked, eggy, { ...eggy, traits: ["egg"] });
 
-    expect(rebased).toMatchObject({ traits: ["egg"], allergensChecked: false });
+    expect(rebased.traits).toEqual(["egg"]);
     expect(rebased.allergens.egg).toBe(true);
-  });
-
-  it("takes over someone else's check only as they left it", () => {
-    const checked = { ...pork, nuts: true, allergens_checked: true, label_version: "theirs" };
-
-    expect(rebase(draft, pork, checked).allergensChecked).toBe(true);
-    expect(rebase(mine, pork, checked).allergensChecked).toBe(false);
   });
 });
 
@@ -184,18 +192,47 @@ describe("useIngredientDraft", () => {
     expect(result.current.draft).toEqual(draftOf(aioli, IngredientType.FILL));
   });
 
-  it("takes the check back when the name or an allergen changes, not for anything else", () => {
-    const checked = { ...pork, allergens_checked: true };
-    const { result } = render({ open: true, ingredient: checked, type: IngredientType.FILL });
+  afterEach(() => void vi.useRealTimers());
 
-    act(() => result.current.change({ spicy: 1 }));
-    expect(result.current.draft.allergensChecked).toBe(true);
-    act(() => result.current.change({ name: "Bacon" }));
-    expect(result.current.draft.allergensChecked).toBe(false);
+  const { allergens } = draftOf(pork, IngredientType.FILL);
 
-    act(() => result.current.change({ allergensChecked: true }));
-    act(() => result.current.change({ allergens: { ...result.current.draft.allergens, egg: true } }));
-    expect(result.current.draft.allergensChecked).toBe(false);
+  it("checks nothing for an allergen tapped on and off again", () => {
+    const { result } = render({ open: true, ingredient: pork, type: IngredientType.FILL });
+
+    act(() => result.current.change({ allergens: { ...allergens, egg: true } }));
+    act(() => result.current.change({ allergens }));
+
+    expect(result.current.changes).toEqual({});
+  });
+
+  it("still checks what the user stated once the stored ingredient says it too, but not for whoever only looked", () => {
+    const now = { ...pork, egg: true, label_version: "now" };
+    for (const stated of [true, false]) {
+      const { result, rerender } = render({ open: true, ingredient: pork, type: IngredientType.FILL });
+      if (stated) act(() => result.current.change({ allergens: { ...allergens, egg: true } }));
+
+      rerender({ open: true, ingredient: now, type: IngredientType.FILL });
+
+      expect(result.current.changes).toEqual(stated ? { allergens_checked: true, label_version: "now" } : {});
+      // Nothing is left to say when someone else has checked it.
+      rerender({ open: true, ingredient: { ...now, allergens_checked: true }, type: IngredientType.FILL });
+      expect(result.current.changes).toEqual({});
+    }
+  });
+
+  it("can't be saved in the moment someone else's label comes into view", () => {
+    vi.useFakeTimers();
+    const { result, rerender } = render({ open: true, ingredient: pork, type: IngredientType.FILL });
+    expect(result.current.readable).toBe(true);
+
+    rerender({ open: true, ingredient: { ...pork, nuts: true, label_version: "theirs" }, type: IngredientType.FILL });
+    expect(result.current.readable).toBe(false);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(result.current.readable).toBe(true);
+
+    // What isn't on the label holds nobody up.
+    rerender({ open: true, ingredient: { ...pork, nuts: true, sweet: true, label_version: "theirs" }, type: IngredientType.FILL });
+    expect(result.current.readable).toBe(true);
   });
 
   it("reports a missing name once it was changed or a save was tried", () => {

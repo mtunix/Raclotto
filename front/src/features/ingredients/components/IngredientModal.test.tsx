@@ -12,6 +12,9 @@ type ModalProps = ComponentProps<typeof IngredientModal>;
 
 const [, pork, aioli] = ingredientsForUser;
 
+/** Saved in the form, which counts as a check. */
+const checkOf = ({ label_version }: IngredientForUserDto) => ({ allergens_checked: true, label_version });
+
 const nothingTicked = {
     wildcard: false,
     sweet: false,
@@ -26,7 +29,7 @@ const nothingTicked = {
     nuts: false,
     egg: false,
     shellfish: false,
-    allergens_checked: false,
+    allergens_checked: true,
     traits: [],
 };
 
@@ -276,73 +279,45 @@ describe('editing', () => {
         press('common.save');
 
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(pork, { name: 'Bacon', histamine: true });
+        expect(onSave).toHaveBeenCalledWith(pork, { name: 'Bacon', histamine: true, ...checkOf(pork) });
         expect(await screen.findByText('ingredient.updated')).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('marks the ingredient as checked, and unticks that when an allergen changes', async () => {
+    it('says that what is tapped counts, and asks for no word on it', () => {
         renderEdit(aioli);
-        const checked = () => within(dialog()).getByRole('checkbox', { name: 'ingredient.allergensChecked' });
-        expect(checked()).not.toBeChecked();
 
-        fireEvent.click(checked());
-        fireEvent.click(chip('nuts'));
-        expect(checked()).not.toBeChecked();
-        fireEvent.click(checked());
+        expect(within(dialog()).getByText('ingredient.allergensCount')).toBeInTheDocument();
+        expect(within(dialog()).getAllByRole('checkbox')).toHaveLength(2);
+        expect(within(dialog()).getByRole('checkbox', { name: 'ingredient.wildcard' })).toBeInTheDocument();
+        expect(within(dialog()).getByRole('checkbox', { name: 'ingredient.sweet' })).toBeInTheDocument();
+    });
+
+    it('checks nothing when only the spiciness of an unchecked ingredient changes', async () => {
+        renderEdit({ ...aioli, spicy: 0 });
+
+        spiceUp();
         press('common.save');
 
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(aioli, { nuts: true, allergens_checked: true, label_version: aioli.label_version });
+        expect(onSave.mock.lastCall?.[1]).toEqual({ spicy: 1 });
     });
 
     it('enters the allergen with the trait egg, says so, and keeps it on', async () => {
         renderEdit({ ...aioli, allergens_checked: true });
-        const checked = () => within(dialog()).getByRole('checkbox', { name: 'ingredient.allergensChecked' });
         const traits = within(within(dialog()).getByRole('group', { name: 'ingredient.countsAs' }));
         expect(chip('egg')).toHaveAttribute('aria-pressed', 'false');
 
         fireEvent.click(traits.getByRole('button', { name: 'traits.egg' }));
 
-        expect(traits.getByRole('status')).toHaveTextContent('ingredient.eggEntersAllergen ingredient.confirmCheckAgain');
+        expect(traits.getByRole('status')).toHaveTextContent('ingredient.eggEntersAllergen');
         expect(chip('egg')).toHaveAttribute('aria-pressed', 'true');
         expect(chip('egg')).toBeDisabled();
-        expect(checked()).not.toBeChecked();
         // The trait must not look like the allergen of that name.
         expect(traits.getByRole('button', { name: 'traits.egg' })).not.toHaveClass('tag-color-egg');
         press('common.save');
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave.mock.lastCall?.[1]).toEqual({ traits: ['egg'], egg: true, allergens_checked: false });
-    });
-
-    it.each([
-        ['a new ingredient', () => renderAdd()],
-        ['a stored one', () => renderEdit(aioli)],
-    ])('says that the trait egg took back the check just ticked for %s', (_, render) => {
-        render();
-        const check = () => within(dialog()).getByRole('checkbox', { name: 'ingredient.allergensChecked' });
-        const traits = within(within(dialog()).getByRole('group', { name: 'ingredient.countsAs' }));
-        const again = 'ingredient.confirmCheckAgain';
-        fireEvent.click(check());
-
-        fireEvent.click(traits.getByRole('button', { name: 'traits.egg' }));
-
-        expect(check()).not.toBeChecked();
-        expect(traits.getByRole('status')).toHaveTextContent(`ingredient.eggEntersAllergen ${again}`);
-        fireEvent.click(check());
-        expect(traits.getByRole('status')).not.toHaveTextContent(again);
-        fireEvent.click(check());
-        expect(traits.getByRole('status')).not.toHaveTextContent(again);
-    });
-
-    it('asks for no new check with the trait egg when there was none', () => {
-        renderAdd();
-        const traits = within(within(dialog()).getByRole('group', { name: 'ingredient.countsAs' }));
-
-        fireEvent.click(traits.getByRole('button', { name: 'traits.egg' }));
-
-        expect(traits.getByRole('status')).toHaveTextContent('ingredient.eggEntersAllergen');
-        expect(traits.getByRole('status')).not.toHaveTextContent('ingredient.confirmCheckAgain');
+        expect(onSave.mock.lastCall?.[1]).toEqual({ traits: ['egg'], egg: true, ...checkOf(aioli) });
     });
 
     it('starts over from the ingredient when reopened', async () => {
@@ -373,7 +348,7 @@ describe('editing', () => {
         typeName('Mayo');
         press('common.save');
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo' });
+        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo', ...checkOf(aioli) });
     });
 
     it('starts from the other ingredient when closed and opened on it', async () => {
@@ -386,7 +361,7 @@ describe('editing', () => {
         typeName('Mayo');
         press('common.save');
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo' });
+        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo', ...checkOf(aioli) });
     });
 
     it('opens empty for adding after an edit', async () => {

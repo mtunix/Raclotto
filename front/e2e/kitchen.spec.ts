@@ -6,7 +6,10 @@ test("fills a new session's kitchen from the suggestions, all of it unchecked", 
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: t("kitchen.all") }).click();
   await dialog.getByRole("button", { name: /\d/ }).click();
-  await expect(dialog.getByText(t("kitchen.addedSuggestionsHint"))).toBeVisible();
+  // Before that, the only button to close it is the one that gives up.
+  await expect(dialog.locator(".add-several-done")).toBeVisible();
+  await dialog.getByRole("button", { name: t("common.close") }).last().click();
+  await expect(dialog).toBeHidden();
 
   const added = await (await api(page)).get<{ name: string; allergens_checked: boolean; shellfish: boolean; egg: boolean }[]>(
     "/ingredients", { session_key: session.key },
@@ -14,7 +17,4 @@ test("fills a new session's kitchen from the suggestions, all of it unchecked", 
   expect(added.length).toBeGreaterThan(35);
   expect(added.filter((ingredient) => ingredient.allergens_checked)).toEqual([]);
   expect(added.find(({ name }) => name === t("starter.prawns"))).toMatchObject({ shellfish: true, egg: false });
-
-  await dialog.getByRole("button", { name: t("kitchen.checkNow") }).click();
-  await expect(page.getByRole("dialog").getByText(t("ingredient.reviewIntro"))).toBeVisible();
 });

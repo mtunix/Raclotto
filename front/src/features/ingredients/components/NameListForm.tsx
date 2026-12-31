@@ -5,6 +5,7 @@ import { IngredientType } from "../../../api/generated/model";
 import { CATEGORIES, type Category, isCategory } from "../../../model/diet";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import { ExclusiveTagChipGroup } from "../../../shared/TagChipGroup";
+import { useAvoidsAllergen } from "../../../shared/useAvoidsAllergen";
 import { type Choices, isChosen, type ListedName, MAX_LISTED, withChoice } from "../nameList";
 
 /** What the user typed and chose, as `AddSeveralModal` keeps it. */
@@ -26,6 +27,7 @@ const categoryOptions = CATEGORIES.map((name) => ({ name, key: `tags.${name}` })
 /** Names one per line, what they all are, and a preview of what of it will be added. */
 export function NameListForm({ draft, listed, onChange }: NameListFormProps) {
     const { t } = useTranslation();
+    const avoidsAllergen = useAvoidsAllergen();
     const id = useId();
     const tooMany = listed.length > MAX_LISTED;
 
@@ -86,7 +88,7 @@ export function NameListForm({ draft, listed, onChange }: NameListFormProps) {
                             </li>
                         ))}
                     </ul>
-                    <Typography.Text type="secondary">{t("kitchen.uncheckedHint")}</Typography.Text>
+                    {avoidsAllergen && <Typography.Text type="secondary">{t("kitchen.uncheckedHint")}</Typography.Text>}
                 </div>
             )}
         </Form>

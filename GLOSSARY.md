@@ -136,7 +136,7 @@ _Avoid_: preset, template, default ingredients
 
 **Available**:
 Whether rolls may draw an ingredient. Deleting an ingredient makes it unavailable; it stays in the
-catalog and in its pans. Refilling makes it available again, unchecked.
+catalog and in its pans. Refilling makes it available again, checked or not as it was.
 Code: `available`, `deleteIngredient`, `refillIngredient`. UI: "Unavailable", "Mark unavailable",
 "Make available again".
 
@@ -170,12 +170,14 @@ Code: the substance flags (`SUBSTANCES` in `diet.py`). UI: "Allergens", "Contain
 _Avoid_: intolerance (that is the user's side, see Diet)
 
 **Checked**:
-Someone read the list of ingredients, or knows the ingredient where there is no package, and marked every
-allergen it contains or may contain; anyone signed in may. A check names the version of the label it is
-based on (`label_version`) and fails if that has changed. Another name, another allergen or a refill takes
-it back. It says somebody looked, not that the ingredient suits anyone.
-Code: `allergens_checked`, `settle_check`, `settle_import`, `useAllergenReview`. UI: "Not checked
-for allergens", "Check for allergens".
+Someone said of every allergen whether the ingredient contains it or may contain it; anyone signed in may. Whoever
+adds an ingredient in the form does, and so does whoever gives it another name or allergen there, or goes through the
+review. What comes from the starter list, a list of names or a file is unchecked. A check names the version of the
+label it is based on (`label_version`) and fails if that has changed. Another name or allergen from elsewhere takes it
+back, a refill doesn't. It says what somebody entered, not that the ingredient suits anyone. Only whoever avoids an
+allergen hears of checks, and whoever rolls a round for them.
+Code: `allergens_checked`, `settle_check`, `settle_import`, `changesOf` (`ingredientDraft.ts`), `useAllergenReview`,
+`useAvoidsAllergen`. UI: "Not checked for allergens", "Check for allergens".
 _Avoid_: safe, free of, verified
 
 **Trait**:

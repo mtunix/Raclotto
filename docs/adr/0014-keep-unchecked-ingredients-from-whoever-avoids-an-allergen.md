@@ -1,7 +1,8 @@
 # Keep unchecked ingredients from whoever avoids an allergen
 
 - Status: accepted; narrows the last consequence of
-  [0001](0001-diet-is-the-one-translation-between-categories-and-diets.md)
+  [0001](0001-diet-is-the-one-translation-between-categories-and-diets.md); what counts as a check, a refill and who
+  hears of checks narrowed by [0034](0034-take-what-the-form-says-for-a-check.md)
 - Date: 2026-12-23
 
 ## Context

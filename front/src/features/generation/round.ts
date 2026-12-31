@@ -108,6 +108,8 @@ export interface TableRound {
   outcome: RoundOutcome | null;
   /** Who another round got a pan whose answer got lost, found out instead of rolling the one just asked for. */
   earlier: number[] | null;
+  /** Whether nobody asked for could get a pan before somebody checks ingredients for allergens. */
+  awaitsCheck: boolean;
   pending: boolean;
   roll: (userIds: number[], options: RollPanBody) => void;
   /** Rolls for one the round had nothing for, and adds to its outcome. */
@@ -116,8 +118,8 @@ export interface TableRound {
   clear: () => void;
 }
 
-type Shown = Pick<TableRound, "outcome" | "earlier">;
-const NOTHING_SHOWN: Shown = { outcome: null, earlier: null };
+type Shown = Pick<TableRound, "outcome" | "earlier" | "awaitsCheck">;
+const NOTHING_SHOWN: Shown = { outcome: null, earlier: null, awaitsCheck: false };
 
 /** Rolling a round. Its outcome stays until put away, also while whoever rolled checks ingredients on another page. */
 export function useTableRound(sessionKey: string): TableRound {
@@ -137,7 +139,7 @@ export function useTableRound(sessionKey: string): TableRound {
         skipped: [...(before?.skipped ?? []).filter(({ user }) => !userIds.includes(user.id)), ...round.skipped],
         alreadyRolled,
       };
-      show({ outcome, earlier: null });
+      show({ ...NOTHING_SHOWN, outcome });
       void report({ type: "roundRolled", sessionKey, round });
     };
     return rollRound({ ...options, round_id: id, user_ids: userIds }, { session_key: sessionKey }).then(
@@ -150,13 +152,14 @@ export function useTableRound(sessionKey: string): TableRound {
         }
         // Refused, so nothing was rolled.
         if (code !== undefined) forget();
+        if (code === ApiErrorCode.round_unchecked) show({ ...NOTHING_SHOWN, outcome: before, awaitsCheck: true });
         throw error;
       },
     );
   };
 
   const send = (userIds: number[], options: RollPanBody, before: RoundOutcome | null) => {
-    show({ outcome: before, earlier: null });
+    show({ ...NOTHING_SHOWN, outcome: before });
     const roll = (): Promise<void> => {
       const kept = unanswered(sessionKey);
       if (kept === undefined) return rollNow(ask(sessionKey, userIds, options), before);
@@ -167,7 +170,7 @@ export function useTableRound(sessionKey: string): TableRound {
         // By then there may be one that another tab asked for.
         if (!earlier.rolled) return roll();
         const skipped = before?.skipped.filter(({ user }) => !earlier.user_ids.includes(user.id)) ?? [];
-        show({ outcome: before && { ...before, skipped }, earlier: earlier.user_ids });
+        show({ ...NOTHING_SHOWN, outcome: before && { ...before, skipped }, earlier: earlier.user_ids });
         void report({ type: "roundRolled", sessionKey, round: { pans: [], skipped: [] } });
       });
     };

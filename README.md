@@ -89,8 +89,8 @@ package settings, or run `docker login ghcr.io` on the server with a token that 
 
 - **Update:** `docker compose pull && docker compose up -d`. The app migrates its database when it
   starts, and [copies it first](#undoing-a-migration). After the update that brings the allergen
-  check, no ingredient counts as checked: until someone goes through them under "Ingredients",
-  whoever avoids an allergen can't roll. Everyone else rolls as before. Nuts, egg and shellfish are new, and
+  check, no ingredient counts as checked: whoever avoids an allergen can't roll until they have gone
+  through them under "Ingredients". Everyone else rolls as before. Nuts, egg and shellfish are new, and
   every existing user starts as tolerating them: whoever avoids one has to enter it in their settings after
   the update, or they keep getting it. The app tells each of them once, inside a session.
 - **Pin or roll back:** set `RACLOTTO_IMAGE=ghcr.io/mtunix/raclotto:2026.01` in `.env`, then

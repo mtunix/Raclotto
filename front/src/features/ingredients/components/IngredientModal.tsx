@@ -77,7 +77,7 @@ export function IngredientModal(props: IngredientModalProps) {
     const { pending: loading, run } = useChange();
     const editing = props.mode === 'edit' ? props.ingredient ?? null : null;
     const newType = props.initialType ?? (props.context === 'sauces' ? IngredientType.SAUCE : IngredientType.FILL);
-    const { draft, body, changes, nameMissing, categoryMissing, checkDropped, changedMeanwhile, marked, refuse, change, check } = useIngredientDraft(props.visible, editing, newType);
+    const { draft, body, changes, nameMissing, categoryMissing, changedMeanwhile, readable, marked, refuse, change, check } = useIngredientDraft(props.visible, editing, newType);
 
     // Editing one whose name was there twice before is no news.
     const renamed = editing === null || sameName(draft.name) !== sameName(editing.name);
@@ -135,7 +135,7 @@ export function IngredientModal(props: IngredientModalProps) {
                     key="save" 
                     type="primary" 
                     loading={loading} 
-                    disabled={categoryMissing}
+                    disabled={categoryMissing || !readable}
                     onClick={handleSave}
                 >
                     {props.mode === 'edit' ? t("common.save") : t("common.create")}
@@ -200,13 +200,7 @@ export function IngredientModal(props: IngredientModalProps) {
                     />
                     {allergensBy(draft.traits).length > 0 && <Typography.Text type="secondary">{t("ingredient.eggStays")}</Typography.Text>}
                     <Typography.Text type="secondary">{t("ingredient.unlistedAllergens")}</Typography.Text>
-                    <Checkbox
-                        checked={draft.allergensChecked}
-                        onChange={(e) => change({ allergensChecked: e.target.checked })}
-                        className="ingredient-modal-check"
-                    >
-                        {t("ingredient.allergensChecked")}
-                    </Checkbox>
+                    <Typography.Text>{t("ingredient.allergensCount")}</Typography.Text>
                 </Section>
 
                 <Section title={t("ingredient.additionalProperties")} last>
@@ -243,7 +237,6 @@ export function IngredientModal(props: IngredientModalProps) {
                     <TraitPicker
                         traits={draft.traits}
                         onChange={(trait, on) => change(traitPatch(draft, trait, on))}
-                        checkDropped={checkDropped}
                     />
                 </Section>
             </div>

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { IngredientForUserDto } from "../../../api/generated/model";
 import { useChange } from "../../../lib/api/useChange";
 import { IngredientArt } from "../../../shared/ingredientArt/IngredientArt";
+import { useAvoidsAllergen } from "../../../shared/useAvoidsAllergen";
 import { ingredientCatalog } from "../ingredientCatalog";
 import { picturedStarter, type Starter, starterGroups, type StarterKey, STARTERS, usedUpStarters } from "../starterList";
 
@@ -80,6 +81,7 @@ function AlreadyThere({ kitchen, sessionKey, left }: { kitchen: IngredientForUse
 /** The starter list to tick, each group as a whole too. */
 export function StarterPicker({ kitchen, sessionKey, picked, onPick }: StarterPickerProps) {
     const { t } = useTranslation();
+    const avoidsAllergen = useAvoidsAllergen();
     const id = useId();
     const groups = starterGroups(kitchen);
     const offered = groups.flatMap(({ starters }) => starters.map(({ key }) => key));
@@ -96,7 +98,13 @@ export function StarterPicker({ kitchen, sessionKey, picked, onPick }: StarterPi
 
     return (
         <>
-            <Alert type="info" showIcon role="presentation" title={t("kitchen.suggestionsHint")} />
+            <Alert
+                type="info"
+                showIcon
+                role="presentation"
+                title={t("kitchen.suggestionsHint")}
+                description={avoidsAllergen && t("kitchen.suggestionsUnchecked")}
+            />
             <Flex wrap gap={8}>
                 <Button onClick={() => onPick(offered, true)}>{t("kitchen.all")}</Button>
                 <Button onClick={() => onPick(offered, false)}>{t("kitchen.none")}</Button>

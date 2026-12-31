@@ -146,6 +146,8 @@ it('rolls a copy of a pan after asking, which earns no XP', async () => {
 
     fireEvent.click(within(card).getByText('history.iWantThisToo'));
     const confirm = await screen.findByRole('dialog');
+    // Nothing of allergens and checks, since this user avoids none.
+    expect(within(confirm).getByText('history.cloneConfirmMessage')).toBeInTheDocument();
     fireEvent.click(within(confirm).getByText('OK'));
 
     await waitFor(() => expect(fake.last('POST', '/pans')).toBeDefined());
@@ -163,12 +165,13 @@ it('says which ingredients keep a copy from the user until they close that', asy
             response: { status: 409, data: { errors: [{ code: ApiErrorCode.not_tolerated, refused: { not_tolerated: ['Walnut'], unchecked: ['Potato'] } }] } },
         });
     });
+    useAuthStore.setState({ user: { ...me, nuts: false } });
     renderHistory();
     const card = await screen.findByText(newest.name as string).then(() => cardOf(newest.name as string));
 
     fireEvent.click(within(card).getByText('history.iWantThisToo'));
     const confirm = await screen.findByRole('dialog');
-    expect(within(confirm).getByText('history.cloneConfirmMessage')).toBeInTheDocument();
+    expect(within(confirm).getByText('history.cloneConfirmMessage history.cloneConfirmAllergens')).toBeInTheDocument();
     fireEvent.click(within(confirm).getByText('OK'));
 
     const names = await screen.findByText('common.refusedNotTolerated common.refusedUnchecked');

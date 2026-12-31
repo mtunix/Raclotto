@@ -138,12 +138,30 @@ it("keeps who is unticked, and ticks a newcomer", async () => {
   expect(await box("Ben")).not.toBeChecked();
 });
 
-it("tells the host who got no pan, and leads to the ingredients that lack a check", async () => {
+/** The review opens in place: the kitchen offers none to a host who avoids no allergen. */
+async function reviewsInPlace() {
+  fireEvent.click(await screen.findByRole("button", { name: "ingredient.reviewTitle" }));
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText("ingredient.reviewIntro")).toBeInTheDocument();
+  expect(dialog.getByRole("heading", { level: 3 })).not.toBeEmptyDOMElement();
+}
+
+it("tells the host who got no pan, and lets them check the ingredients", async () => {
   await openRound();
   fireEvent.click(rollButton());
 
   expect(await screen.findByText("round.skippedUnchecked")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "generate.checkThem" })).toBeInTheDocument();
+  await reviewsInPlace();
+});
+
+it("lets the host check the ingredients when nobody can get a pan before", async () => {
+  fake.on("POST", "/pans/round", refusal(409, "round_unchecked"));
+  await openRound();
+  expect(screen.queryByText("round.awaitsCheck")).not.toBeInTheDocument();
+  fireEvent.click(rollButton());
+
+  expect(await screen.findByText("round.awaitsCheck")).toBeInTheDocument();
+  await reviewsInPlace();
 });
 
 it("offers no check where none would help", async () => {
@@ -152,7 +170,7 @@ it("offers no check where none would help", async () => {
   fireEvent.click(rollButton());
 
   expect(await screen.findByText("round.skipped")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "generate.checkThem" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "ingredient.reviewTitle" })).not.toBeInTheDocument();
 });
 
 it("names nobody by their picture's initial, and sorts numbers as numbers", async () => {
