@@ -110,6 +110,7 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
 
   test("the party's feed cuts off neither where something happened nor what", async ({ page }) => {
+    await page.goto("/");
     const backend = await api(page);
     const create = (name: string) => backend.post<{ id: number }>("/sessions", { name: long(name) });
     const [kitchen, garden] = [await create("Kitchen"), await create("Garden")];
