@@ -599,3 +599,18 @@ class RoundTest(BingoTest):
         self.assertGreater(len(apart[2]), 1, "or the test proves nothing")
         self.assertEqual({name for name, keys in apart[1].items() if "bingo" in keys}, {name for name, _ in apart[2]})
         self.assertEqual(played(one_transaction=True), apart)
+
+    def test_somebody_who_only_took_a_card_wins_it_in_the_middle_of_a_round(self):
+        """No member, so no pan of the round has loaded what they are judged by when they win."""
+        users = [self.member(name) for name in ("Ana", "Ben")]
+        self.start()
+        gil = self.make_user("Gil")
+        Bingo(random.Random(1)).take(self.session, gil)
+        db.session.commit()
+        first, *others = self.in_line(gil, LINES[0])
+
+        with mock.patch.object(PanRoll, "_choose_ingredients", side_effect=[[first], others]):
+            self.round(users)
+
+        self.assertIn((gil, 2), Bingo().winners(self.game))
+        self.assertIn("bingo", {achievement.key for achievement in gil.achievements})
