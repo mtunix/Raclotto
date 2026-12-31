@@ -1,4 +1,4 @@
-# Suggest the obvious allergens in the starter list
+# Suggest the likely allergens in the starter list
 
 - Status: accepted
 - Date: 2026-12-31

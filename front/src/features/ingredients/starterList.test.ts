@@ -29,7 +29,7 @@ it.each(Object.entries(languages))("has a name of its own for each in %s, and no
 describe("what is sent for one", () => {
   const sent = (starter: Starter) => starterIngredient(starter, en.starter[starter.key]);
 
-  it("says what it obviously contains, and neither that an allergen is absent nor that anyone checked", () => {
+  it("says what it contains or often contains, and neither that an allergen is absent nor that anyone checked", () => {
     for (const starter of STARTERS) {
       const body = sent(starter);
       expect(ALLERGENS.filter((allergen) => allergen in body).sort()).toEqual([...starter.contains].sort());
