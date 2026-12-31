@@ -84,7 +84,7 @@ class PanApi(BaseApi):
         return found(self.repository.by_id(pan_id), "Pan")
 
     def _dto(self, pan: Pan) -> PanDto:
-        return PanDto.of(pan, self.users.by_id(pan.user_id))
+        return PanDto.of(pan, self.users.by_id(pan.user_id), permissions())
 
     @staticmethod
     def _classic(body: ClassicRollBody) -> RollOptions:
@@ -139,12 +139,12 @@ class PanApi(BaseApi):
     )
     @require_auth
     def round(self, query: RollQuery, body: RollRoundBody) -> RoundDto:
-        """Roll a pan for each of these members, by their own diets; the session's creator or an admin only."""
+        """Roll a pan for each of these members, by their own diets; only for whoever manages the session."""
         session = found(self.sessions.by_key(query.session_key), "Session")
         with guarded():
             permissions().roll_round(session)
         round_ = Rounds().roll(get_current_user(), session, body.round_id, body.user_ids, self._classic(body))
-        return RoundDto.of(round_, self.users.by_ids(body.user_ids))
+        return RoundDto.of(round_, self.users.by_ids(body.user_ids), permissions())
 
     @BaseApi.endpoint(
         "/generate/bandit",
@@ -195,7 +195,7 @@ class PanApi(BaseApi):
         pans, total = PanHistory().page(pan_filter, query.sort, query.direction, query.limit, query.offset)
         authors = self.users.by_ids(pan.user_id for pan in pans)
         return PanPageDto(
-            items=PanDto.many(pans, authors),
+            items=PanDto.many(pans, authors, permissions()),
             total=total,
             limit=query.limit,
             offset=query.offset,

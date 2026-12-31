@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { Button, Card, Flex, Select, Tag, Typography } from "antd";
+import { Button, Card, Flex, Modal, Select, Tag, Typography } from "antd";
 import { DisconnectOutlined, LinkOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useListSessions } from "../../../api/generated/endpoints/sessions/sessions";
 import type { SessionDto, SessionSummaryDto } from "../../../api/generated/model";
-import { useAuthStore } from "../../../AuthSlice";
 import { useChange } from "../../../lib/api/useChange";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
-import { canManageSession } from "../../../model/permissions";
 import { ItemList, ItemRow } from "../../../shared/ItemList/ItemList";
 import { linkableSessions, parties } from "../parties";
 
@@ -16,8 +14,7 @@ const { Text } = Typography;
 /** The sessions `session` is followed together with, and linking or unlinking them for whoever manages them. */
 export function PartySettingsCard({ session }: { session: SessionDto }) {
     const { t } = useTranslation();
-    const user = useAuthStore((state) => state.user);
-    const canManage = canManageSession(user, session);
+    const canManage = session.may_manage;
     const { data: sessions } = useListSessions(
         { include_inactive: true },
         { swr: { enabled: canManage, onErrorRetry } },
@@ -27,10 +24,12 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
 
     const party = session.party;
     const members = party?.sessions ?? [];
-    const linkable = linkableSessions(user, session, sessions ?? []);
+    const linkable = linkableSessions(session, sessions ?? []);
+    // Somebody else may link the chosen one meanwhile, and it leaves the list.
+    const other = linkable.find((candidate) => candidate.id === chosen);
+    const [dissolving, setDissolving] = useState<SessionSummaryDto | null>(null);
 
     function link() {
-        const other = linkable.find((candidate) => candidate.id === chosen);
         if (!other) return;
         void run(() => parties.link(session, other).then(() => setChosen(null)), {
             failed: t("party.linkFailed"),
@@ -42,7 +41,7 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
         void run(() => parties.unlink(session, member), {
             failed: t("party.unlinkFailed"),
             succeeded: t("party.unlinked"),
-        });
+        }).then(() => setDissolving(null));
     }
 
     return (
@@ -56,10 +55,11 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
                     renderItem={(member) => (
                         <ItemRow
                             actions={
-                                canManageSession(user, member) ? (
+                                member.may_manage ? (
                                     <Button
                                         icon={<DisconnectOutlined />}
-                                        onClick={() => unlink(member)}
+                                        // Fewer than two are no party, and its event settings go with it.
+                                        onClick={() => (members.length > 2 ? unlink(member) : setDissolving(member))}
                                         disabled={busy}
                                         aria-label={`${t("party.unlink")}: ${member.name}`}
                                     >
@@ -87,18 +87,31 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
                         className="settings-party-select"
                         placeholder={t("party.choose")}
                         aria-label={t("party.choose")}
-                        value={chosen ?? undefined}
+                        value={other?.id}
                         onChange={setChosen}
                         options={linkable.map((other) => ({
                             value: other.id,
                             label: other.active ? other.name : `${other.name} (${t("party.closed")})`,
                         }))}
                     />
-                    <Button type="primary" size="large" icon={<LinkOutlined />} onClick={link} loading={busy} disabled={chosen === null}>
+                    <Button type="primary" size="large" icon={<LinkOutlined />} onClick={link} loading={busy} disabled={other === undefined}>
                         {t("party.link")}
                     </Button>
                 </Flex>
             )}
+
+            <Modal
+                title={t("party.dissolveTitle")}
+                open={dissolving !== null}
+                onCancel={() => setDissolving(null)}
+                onOk={() => dissolving && unlink(dissolving)}
+                okText={t("party.dissolve")}
+                okButtonProps={{ danger: true }}
+                cancelText={t("common.cancel")}
+                confirmLoading={busy}
+            >
+                <p>{t("party.dissolveMessage")}</p>
+            </Modal>
         </Card>
     );
 }

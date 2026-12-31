@@ -244,6 +244,7 @@ class MigrateTest(unittest.TestCase):
 
         self.assertEqual(self.query("SELECT name, hand_picked, golden, cheese_on_strike FROM pan"), [("old", 0, 0, 0)])
         self.assertEqual(self.query("SELECT user_id, last_pan_deleted_at FROM user_sessions"), [(1, None)])
+        self.assertEqual(self.query("SELECT user_id, co_host FROM user_sessions"), [(1, 0)])
         self.assertEqual(self.query("SELECT version_num FROM alembic_version"), [(_head(),)])
 
     def test_an_event_config_gains_a_party_and_keeps_its_rows(self):

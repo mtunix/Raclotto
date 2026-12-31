@@ -33,7 +33,7 @@ let sessions = 0;
 beforeEach(() => {
     answer = bingo;
     sessions += 1;
-    current = { ...session, key: `bingo-view-${sessions}`, created_by_user_id: me.id };
+    current = { ...session, key: `bingo-view-${sessions}`, may_manage: true };
     fake = new FakeTransport().on("GET", "/bingo", () => answer);
     previous = setTransport(fake);
     useAuthStore.setState({ user: { ...me, is_admin: false } });
@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 const open = () => renderInSession(current, <BingoProvider><BingoView /></BingoProvider>, { sharedCache: true });
-const asMember = () => { current = { ...current, created_by_user_id: me.id + 1 }; };
+const asMember = () => { current = { ...current, may_manage: false }; };
 const cells = () => screen.getAllByRole("gridcell").map((cell) => within(cell).getByRole("button"));
 
 describe("the card", () => {

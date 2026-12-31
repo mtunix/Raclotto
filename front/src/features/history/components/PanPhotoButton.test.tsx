@@ -14,7 +14,7 @@ const shrink = vi.hoisted(() => ({ photo: (): Promise<string> => Promise.resolve
 vi.mock("../photoFile", () => ({ shrinkPhoto: () => shrink.photo() }));
 
 const user = { ...me, is_admin: false };
-const own: PanDto = { ...panPage.items[0], user_id: me.id, session_active: true, session_creator_id: null, photo: null };
+const own: PanDto = { ...panPage.items[0], user_id: me.id, session_active: true, may_remove_photo: true, photo: null };
 const photographed: PanDto = { ...own, photo: "/api/pictures/new" };
 const path = `/pans/${own.id}/photo`;
 
@@ -49,7 +49,7 @@ it.each([
     ["their own pan", own, ["panPhoto.take", "panPhoto.choose"]],
     ["their own pan with a photo", photographed, ["panPhoto.take", "panPhoto.choose", "panPhoto.remove"]],
     ["their own photo in a closed session", { ...photographed, session_active: false }, ["panPhoto.remove"]],
-    ["someone's photo in a session they opened", { ...photographed, user_id: 99, session_creator_id: me.id }, ["panPhoto.remove"]],
+    ["someone's photo in a session they manage", { ...photographed, user_id: 99 }, ["panPhoto.remove"]],
 ])("offers the user what they may do with %s", async (_, pan, offered) => {
     const dialog = await openDialog(pan);
     const buttons = within(dialog).getAllByRole("button").map((button) => button.textContent).filter(Boolean);
@@ -65,18 +65,12 @@ it.each([
     expect(notice).not.toHaveClass("ant-typography-secondary");
 });
 
-it("offers nothing on someone else's pan, on theirs once closed without a photo, or for an admin to add", () => {
-    for (const pan of [{ ...photographed, user_id: 99 }, { ...own, session_active: false }, { ...own, user_id: 99, session_creator_id: me.id }]) {
+it("offers nothing on someone else's pan, on theirs once closed without a photo, or for whoever manages the session to add", () => {
+    for (const pan of [{ ...photographed, user_id: 99, may_remove_photo: false }, { ...own, session_active: false }, { ...own, user_id: 99 }]) {
         const { unmount } = renderRoute(<PanPhotoButton pan={pan} />);
         expect(camera()).not.toBeInTheDocument();
         unmount();
     }
-    useAuthStore.setState({ user: { ...user, is_admin: true } });
-    const { unmount } = renderRoute(<PanPhotoButton pan={{ ...own, user_id: 99 }} />);
-    expect(camera()).not.toBeInTheDocument();
-    unmount();
-    renderRoute(<PanPhotoButton pan={{ ...photographed, user_id: 99 }} />);
-    expect(camera()).toBeInTheDocument();
 });
 
 it("sends the photo, says so, reports the pan with it and closes", async () => {
@@ -146,7 +140,7 @@ it("removes the photo only once the question is answered, and reports the pan wi
 });
 
 it.each([
-    ["someone else's", { ...photographed, user_id: 99, session_creator_id: me.id }],
+    ["someone else's", { ...photographed, user_id: 99 }],
     ["their own, in a closed session", { ...photographed, session_active: false }],
 ])("keeps the keyboard in place once the camera is gone with the photo: %s", async (_, pan) => {
     function Card() {

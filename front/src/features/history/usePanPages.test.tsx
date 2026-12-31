@@ -4,7 +4,7 @@ import { SWRConfig } from "swr";
 import type { PanDto, PanPageDto } from "../../api/generated/model";
 import { panPage, rollOutcome } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport, type RecordedRequest } from "../../lib/api/fakeTransport";
-import { report } from "../../lib/api/changes";
+import { type Change, report } from "../../lib/api/changes";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { type PanFilter, usePanPages } from "./usePanPages";
 
@@ -98,6 +98,48 @@ it("swaps a pan in with its new photo on a page other than the newest", async ()
   await act(() => report({ type: "panPhotoChanged", pan: { ...pan(4), photo: "/api/pictures/new" } }));
 
   expect(result.current.pans.map((p) => p.photo)).toEqual(["/api/pictures/new", null, null, null]);
+});
+
+it.each<[string, Change]>([
+  ["an appointment or a dismissal", { type: "coHostsChanged", sessionId: 1, sessionKey: "elsewhere" }],
+  ["a change elsewhere", { type: "sessionChangedElsewhere" }],
+])("asks for every page again after %s, which decides whose photos one may remove", async (name, change) => {
+  let may_remove_photo = false;
+  const answer = backend(6);
+  fake.on("GET", "/pans", (request: RecordedRequest) => {
+    const page = answer(request);
+    return { ...page, items: page.items.map((each) => ({ ...each, may_remove_photo })) };
+  });
+  const { result } = render({ session_key: name });
+  for (const shown of [2, 4, 6]) {
+    await waitFor(() => expect(result.current.pans).toHaveLength(shown));
+    act(() => result.current.loadMore());
+  }
+
+  may_remove_photo = true;
+  await act(() => report(change));
+
+  await waitFor(() => expect(result.current.pans.map((each) => each.may_remove_photo)).toEqual(Array(6).fill(true)));
+  expect(ids(result.current.pans)).toEqual([6, 5, 4, 3, 2, 1]);
+});
+
+it("leaves a page as it is when asking for it again fails", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  let down = false;
+  const answer = backend(4);
+  fake.on("GET", "/pans", (request: RecordedRequest) => {
+    if (down) throw new Error("down");
+    return answer(request);
+  });
+  const { result } = render({ session_key: "down" });
+  await waitFor(() => expect(ids(result.current.pans)).toEqual([4, 3]));
+  act(() => result.current.loadMore());
+  await waitFor(() => expect(ids(result.current.pans)).toEqual([4, 3, 2, 1]));
+
+  down = true;
+  await act(() => report({ type: "sessionChangedElsewhere" }).catch(() => {}));
+
+  expect(ids(result.current.pans)).toEqual([4, 3, 2, 1]);
 });
 
 /** A backend listing `stored` (newest first) that a test can delete from. */

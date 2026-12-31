@@ -42,6 +42,7 @@ from back.src.repository.user_repository import UserRepository
 LIMIT = 10
 SESSION_PANS = 30
 SESSION_EVENTS = 20
+SESSION_CHEERS = 3
 
 
 @dataclass(frozen=True)
@@ -146,7 +147,7 @@ class Stats:
             leaderboard=leaderboard,
             pans=pans,
             authors=self._users.by_ids(pan.user_id for pan in pans),
-            events=self._events.recent(ids, SESSION_EVENTS) if ids is not None else [],
+            events=self._events.recent(ids, SESSION_EVENTS, SESSION_CHEERS) if ids is not None else [],
             pan_count=self._pans.count(ids),
             rating_count=self._ratings.count(ids),
             people=self._users.count_people(ids),

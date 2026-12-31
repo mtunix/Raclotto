@@ -96,10 +96,11 @@ const TOLD_LATER_MS = 7_000 + HELD_MS;
 
 /**
  * `events` without those so new that the pan behind them may not be on the dashboard yet, while `onDashboard`. A warning
- * of an allergen waits for nothing, a win at bingo for its game (`useHeldBingo`).
+ * of an allergen waits for nothing, nor does a greeting from another table, which is about no pan, a win at bingo for
+ * its game (`useHeldBingo`).
  */
 export function useToldEvents(events: EventDto[], onDashboard: boolean): EventDto[] {
-    const waiting = onDashboard ? events.filter(({ event_type }) => event_type !== "allergen_added" && event_type !== "bingo") : [];
+    const waiting = onDashboard ? events.filter(({ event_type }) => !["allergen_added", "bingo", "cheer"].includes(event_type)) : [];
     const due = waiting.map(({ id, created_at }) => ({ id, at: new Date(created_at).getTime() + TOLD_LATER_MS }));
     const early = useSyncExternalStore(due.length === 0 ? never : everySecond, () =>
         due.filter(({ at }) => serverNow() < at).map(({ id }) => id).join(),

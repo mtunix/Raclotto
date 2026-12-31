@@ -106,6 +106,32 @@ test("a long name on a printed bingo card starts with its first word and ends wi
   expect(cells.filter(({ above, halved }) => above > 1 || halved)).toEqual([]);
 });
 
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+
+  test("the party's feed cuts off neither where something happened nor what", async ({ page }) => {
+    await page.goto("/");
+    const backend = await api(page);
+    const create = (name: string) => backend.post<{ id: number }>("/sessions", { name: long(name) });
+    const [kitchen, garden] = [await create("Kitchen"), await create("Garden")];
+    await backend.post(`/sessions/${kitchen.id}/party`, { session_id: garden.id });
+    await backend.post(`/sessions/${garden.id}/cheers`, { to_session_id: kitchen.id, greeting: "more_cheese" });
+
+    await page.goto(`/${kitchen.id}/dashboard`);
+    await page.getByText(t("dashboard.party"), { exact: true }).click();
+    const told = page.locator(".dashboard-feed-event").filter({ hasText: t("events.cheer.greetings.more_cheese") });
+    await expect(told.locator(".dashboard-place")).toBeVisible();
+
+    const cut = await told.evaluate((item) => {
+      const { right } = item.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(item);
+      return [...text.getClientRects()].filter((line) => line.right > right).length;
+    });
+    expect(cut).toBe(0);
+  });
+});
+
 test.describe("on a big screen", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 

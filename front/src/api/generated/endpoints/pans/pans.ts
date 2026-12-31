@@ -299,7 +299,7 @@ export const useFindRound = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Roll a pan for each of these members, by their own diets; the session's creator or an admin only.
+ * @summary Roll a pan for each of these members, by their own diets; only for whoever manages the session.
  */
 export const rollRound = (
     rollRoundBody: RollRoundBody,
@@ -326,7 +326,7 @@ export const getRollRoundMutationKey = (params: RollRoundParams,) => [`/pans/rou
 export type RollRoundMutationResult = NonNullable<Awaited<ReturnType<typeof rollRound>>>
 
 /**
- * @summary Roll a pan for each of these members, by their own diets; the session's creator or an admin only.
+ * @summary Roll a pan for each of these members, by their own diets; only for whoever manages the session.
  */
 export const useRollRound = <TError = ErrorType<ErrorResponseDto>>(
   params: RollRoundParams, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof rollRound>>, TError, Key, RollRoundBody, Awaited<ReturnType<typeof rollRound>>> & { swrKey?: string }, }

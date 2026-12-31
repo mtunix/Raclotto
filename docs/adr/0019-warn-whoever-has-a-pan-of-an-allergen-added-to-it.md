@@ -1,6 +1,6 @@
 # Warn whoever has a pan of an allergen added to it
 
-- Status: accepted
+- Status: accepted; who hears for a seated guest extended by [0029](0029-let-members-manage-a-session-too.md)
 - Date: 2026-12-24
 
 ## Context

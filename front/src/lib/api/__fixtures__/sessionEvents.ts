@@ -4,7 +4,7 @@ type EventOf<Type extends EventDto["event_type"]> = Extract<EventDto, { event_ty
 
 /** Minutes from the announcement to the end, as the backend counts them. */
 const LASTS: Partial<Record<EventDto["event_type"], number>> = {
-    pan_swap: 10, sauce_roulette: 10, cheese_strike: 15, twin_pan: 15, round: 15, bingo: 15,
+    pan_swap: 10, sauce_roulette: 10, cheese_strike: 15, twin_pan: 15, round: 15, bingo: 15, cheer: 2,
 };
 
 /** The event as if it had been announced at `created_at`, with its end moved along. */

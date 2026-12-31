@@ -19,6 +19,7 @@ export interface PanDto {
   id: number;
   ingredient_of_the_hour: boolean;
   ingredients: IngredientDto[];
+  may_remove_photo: boolean;
   name: string | null;
   photo: string | null;
   preparation_type: PrepTypeDto | null;
@@ -29,7 +30,6 @@ export interface PanDto {
   rolled_cheese: boolean;
   rolled_preparation_type: boolean;
   session_active: boolean;
-  session_creator_id: number | null;
   session_id: number;
   session_name: string;
   timestamp: string;

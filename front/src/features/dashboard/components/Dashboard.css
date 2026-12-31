@@ -15,6 +15,15 @@
     font-size: var(--rc-font-size-lg);
 }
 
+/* Read from across the room, wherever the page is scrolled to. */
+.dashboard-fullscreen > .event-notice {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    margin-bottom: 0;
+    font-size: var(--rc-font-size-lg);
+}
+
 /* The last minutes of the year (shared/NewYear) lie over the top of the page, which leaves them room. */
 .main-screen:has(.new-year-big) {
     --new-year-top: calc(var(--rc-app-bar-height) + 12px);
@@ -192,7 +201,7 @@
 }
 
 .dashboard-feed-meta .dashboard-feed-tag,
-.dashboard-feed-meta .dashboard-place {
+.dashboard-feed-item .dashboard-place {
     overflow-wrap: anywhere;
     white-space: normal;
 }

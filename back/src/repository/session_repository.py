@@ -29,6 +29,23 @@ class SessionRepository(BaseRepository[RaclottoSession]):
         )
         return membership is not None
 
+    def memberships_of(self, user_id: int) -> dict[int, bool]:
+        """Every session the user is a member of, by id, and whether they are a co-host of it."""
+        rows = db.session.execute(
+            select(user_sessions.c.session_id, user_sessions.c.co_host).where(user_sessions.c.user_id == user_id)
+        )
+        return dict(rows.all())
+
+    def co_hosts_of(self, session_id: int) -> set[int]:
+        """The ids of the session's co-hosts."""
+        rows = db.session.scalars(select(user_sessions.c.user_id).filter_by(session_id=session_id, co_host=True))
+        return set(rows)
+
+    def set_co_host(self, user_id: int, session_id: int, co_host: bool) -> None:
+        db.session.execute(
+            update(user_sessions).filter_by(user_id=user_id, session_id=session_id).values(co_host=co_host)
+        )
+
     def last_pan_deleted_at(self, user_id: int, session_id: int) -> datetime | None:
         """When the member last deleted a pan of theirs in the session, in UTC."""
         return db.session.scalar(

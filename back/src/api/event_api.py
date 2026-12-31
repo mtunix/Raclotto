@@ -24,7 +24,7 @@ from back.src.repository.session_repository import SessionRepository
 
 
 class EventApi(BaseApi):
-    """A session's event configs are its creator's to change, a party's whoever manages all its sessions.
+    """Whoever manages a session changes its event configs, whoever manages all sessions of a party the party's.
 
     The global ones are an admin's.
     """

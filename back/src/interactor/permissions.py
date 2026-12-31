@@ -1,6 +1,9 @@
 """Permissions: who may change what.
 
-    Permissions(user).manage_session(session)   # rename, close, reactivate, delete, unlink from its party
+    Permissions(user).manage_session(session)   # rename, close, reactivate, unlink from its party, see its members
+    Permissions(user).delete_session(session)
+    Permissions(user).appoint_co_hosts(session)
+    Permissions(user).dismiss_co_host(session, other)   # somebody else, or step down oneself
     Permissions(user).roll_round(session)       # roll a pan for each member they tick
     Permissions(user).run_bingo(session)        # start a bingo game, see and print everybody's card
     Permissions(user).seat_guest(session)       # add somebody without a phone
@@ -19,19 +22,26 @@
     Permissions(user).change_admin(other)       # grant or revoke admin
 
 A session belongs to its creator and a pan to its author; admins may do all of it, except delete someone
-else's pan, which takes its ratings with it. Only a pan's author adds a photo to it, but whoever may manage
+else's pan, which takes its ratings with it. The creator or an admin may let members manage the session too: such
+a co-host may do all that managing it covers, but not delete it or choose co-hosts (ADR 0029). So "manages" means
+creator, co-host or admin, and whatever else managing a session should allow asks ``manage_session`` or
+``may_manage_session``, never who created it. Only a pan's author adds a photo to it, but whoever may manage
 the session may remove it, so someone in the picture has a person to ask. Whoever manages a session also rolls
 a round for its members and seats people without a phone (ADR 0018); nobody else makes a pan for another
-person. They run its bingo game too; everybody may ask for a card. A seated guest can't change their own diet,
-so whoever manages one of their sessions may; nobody changes the diet of anyone with a phone. A session
-without a creator can only be managed by admins; linking two sessions into a party takes managing both, and
-configuring a party's shared events managing every session in it. A session's join code lets anyone join it as
-a guest, so only its members (its creator joins as they create it) and admins see it. An admin grants and
-revokes admin for anyone but themselves, so whoever revokes stays an admin and the last admin can't be lost. A
-guest may not invite anyone or generate pictures until they claim their account. Everything else, rolling,
+person. They run its bingo game too; everybody may ask for a card. A greeting to another table of the party is
+in the name of one's own, so only its members send one, and no admin from outside (ADR 0030). A seated guest can't
+change their own diet, so whoever manages one of their sessions may; nobody changes the diet of anyone with a phone. A
+session without a creator can only be managed by admins and the co-hosts they choose; linking two sessions into a
+party takes managing both, and configuring a party's shared events managing every session in it. A session's join code
+lets anyone join it as a guest, so only its members (its creator joins as they create it) and admins see it. An admin
+grants and revokes admin for anyone but themselves, so whoever revokes stays an admin and the last admin can't be
+lost. A guest may not invite anyone or generate pictures until they claim their account. Everything else, rolling,
 rating and a session's ingredients and preparation types, is open to every signed-in user.
-Each check raises ``Forbidden``; the ``may_*`` twins answer without raising.
+Each check raises ``Forbidden``; the ``may_*`` twins answer without raising. What sessions the user is in and co-hosts
+is asked once, for any number of answers: make a new one for each request, and after a change to that.
 """
+
+from functools import cached_property
 
 from back.src.entity.pan import Pan
 from back.src.entity.party import Party
@@ -45,12 +55,29 @@ class Forbidden(Exception):
 
 
 class Permissions:
-    def __init__(self, user: User):
+    def __init__(self, user: User, sessions: SessionRepository | None = None):
         self._user = user
-        self._sessions = SessionRepository()
+        self._sessions = sessions or SessionRepository()
+
+    @cached_property
+    def _memberships(self) -> dict[int, bool]:
+        """Whether the user is a co-host, by the id of each session they are in."""
+        return self._sessions.memberships_of(self._user.id)
+
+    def _owns(self, session: RaclottoSession) -> bool:
+        return self._user.is_admin or session.created_by_user_id == self._user.id
 
     def may_manage_session(self, session: RaclottoSession) -> bool:
-        return self._user.is_admin or session.created_by_user_id == self._user.id
+        return self._owns(session) or self._memberships.get(session.id, False)
+
+    def may_delete_session(self, session: RaclottoSession) -> bool:
+        return self._owns(session)
+
+    def may_appoint_co_hosts(self, session: RaclottoSession) -> bool:
+        return self._owns(session)
+
+    def may_dismiss_co_host(self, session: RaclottoSession, co_host: User) -> bool:
+        return self._owns(session) or co_host.id == self._user.id
 
     def may_roll_round(self, session: RaclottoSession) -> bool:
         return self.may_manage_session(session)
@@ -64,6 +91,9 @@ class Permissions:
     def may_change_guest(self, guest: User) -> bool:
         return guest.seated and any(self.may_manage_session(session) for session in guest.sessions)
 
+    def may_cheer(self, session: RaclottoSession) -> bool:
+        return session.id in self._memberships
+
     def may_link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> bool:
         return self.may_manage_session(session) and self.may_manage_session(other)
 
@@ -71,7 +101,7 @@ class Permissions:
         return all(self.may_manage_session(session) for session in party.sessions)
 
     def may_share_join_link(self, session: RaclottoSession) -> bool:
-        return self.may_manage_session(session) or self._sessions.is_member(self._user.id, session.id)
+        return self.may_manage_session(session) or session.id in self._memberships
 
     def may_rename_pan(self, pan: Pan) -> bool:
         return self._user.is_admin or pan.user_id == self._user.id
@@ -102,19 +132,36 @@ class Permissions:
 
     def manage_session(self, session: RaclottoSession) -> None:
         if not self.may_manage_session(session):
-            raise Forbidden("Only the session's creator or an admin may change it")
+            raise Forbidden("Only whoever manages the session may change it")
+
+    def delete_session(self, session: RaclottoSession) -> None:
+        if not self.may_delete_session(session):
+            raise Forbidden("Only the session's creator or an admin may delete it")
+
+    def appoint_co_hosts(self, session: RaclottoSession) -> None:
+        if not self.may_appoint_co_hosts(session):
+            raise Forbidden("Only the session's creator or an admin may choose its co-hosts")
+
+    def dismiss_co_host(self, session: RaclottoSession, co_host: User) -> None:
+        if not self.may_dismiss_co_host(session, co_host):
+            raise Forbidden("Only the session's creator or an admin may dismiss somebody else")
 
     def roll_round(self, session: RaclottoSession) -> None:
         if not self.may_roll_round(session):
-            raise Forbidden("Only the session's creator or an admin may roll for its members")
+            raise Forbidden("Only whoever manages the session may roll for its members")
 
     def seat_guest(self, session: RaclottoSession) -> None:
         if not self.may_seat_guest(session):
-            raise Forbidden("Only the session's creator or an admin may seat a guest")
+            raise Forbidden("Only whoever manages the session may seat a guest")
 
     def run_bingo(self, session: RaclottoSession) -> None:
         if not self.may_run_bingo(session):
-            raise Forbidden("Only the session's creator or an admin may run its bingo game")
+            raise Forbidden("Only whoever manages the session may run its bingo game")
+
+    def cheer(self, session: RaclottoSession) -> None:
+        """Send a greeting from this session to another of its party."""
+        if not self.may_cheer(session):
+            raise Forbidden("Only a member of the session may greet another in its name")
 
     def link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> None:
         if not self.may_link_sessions(session, other):
@@ -138,7 +185,7 @@ class Permissions:
 
     def remove_photo(self, pan: Pan) -> None:
         if not self.may_remove_photo(pan):
-            raise Forbidden("Only the pan's author, its session's creator or an admin may remove its photo")
+            raise Forbidden("Only the pan's author or whoever manages its session may remove its photo")
 
     def change_global(self) -> None:
         if not self.may_change_global():

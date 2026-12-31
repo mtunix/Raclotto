@@ -4,6 +4,7 @@ from back.src.dto.stats import StatsDto
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.rating import Rating
 from back.src.interactor.parties import Parties
+from back.src.interactor.permissions import Permissions
 from back.src.repository.achievement_repository import AchievementRepository
 from back.test.support import AppTest
 
@@ -29,7 +30,7 @@ class StatsApiTest(AppTest):
         self.assertEqual(set(response.json), set(StatsDto.model_fields))
         stats = StatsDto.model_validate(response.json)
         db.session.refresh(self.new)
-        self.assertEqual(stats.pans[0], PanDto.of(self.new, self.ben))
+        self.assertEqual(stats.pans[0], PanDto.of(self.new, self.ben, Permissions(self.ana)))
         author = stats.pans[1].author
         assert author is not None
         self.assertEqual((author.name, author.color), ("ana", "#ff8800"))
@@ -52,7 +53,7 @@ class StatsApiTest(AppTest):
                         "key": "s1",
                         "name": "s1",
                         "active": True,
-                        "created_by_user_id": self.ana.id,
+                        "may_manage": True,
                     },
                     "pan_count": 2,
                     "people": 2,

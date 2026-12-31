@@ -100,8 +100,10 @@ export async function api(page: Page, token?: string) {
     },
     async post<T>(path: string, data: unknown, params?: Record<string, string>): Promise<T> {
       const response = await page.request.post(`/api${path}`, { headers, params, data });
-      expect(response.ok(), `POST ${path}: ${await response.text()}`).toBeTruthy();
-      return (await response.json()) as T;
+      const answer = await response.text();
+      expect(response.ok(), `POST ${path}: ${answer}`).toBeTruthy();
+      // A 204 has no body.
+      return (answer ? JSON.parse(answer) : undefined) as T;
     },
   };
 }

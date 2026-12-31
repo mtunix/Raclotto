@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useAuthStore } from '../../../AuthSlice';
 import type { PartyDto, SessionDto } from '../../../api/generated/model';
 import { me, session } from '../../../lib/api/__fixtures__/backendResponses';
+import { report } from '../../../lib/api/changes';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderRoute } from '../../../testUtils';
@@ -10,11 +11,11 @@ import { PartySettingsCard } from './PartySettingsCard';
 let fake: FakeTransport;
 let previous: Transport;
 
-const summary = ({ id, key, name, active, created_by_user_id }: SessionDto) => ({ id, key, name, active, created_by_user_id });
+const summary = ({ id, key, name, active, may_manage }: SessionDto) => ({ id, key, name, active, may_manage });
 const kitchen: SessionDto = { ...session, party: null };
 const garden: SessionDto = { ...session, id: session.id + 1, key: 'garden', name: 'Garden', party: null };
 const attic: SessionDto = { ...session, id: session.id + 2, key: 'attic', name: 'Attic', active: false, party: null };
-const bens: SessionDto = { ...session, id: session.id + 3, key: 'bens', name: 'Ben’s', created_by_user_id: me.id + 1, party: null };
+const bens: SessionDto = { ...session, id: session.id + 3, key: 'bens', name: 'Ben’s', may_manage: false, party: null };
 const party = (id: number, ...sessions: SessionDto[]): PartyDto => ({ id, sessions: sessions.map(summary) });
 
 beforeEach(() => {
@@ -66,6 +67,22 @@ describe('a session outside a party', () => {
         expect(fake.last('POST', `/sessions/${kitchen.id}/party`)?.body).toEqual({ session_id: garden.id });
     });
 
+    it('keeps the choice while the list changes elsewhere, and drops one that is no longer there', async () => {
+        let listed = [kitchen, garden, attic];
+        fake.on('GET', '/sessions', () => listed);
+        renderRoute(<PartySettingsCard session={kitchen} />, { sharedCache: true });
+        await choose('Garden');
+
+        listed = [kitchen, garden];
+        await act(() => report({ type: 'sessionChangedElsewhere' }));
+        expect(linkButton()).toBeEnabled();
+
+        listed = [kitchen];
+        await act(() => report({ type: 'sessionChangedElsewhere' }));
+        expect(linkButton()).toBeDisabled();
+        expect(screen.getByText('party.choose')).toBeInTheDocument();
+    });
+
     it('says why linking was refused', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         fake.on('POST', `/sessions/${kitchen.id}/party`, () => {
@@ -79,6 +96,30 @@ describe('a session outside a party', () => {
         fireEvent.click(linkButton());
 
         expect(await screen.findByText('apiError.api_error_code.party_conflict')).toBeInTheDocument();
+    });
+});
+
+describe('a party of two', () => {
+    const inParty: SessionDto = { ...kitchen, party: party(1, kitchen, attic) };
+    const unlinkAttic = () => fireEvent.click(screen.getByRole('button', { name: 'party.unlink: Attic' }));
+
+    it('is dissolved only once whoever takes a session out was told that this is for good', async () => {
+        fake.on('DELETE', `/sessions/${attic.id}/party`, undefined);
+        renderRoute(<PartySettingsCard session={inParty} />);
+
+        unlinkAttic();
+        const dialog = await screen.findByRole('dialog');
+        expect(dialog).toHaveTextContent('party.dissolveMessage');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'common.cancel' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(fake.last('DELETE', `/sessions/${attic.id}/party`)).toBeUndefined();
+
+        unlinkAttic();
+        fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'party.dissolve' }));
+
+        expect(await screen.findByText('party.unlinked')).toBeInTheDocument();
+        expect(fake.last('DELETE', `/sessions/${attic.id}/party`)).toBeDefined();
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 });
 
@@ -106,13 +147,14 @@ describe('a session in a party', () => {
         fireEvent.click(screen.getByRole('button', { name: 'party.unlink: Attic' }));
 
         expect(await screen.findByText('party.unlinked')).toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(fake.last('DELETE', `/sessions/${attic.id}/party`)).toBeDefined();
     });
 });
 
 it('shows the party but no controls to whoever does not manage the session', () => {
-    useAuthStore.setState({ user: { ...me, id: me.id + 1, is_admin: false } });
-    renderRoute(<PartySettingsCard session={{ ...kitchen, party: party(1, kitchen, bens) }} />);
+    const theirs = { ...kitchen, may_manage: false };
+    renderRoute(<PartySettingsCard session={{ ...theirs, party: party(1, theirs, { ...bens, may_manage: true }) }} />);
 
     expect(screen.getByText('Ben’s')).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();

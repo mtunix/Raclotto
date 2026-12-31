@@ -1,8 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { mutate } from 'swr';
 import { useAuthStore } from '../../../AuthSlice';
 import type { SessionDto } from '../../../api/generated/model';
 import { me, session } from '../../../lib/api/__fixtures__/backendResponses';
+import { report } from '../../../lib/api/changes';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { currentPath, renderSessionRoutes } from '../../../testUtils';
@@ -13,7 +14,6 @@ let fake: FakeTransport;
 let previous: Transport;
 let listed: SessionDto[];
 const writeText = vi.fn((_text: string) => Promise.resolve());
-const other = { ...me, id: me.id + 1 };
 
 beforeAll(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -24,7 +24,7 @@ beforeEach(async () => {
     await mutate(() => true, undefined, { revalidate: false });
     writeText.mockClear();
     listed = [session];
-    fake = new FakeTransport().on('GET', '/sessions', () => listed);
+    fake = new FakeTransport().on('GET', '/sessions', () => listed).on('GET', `/sessions/${session.id}/members`, []);
     previous = setTransport(fake);
     useAuthStore.setState({ user: me });
 });
@@ -47,7 +47,7 @@ async function renderSection() {
     await waitFor(() => expect(nameInput()).toHaveValue(session.name));
 }
 
-describe('the creator', () => {
+describe('whoever manages the session', () => {
     it('may save a new name only when it differs and is not blank', async () => {
         await renderSection();
         expect(saveButton()).toBeDisabled();
@@ -74,6 +74,67 @@ describe('the creator', () => {
         expect(fake.last('PATCH', `/sessions/${session.id}`)?.body).toEqual({ name: 'Friday' });
         expect(nameInput()).toHaveValue('Friday');
         expect(saveButton()).toBeDisabled();
+    });
+
+    it('follows a name somebody else gives the session, but never over what is being typed', async () => {
+        const renameElsewhere = async (name: string) => {
+            listed = [{ ...session, name }];
+            await act(() => report({ type: 'sessionChangedElsewhere' }));
+        };
+        await renderSection();
+
+        await renameElsewhere('Saturday');
+        expect(nameInput()).toHaveValue('Saturday');
+
+        fireEvent.change(nameInput(), { target: { value: 'Fri' } });
+        await renameElsewhere('Sunday');
+        expect(nameInput()).toHaveValue('Fri');
+        expect(saveButton()).toBeEnabled();
+    });
+
+    it.each([
+        ['blanks between its words', 'Küche  und   Flur', 'Küche und Flur'],
+        ['an umlaut in two parts and a character nobody sees', 'Ka\u0308se\u200B', 'Käse'],
+    ])('settles on the name as it is stored, without %s', async (_, typed, stored) => {
+        fake.on('PATCH', `/sessions/${session.id}`, () => {
+            listed = [{ ...session, name: stored }];
+            return listed[0];
+        });
+        await renderSection();
+
+        fireEvent.change(nameInput(), { target: { value: typed } });
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByText('common.saved')).toBeInTheDocument();
+        expect(fake.last('PATCH', `/sessions/${session.id}`)?.body).toEqual({ name: stored });
+        expect(nameInput()).toHaveValue(stored);
+        expect(saveButton()).toBeDisabled();
+    });
+
+    it('shows the name somebody else gave the session right after one was saved here', async () => {
+        fake.on('PATCH', `/sessions/${session.id}`, () => {
+            listed = [{ ...session, name: 'Sunday' }];
+            return { ...session, name: 'Friday' };
+        });
+        await renderSection();
+
+        fireEvent.change(nameInput(), { target: { value: 'Friday' } });
+        fireEvent.click(saveButton());
+
+        expect(await screen.findByText('common.saved')).toBeInTheDocument();
+        await waitFor(() => expect(nameInput()).toHaveValue('Sunday'));
+        expect(saveButton()).toBeDisabled();
+    });
+
+    it('shows the stored name instead of a typed one to whoever may no longer manage the session', async () => {
+        await renderSection();
+        fireEvent.change(nameInput(), { target: { value: 'Fri' } });
+
+        listed = [{ ...session, may_manage: false }];
+        await act(() => report({ type: 'sessionChangedElsewhere' }));
+
+        expect(nameInput()).toBeDisabled();
+        expect(nameInput()).toHaveValue(session.name);
     });
 
     it('says why renaming was refused, such as a closed session', async () => {
@@ -134,18 +195,20 @@ describe('the creator', () => {
     });
 });
 
-describe('anyone but the creator', () => {
+describe('anyone else', () => {
     beforeEach(() => {
-        useAuthStore.setState({ user: other });
+        listed = [{ ...session, may_manage: false, may_delete: false }];
     });
 
     it('sees the session read-only, without renaming or ending it', async () => {
         await renderSection();
 
-        expect(screen.getByText('settings.onlyCreatorManages')).toBeInTheDocument();
+        expect(screen.getByText('settings.onlyManagersManage')).toBeInTheDocument();
         expect(nameInput()).toBeDisabled();
         expect(screen.queryByRole('button', { name: 'common.save' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'session.endSession' })).not.toBeInTheDocument();
+        expect(screen.queryByText('coHosts.title')).not.toBeInTheDocument();
+        expect(fake.last('GET', `/sessions/${session.id}/members`)).toBeUndefined();
     });
 
     it('still shows the recap and exports and imports ingredients', async () => {
@@ -156,15 +219,6 @@ describe('anyone but the creator', () => {
         fireEvent.click(screen.getByRole('button', { name: /recap.show/ }));
 
         expect(currentPath()).toBe(`/recap/${session.key}`);
-    });
-
-    it('may manage the session as an admin', async () => {
-        useAuthStore.setState({ user: { ...other, is_admin: true } });
-        await renderSection();
-
-        expect(screen.queryByText('settings.onlyCreatorManages')).not.toBeInTheDocument();
-        expect(nameInput()).toBeEnabled();
-        expect(endButton()).toBeInTheDocument();
     });
 });
 

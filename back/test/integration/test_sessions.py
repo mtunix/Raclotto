@@ -10,7 +10,7 @@ from back.src.entity.user import User, user_sessions
 from back.src.interactor.achievements import AchievementChanges, Achievements
 from back.src.interactor.facts import BingoWon, Fact, SessionClosed, SessionDeleted, SessionOpened
 from back.src.interactor.pan_roll import PanRoll, RollOptions
-from back.src.interactor.sessions import ClosedSessionError, Sessions, refuse_if_closed
+from back.src.interactor.sessions import ClosedSessionError, CoHostError, Sessions, refuse_if_closed
 from back.src.repository.user_achievement_progress_repository import UserAchievementProgressRepository
 from back.test.support import AppTest
 
@@ -62,6 +62,50 @@ class SessionsTest(AppTest):
         self.sessions.join(self.ana, session)
 
         self.assertEqual(self.members(session), [(self.ana.id, FRIDAY), (self.ben.id, FRIDAY)])
+
+    def roles(self, session: RaclottoSession) -> dict[str, str]:
+        return {member.user.name: member.role.value for member in self.sessions.members(session)}
+
+    def test_a_member_is_let_manage_the_session_and_stays_so_when_they_join_again(self):
+        session = self.sessions.create(self.ana, "Friday")
+        self.sessions.join(self.ben, session)
+        self.sessions.appoint_co_host(self.ben, session)
+
+        self.sessions.join(self.ben, session)
+        self.sessions.appoint_co_host(self.ben, session)
+
+        self.assertEqual(self.roles(session), {"ana": "creator", "ben": "co_host"})
+        self.sessions.dismiss_co_host(self.ben, session)
+        self.assertEqual(self.roles(session), {"ana": "creator", "ben": "member"})
+
+    def test_a_guest_with_a_phone_may_be_a_co_host_and_nobody_without_one_nor_the_creator_nor_a_stranger(self):
+        session = self.sessions.create(self.ana, "Friday")
+        guest, oma = (User(name=name, seated=seated) for name, seated in (("guest", False), ("oma", True)))
+        db.session.add_all([guest, oma])
+        db.session.flush()
+        for user in (guest, oma):
+            self.sessions.join(user, session)
+
+        self.sessions.appoint_co_host(guest, session)
+
+        for user, kind in (
+            (oma, CoHostError.Kind.SEATED),
+            (self.ana, CoHostError.Kind.CREATOR),
+            (self.ben, CoHostError.Kind.NOT_A_MEMBER),
+        ):
+            with self.subTest(user.name), self.assertRaises(CoHostError) as raised:
+                self.sessions.appoint_co_host(user, session)
+            self.assertEqual(raised.exception.kind, kind)
+        self.assertEqual(self.roles(session), {"ana": "creator", "guest": "co_host", "oma": "seated"})
+
+    def test_co_hosting_one_session_says_nothing_about_another(self):
+        friday, saturday = (self.sessions.create(self.ana, name) for name in ("Friday", "Saturday"))
+        for session in (friday, saturday):
+            self.sessions.join(self.ben, session)
+
+        self.sessions.appoint_co_host(self.ben, friday)
+
+        self.assertEqual((self.roles(friday)["ben"], self.roles(saturday)["ben"]), ("co_host", "member"))
 
     def test_rename(self):
         session = self.make_session("s1", creator=self.ana)

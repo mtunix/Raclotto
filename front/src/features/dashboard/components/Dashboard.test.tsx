@@ -295,6 +295,30 @@ it("pans and ingredients the old API left without a name show as unnamed", async
   await waitFor(() => expect(screen.getAllByText("common.unnamed").length).toBeGreaterThanOrEqual(3));
 });
 
+describe("a greeting", () => {
+  it("is offered in the party's view only", async () => {
+    current = { ...partySession, may_cheer: true, party: { id: 1, sessions: [kitchen, { ...garden, active: true }] } };
+    renderDashboard();
+    await screen.findByText("dashboard.tonight");
+    expect(screen.queryByText("cheers.title")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("dashboard.party"));
+
+    expect(await screen.findByText("cheers.title")).toBeInTheDocument();
+  });
+
+  it("from another table shows on the dashboard itself while that fills the screen, where the page's notice doesn't", async () => {
+    fake.on("GET", "/events", [sessionEvent("cheer", { greeting: "cheers", user_name: "Ines", session_name: "Garden" })]);
+    renderDashboard();
+    await screen.findByText("dashboard.tonight");
+    expect(screen.queryByText(/^events\.cheer/)).not.toBeInTheDocument();
+
+    fill(document.querySelector(".dashboard"));
+
+    expect(await screen.findByText(/^events\.cheer\.message/)).toBeInTheDocument();
+  });
+});
+
 it("keeps the screen on while it fills it", async () => {
   const lock = { release: vi.fn(() => Promise.resolve()) };
   const request = vi.fn(() => Promise.resolve(lock));

@@ -1,0 +1,21 @@
+.cheers-place,
+.cheers-places {
+    margin-bottom: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* One under the other, far enough apart for a thumb. */
+.cheers-places {
+    display: flex;
+    flex-direction: column;
+}
+
+.cheers-places > label {
+    padding-block: 8px;
+}
+
+/* Keeps the line free, so that the page doesn't jump under the finger. */
+.cheers-said {
+    min-height: 22px;
+    margin-top: 12px;
+}

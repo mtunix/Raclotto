@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, DateTime, ForeignKey, Table, false, select, true
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Table, false, select, true
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from back.src.driver.database import Base
@@ -25,6 +25,8 @@ user_sessions = Table(
     Column("joined_at", DateTime, nullable=False, default=datetime.now),
     # In UTC; null: never. Their pans rolled before stay out of trades (``event_evaluators/trades.py``).
     Column("last_pan_deleted_at", DateTime),
+    # Manages the session too, without having created it (ADR 0029); never a seated guest.
+    Column("co_host", Boolean, nullable=False, default=False, server_default=false()),
 )
 
 user_achievements = Table(

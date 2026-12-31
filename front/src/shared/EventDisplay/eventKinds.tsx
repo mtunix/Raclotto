@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-    BellOutlined, CopyOutlined, CrownOutlined, FireOutlined, RetweetOutlined, StopOutlined, SwapOutlined, TeamOutlined, ThunderboltOutlined,
+    BellOutlined, CopyOutlined, CrownOutlined, FireOutlined, NotificationOutlined, RetweetOutlined, StopOutlined, SwapOutlined, TeamOutlined, ThunderboltOutlined,
     WarningOutlined,
 } from "@ant-design/icons";
 import type { AllergenAddedData, BingoData, EventDto, PanSwapData, SauceRouletteData } from "../../api/generated/model";
@@ -153,6 +153,12 @@ const KINDS: { [Type in EventType]: EventKind<NonNullable<EventOf<Type>["data"]>
         announcement: ({ winners, pans }, t) =>
             t("events.bingo.message", { names: winners.map(({ user_name }) => user_name), pan: pans }),
         yours: yourBingo,
+    },
+    cheer: {
+        icon: <NotificationOutlined />,
+        shown: "apart",
+        announcement: ({ greeting, user_name: name, session_name: place }, t) =>
+            t("events.cheer.message", { name, place, greeting: t(`events.cheer.greetings.${greeting}`) }),
     },
     allergen_added: {
         icon: <WarningOutlined />,

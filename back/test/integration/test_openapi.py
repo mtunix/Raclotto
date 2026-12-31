@@ -129,7 +129,10 @@ class LevelsSpecTest(unittest.TestCase):
                 "/sessions",
                 "/sessions/{session_id}",
                 "/sessions/{session_id}/party",
+                "/sessions/{session_id}/cheers",
+                "/sessions/{session_id}/co-hosts/{user_id}",
                 "/sessions/{session_id}/guests",
+                "/sessions/{session_id}/members",
                 "/sessions/by-key",
                 "/sessions/close",
                 "/sessions/reactivate",
@@ -358,6 +361,10 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
                 ("/sessions/recap", "get"): "getSessionRecap",
                 ("/sessions/recap/me", "get"): "getMyRecap",
                 ("/sessions/{session_id}/party", "post"): "linkSessions",
+                ("/sessions/{session_id}/cheers", "post"): "sendCheer",
+                ("/sessions/{session_id}/co-hosts/{user_id}", "put"): "appointCoHost",
+                ("/sessions/{session_id}/co-hosts/{user_id}", "delete"): "dismissCoHost",
+                ("/sessions/{session_id}/members", "get"): "listSessionMembers",
                 ("/sessions/{session_id}/guests", "post"): "seatGuest",
                 ("/sessions/{session_id}/guests", "get"): "listSeatedGuests",
                 ("/sessions/{session_id}/party", "delete"): "unlinkSession",
@@ -486,7 +493,7 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         variants = self.schemas["EventDto"]["discriminator"]["mapping"]
         configured = set(self.schemas["EventType"]["enum"])
 
-        self.assertEqual(set(variants), configured | {"round", "bingo", "allergen_added", "unknown"})
+        self.assertEqual(set(variants), configured | {"round", "bingo", "cheer", "allergen_added", "unknown"})
 
         golden = self.schemas["GoldenPanEventDto"]
         self.assertEqual(golden["properties"]["event_type"]["const"], "golden_pan")

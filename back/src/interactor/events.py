@@ -62,6 +62,8 @@ LASTING_EVENT_TYPES = frozenset({GoldenPanEvaluator.event_type, CheeseStrikeEval
 
 # `bingo.py`, which imports this module, announces it.
 _BINGO = "bingo"
+# `cheers.py`, which does too.
+_CHEER = "cheer"
 
 # How long what only tells of something is news: later it would come upon people as if it had just happened.
 _NEWS = timedelta(minutes=15)
@@ -72,7 +74,11 @@ _LASTS = {
     # `rounds.py`, which imports this module, announces it.
     "round": _NEWS,
     _BINGO: _NEWS,
+    # A shout across, over as soon as it is heard.
+    _CHEER: timedelta(minutes=2),
 }
+# The newest that ``pending`` tells: with nobody dismissing them, an evening's would come along with every answer.
+_CHEERS_TOLD = 10
 
 
 def ends_at(event: Event) -> datetime | None:
@@ -226,8 +232,8 @@ class Events:
     def pending(self, session: RaclottoSession, user: User) -> list[Event]:
         """The session's events ``user`` has not dismissed, newest first.
 
-        None whose effect was switched off, no trade that can't be made any more (``standing``) and no win in a bingo
-        game that another has replaced.
+        None whose effect was switched off, no trade that can't be made any more (``standing``), no win in a bingo
+        game that another has replaced, and only the last few cheers.
         """
         pending = self._events.pending(session.id, user.id)
         lasting = {event.event_type for event in pending} & LASTING_EVENT_TYPES
@@ -235,6 +241,7 @@ class Events:
         trades = {event.id for event in pending if event.event_type in TRADES}
         over = trades - {event.id for event in standing(event for event in pending if event.id in trades)}
         over |= {event.id for event in pending if event.event_type == _BINGO and not _in_running_game(event, session)}
+        over |= {event.id for event in [each for each in pending if each.event_type == _CHEER][_CHEERS_TOLD:]}
         return [event for event in pending if event.event_type not in ended and event.id not in over]
 
     def enabled(self, session: RaclottoSession, event_type: str) -> bool:

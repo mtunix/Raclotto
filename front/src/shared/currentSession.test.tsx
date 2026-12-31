@@ -2,7 +2,7 @@ import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { mutate } from "swr";
 import type { SessionDto } from "../api/generated/model";
 import { rollOutcome, session } from "../lib/api/__fixtures__/backendResponses";
-import { report } from "../lib/api/changes";
+import { type Change, onChange, report } from "../lib/api/changes";
 import { FakeTransport } from "../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../lib/api/transport";
 import { renderSessionRoutes } from "../testUtils";
@@ -84,6 +84,33 @@ describe("the session a route is in", () => {
         await act(() => report({ type: "panRolled", sessionKey: session.key, outcome: rollOutcome }));
 
         expect(await screen.findByText(`${session.name} ${session.join_code}`)).toBeInTheDocument();
+    });
+
+    it("shows within seconds what somebody else changed, such as who manages it, and not a session closed meanwhile", async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        onTestFinished(() => void vi.useRealTimers());
+        let now = session;
+        fake.on("GET", "/sessions/by-key", () => now);
+        const pollAgain = () => act(() => vi.advanceTimersByTimeAsync(10_100));
+        renderAt(session.id);
+        await screen.findByText(`${session.name} ${session.join_code}`);
+        const heard: Change[] = [];
+        onTestFinished(onChange((change) => heard.push(change)));
+        await pollAgain();
+        expect(heard).toEqual([]);
+
+        now = { ...session, name: "Friday", may_manage: false };
+        listed = [now];
+        await pollAgain();
+
+        expect(await screen.findByText(`Friday ${session.join_code}`)).toBeInTheDocument();
+        expect(heard).toEqual([{ type: "sessionChangedElsewhere" }]);
+        now = { ...now, active: false };
+        listed = [];
+        await pollAgain();
+        await pollAgain();
+        expect(screen.getByText(`Friday ${session.join_code}`)).toBeInTheDocument();
+        expect(heard).toEqual([{ type: "sessionChangedElsewhere" }]);
     });
 
     it("is only for views under a session's route", () => {
