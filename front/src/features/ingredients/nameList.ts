@@ -11,7 +11,7 @@
 import type { ImportedIngredient, IngredientType } from "../../api/generated/model";
 import type { Category } from "../../model/diet";
 import { MAX_NAME_LENGTH } from "../../model/limits";
-import { namesake, sameName } from "../../model/names";
+import { cleanName, namesake, sameName } from "../../model/names";
 import { categoryFlags } from "./ingredientDraft";
 
 /** Most names one list may have: more is hardly a kitchen, and nobody would read through it. */
@@ -37,8 +37,8 @@ const TRAILING = /[\s,;]+$/;
 export function namesIn(text: string): string[] {
   return text
     .split(/\r\n|[\r\n\u2028\u2029]/)
-    .map((line) => line.trim().replace(MARKERS, "").replace(TRAILING, "").replace(/\s+/g, " ").normalize("NFC"))
-    .filter((name) => sameName(name) !== null);
+    .map((line) => cleanName(cleanName(line).replace(MARKERS, "").replace(TRAILING, "")))
+    .filter((name) => name !== "");
 }
 
 export function readNameList(text: string, kitchen: readonly { name: string | null; available: boolean }[]): ListedName[] {
