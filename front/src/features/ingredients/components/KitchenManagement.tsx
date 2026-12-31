@@ -13,6 +13,7 @@ import type {
 } from "../../../api/generated/model";
 import {ingredientCatalog} from "../ingredientCatalog";
 import { SEARCHABLE_FROM, searched } from "../kitchenSearch";
+import {leftOut} from "../leftOut";
 import {IngredientListView} from "./IngredientListView";
 import {AddIngredientModal} from "./AddIngredientModal";
 import { AddSeveralModal, type SeveralSource } from "./AddSeveralModal";
@@ -25,6 +26,7 @@ import {toReview} from "../allergenReview";
 import "../../../shared/MainScreen/MainScreen.css";
 import "./KitchenManagement.css";
 import { useCurrentSession } from "../../../shared/currentSession";
+import { displayName } from "../../../shared/displayName";
 
 type Segment = "ingredients" | "sauces" | "prepTypes";
 
@@ -98,6 +100,13 @@ export function KitchenManagement() {
         void run(() => ingredientCatalog.refill(sessionKey, ingredient.id), { failed: t("ingredient.updateFailed") });
     };
 
+    const onLeaveOut = (ingredient: IngredientForUserDto, leaveOut: boolean) =>
+        run(() => leaveOut ? leftOut.add(sessionKey, ingredient.id) : leftOut.remove(sessionKey, ingredient.id), {
+            failed: t("ingredient.updateFailed"),
+            succeeded: t(leaveOut ? "ingredient.nowLeftOut" : "ingredient.nowBack", { name: displayName(ingredient.name, t) }),
+            replaces: "left-out",
+        });
+
     const onEdit = (ingredient: IngredientForUserDto) => {
         setEditingIngredient(ingredient);
         setIsEditModalVisible(true);
@@ -140,6 +149,8 @@ export function KitchenManagement() {
                 onDelete={onDelete}
                 onRefill={onRefill}
                 onEdit={onEdit}
+                onLeaveOut={onLeaveOut}
+                onFocusLost={() => kitchenRef.current?.focus({ preventScroll: true })}
                 type={type}
                 searching={searching}
             />

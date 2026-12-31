@@ -1,5 +1,7 @@
+from dataclasses import replace
 from itertools import product
 from types import SimpleNamespace
+from typing import Any
 
 from sqlalchemy import insert, select
 
@@ -20,7 +22,10 @@ def every(flags: tuple[str, ...]) -> list[dict[str, bool]]:
 
 
 class TestPythonAndSqlAgree(AppTest):
-    """Every ingredient there can be against every diet there can be: 1,024 against 768."""
+    """Every ingredient there can be against every diet there can be: 1,024 against 768.
+
+    Each diet also comes with some ingredients left out, another selection for each.
+    """
 
     def test_allows_and_awaits_check_say_what_their_filters_select(self):
         session = self.make_session("s1")
@@ -30,9 +35,11 @@ class TestPythonAndSqlAgree(AppTest):
         ]
         same = {"name": "x", "type": IngredientType.FILL, "session_id": session.id}
         db.session.execute(insert(Ingredient), [{"id": id_, **same, **row} for id_, row in enumerate(rows)])
-        ingredients = [SimpleNamespace(**row) for row in rows]
-        diets = [Diet(**eats, **tolerates) for eats, tolerates in product(EATS, every(SUBSTANCES))]
+        ingredients = [SimpleNamespace(id=id_, **row) for id_, row in enumerate(rows)]
+        flags: list[dict[str, Any]] = [{**eats, **tolerates} for eats, tolerates in product(EATS, every(SUBSTANCES))]
+        diets = [Diet(**each) for each in flags]
         self.assertEqual((len(ingredients), len(diets)), (1024, 768))
+        diets += [replace(diet, left_out=frozenset(range(n % 5, 1024, 5))) for n, diet in enumerate(diets)]
 
         for diet in diets:
             for question, clause in (

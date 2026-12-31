@@ -417,6 +417,25 @@ class MigrateTest(unittest.TestCase):
             },
         )
 
+    def test_a_user_leaves_out_an_ingredient_once(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(path, "")
+        upgrade(path, "29c429301a68")
+
+        upgrade(path, "284ed264e714")
+
+        with sqlite3.connect(path) as connection:
+            insert = "INSERT INTO user_left_out_ingredient (user_id, ingredient_id) VALUES (1, 1)"
+            connection.execute(insert)
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute(insert)
+            keys = connection.execute("SELECT * FROM pragma_foreign_key_list('user_left_out_ingredient')").fetchall()
+        connection.close()
+        self.assertEqual(
+            sorted((key[3], key[2], key[4]) for key in keys),
+            [("ingredient_id", "ingredient", "id"), ("user_id", "user", "id")],
+        )
+
     def test_the_revision_adds_parties_whose_sessions_reference_both(self):
         path = Path(self.dir.name) / "raclotto.db"
         old_database(path, "")

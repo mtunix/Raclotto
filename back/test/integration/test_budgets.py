@@ -200,10 +200,10 @@ class RollBudgetTest(BudgetTest):
         self.switch_events_off()
 
         # Everybody draws all there is, so that chance doesn't unlock now more, now less.
-        # Then it is 34 for each, and one or none for who comes first.
+        # Then it is 35 for each, one of them for what they leave out, and one or none for who comes first.
         full = replace(FULLER, fills=3, sauces=1)
 
-        self.assert_no_growth(self.round(self.evening(full), 3), self.round(self.evening(full), 9), allowed=34 * 6 + 2)
+        self.assert_no_growth(self.round(self.evening(full), 3), self.round(self.evening(full), 9), allowed=35 * 6 + 2)
 
     def test_a_bingo_game_adds_little_to_a_roll_and_a_round(self):
         self.switch_events_off()

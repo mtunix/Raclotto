@@ -105,7 +105,7 @@ class TestListIngredients(IngredientApiTest):
         self.assertEqual(set(response.json[0]), set(IngredientForUserDto.model_fields))
         self.assertEqual(
             set(IngredientForUserDto.model_fields) - set(IngredientDto.model_fields),
-            {"applicable", "awaits_check", "label_version"},
+            {"applicable", "awaits_check", "left_out", "label_version"},
         )
         everywhere = self.call("GET", "/ingredients", self.ana)
         self.assertEqual({i["name"] for i in everywhere.json}, {"Potato", "Cheese", "Bacon", "Salmon", "Leek"})

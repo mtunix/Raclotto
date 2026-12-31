@@ -5,6 +5,7 @@ from .event import Event
 from .event_config import EventConfig
 from .ingredient import Ingredient, IngredientTrait, IngredientType
 from .invite_token import InviteToken
+from .left_out_ingredient import LeftOutIngredient
 from .level import Level
 from .pan import Pan
 from .pan_photo import PanPhoto
@@ -26,6 +27,7 @@ __all__ = [
     "IngredientTrait",
     "IngredientType",
     "InviteToken",
+    "LeftOutIngredient",
     "Level",
     "Pan",
     "PanPhoto",

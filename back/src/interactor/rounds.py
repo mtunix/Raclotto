@@ -34,7 +34,8 @@ MAX_ROUND = 20
 # Not one of ``EventType``: it can't be switched off, being how a phone learns of its pan.
 EVENT_TYPE = "round"
 
-_NOTHING_TO_DRAW = (RollError.Kind.NO_INGREDIENTS, RollError.Kind.NOTHING_CHECKED)
+# Whoever rolls the round isn't told which: what somebody leaves out is their own business (ADR 0027).
+_NOTHING_TO_DRAW = (RollError.Kind.NO_INGREDIENTS, RollError.Kind.NOTHING_CHECKED, RollError.Kind.ALL_LEFT_OUT)
 
 
 class RoundError(Exception):

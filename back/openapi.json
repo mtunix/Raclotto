@@ -285,6 +285,7 @@
           "api_error_code.ingredient_changed",
           "api_error_code.duplicate_ingredient",
           "api_error_code.allergens_unchecked",
+          "api_error_code.all_left_out",
           "api_error_code.not_tolerated",
           "api_error_code.nobody_served",
           "api_error_code.round_unchecked",
@@ -319,6 +320,7 @@
           "ingredient_changed",
           "duplicate_ingredient",
           "allergens_unchecked",
+          "all_left_out",
           "not_tolerated",
           "nobody_served",
           "round_unchecked",
@@ -1851,7 +1853,7 @@
         "type": "object"
       },
       "IngredientForUserDto": {
-        "description": "An ingredient and whether the signed-in user's diet allows it.",
+        "description": "An ingredient and whether the signed-in user's diet allows it. Only ever for that user.",
         "properties": {
           "allergens_checked": {
             "title": "Allergens Checked",
@@ -1899,6 +1901,10 @@
           },
           "lactose": {
             "title": "Lactose",
+            "type": "boolean"
+          },
+          "left_out": {
+            "title": "Left Out",
             "type": "boolean"
           },
           "meat": {
@@ -1983,6 +1989,7 @@
           "session_id",
           "applicable",
           "awaits_check",
+          "left_out",
           "label_version"
         ],
         "title": "IngredientForUserDto",
@@ -8496,6 +8503,122 @@
           }
         ],
         "summary": "Change an ingredient's name, type, category or properties, or mark it checked for allergens.",
+        "tags": [
+          "ingredients"
+        ]
+      }
+    },
+    "/ingredients/{ingredient_id}/left-out": {
+      "delete": {
+        "operationId": "takeIngredientBack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ingredient_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Let the signed-in user's rolls draw an ingredient again that they left out, if their diet allows it.",
+        "tags": [
+          "ingredients"
+        ]
+      },
+      "put": {
+        "operationId": "leaveOutIngredient",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ingredient_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Leave an ingredient out of the signed-in user's rolls, as a matter of taste; nobody else is told.",
         "tags": [
           "ingredients"
         ]
