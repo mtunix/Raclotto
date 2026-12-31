@@ -189,6 +189,22 @@ describe("a session's configs", () => {
     expect(result.current.dirty).toBe(false);
   });
 
+  it("shows what is stored to whoever may no longer manage the session, and saves nothing", async () => {
+    const current = nextSession();
+    fake.on("GET", "/events/configs", eventConfigs);
+    const { result, rerender } = renderHook((scope: EventConfigScope) => useEventConfigEditor(scope), { wrapper, initialProps: { session: current } });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.change("pan_swap", { enabled: true }));
+    expect(row(result.current, "pan_swap")?.enabled).toBe(true);
+
+    rerender({ session: { ...current, may_manage: false } });
+
+    expect(row(result.current, "pan_swap")?.enabled).toBe(false);
+    expect([result.current.readOnly, result.current.dirty]).toEqual([true, false]);
+    act(() => result.current.save());
+    expect(posted("/events/configs")).toEqual([]);
+  });
+
   it("keeps the draft and says why when saving fails", async () => {
     fake.on("GET", "/events/configs", eventConfigs);
     fake.on("POST", "/events/configs", () => {

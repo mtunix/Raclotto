@@ -132,12 +132,14 @@ export function useEventConfigEditor(scope: EventConfigScope) {
     if (failure) void message.error(t("settings.loadFailed"));
   }, [failure, t]);
 
-  const changes = target.types.filter((type) => !byParty(type) && changed(type));
+  // Whoever may no longer save sees what is in force instead of what they were changing.
+  const shown = target.mayChange ? draft : baseline;
+  const changes = target.mayChange ? target.types.filter((type) => !byParty(type) && changed(type)) : [];
   const dirty = changes.length > 0;
   const rows: EventConfigRow[] =
-    draft === null
+    shown === null
       ? []
-      : target.types.map((type) => ({ ...settingIn(draft, type), ...draft[type], type, ownPause: ownPause(type), byParty: byParty(type) }));
+      : target.types.map((type) => ({ ...settingIn(shown, type), ...shown[type], type, ownPause: ownPause(type), byParty: byParty(type) }));
 
   function change(type: EventType, setting: Partial<EventSetting>) {
     setDraft((current) => current && { ...current, [type]: { ...settingIn(current, type), ...setting } });
