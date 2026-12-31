@@ -1,7 +1,7 @@
-import { mutate } from "swr";
 import { create } from "zustand";
 import { getMe } from "./api/generated/endpoints/auth/auth";
 import type { MeDto } from "./api/generated/model";
+import { forgetResponses } from "./lib/api/changes";
 import { setAuthHooks } from "./lib/api/transport";
 
 /**
@@ -88,7 +88,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: () => {
     set({ token: null, user: null, userId: null, isAuthenticated: false, userLoadFailed: false });
     saveAuthToStorage(null, null);
-    void mutate(() => true, undefined, { revalidate: false });
+    forgetResponses();
   },
 
   fetchUser: async () => {

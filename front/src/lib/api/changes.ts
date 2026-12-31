@@ -112,6 +112,13 @@ export function latestIngredients(sessionKey: string): Promise<IngredientForUser
     return answered(fetched);
 }
 
+/** Empties the cache for whoever signs in next, which no answer still under way fills again. */
+export function forgetResponses(): void {
+    asked += 1;
+    everyShown = asked;
+    void mutate(() => true, undefined, { revalidate: false });
+}
+
 function refetches(change: Change): Promise<unknown>[] {
     switch (change.type) {
         case "panRolled": {
