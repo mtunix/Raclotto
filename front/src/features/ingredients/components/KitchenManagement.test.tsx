@@ -162,6 +162,14 @@ describe('ingredients and sauces', () => {
             await waitFor(() => expect(tasteOf('Birnen')).toHaveFocus());
         });
 
+        it('is on the nearest one before the last', async () => {
+            await renderFills();
+
+            press(tasteOf('Oliven'));
+
+            await waitFor(() => expect(tasteOf('Birnen')).toHaveFocus());
+        });
+
         it.each([
             ['scrolls there for a keyboard', true],
             ['leaves the page where a finger or a mouse has scrolled it', false],
@@ -175,6 +183,27 @@ describe('ingredients and sauces', () => {
             press(button);
 
             await waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: !byKeyboard }));
+        });
+
+        it('goes nowhere when it failed, whatever the list says later', async () => {
+            const key = `focus-${(sessions += 1)}`;
+            renderInSession({ ...session, key }, <KitchenManagement />, { sharedCache: true });
+            await screen.findByText('Mais');
+            fake.on('PUT', `/ingredients/${stock[1].id}/left-out`, () => {
+                throw Object.assign(new Error('Request failed with status code 409'), {
+                    response: { status: 409, data: { errors: [{ code: ApiErrorCode.session_closed }] } },
+                });
+            });
+            press(tasteOf('Birnen'));
+            await screen.findByText('apiError.api_error_code.session_closed');
+            act(() => tasteOf('Birnen').blur());
+
+            // Left out in another tab.
+            stock = stock.map((i) => (i.name === 'Birnen' ? { ...i, left_out: true, applicable: false } : i));
+            await act(() => report({ type: 'catalogChanged', sessionKey: key }));
+
+            expect(await screen.findByText('ingredient.leftOut')).toBeInTheDocument();
+            expect(document.body).toHaveFocus();
         });
 
         it('takes a key that is held down for one press, on a row and on the group it leads to', async () => {
