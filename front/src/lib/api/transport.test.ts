@@ -34,7 +34,7 @@ describe("axiosTransport", () => {
   it("aborts by the caller's signal, which is neither logged nor a sign-out", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const onUnauthorized = vi.fn();
-    setAuthHooks({ token: () => "token", onUnauthorized });
+    setAuthHooks({ token: () => "token", userId: () => null, onUnauthorized });
     const controller = new AbortController();
     const canceled = new Error("canceled");
     request.mockImplementationOnce(() => {
@@ -47,6 +47,6 @@ describe("axiosTransport", () => {
     expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ signal: controller.signal }));
     expect(log).not.toHaveBeenCalled();
     expect(onUnauthorized).not.toHaveBeenCalled();
-    setAuthHooks({ token: () => null, onUnauthorized: () => {} });
+    setAuthHooks({ token: () => null, userId: () => null, onUnauthorized: () => {} });
   });
 });
