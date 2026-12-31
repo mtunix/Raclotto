@@ -125,3 +125,16 @@ it('drops a photo that was removed meanwhile when the user comes back, and keeps
     expect(screen.getByText(sessionRecap.session.name)).toBeInTheDocument();
     expect(screen.queryByText('session.sessionNotFound')).not.toBeInTheDocument();
 });
+
+it('leads whoever rolled there to their own evening, and nobody else', async () => {
+    const [ada, ...others] = sessionRecap.participants;
+    useAuthStore.setState({ user: { ...me, id: ada.user.id } });
+    const { unmount } = renderRecap({ ...sessionRecap, participants: [{ ...ada, pan_count: 1 }, ...others] });
+    fireEvent.click(await screen.findByRole('button', { name: /myRecap\.open/ }));
+    await waitFor(() => expect(currentPath()).toBe(`/recap/${sessionRecap.session.key}/me`));
+    unmount();
+
+    renderRecap({ ...sessionRecap, participants: [{ ...ada, pan_count: 0 }, ...others] });
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /myRecap\.open/ })).not.toBeInTheDocument();
+});

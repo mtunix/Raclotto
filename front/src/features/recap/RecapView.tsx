@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { UserAvatar } from "../../shared/UserAvatar/UserAvatar";
 import { Button, Card, Col, Flex, Grid, Rate, Row, Table, Tag, Typography } from "antd";
-import { ArrowLeftOutlined, FireOutlined, FrownOutlined, StarOutlined, TrophyOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, FireOutlined, FrownOutlined, PlayCircleOutlined, StarOutlined, TrophyOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
+import { useAuthStore } from "../../AuthSlice";
 import { getSessionRecap, useGetSessionRecap } from "../../api/generated/endpoints/sessions/sessions";
 import type { PanDto, ParticipantRecapDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
@@ -67,6 +68,7 @@ export function RecapView() {
     const { t } = useTranslation();
     const language = useLanguage();
     const navigate = useNavigate();
+    const me = useAuthStore((state) => state.user?.id);
     const phone = !Grid.useBreakpoint().sm;
     const { sessionKey = "" } = useParams<{ sessionKey: string }>();
     const { data: recap, isLoading, mutate } = useGetSessionRecap(
@@ -168,6 +170,12 @@ export function RecapView() {
                     { key: "participants", title: t("recap.participants"), value: recap.participants.length },
                 ]}
             />
+
+            {recap.participants.some(({ user, pan_count }) => user.id === me && pan_count > 0) && (
+                <Button type="primary" size="large" icon={<PlayCircleOutlined />} className="recap-mine" onClick={() => navigate(`/recap/${sessionKey}/me`)}>
+                    {t("myRecap.open")}
+                </Button>
+            )}
 
             <RecapImageButtons recap={recap} refetch={refetch} />
 

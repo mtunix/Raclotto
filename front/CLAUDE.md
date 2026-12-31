@@ -105,6 +105,7 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 | `features/history/`, `features/rating/` | Lists of pans, their photos, deleting and rating them |
 | `features/ingredients/` | The catalog, allergen review, preparation types |
 | `features/dashboard/`, `features/recap/` | The big screen; the recap and its image |
+| `features/recap/story/` | Somebody's own recap: the chapters, the story of paper cards, the text, their image |
 | `features/settings/` | Import, event configs, parties, admins |
 | `features/auth/`, `features/profile/`, `features/achievements/` | Signing in and joining, a profile, the list of achievements |
 | `shared/` | Pan card, notices of events, XP notification, the current session, profile pictures |

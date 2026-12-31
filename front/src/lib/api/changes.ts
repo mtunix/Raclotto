@@ -16,6 +16,7 @@ import { getGetPanFilterOptionsKey, getListPansKey } from "../../api/generated/e
 import { getListPreparationTypesKey } from "../../api/generated/endpoints/preparation-type/preparation-type";
 import {
     getGetSessionByKeyKey,
+    getGetMyRecapKey,
     getGetSessionRecapKey,
     getListSeatedGuestsKey,
     getListSessionsKey,
@@ -209,5 +210,5 @@ function theSession(sessionKey: string): Promise<unknown>[] {
 
 /** The dashboard's statistics and every session's recap. */
 function sessionFigures(): Promise<unknown> {
-    return byPath(getGetStatsKey()[0], getGetSessionRecapKey({ session_key: "" })[0]);
+    return byPath(getGetStatsKey()[0], getGetSessionRecapKey({ session_key: "" })[0], getGetMyRecapKey({ session_key: "" })[0]);
 }
