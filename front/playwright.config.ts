@@ -39,9 +39,9 @@ export default defineConfig({
       dependencies: ["setup"],
     },
   ],
-  // The production server and build, as they ship; never a running dev server and its database.
+  // The production server and build, as they ship but for the achievements of single days; never a running dev server and its database.
   webServer: {
-    command: "npm run build:static && cd .. && venv/bin/python -m back.src.main",
+    command: "npm run build:static && cd .. && venv/bin/python -m back.test.e2e_server",
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,
     timeout: 180_000,
