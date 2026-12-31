@@ -93,6 +93,7 @@ function headers(token: string | null): Record<string, string> {
   const result: Record<string, string> = {
     "Content-Type": CONTENT_TYPE,
     Accept: CONTENT_TYPE,
+    "X-Raclotto-Knows": "cheer",
   };
   if (token) {
     result["Authorization"] = `Bearer ${token}`;

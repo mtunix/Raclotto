@@ -103,6 +103,20 @@ class CheersApiTest(CheersTest):
             for user in (self.ana, self.ben):
                 self.assertEqual(self.heard(user, session), [], session.name)
 
+    def test_a_page_of_the_first_release_gets_none_as_it_would_crash(self):
+        self.send(self.ana, self.kitchen, self.garden)
+        for path in ("/events", "/stats"):
+            with self.subTest(path):
+                scope = {"session_key": self.garden.key}
+                new = self.call("GET", path, self.ben, query=scope)
+                self.client.environ_base.pop("HTTP_X_RACLOTTO_KNOWS")
+                old = self.call("GET", path, self.ben, query=scope)
+                self.client.environ_base["HTTP_X_RACLOTTO_KNOWS"] = "cheer"
+
+                self.assertIn(b'"cheer"', new.data)
+                self.assertNotIn(b'"cheer"', old.data)
+                self.assertNotEqual(new.headers["ETag"], old.headers["ETag"])
+
     def test_it_is_news_for_two_minutes_and_each_dismisses_it_for_themselves(self):
         self.send(self.ana, self.kitchen, self.garden)
         [event] = self.call("GET", "/events", self.ben, query={"session_key": self.garden.key}).json

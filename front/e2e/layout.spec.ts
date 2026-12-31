@@ -130,6 +130,31 @@ test("a long name on a printed bingo card starts with its first word and ends wi
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
 
+  test("the New Year countdown leaves an allergen warning uncovered", async ({ page }) => {
+    const session = await createSession(page);
+    const midnight = await page.evaluate(() => new Date(new Date().getFullYear() + 1, 0, 1).getTime());
+    const started = Date.now();
+    const data = { ingredient_name: "Aioli", allergens: ["egg"], pan_name: "Crispy" };
+    await page.route("**/api/**", async (route) => {
+      const response = await route.fetch();
+      // The countdown goes by the server's clock: four seconds to go when the page asks first.
+      const headers = { ...response.headers(), date: new Date(midnight - 4_000 + Date.now() - started).toUTCString() };
+      if (!new URL(route.request().url()).pathname.endsWith("/api/events")) return route.fulfill({ response, headers });
+      const warning = { id: 1, session_id: session.id, event_type: "allergen_added", message: "", created_at: new Date().toISOString(), ends_at: null, data };
+      return route.fulfill({ response, headers, json: [warning] });
+    });
+    await page.goto(`/${session.id}/generate`);
+
+    const warning = page.locator(".event-notice-warning");
+    const card = page.locator(".new-year-card");
+    await expect(warning).toContainText("Aioli");
+    // It is laid down with a short animation.
+    await card.evaluate((laid) => Promise.all(laid.getAnimations().map(({ finished }) => finished)));
+    const [said, laid, tabs] = await Promise.all([warning, card, page.locator(".tab-bar")].map((part) => part.boundingBox()));
+    expect(laid!.y).toBeGreaterThan(said!.y + said!.height);
+    expect(laid!.y + laid!.height).toBeLessThanOrEqual(tabs!.y);
+  });
+
   test("the party's feed cuts off neither where something happened nor what", async ({ page }) => {
     await page.goto("/");
     const backend = await api(page);

@@ -1,4 +1,4 @@
-from back.src.api.base_api import BaseApi, found, not_found
+from back.src.api.base_api import BaseApi, found, knows_cheers, not_found
 from back.src.api.guard import guarded, permissions
 from back.src.auth.middleware import get_current_display, get_current_user, require_auth, require_auth_or_display
 from back.src.dto.event import (
@@ -66,7 +66,7 @@ class EventApi(BaseApi):
     def get_events(self, query: SessionKeyQuery) -> list[EventDto]:
         """List a session's events the signed-in user has not dismissed, newest first."""
         events = self.events.pending(self._session(query.session_key), get_current_user())
-        return [EventDto.of(event) for event in events]
+        return [EventDto.of(event) for event in events if event.event_type != "cheer" or knows_cheers()]
 
     @BaseApi.endpoint(
         "/ingredient-of-the-hour",

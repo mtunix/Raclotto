@@ -360,13 +360,18 @@ def _validation_issues(error: ValidationError, location: str, title: str) -> lis
     ]
 
 
+def knows_cheers() -> bool:
+    """Whether the page asking can show a greeting; one of 2026.01a, left open over the update, crashes on it."""
+    return "cheer" in request.headers.get("X-Raclotto-Knows", "")
+
+
 def _state_tag(authenticate: Callable[[], Any]) -> str:
     """Names all a `revalidated` answer depends on besides its address: the database, who asks and the day."""
     # Before they are read: that query fixes the state the answer shows, and a commit may follow it.
     state = revision.current()
     asking = authenticate()
     # A user and a display can have the same id, and one browser keeps the answers to both.
-    return f"{state}-{type(asking).__name__}-{asking.id}-{date.today().isoformat()}"
+    return f"{state}-{type(asking).__name__}-{asking.id}-{date.today().isoformat()}-{knows_cheers():d}"
 
 
 def _tagged(response: Response, tag: str) -> Response:

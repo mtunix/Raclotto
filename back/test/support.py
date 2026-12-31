@@ -184,6 +184,7 @@ class AppTest(unittest.TestCase):
         self.app.extensions["display_limit"] = DisplayLimit()
         self.app.extensions["pairing_throttle"] = LoginThrottle(MAX_WRONG_CODES)
         self.client = self.app.test_client()
+        self.client.environ_base["HTTP_X_RACLOTTO_KNOWS"] = "cheer"
         if not self.gets_may_write:
             self.writes_on_read = WritesOnRead(self.app)
             self.writes_on_read.watch()
