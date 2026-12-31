@@ -3,7 +3,8 @@ import { sessionRecap } from "../../lib/api/__fixtures__/backendResponses";
 import de from "../../locales/de/translation.json";
 import en from "../../locales/en/translation.json";
 import { melt } from "../../palette";
-import { layOut, recapImageContent, wrap, type Font, type RecapImageLayout, type Shape } from "./recapImageLayout";
+import { wrap, type Font, type ImageLayout, type Shape } from "./imageKit";
+import { layOut, recapImageContent } from "./recapImageLayout";
 
 const translate = (texts: object) => (key: string, options: Record<string, unknown> = {}) => {
     const find = (path: string) =>
@@ -55,8 +56,8 @@ const sparse: SessionRecapDto = {
 
 const imageOf = (recap: SessionRecapDto) => layOut(recapImageContent(recap, german, "de")!, measure, colors);
 type TextShape = Extract<Shape, { kind: "text" }>;
-const textsOf = (image: RecapImageLayout) => image.shapes.filter((shape): shape is TextShape => shape.kind === "text");
-const cardsOf = (image: RecapImageLayout) => image.shapes.filter((shape) => shape.kind === "card");
+const textsOf = (image: ImageLayout) => image.shapes.filter((shape): shape is TextShape => shape.kind === "text");
+const cardsOf = (image: ImageLayout) => image.shapes.filter((shape) => shape.kind === "card");
 
 describe.each(Object.entries({ extreme, normal, pictured, sparse }))("the image of a %s evening", (_, recap) => {
     const image = imageOf(recap);

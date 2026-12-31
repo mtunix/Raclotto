@@ -1,12 +1,14 @@
 // Inline, so a phone that lost its connection still draws it.
 import wordmark from "../../assets/logo/raclotto-wordmark.svg?inline";
 import { melt } from "../../palette";
-import { FONTS, layOut, type Font, type RecapImageContent, type RecapImageLayout, type Shape } from "./recapImageLayout";
+import { paint as pasteUp } from "../../shared/ingredientArt/paper";
+import { FONTS, type Font, type ImageColors, type ImageLayout, type Measure, type Shape } from "./imageKit";
+import { layOut, type RecapImageContent } from "./recapImageLayout";
 
 const css = (font: Font) => `${font.weight} ${font.size}px ${font.family}`;
 
 /** Other people's phones show the image, so it is light whatever scheme the sender's system prefers. */
-function imageColors() {
+function imageColors(): ImageColors {
     return { ...melt.light, gold: getComputedStyle(document.documentElement).getPropertyValue("--rc-color-gold").trim() };
 }
 
@@ -20,9 +22,9 @@ const giveUp = () => new Promise<void>((resolve) => setTimeout(resolve, WAIT_MS)
  * very texts to draw. A part that fails or takes too long leaves its letters to the system's font;
  * resolves to whether all came.
  */
-function loadFonts(content: RecapImageContent): Promise<boolean> {
+function loadFonts(content: object, used: Font[]): Promise<boolean> {
     const texts = `${JSON.stringify(content)}…`;
-    const loading = Promise.allSettled(Object.values(FONTS).map((font) => document.fonts.load(css(font), texts))).then(
+    const loading = Promise.allSettled(used.map((font) => document.fonts.load(css(font), texts))).then(
         (fonts) => fonts.every(({ status }) => status === "fulfilled"),
     );
     return Promise.race([loading, giveUp().then(() => false)]);
@@ -41,11 +43,9 @@ function loadImage(address: string): Promise<HTMLImageElement | null> {
 type Photos = ReadonlyMap<string, HTMLImageElement>;
 
 /** The photos that came in time, by their address. */
-function loadPhotos(content: RecapImageContent): Promise<Photos> {
+function loadPhotos(addresses: string[]): Promise<Photos> {
     const photos = new Map<string, HTMLImageElement>();
-    const loading = content.cards.flatMap(({ photo }) =>
-        photo === null ? [] : [loadImage(photo).then((image) => { if (image) photos.set(photo, image); })],
-    );
+    const loading = addresses.map((photo) => loadImage(photo).then((image) => { if (image) photos.set(photo, image); }));
     return Promise.race([Promise.all(loading), giveUp()]).then(() => photos);
 }
 
@@ -114,6 +114,11 @@ function paint(context: CanvasRenderingContext2D, shape: Shape, logo: HTMLImageE
             context.restore();
             break;
         }
+        case "paper":
+            context.save();
+            pasteUp(context, shape.drawing, shape.scale, x, y);
+            context.restore();
+            break;
         case "text": {
             // Stacked accents stay off the other lines' letters; the deep tails of Arabic ones get their room.
             const spill = shape.font.size * 0.2;
@@ -147,10 +152,17 @@ export interface RecapImage {
     complete: boolean;
 }
 
-/** Draws the recap's image, once its fonts and photos are there or were waited for long enough. */
-export function drawRecapImage(content: RecapImageContent): Promise<RecapImage> {
-    return Promise.all([loadImage(wordmark), loadFonts(content), loadPhotos(content)]).then(([logo, inOwnFonts, photos]) => {
-        const cards = content.cards.map((card) => ({ ...card, photo: card.photo !== null && photos.has(card.photo) ? card.photo : null }));
+export interface ImageOrder {
+    /** Everything the image says. */
+    content: { fileName: string };
+    fonts: Record<string, Font>;
+    photos?: string[];
+    layOut: (measure: Measure, colors: ImageColors, photos: Photos) => ImageLayout;
+}
+
+/** Draws an image, once its fonts and photos are there or were waited for long enough. */
+export function drawImage({ content, fonts, photos: wanted = [], layOut }: ImageOrder): Promise<RecapImage> {
+    return Promise.all([loadImage(wordmark), loadFonts(content, Object.values(fonts)), loadPhotos(wanted)]).then(([logo, inOwnFonts, photos]) => {
         const canvas = document.createElement("canvas");
         const context = canvas.getContext("2d");
         if (!context) throw new Error("No canvas to draw on");
@@ -158,15 +170,27 @@ export function drawRecapImage(content: RecapImageContent): Promise<RecapImage> 
             context.font = css(font);
             return context.measureText(text).width;
         };
-        const layout: RecapImageLayout = layOut({ ...content, cards }, measure, imageColors());
+        const layout = layOut(measure, imageColors(), photos);
         canvas.width = layout.width;
         canvas.height = Math.ceil(layout.height);
-        // Names bring their own direction (recapImageLayout.ts).
+        // Names bring their own direction (imageKit.ts).
         context.direction = "ltr";
         context.fillStyle = layout.background;
         context.fillRect(0, 0, canvas.width, canvas.height);
         for (const shape of layout.shapes) paint(context, shape, logo, photos);
-        const complete = inOwnFonts && cards.every(({ photo }, index) => photo === content.cards[index].photo);
+        const complete = inOwnFonts && wanted.every((photo) => photos.has(photo));
         return toFile(canvas, content.fileName, photos.size > 0).then((file) => ({ file, complete }));
     });
 }
+
+/** The session's recap as an image. */
+export const drawRecapImage = (content: RecapImageContent): Promise<RecapImage> =>
+    drawImage({
+        content,
+        fonts: FONTS,
+        photos: content.cards.flatMap(({ photo }) => photo ?? []),
+        layOut: (measure, colors, photos) => {
+            const cards = content.cards.map((card) => ({ ...card, photo: card.photo !== null && photos.has(card.photo) ? card.photo : null }));
+            return layOut({ ...content, cards }, measure, colors);
+        },
+    });
