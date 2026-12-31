@@ -25,9 +25,21 @@ async function newPage(as: typeof user | null = user) {
   return { ask, askOnce, signOut: () => auth.getState().logout() };
 }
 
-const kept = () => Object.keys(localStorage).filter((key) => key.startsWith("unanswered:"));
+/** The questions kept for this tab or for the device. */
+const kept = () => [...new Set([...Object.keys(localStorage), ...Object.keys(sessionStorage)])].filter((key) => key.startsWith("unanswered:"));
 
-beforeEach(() => localStorage.clear());
+/** Turns to another tab, whose session storage holds `items`; returns what the one left behind holds. */
+function turnTo(items: [string, string][]): [string, string][] {
+  const left = Object.entries(sessionStorage) as [string, string][];
+  sessionStorage.clear();
+  items.forEach(([key, value]) => sessionStorage.setItem(key, value));
+  return left;
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -41,6 +53,14 @@ it("asks with the same id after a reload, until an answer comes", async () => {
   expect(await page.ask(["roll", 4], lost)).not.toBe(first);
   expect(await page.ask(["roll", 3], answered)).toBe(first);
   expect(await page.ask(["roll", 3], answered)).not.toBe(first);
+});
+
+it("asks with the same id in a tab opened after the phone killed the one that asked", async () => {
+  const first = await (await newPage()).ask(["roll", 3], lost);
+  turnTo([]);
+
+  expect(await (await newPage()).ask(["roll", 3], answered)).toBe(first);
+  expect(kept()).toEqual([]);
 });
 
 it("keeps it from before the answer on, as the phone may kill the page meanwhile", async () => {
@@ -110,50 +130,74 @@ it("keeps what a guest asked before they had an account", async () => {
 });
 
 it("lets two tabs ask at once: a late answer in one doesn't forget what the other asked since", async () => {
-  const [one, two] = [await newPage(), await newPage()];
+  const one = await newPage();
   let answerLate: () => void = () => {};
   let first = "";
   const late = one.askOnce(["roll", 3], (id) => {
     first = id;
     return new Promise<void>((resolve) => (answerLate = resolve));
   });
-  await one.ask(["roll", 9], lost);
+  const ofOne = turnTo([]);
+  const two = await newPage();
   expect(await two.ask(["roll", 3], answered)).toBe(first);
   const second = await two.ask(["roll", 3], lost);
   expect(second).not.toBe(first);
 
+  const ofTwo = turnTo(ofOne);
   answerLate();
   await late;
+  expect(sessionStorage).toHaveLength(0);
 
-  expect(kept()).toHaveLength(2);
+  turnTo(ofTwo);
   expect(await two.ask(["roll", 3], answered)).toBe(second);
 });
+
+it.each([["asked it first", false], ["asked it again, after the first was closed", true]])(
+  "holds on to it in the tab that %s, though another got its answer",
+  async (_, askedAgain) => {
+    const first = await (await newPage()).ask(["roll", 3], lost);
+    if (askedAgain) {
+      turnTo([]);
+      expect(await (await newPage()).ask(["roll", 3], lost)).toBe(first);
+    }
+    const asking = turnTo([]);
+    expect(await (await newPage()).ask(["roll", 3], answered)).toBe(first);
+
+    turnTo(asking);
+
+    expect(await (await newPage()).ask(["roll", 3], answered)).toBe(first);
+    expect(kept()).toEqual([]);
+  },
+);
 
 it.each(["rubbish", "null", "5", "{}", '{"id":5,"since":0,"forMs":1}', '{"id":"short","since":1,"forMs":1e99}'])(
   "works as if nothing was kept where storage holds %s",
   async (rubbish) => {
     const page = await newPage();
     const first = await page.ask(["roll", 3], lost);
-    localStorage.setItem(kept()[0], rubbish);
+    const spoil = (key: string) => [localStorage, sessionStorage].forEach((storage) => storage.setItem(key, rubbish));
+    spoil(kept()[0]);
 
     const second = await page.ask(["roll", 3], lost);
     expect(second).toMatch(/^[0-9a-f]{32}$/);
     expect(second).not.toBe(first);
 
-    localStorage.setItem(kept()[0], rubbish);
+    spoil(kept()[0]);
     await newPage();
     expect(kept()).toEqual([]);
   },
 );
 
 it.each([
-  ["full", () => vi.spyOn(Storage.prototype, "setItem")],
-  ["blocked", () => vi.spyOn(window, "localStorage", "get")],
+  ["full", () => [vi.spyOn(Storage.prototype, "setItem")]],
+  ["blocked", () => [vi.spyOn(window, "localStorage", "get"), vi.spyOn(window, "sessionStorage", "get")]],
 ])("still asks with the same id until an answer where storage is %s", async (_, storage) => {
   const page = await newPage();
-  storage().mockImplementation(() => {
-    throw new DOMException("no");
-  });
+  for (const access of storage()) {
+    access.mockImplementation(() => {
+      throw new DOMException("no");
+    });
+  }
 
   const first = await page.ask(["roll", 3], lost);
   expect(await page.ask(["roll", 3], answered)).toBe(first);

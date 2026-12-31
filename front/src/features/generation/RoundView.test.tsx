@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { mutate } from "swr";
 import { useAuthStore } from "../../AuthSlice";
 import {
@@ -256,6 +256,79 @@ describe("a round whose answer got lost", () => {
     const [first, second, third] = roundsAsked();
     expect(second.round_id).toBe(first.round_id);
     expect(third.round_id).not.toBe(first.round_id);
+  });
+
+  describe("in one of two tabs", () => {
+    /** Goes to another tab, whose session storage holds `items`; returns what the one left behind holds. */
+    const turnTo = async (items: [string, string][]) => {
+      const left = Object.entries(sessionStorage) as [string, string][];
+      cleanup();
+      await clearCache();
+      sessionStorage.clear();
+      items.forEach(([key, value]) => sessionStorage.setItem(key, value));
+      return left;
+    };
+    const rollForAdaOnly = async () => {
+      await openRound();
+      fireEvent.click(await box("Ben"));
+      fireEvent.click(rollButton());
+    };
+
+    it("is still known there once the other tab was told of it, and rolled another", async () => {
+      fake.on("GET", "/pans/round", { rolled: true, user_ids: [1, 2] });
+      await openRound();
+      await lose();
+      const first = await turnTo([]);
+
+      await rollForAdaOnly();
+      expect(await screen.findByText("round.earlierRolled")).toBeInTheDocument();
+      await answered();
+      fireEvent.click(rollButton());
+      expect(await screen.findByText("round.rolled")).toBeInTheDocument();
+      await answered();
+      fireEvent.click(screen.getByRole("button", { name: "round.another" }));
+      fireEvent.click(await box("Ben"));
+
+      await turnTo(first);
+      await openRound();
+      fake.on("POST", "/pans/round", refusal(409, "round_already_rolled"));
+      fireEvent.click(rollButton());
+
+      expect(await screen.findByText("round.alreadyRolled")).toBeInTheDocument();
+      const [lost, other, again] = roundsAsked();
+      expect(other.round_id).not.toBe(lost.round_id);
+      expect(again).toEqual(lost);
+    });
+
+    it("is still known there though the other tab asked while it was under way and heard it wasn't rolled", async () => {
+      fake.on("GET", "/pans/round", { rolled: false, user_ids: [] });
+      let loseIt: () => void = () => {};
+      fake.on("POST", "/pans/round", () => new Promise((_, reject) => (loseIt = () => reject(new Error("offline")))));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      await openRound();
+      fireEvent.click(rollButton());
+      await waitFor(() => expect(roundsAsked()).toHaveLength(1));
+      const first = await turnTo([]);
+
+      fake.on("POST", "/pans/round", tableRound);
+      await rollForAdaOnly();
+      expect(await screen.findByText("round.rolled")).toBeInTheDocument();
+      await answered();
+      fireEvent.click(screen.getByRole("button", { name: "round.another" }));
+      fireEvent.click(await box("Ben"));
+
+      await turnTo(first);
+      loseIt();
+      await settle();
+      await openRound();
+      fake.on("POST", "/pans/round", refusal(409, "round_already_rolled"));
+      fireEvent.click(rollButton());
+
+      expect(await screen.findByText("round.alreadyRolled")).toBeInTheDocument();
+      const [lost, other, again] = roundsAsked();
+      expect(other.round_id).not.toBe(lost.round_id);
+      expect(again).toEqual(lost);
+    });
   });
 
   it("doesn't pass for another selection: says who got pans, and rolls that one on the next tap", async () => {

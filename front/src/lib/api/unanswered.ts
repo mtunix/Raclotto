@@ -2,9 +2,9 @@ import { signedInUser } from "./transport";
 
 /*
  * What somebody asked the server for once and got no answer to yet, by the id they asked with (ADR 0021): asked for
- * again with the same id it isn't done twice. It is kept in `localStorage`, so it outlives a reload or a tab the phone
- * killed (ADR 0028), and only for the user who asked. Each question has an item of its own: tabs never write over one
- * another's.
+ * again with the same id it isn't done twice. It is kept twice (ADR 0028), and only for the user who asked: in
+ * `localStorage`, for a tab opened after the phone killed the one that asked, and in the `sessionStorage` of the tab
+ * that asked. That one outlives a reload, and no other tab can answer, forget or overwrite it.
  */
 const PREFIX = "unanswered:";
 
@@ -20,17 +20,22 @@ export interface Unanswered {
   id: string;
   /** What `keepUnanswered` was given: from storage, so it may be anything. */
   about: unknown;
-  /** Once it is answered or refused. */
+  /** Before asking for it again: from then on this tab holds on to it too, whichever tab asked first. */
+  hold: () => void;
+  /** Once it is answered or refused, or the user was told what became of it: this tab and those opened later forget it. */
   forget: () => void;
 }
 
-/** For when storage is missing or full: then what was asked lasts as long as the page. */
+const ofThisTab = () => window.sessionStorage;
+const ofTheDevice = () => window.localStorage;
+
+/** For when the tab's storage is missing or full: then what was asked lasts as long as the page. */
 const here = new Map<string, Kept>();
 
-/** What `ask` gets from storage, or `otherwise` where there is none. */
-function fromStorage<T>(ask: (storage: Storage) => T, otherwise: T): T {
+/** What `ask` gets from a storage, or `otherwise` where there is none. */
+function from<T>(open: () => Storage, ask: (storage: Storage) => T, otherwise: T): T {
   try {
-    return ask(window.localStorage);
+    return ask(open());
   } catch {
     return otherwise;
   }
@@ -61,21 +66,35 @@ const keysIn = (storage: Storage) =>
 
 const keyOf = (question: unknown) => PREFIX + JSON.stringify([signedInUser(), question]);
 
-function handle(key: string, { id, about }: Kept): Unanswered {
-  const forget = () => {
-    if (here.get(key)?.id === id) here.delete(key);
-    // Another tab may have asked anew since.
-    fromStorage((storage) => {
-      if (parsed(storage.getItem(key))?.id === id) storage.removeItem(key);
-    }, undefined);
-  };
-  return { id, about, forget };
+const read = (open: () => Storage, key: string) => from(open, (storage) => parsed(storage.getItem(key)), undefined);
+
+function write(open: () => Storage, key: string, kept: Kept): boolean {
+  return from(open, (storage) => {
+    storage.setItem(key, JSON.stringify(kept));
+    return true;
+  }, false);
 }
 
-/** What the signed-in user asked with the same `question` and got no answer to, if they still mean it. */
+function holdHere(key: string, kept: Kept): void {
+  if (write(ofThisTab, key, kept)) here.delete(key);
+  else here.set(key, kept);
+}
+
+function handle(key: string, kept: Kept): Unanswered {
+  const forget = () => {
+    if (here.get(key)?.id === kept.id) here.delete(key);
+    // Something else may have been asked since, by another tab too.
+    for (const open of [ofThisTab, ofTheDevice]) {
+      if (read(open, key)?.id === kept.id) from(open, (storage) => storage.removeItem(key), undefined);
+    }
+  };
+  return { id: kept.id, about: kept.about, hold: () => holdHere(key, kept), forget };
+}
+
+/** What the signed-in user asked with the same `question` and got no answer to, if they still mean it: in this tab first. */
 export function findUnanswered(question: unknown): Unanswered | undefined {
   const key = keyOf(question);
-  const kept = [fromStorage((storage) => parsed(storage.getItem(key)), undefined), here.get(key)].find(isMeant);
+  const kept = [read(ofThisTab, key), here.get(key), read(ofTheDevice, key)].find(isMeant);
   return kept && handle(key, kept);
 }
 
@@ -83,29 +102,28 @@ export function findUnanswered(question: unknown): Unanswered | undefined {
 export function keepUnanswered(question: unknown, forMs: number, about?: unknown): Unanswered {
   const key = keyOf(question);
   const kept: Kept = { id: newId(), since: Date.now(), forMs, about };
-  const stored = fromStorage((storage) => {
-    storage.setItem(key, JSON.stringify(kept));
-    return true;
-  }, false);
-  if (stored) here.delete(key);
-  else here.set(key, kept);
+  holdHere(key, kept);
+  write(ofTheDevice, key, kept);
   return handle(key, kept);
 }
 
-/** On sign-out: nobody else on this device is to find what the user asked. */
+function clear(isOver: (kept: Kept | undefined) => boolean): void {
+  for (const open of [ofThisTab, ofTheDevice]) {
+    from(
+      open,
+      (storage) =>
+        keysIn(storage)
+          .filter((key) => isOver(parsed(storage.getItem(key))))
+          .forEach((key) => storage.removeItem(key)),
+      undefined,
+    );
+  }
+}
+
+/** On sign-out: whoever uses this tab or the device next is not to find what the user asked. */
 export function forgetAllUnanswered(): void {
   here.clear();
-  fromStorage((storage) => keysIn(storage).forEach((key) => storage.removeItem(key)), undefined);
+  clear(() => true);
 }
 
-function forgetStale(): void {
-  fromStorage(
-    (storage) =>
-      keysIn(storage)
-        .filter((key) => !isMeant(parsed(storage.getItem(key))))
-        .forEach((key) => storage.removeItem(key)),
-    undefined,
-  );
-}
-
-forgetStale();
+clear((kept) => !isMeant(kept));

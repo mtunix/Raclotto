@@ -10,6 +10,7 @@ const MEANT_FOR_MS = 10 * 60_000;
  */
 export function askOnce<T>(question: unknown, send: (id: string) => Promise<T>): Promise<T> {
   const asked = findUnanswered(question) ?? keepUnanswered(question, MEANT_FOR_MS);
+  asked.hold();
   return send(asked.id).then(
     (answer) => {
       asked.forget();

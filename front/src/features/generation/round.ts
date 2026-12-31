@@ -71,7 +71,7 @@ export function useRoundMembers({ id, key: sessionKey }: SessionDto): RoundMembe
 }
 
 /** A round asked for whose answer hasn't come: asked for again with its id, it is rolled at most once. */
-interface Asked extends Pick<Unanswered, "id" | "forget"> {
+interface Asked extends Unanswered {
   userIds: number[];
   options: RollPanBody;
 }
@@ -84,18 +84,18 @@ const isSame = (asked: Asked, userIds: number[], options: RollPanBody) =>
   asked.userIds.length === userIds.length &&
   asked.userIds.every((id) => userIds.includes(id));
 
+/** One for all rounds of a session, the last one asked for: another has to find it to ask what became of it. */
 const question = (sessionKey: string) => ["round", sessionKey];
 
 function unanswered(sessionKey: string): Asked | undefined {
   const kept = findUnanswered(question(sessionKey));
   const about = kept?.about as Partial<Asked> | null | undefined;
   if (!kept || !Array.isArray(about?.userIds)) return undefined;
-  return { id: kept.id, forget: kept.forget, userIds: about.userIds, options: about.options ?? {} };
+  return { ...kept, userIds: about.userIds, options: about.options ?? {} };
 }
 
 function ask(sessionKey: string, userIds: number[], options: RollPanBody): Asked {
-  const { id, forget } = keepUnanswered(question(sessionKey), MEANT_FOR_MS, { userIds, options });
-  return { id, forget, userIds, options };
+  return { ...keepUnanswered(question(sessionKey), MEANT_FOR_MS, { userIds, options }), userIds, options };
 }
 
 /** What the last round came to, with those rolled for afterwards one by one. */
@@ -128,7 +128,8 @@ export function useTableRound(sessionKey: string): TableRound {
   const show = (next: Shown) => void mutate(next, { revalidate: false });
 
   const rollNow = (asked: Asked, before: RoundOutcome | null) => {
-    const { id, userIds, options, forget } = asked;
+    const { id, userIds, options, hold, forget } = asked;
+    hold();
     const add = (round: RoundDto, alreadyRolled: boolean) => {
       forget();
       const outcome = {
@@ -156,14 +157,15 @@ export function useTableRound(sessionKey: string): TableRound {
 
   const send = (userIds: number[], options: RollPanBody, before: RoundOutcome | null) => {
     show({ outcome: before, earlier: null });
-    const kept = unanswered(sessionKey);
-    const roll = () => {
+    const roll = (): Promise<void> => {
+      const kept = unanswered(sessionKey);
       if (kept === undefined) return rollNow(ask(sessionKey, userIds, options), before);
       if (isSame(kept, userIds, options)) return rollNow(kept, before);
       // Another round: rolled without asking, it could get somebody a second pan.
       return findRound({ session_key: sessionKey, round_id: kept.id }).then((earlier) => {
         kept.forget();
-        if (!earlier.rolled) return rollNow(ask(sessionKey, userIds, options), before);
+        // By then there may be one that another tab asked for.
+        if (!earlier.rolled) return roll();
         const skipped = before?.skipped.filter(({ user }) => !earlier.user_ids.includes(user.id)) ?? [];
         show({ outcome: before && { ...before, skipped }, earlier: earlier.user_ids });
         void report({ type: "roundRolled", sessionKey, round: { pans: [], skipped: [] } });
