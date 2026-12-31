@@ -7,7 +7,7 @@ import { sameName } from "../../model/names";
 import { allergensBy } from "../../model/traits";
 import { drawingOf } from "../../shared/ingredientArt/drawingOf";
 import { neutralFills, neutralSauces } from "../../shared/ingredientArt/drawings/neutral";
-import { picturedStarter, type Starter, starterGroups, starterIngredient, STARTERS } from "./starterList";
+import { picturedStarter, type Starter, starterGroups, starterIngredient, STARTERS, usedUpStarters } from "./starterList";
 
 const languages = { de, en };
 const offered = (kitchen: { name: string | null }[]) => starterGroups(kitchen).flatMap(({ starters }) => starters.map(({ key }) => key));
@@ -73,4 +73,12 @@ it("has no group without anything left to offer", () => {
   const fish = STARTERS.filter(({ category }) => category === "fish").map(({ key }) => ({ name: de.starter[key] }));
 
   expect(starterGroups(fish).map(({ group }) => group)).toEqual(["vegan", "vegetarian", "meat", "sauces"]);
+});
+
+it("tells what the kitchen has only as unavailable, in either language", () => {
+  const corn = { name: "corn", available: false };
+  const cheese = [{ name: "Raclettekäse", available: false }, { name: "Raclette cheese", available: true }];
+
+  expect(usedUpStarters([corn, ...cheese, { name: "Lauch", available: false }])).toEqual([corn]);
+  expect(offered([corn])).not.toContain("corn");
 });

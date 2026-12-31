@@ -5,8 +5,8 @@
  *     const chosen = list.filter((line) => isChosen(line, choices))
  *     ingredientsNamed(chosen, type, category)              // what the import takes; it says nothing about allergens
  *
- * A name the kitchen already has or the list repeats is left out unless the user chooses it; one that is too long can't
- * be chosen, since the backend would refuse the whole list.
+ * A name the kitchen already has or the list repeats is left out unless the user chooses it (`withChoice`); one that is
+ * too long can't be chosen, since the backend would refuse the whole list.
  */
 import type { ImportedIngredient, IngredientType } from "../../api/generated/model";
 import type { Category } from "../../model/diet";
@@ -26,8 +26,8 @@ export interface ListedName {
   problem: NameProblem | null;
 }
 
-/** What the user ticked or unticked, by the names' keys. */
-export type Choices = ReadonlyMap<string, boolean>;
+/** What the user ticked or unticked, by the names' keys, with the problem they saw while doing so. */
+export type Choices = ReadonlyMap<string, { on: boolean; problem: NameProblem | null }>;
 
 // "- Mais", "• Mais", "[x] Mais", "3. Mais" and "3) Mais", but neither "3 Käse" nor "1.5 % Milch".
 const MARKERS = /^(?:(?:[-*+•‣▪●◦·–—]|\[[ xX]?\]|\d{1,3}[.)](?=\s|\p{L}|$))\s*)+/u;
@@ -58,7 +58,20 @@ function problemOf(name: string, repeated: boolean, there: { available: boolean 
 }
 
 export function isChosen({ key, problem }: ListedName, choices: Choices): boolean {
-  return problem !== "tooLong" && (choices.get(key) ?? problem === null);
+  if (problem === "tooLong") return false;
+  const choice = choices.get(key);
+  // Ticked before somebody else added the same, a name isn't wanted twice.
+  if (choice?.on && choice.problem !== problem) return problem === null;
+  return choice?.on ?? problem === null;
+}
+
+export function withChoice(choices: Choices, { key, problem }: ListedName, on: boolean): Choices {
+  return new Map(choices).set(key, { on, problem });
+}
+
+/** Only what was unticked. A name wanted once more may have arrived just now, which the kitchen's list can't tell. */
+export function withoutTicks(choices: Choices): Choices {
+  return new Map([...choices].filter(([, { on }]) => !on));
 }
 
 export function ingredientsNamed(names: readonly ListedName[], type: IngredientType, category: Category): ImportedIngredient[] {

@@ -57,7 +57,31 @@
 .starter-row-allergens,
 .name-list-problem {
     display: block;
-    font-size: var(--rc-font-size-xs);
+    font-size: var(--rc-font-size-sm);
+}
+
+.starter-there:focus-visible {
+    outline: none;
+}
+
+.starter-there {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.starter-there p {
+    margin: 0;
+}
+
+/* Nothing there takes no gap of the dialog's either. */
+.starter-there:empty {
+    display: none;
+}
+
+.add-several-status:not(:empty) {
+    margin-bottom: 12px;
+    text-align: start;
 }
 
 .name-list-title {

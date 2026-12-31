@@ -45,7 +45,7 @@ import {
     userStats,
 } from "./__fixtures__/backendResponses";
 import { sessionEvent } from "./__fixtures__/sessionEvents";
-import { type Change, onChange, report } from "./changes";
+import { type Change, latestIngredients, onChange, report } from "./changes";
 import { FakeTransport } from "./fakeTransport";
 import { setTransport, type Transport } from "./transport";
 
@@ -220,4 +220,17 @@ it("tells every listener about each change until it unsubscribes", async () => {
     await report(deleted);
 
     expect(heard).toEqual([deleted]);
+});
+
+it("puts a session's latest ingredients into its cached list, and rejects when there is no answer", async () => {
+    await loadAll();
+    const [hook, path] = cached.ingredients;
+    const { result } = renderHook(hook, { wrapper });
+    fake.on("GET", path, []);
+
+    await act(() => latestIngredients(key));
+    expect(result.current.data).toEqual([]);
+    fake.on("GET", path, () => { throw new Error("offline"); });
+    await expect(latestIngredients(key)).rejects.toThrow("offline");
+    expect(result.current.data).toEqual([]);
 });

@@ -11,7 +11,7 @@ import {
     getGetImageGenerationKey,
     getGetProfilePictureHistoryKey,
 } from "../../api/generated/endpoints/images/images";
-import { getGetAvailableCountsKey, getListIngredientsKey } from "../../api/generated/endpoints/ingredients/ingredients";
+import { getGetAvailableCountsKey, getListIngredientsKey, listIngredients } from "../../api/generated/endpoints/ingredients/ingredients";
 import { getGetPanFilterOptionsKey, getListPansKey } from "../../api/generated/endpoints/pans/pans";
 import { getListPreparationTypesKey } from "../../api/generated/endpoints/preparation-type/preparation-type";
 import {
@@ -22,7 +22,7 @@ import {
 } from "../../api/generated/endpoints/sessions/sessions";
 import { getGetStatsKey } from "../../api/generated/endpoints/stats/stats";
 import { getGetUserProfileKey, getGetUserStatsKey } from "../../api/generated/endpoints/users/users";
-import { EventType, type PanDto, type RollOutcomeDto, type RoundDto } from "../../api/generated/model";
+import { EventType, type IngredientForUserDto, type PanDto, type RollOutcomeDto, type RoundDto } from "../../api/generated/model";
 
 /**
  * Something the signed-in user changed. Callers report what happened; `report` knows which cached
@@ -77,6 +77,13 @@ export function onChange(listener: Listener): () => void {
 export async function report(change: Change): Promise<void> {
     listeners.forEach((listener) => listener(change));
     await Promise.all(refetches(change));
+}
+
+/** A session's ingredients as they are now, which its cached list then shows; unlike `report`, rejects when no answer comes. */
+export async function latestIngredients(sessionKey: string): Promise<IngredientForUserDto[]> {
+    const ingredients = await listIngredients({ session_key: sessionKey });
+    await mutate(getListIngredientsKey({ session_key: sessionKey }), ingredients, { revalidate: false });
+    return ingredients;
 }
 
 function refetches(change: Change): Promise<unknown>[] {

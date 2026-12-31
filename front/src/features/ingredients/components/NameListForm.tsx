@@ -5,7 +5,7 @@ import { IngredientType } from "../../../api/generated/model";
 import { CATEGORIES, type Category, isCategory } from "../../../model/diet";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import { ExclusiveTagChipGroup } from "../../../shared/TagChipGroup";
-import { type Choices, isChosen, type ListedName, MAX_LISTED } from "../nameList";
+import { type Choices, isChosen, type ListedName, MAX_LISTED, withChoice } from "../nameList";
 
 /** What the user typed and chose, as `AddSeveralModal` keeps it. */
 export interface NameListDraft {
@@ -73,12 +73,12 @@ export function NameListForm({ draft, listed, onChange }: NameListFormProps) {
                                 <Checkbox
                                     checked={isChosen(line, draft.choices)}
                                     disabled={line.problem === "tooLong"}
-                                    onChange={(e) => onChange({ choices: new Map(draft.choices).set(line.key, e.target.checked) })}
+                                    onChange={(e) => onChange({ choices: withChoice(draft.choices, line, e.target.checked) })}
                                     className="name-list-row"
                                 >
                                     {line.name}
                                     {line.problem && (
-                                        <Typography.Text type={line.problem === "tooLong" ? "danger" : "secondary"} className="name-list-problem">
+                                        <Typography.Text type={line.problem === "tooLong" ? "danger" : undefined} className="name-list-problem">
                                             {t(`kitchen.problem.${line.problem}`, { max: MAX_NAME_LENGTH })}
                                         </Typography.Text>
                                     )}

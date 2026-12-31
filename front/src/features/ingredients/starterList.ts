@@ -109,6 +109,14 @@ export function starterGroups(kitchen: readonly { name: string | null }[]): { gr
   );
 }
 
+/** What of the list the kitchen has only as unavailable. */
+export function usedUpStarters<T extends { name: string | null; available: boolean }>(kitchen: readonly T[]): T[] {
+  return STARTERS.flatMap(({ key }) => {
+    const there = [de, en].map((language) => namesake(language.starter[key], kitchen)).filter((each) => each !== null);
+    return there.some(({ available }) => available) ? [] : there.slice(0, 1);
+  });
+}
+
 export function starterIngredient({ type, category, contains, traits, spicy, sweet }: Starter, name: string): ImportedIngredient {
   return {
     name,

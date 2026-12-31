@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { Button, Modal, Segmented } from "antd";
+import { useEffect, useId, useRef, useState } from "react";
+import { Alert, Button, Modal, Segmented } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ImportedIngredient, IngredientForUserDto, IngredientType } from "../../../api/generated/model";
-import { useChange } from "../../../lib/api/useChange";
-import { ingredientCatalog } from "../ingredientCatalog";
-import { ingredientsNamed, isChosen, MAX_LISTED, readNameList } from "../nameList";
+import { useAddSeveral } from "../addSeveral";
+import { ingredientsNamed, isChosen, MAX_LISTED, readNameList, withoutTicks } from "../nameList";
 import { starterGroups, starterIngredient, type StarterKey } from "../starterList";
 import { NameListForm, type NameListDraft } from "./NameListForm";
 import { StarterPicker } from "./StarterPicker";
@@ -29,32 +28,31 @@ interface AddSeveralModalProps {
  */
 export function AddSeveralModal({ ingredients, sessionKey, source: initialSource, type, onClose, onReview }: AddSeveralModalProps) {
     const { t } = useTranslation();
-    const { pending, run } = useChange();
+    const statusId = useId();
     const [source, setSource] = useState(initialSource);
     const [picked, setPicked] = useState<ReadonlySet<StarterKey>>(() => new Set());
     const [draft, setDraft] = useState<NameListDraft>(() => ({ text: "", type, category: null, choices: new Map() }));
-    const [added, setAdded] = useState<number[] | null>(null);
 
-    const groups = starterGroups(ingredients);
     const listed = readNameList(draft.text, ingredients);
-    const starters = groups.flatMap((group) => group.starters).filter(({ key }) => picked.has(key));
-    const names = listed.filter((line) => isChosen(line, draft.choices));
-    const count = source === "suggestions" ? starters.length : names.length;
-    const ready = count > 0 && (source === "suggestions" || (draft.category !== null && listed.length <= MAX_LISTED));
+    const startersFor = (kitchen: IngredientForUserDto[]) =>
+        starterGroups(kitchen).flatMap(({ starters }) => starters.filter(({ key }) => picked.has(key)));
+    const namesFor = (kitchen: IngredientForUserDto[]) => readNameList(draft.text, kitchen).filter((line) => isChosen(line, draft.choices));
+
+    const choose = (kitchen: IngredientForUserDto[]): ImportedIngredient[] => {
+        if (source === "suggestions") return startersFor(kitchen).map((starter) => starterIngredient(starter, t(`starter.${starter.key}`)));
+        return draft.category === null ? [] : ingredientsNamed(namesFor(kitchen), draft.type, draft.category);
+    };
+    const { add, added, notice, stale, pending } = useAddSeveral(sessionKey, ingredients, choose, () =>
+        setDraft((before) => ({ ...before, choices: withoutTicks(before.choices) })),
+    );
+
+    const count = source === "suggestions" ? startersFor(ingredients).length : namesFor(ingredients).length;
+    const ready = count > 0 && !stale && (source === "suggestions" || (draft.category !== null && listed.length <= MAX_LISTED));
+    // What a tap beside the dialog or Escape would throw away.
+    const untouched = picked.size === 0 && draft.text.trim() === "";
 
     const pick = (keys: StarterKey[], on: boolean) =>
         setPicked((before) => new Set(on ? [...before, ...keys] : [...before].filter((key) => !keys.includes(key))));
-
-    const chosen = (): ImportedIngredient[] => {
-        if (source === "suggestions") return starters.map((starter) => starterIngredient(starter, t(`starter.${starter.key}`)));
-        return draft.category === null ? [] : ingredientsNamed(names, draft.type, draft.category);
-    };
-
-    const add = () => {
-        const send = () =>
-            ingredientCatalog.import(sessionKey, chosen()).then((result) => setAdded(result.ingredients.map(({ id }) => id)));
-        void run(send, { failed: t("kitchen.addFailed") });
-    };
 
     // The review goes by the kitchen's list, which is fetched again after the import.
     const arrived = added !== null && ingredients.some(({ id }) => added.includes(id));
@@ -67,8 +65,25 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
         </>
     ) : (
         <>
+            {/* Beside the button it is about, and so in view however far the list is scrolled. */}
+            <div role="status" id={statusId} className="add-several-status">
+                {(notice ?? stale) && (
+                    <Alert
+                        type="warning"
+                        showIcon
+                        role="presentation"
+                        title={
+                            <>
+                                {notice === "changed" && t("kitchen.changedMeanwhile")}
+                                {notice === "unclear" && t("kitchen.maybeArrived")} {stale && t("kitchen.reloading")}
+                                {notice === "unclear" && !stale && t("kitchen.notTwice")}
+                            </>
+                        }
+                    />
+                )}
+            </div>
             <Button onClick={onClose}>{t("common.cancel")}</Button>
-            <Button type="primary" loading={pending} disabled={!ready} onClick={add}>
+            <Button type="primary" loading={pending} disabled={!ready} aria-describedby={statusId} onClick={add}>
                 {count > 0 ? t("kitchen.addCount", { count }) : t("kitchen.add")}
             </Button>
         </>
@@ -79,14 +94,14 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
             open
             title={t("kitchen.severalTitle")}
             onCancel={onClose}
-            // A tap beside the dialog would throw away what was typed or ticked.
-            mask={{ closable: added !== null || (picked.size === 0 && draft.text.trim() === "") }}
+            mask={{ closable: added !== null || untouched }}
+            keyboard={added !== null || untouched}
             width={760}
             classNames={{ wrapper: "add-several-scroll", footer: "add-several-footer" }}
             footer={footer}
         >
             {added ? (
-                <Added count={added.length} />
+                <Added count={added.length} suggested={source === "suggestions"} />
             ) : (
                 <div className="add-several">
                     <Segmented
@@ -99,7 +114,7 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
                         ]}
                     />
                     {source === "suggestions" ? (
-                        <StarterPicker groups={groups} picked={picked} onPick={pick} />
+                        <StarterPicker kitchen={ingredients} sessionKey={sessionKey} picked={picked} onPick={pick} />
                     ) : (
                         <NameListForm draft={draft} listed={listed} onChange={(changes) => setDraft((before) => ({ ...before, ...changes }))} />
                     )}
@@ -109,7 +124,7 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
     );
 }
 
-function Added({ count }: { count: number }) {
+function Added({ count, suggested }: { count: number; suggested: boolean }) {
     const { t } = useTranslation();
     const textRef = useRef<HTMLDivElement>(null);
 
@@ -121,7 +136,7 @@ function Added({ count }: { count: number }) {
     return (
         <div ref={textRef} tabIndex={-1} className="add-several-done">
             <p className="add-several-done-title">{t("kitchen.added", { count })}</p>
-            <p>{t("kitchen.addedHint")}</p>
+            <p>{suggested ? t("kitchen.addedSuggestionsHint") : t("kitchen.addedHint")}</p>
         </div>
     );
 }

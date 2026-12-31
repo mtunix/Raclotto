@@ -1,9 +1,11 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { IngredientType, type ImportIngredientsBody, type IngredientForUserDto } from '../../../api/generated/model';
 import { ingredient, ingredientsForUser, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
+import de from '../../../locales/de/translation.json';
 import { renderInSession } from '../../../testUtils';
+import { RETRY_MS } from '../addSeveral';
 import { KitchenManagement } from './KitchenManagement';
 import { MAX_LISTED } from '../nameList';
 
@@ -77,14 +79,42 @@ describe('the starter list', () => {
         expect(ticked()).toBe(0);
     });
 
-    it('leaves out what the kitchen has, unavailable or not, and is there from the list of names too', async () => {
-        stock = [{ ...stored, name: 'Kartoffeln', available: false }];
+    it('leaves out what the kitchen has, and is there from the list of names too', async () => {
+        stock = [{ ...stored, name: 'Kartoffeln', available: true }];
         const dialog = await open('kitchen.severalFills');
         fireEvent.click(dialog.getByText('kitchen.suggestions'));
 
         expect(await dialog.findByRole('checkbox', { name: /^starter\.mushrooms/ })).toBeInTheDocument();
         expect(dialog.queryByRole('checkbox', { name: /^starter\.potatoes/ })).not.toBeInTheDocument();
         expect(dialog.getByText('kitchen.alreadyThere')).toBeInTheDocument();
+        expect(dialog.queryByText('kitchen.usedUp')).not.toBeInTheDocument();
+    });
+
+    it('says which it leaves out as used up, and makes them available again', async () => {
+        stock = [{ ...stored, id: 7, name: 'Kartoffeln', available: false }];
+        fake.on('POST', '/ingredients/refill', () => {
+            stock = [{ ...stock[0], available: true }];
+            return stock[0];
+        });
+        const dialog = await open('kitchen.severalFills');
+        fireEvent.click(dialog.getByText('kitchen.suggestions'));
+
+        expect(await dialog.findByText('kitchen.usedUp')).toBeInTheDocument();
+        expect(dialog.queryByText('kitchen.alreadyThere')).not.toBeInTheDocument();
+        expect(dialog.queryByRole('checkbox', { name: /^starter\.potatoes/ })).not.toBeInTheDocument();
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.makeAvailableNamed' }));
+
+        expect(await dialog.findByText('kitchen.alreadyThere')).toBeInTheDocument();
+        expect(dialog.queryByText('kitchen.usedUp')).not.toBeInTheDocument();
+        expect(dialog.getByText('kitchen.alreadyThere').parentElement).toHaveFocus();
+    });
+
+    it('says that the allergens are only suggested', async () => {
+        const dialog = await open('kitchen.fromSuggestions');
+        fireEvent.click(dialog.getByRole('checkbox', { name: 'starter.potatoes' }));
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+
+        expect(await dialog.findByText('kitchen.addedSuggestionsHint')).toBeInTheDocument();
     });
 
     it('offers the review once what was added is in the list', async () => {
@@ -111,22 +141,23 @@ describe('the starter list', () => {
         expect(screen.queryByText('kitchen.emptyTitle')).not.toBeInTheDocument();
     });
 
-    it('keeps what was ticked when adding fails', async () => {
-        vi.spyOn(console, 'error').mockImplementation(() => {});
-        fake.on('POST', '/ingredients/import', () => { throw new Error('offline'); });
+    it('keeps what was ticked when adding is refused', async () => {
+        fake.on('POST', '/ingredients/import', () => { throw Object.assign(new Error('refused'), { status: 422 }); });
         const dialog = await open('kitchen.fromSuggestions');
         fireEvent.click(dialog.getByRole('checkbox', { name: 'starter.potatoes' }));
         fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
 
         expect(await screen.findByText('kitchen.addFailed')).toBeInTheDocument();
         expect(dialog.getByRole('checkbox', { name: 'starter.potatoes' })).toBeChecked();
+        await waitFor(() => expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeEnabled());
+        expect(dialog.queryByText(/maybeArrived/)).not.toBeInTheDocument();
     });
 });
 
-describe('a list of names', () => {
-    const type = (dialog: Awaited<ReturnType<typeof open>>, text: string) =>
-        fireEvent.change(dialog.getByLabelText('kitchen.names'), { target: { value: text } });
+const type = (dialog: Awaited<ReturnType<typeof open>>, text: string) =>
+    fireEvent.change(dialog.getByLabelText('kitchen.names'), { target: { value: text } });
 
+describe('a list of names', () => {
     it('adds the names under one type and category, without a word about allergens', async () => {
         const dialog = await open('kitchen.fromList');
         type(dialog, '- Zucchini\r\n- Lauch,');
@@ -158,6 +189,7 @@ describe('a list of names', () => {
 
         await dialog.findByText('kitchen.added');
         expect(sent().map(({ name }) => name)).toEqual(['mais', 'Lauch']);
+        expect(dialog.getByText('kitchen.addedHint')).toBeInTheDocument();
     });
 
     it('says when there are too many', async () => {
@@ -170,5 +202,185 @@ describe('a list of names', () => {
 
         expect(dialog.getByText('kitchen.tooMany')).toBeInTheDocument();
         expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeDisabled();
+    });
+});
+
+describe('nothing arrives twice', () => {
+    const imports = () => fake.requests.filter(({ path }) => path === '/ingredients/import').length;
+    const inKitchen = (name: string, id: number): IngredientForUserDto => ({ ...stored, id, name, available: true });
+    const tick = (dialog: Awaited<ReturnType<typeof open>>, key: string) =>
+        fireEvent.click(dialog.getByRole('checkbox', { name: new RegExp(`^starter\\.${key}`) }));
+    const offline = () => { throw new Error('offline'); };
+
+    /** `names` of the import arrive, but no answer does; the kitchen can't be read either until the connection is `back`. */
+    function loseTheAnswer(names: string[]) {
+        let gone = false;
+        fake.on('POST', '/ingredients/import', () => {
+            stock = [...stock, ...names.map((name, i) => inKitchen(name, 200 + i))];
+            gone = true;
+            offline();
+        }).on('GET', '/ingredients', () => (gone ? offline() : stock));
+        return {
+            back: () => {
+                fake.on('GET', '/ingredients', () => stock);
+                window.dispatchEvent(new Event('online'));
+            },
+        };
+    }
+
+    beforeEach(() => {
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    it('sends nothing more after a lost answer until the kitchen is fetched, and then only what is missing', async () => {
+        const connection = loseTheAnswer([de.starter.potatoes]);
+        const dialog = await open('kitchen.fromSuggestions');
+        tick(dialog, 'potatoes');
+        tick(dialog, 'mushrooms');
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+
+        expect(await dialog.findByText('kitchen.maybeArrived kitchen.reloading')).toBeInTheDocument();
+        const add = dialog.getByRole('button', { name: 'kitchen.addCount' });
+        expect(add).toBeDisabled();
+        expect(add).toHaveAccessibleDescription('kitchen.maybeArrived kitchen.reloading');
+        expect(await screen.findByText('kitchen.addUnclear')).toBeInTheDocument();
+        connection.back();
+
+        await waitFor(() => expect(add).toBeEnabled());
+        expect(dialog.getByText('kitchen.maybeArrived kitchen.notTwice')).toBeInTheDocument();
+        expect(dialog.queryByRole('checkbox', { name: /^starter\.potatoes/ })).not.toBeInTheDocument();
+        expect(imports()).toBe(1);
+
+        fake.on('POST', '/ingredients/import', { created: 1, ingredients: [inKitchen('Champignons', 300)] });
+        fireEvent.click(add);
+        await dialog.findByText('kitchen.added');
+        expect(sent().map(({ name }) => name)).toEqual(['starter.mushrooms']);
+    });
+
+    it('keeps trying to fetch the kitchen by itself', async () => {
+        loseTheAnswer([]);
+        const dialog = await open('kitchen.fromSuggestions');
+        tick(dialog, 'potatoes');
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+            await dialog.findByText('kitchen.maybeArrived kitchen.reloading');
+            fake.on('GET', '/ingredients', () => stock);
+            await vi.advanceTimersByTimeAsync(RETRY_MS);
+            await waitFor(() => expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeEnabled());
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('asks again for a name the kitchen had already, once an answer got lost', async () => {
+        stock = [inKitchen('Mais', 1)];
+        const connection = loseTheAnswer(['Mais']);
+        const dialog = await open('kitchen.severalFills');
+        type(dialog, 'Mais');
+        fireEvent.click(await dialog.findByRole('checkbox', { name: /^Mais.*problem\.there/ }));
+        fireEvent.click(dialog.getByRole('button', { name: 'tags.vegan' }));
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+        await dialog.findByText('kitchen.maybeArrived kitchen.reloading');
+        connection.back();
+
+        expect(await dialog.findByText('kitchen.maybeArrived kitchen.notTwice')).toBeInTheDocument();
+        expect(dialog.getByRole('checkbox', { name: /^Mais/ })).not.toBeChecked();
+        expect(dialog.getByRole('button', { name: 'kitchen.add' })).toBeDisabled();
+    });
+
+    it('sends nothing without a connection', async () => {
+        const dialog = await open('kitchen.fromSuggestions');
+        tick(dialog, 'potatoes');
+        fake.on('GET', '/ingredients', offline);
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+
+        expect(await dialog.findByText('kitchen.reloading')).toBeInTheDocument();
+        expect(await screen.findByText('kitchen.addFailed')).toBeInTheDocument();
+        expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeDisabled();
+        expect(imports()).toBe(0);
+    });
+
+    it('shows what someone else added before the dialog was opened', async () => {
+        sessions += 1;
+        renderInSession({ ...session, key: `several-${sessions}` }, <KitchenManagement />, { sharedCache: true });
+        const button = await screen.findByRole('button', { name: 'kitchen.fromSuggestions' });
+        stock = [inKitchen('Kartoffeln', 1)];
+        fireEvent.click(button);
+        const dialog = within(await screen.findByRole('dialog'));
+
+        await waitFor(() => expect(dialog.queryByRole('checkbox', { name: /^starter\.potatoes/ })).not.toBeInTheDocument());
+        expect(dialog.getByRole('checkbox', { name: /^starter\.mushrooms/ })).toBeInTheDocument();
+    });
+
+    it('sends nothing when someone else was faster, and shows what is left', async () => {
+        const dialog = await open('kitchen.fromSuggestions');
+        tick(dialog, 'potatoes');
+        tick(dialog, 'mushrooms');
+        stock = [inKitchen('Potatoes', 1)];
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+
+        expect(await dialog.findByText('kitchen.changedMeanwhile')).toBeInTheDocument();
+        expect(dialog.queryByRole('checkbox', { name: /^starter\.potatoes/ })).not.toBeInTheDocument();
+        expect(imports()).toBe(0);
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+
+        await dialog.findByText('kitchen.added');
+        expect(sent().map(({ name }) => name)).toEqual(['starter.mushrooms']);
+    });
+
+    it('sends a list anyway when someone else added something it does not have', async () => {
+        const dialog = await open('kitchen.fromList');
+        type(dialog, 'Lauch');
+        fireEvent.click(dialog.getByRole('button', { name: 'tags.vegan' }));
+        stock = [inKitchen('Mais', 1)];
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+
+        await dialog.findByText('kitchen.added');
+        expect(sent().map(({ name }) => name)).toEqual(['Lauch']);
+    });
+
+    it('sends nothing once the dialog was closed', async () => {
+        const dialog = await open('kitchen.fromSuggestions');
+        tick(dialog, 'potatoes');
+        let answer: (kitchen: IngredientForUserDto[]) => void = () => {};
+        fake.on('GET', '/ingredients', () => new Promise((resolve) => { answer = resolve; }));
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+        fireEvent.click(dialog.getByRole('button', { name: 'common.cancel' }));
+        await act(() => { answer([]); return Promise.resolve(); });
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(imports()).toBe(0);
+    });
+});
+
+describe('a slip of the hand', () => {
+    const beside = () => {
+        const around = document.querySelector('.ant-modal-wrap') as HTMLElement;
+        fireEvent.mouseDown(around);
+        fireEvent.mouseUp(around);
+        fireEvent.click(around);
+    };
+    const escape = () => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', code: 'Escape', keyCode: 27 });
+
+    it.each([['a tap beside the dialog', beside], ['Escape', escape]])('%s closes it only while there is nothing to lose', async (_, slip) => {
+        const dialog = await open('kitchen.fromList');
+        type(dialog, 'Lauch');
+        slip();
+        expect(dialog.getByLabelText('kitchen.names')).toHaveValue('Lauch');
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+        type(dialog, '');
+        slip();
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    it.each([['a tap beside the dialog', beside], ['Escape', escape]])('%s keeps what was ticked', async (_, slip) => {
+        const dialog = await open('kitchen.fromSuggestions');
+        fireEvent.click(dialog.getByRole('checkbox', { name: 'starter.potatoes' }));
+        slip();
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(dialog.getByRole('checkbox', { name: 'starter.potatoes' })).toBeChecked();
     });
 });

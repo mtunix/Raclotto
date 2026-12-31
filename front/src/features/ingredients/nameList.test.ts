@@ -1,7 +1,7 @@
 import { IngredientType } from "../../api/generated/model";
 import { ALLERGENS } from "../../model/diet";
 import { MAX_NAME_LENGTH } from "../../model/limits";
-import { ingredientsNamed, isChosen, namesIn, readNameList } from "./nameList";
+import { type Choices, ingredientsNamed, isChosen, type ListedName, namesIn, readNameList, withChoice, withoutTicks } from "./nameList";
 
 describe("the names in a text", () => {
   it("takes one per line, with any line ends and without blank lines", () => {
@@ -61,8 +61,11 @@ describe("a list read against the kitchen", () => {
 
   it("chooses what nothing speaks against, until the user says otherwise", () => {
     const list = readNameList(`Lauch\nBirne\nMais\nlauch\n${"x".repeat(MAX_NAME_LENGTH + 1)}`, kitchen);
-    const chosen = (choices: [string, boolean][]) => list.filter((line) => isChosen(line, new Map(choices))).map((line) => line.name);
-    const [, pear, corn, secondLeek, tooLong] = list.map((line) => line.key);
+    const chosen = (choices: [ListedName, boolean][]) => {
+      const made = choices.reduce<Choices>((before, [line, on]) => withChoice(before, line, on), new Map());
+      return list.filter((line) => isChosen(line, made)).map((line) => line.name);
+    };
+    const [, pear, corn, secondLeek, tooLong] = list;
 
     expect(chosen([])).toEqual(["Lauch", "Birne"]);
     expect(chosen([[pear, false], [corn, true], [secondLeek, true], [tooLong, true]])).toEqual(["Lauch", "Mais", "lauch"]);
@@ -73,7 +76,23 @@ describe("a list read against the kitchen", () => {
     const [, moved] = readNameList("Lauch\n- birne", [{ name: "Birne", available: true }]);
 
     expect(moved.key).toBe(pear.key);
-    expect(isChosen(moved, new Map([[pear.key, false]]))).toBe(false);
+    expect(isChosen(moved, withChoice(new Map(), pear, false))).toBe(false);
+  });
+
+  it("lets go of a tick once someone else added the name, unless it was ticked although it is there", () => {
+    const [before] = readNameList("Birne", []);
+    const [after] = readNameList("Birne", [{ name: "Birne", available: true }]);
+
+    expect(isChosen(after, withChoice(withChoice(new Map(), before, false), before, true))).toBe(false);
+    expect(isChosen(after, withChoice(new Map(), after, true))).toBe(true);
+  });
+
+  it("can forget the ticks and keep what was unticked", () => {
+    const [pear, corn] = readNameList("Birne\nMais", kitchen);
+    const left = withoutTicks(withChoice(withChoice(new Map(), pear, false), corn, true));
+
+    expect([pear, corn].map((line) => isChosen(line, left))).toEqual([false, false]);
+    expect(left.size).toBe(1);
   });
 });
 

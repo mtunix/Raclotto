@@ -1,11 +1,15 @@
-import { useId } from "react";
-import { Alert, Button, Checkbox, Flex, Typography } from "antd";
+import { useId, useRef } from "react";
+import { Alert, Button, Checkbox, Flex } from "antd";
 import { useTranslation } from "react-i18next";
+import type { IngredientForUserDto } from "../../../api/generated/model";
+import { useChange } from "../../../lib/api/useChange";
 import { IngredientArt } from "../../../shared/ingredientArt/IngredientArt";
-import { picturedStarter, type Starter, type starterGroups, type StarterKey, STARTERS } from "../starterList";
+import { ingredientCatalog } from "../ingredientCatalog";
+import { picturedStarter, type Starter, starterGroups, type StarterKey, STARTERS, usedUpStarters } from "../starterList";
 
 interface StarterPickerProps {
-    groups: ReturnType<typeof starterGroups>;
+    kitchen: IngredientForUserDto[];
+    sessionKey: string;
     picked: ReadonlySet<StarterKey>;
     onPick: (keys: StarterKey[], on: boolean) => void;
 }
@@ -23,9 +27,7 @@ function StarterRow({ starter, on, onPick }: { starter: Starter; on: boolean; on
                     <span className="starter-row-text">
                         {name}
                         {allergens && (
-                            <Typography.Text type="secondary" className="starter-row-allergens">
-                                {t("kitchen.usuallyContains", { allergens })}
-                            </Typography.Text>
+                            <span className="starter-row-allergens">{t("kitchen.usuallyContains", { allergens })}</span>
                         )}
                     </span>
                 </span>
@@ -34,14 +36,63 @@ function StarterRow({ starter, on, onPick }: { starter: Starter; on: boolean; on
     );
 }
 
+/** What the list leaves out because the kitchen has it. Of that, what is used up can be made available again. */
+function AlreadyThere({ kitchen, sessionKey, left }: { kitchen: IngredientForUserDto[]; sessionKey: string; left: number }) {
+    const { t } = useTranslation();
+    const { pending, run } = useChange();
+    const textRef = useRef<HTMLDivElement>(null);
+    const usedUp = usedUpStarters(kitchen);
+    const there = STARTERS.length - left - usedUp.length;
+
+    const refill = (ingredient: IngredientForUserDto) =>
+        void run(() => ingredientCatalog.refill(sessionKey, ingredient.id), {
+            failed: t("ingredient.updateFailed"),
+            succeeded: t("kitchen.madeAvailable", { name: ingredient.name }),
+        }).then((done) => {
+            // Its button is about to go.
+            if (done) textRef.current?.focus();
+        });
+
+    return (
+        <div ref={textRef} tabIndex={-1} className="starter-there">
+            {left > 0 && there > 0 && <p>{t("kitchen.alreadyThere", { count: there })}</p>}
+            {usedUp.length > 0 && (
+                <>
+                    <p>{t("kitchen.usedUp")}</p>
+                    <Flex wrap gap={8}>
+                        {usedUp.map((ingredient) => (
+                            <Button
+                                key={ingredient.id}
+                                disabled={pending}
+                                onClick={() => refill(ingredient)}
+                                aria-label={t("kitchen.makeAvailableNamed", { name: ingredient.name })}
+                            >
+                                {ingredient.name}
+                            </Button>
+                        ))}
+                    </Flex>
+                </>
+            )}
+        </div>
+    );
+}
+
 /** The starter list to tick, each group as a whole too. */
-export function StarterPicker({ groups, picked, onPick }: StarterPickerProps) {
+export function StarterPicker({ kitchen, sessionKey, picked, onPick }: StarterPickerProps) {
     const { t } = useTranslation();
     const id = useId();
+    const groups = starterGroups(kitchen);
     const offered = groups.flatMap(({ starters }) => starters.map(({ key }) => key));
-    const there = STARTERS.length - offered.length;
+    const alreadyThere = <AlreadyThere kitchen={kitchen} sessionKey={sessionKey} left={offered.length} />;
 
-    if (offered.length === 0) return <p>{t("kitchen.allThere")}</p>;
+    if (offered.length === 0) {
+        return (
+            <>
+                <p>{t("kitchen.allThere")}</p>
+                {alreadyThere}
+            </>
+        );
+    }
 
     return (
         <>
@@ -50,7 +101,7 @@ export function StarterPicker({ groups, picked, onPick }: StarterPickerProps) {
                 <Button onClick={() => onPick(offered, true)}>{t("kitchen.all")}</Button>
                 <Button onClick={() => onPick(offered, false)}>{t("kitchen.none")}</Button>
             </Flex>
-            {there > 0 && <Typography.Text type="secondary">{t("kitchen.alreadyThere", { count: there })}</Typography.Text>}
+            {alreadyThere}
             {groups.map(({ group, starters }) => {
                 const ticked = starters.filter(({ key }) => picked.has(key)).length;
                 const label = group === "sauces" ? t("ingredient.sauces") : t(`tags.${group}`);
