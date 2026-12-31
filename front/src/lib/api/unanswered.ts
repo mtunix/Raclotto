@@ -7,7 +7,7 @@ import { signedInUser } from "./transport";
  * that asked. That one outlives a reload, and no other tab can answer, forget or overwrite it.
  */
 const PREFIX = "unanswered:";
-/** When somebody last signed out on this device. */
+/** When somebody last signed out on this device, or was by a 401. */
 const SIGNED_OUT_KEY = "signed_out_at";
 
 interface Kept {
@@ -139,6 +139,10 @@ function clear(isOver: (kept: Kept | undefined) => boolean): void {
 export function forgetAllUnanswered(): void {
   here.clear();
   clear(() => true);
+}
+
+/** Also when a token no longer counts: what was asked before signing in is over, in every tab (`isFromBeforeSignOut`). */
+export function endWhatNobodyAsked(): void {
   from(ofTheDevice, (storage) => storage.setItem(SIGNED_OUT_KEY, String(Date.now())), undefined);
 }
 

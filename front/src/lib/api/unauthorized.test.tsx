@@ -111,3 +111,25 @@ it("a late 401 for the last user's token leaves whoever signed in since signed i
   await expect(late).rejects.toBeInstanceOf(UnauthorizedError);
   expect(useAuthStore.getState().token).toBe("someone-elses-token");
 });
+
+it("a 401 keeps a user's own roll for them alone, and ends what was asked under nobody", async () => {
+  const [roll, join] = [["roll", 3], ["join", "code", "Ada"]];
+  const joined = await askInVain(join);
+  const { token, user } = loginResult;
+  useAuthStore.getState().login(token, user);
+  const first = await askInVain(roll);
+  request.mockRejectedValueOnce(unauthorized);
+  await expect(getMe()).rejects.toBeInstanceOf(UnauthorizedError);
+  expect(useAuthStore.getState().token).toBeNull();
+
+  expect(await askInVain(join)).not.toBe(joined);
+  expect(await askInVain(roll)).not.toBe(first);
+  useAuthStore.setState({ token: "someone-elses-token", userId: user.id + 1 });
+  expect(await askInVain(roll)).not.toBe(first);
+  useAuthStore.getState().login(token, user);
+  expect(await askInVain(roll)).toBe(first);
+
+  useAuthStore.getState().logout();
+  useAuthStore.getState().login(token, user);
+  expect(await askInVain(roll)).not.toBe(first);
+});

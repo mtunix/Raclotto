@@ -20,7 +20,7 @@ in `sessionStorage`, which outlives a reload but not a closed tab, and stayed th
   before. A round is remembered for twelve hours, the evening: whoever asks for it again is told that it was rolled, and
   can roll another.
 - **It is forgotten** when it is answered or refused, when its time is up (cleared away when the app opens), and
-  altogether on sign-out, also the one after a 401.
+  altogether on sign-out. After a 401 a user's own stay: if they sign in again, they still mean them, and nobody else finds them.
 - **It belongs to who asked.** The user's id is part of the key, so also in a browser where one tab still has somebody
   else signed in, nobody's question gets another's id.
 - **A tab holds on to what it asked until it has an answer itself.** In `localStorage` tabs do overwrite each other's:
