@@ -1,6 +1,7 @@
 import contextlib
 import datetime
 import io
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -107,6 +108,28 @@ class CommandTest(unittest.TestCase):
         for argv, tags in ((("check", "2026.1"), ""), (("next", "--patch"), ""), (("latest",), "v1.0")):
             with self.subTest(argv=argv):
                 self.assertEqual(_run(*argv, tags=tags), (1, ""))
+
+
+SYSTEM_PYTHON = Path("/usr/bin/python3")
+
+
+@unittest.skipUnless(SYSTEM_PYTHON.exists(), "no system Python")
+class SystemPythonTest(unittest.TestCase):
+    def test_a_release_on_ci_runs_it_on_the_older_system_python(self):
+        for arguments, tags, answer in (
+            (["check", "2026.01a"], "", ""),
+            (["latest"], "2026.01\n2026.01a\n", "2026.01a\n"),
+            (["next", "--patch"], "2026.01\n", "2026.01a\n"),
+        ):
+            with self.subTest(arguments):
+                run = subprocess.run(
+                    [SYSTEM_PYTHON, "-m", "back.src.version", *arguments],
+                    input=tags,
+                    capture_output=True,
+                    text=True,
+                    cwd=Path(__file__).resolve().parents[3],
+                )
+                self.assertEqual((run.returncode, run.stdout), (0, answer), run.stderr)
 
 
 if __name__ == "__main__":

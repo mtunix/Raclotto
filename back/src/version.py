@@ -8,6 +8,8 @@ git tags on master. The running app's version is the `VERSION` file its build wr
 the CI runner's system Python too, so it stays on the standard library.
 """
 
+from __future__ import annotations
+
 import argparse
 import contextlib
 import datetime
