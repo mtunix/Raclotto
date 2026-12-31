@@ -138,7 +138,7 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | Elsewhere | |
 |---|---|
 | `api/base_api.py`, `api/registry.py`, `api/openapi.py` | The endpoint machinery, the list of APIs, the spec |
-| `auth/` | The token, `@require_auth`, and the limits on logins, links, generated pictures and photos (`auth/throttle.py`, ADR 0005, 0020) |
+| `auth/` | The token, `@require_auth`, and the limits on logins, links, generated pictures and photos (`auth/throttle.py`, ADR 0005, 0020, 0032) |
 | `driver/app.py` | Startup, the error handlers, the frontend's files, and pictures at `/api/pictures/<key>`, which need no token |
 | `driver/seeding.py`, `driver/seed_data.py` | What every start puts into the database |
 | `driver/security_headers.py` | What a page may load and use: the Content-Security-Policy and its like, on every answer of Flask's |

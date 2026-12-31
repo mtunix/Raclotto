@@ -11,7 +11,7 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0002](0002-achievements-and-events-react-to-facts.md) | Achievements and events react to facts, inside the caller's transaction | accepted; transaction part superseded by 0008 | 2026-11-18 |
 | [0003](0003-generate-the-api-client-from-typed-endpoints.md) | Generate the API client from typed endpoint declarations | accepted | 2026-11-18 |
 | [0004](0004-the-database-migrates-itself-at-startup.md) | The database migrates itself at startup | accepted | 2026-11-18 |
-| [0005](0005-keep-the-login-throttle-in-memory.md) | Keep the login throttle in memory | accepted; invite links superseded by 0020 | 2026-11-19 |
+| [0005](0005-keep-the-login-throttle-in-memory.md) | Keep the login throttle in memory | accepted; invite links superseded by 0020, the key and what a sign-in clears by 0032 | 2026-11-19 |
 | [0006](0006-build-the-frontend-with-vite-vitest-and-playwright.md) | Build the frontend with Vite, Vitest and Playwright | accepted | 2026-11-19 |
 | [0007](0007-take-the-sqlite-write-lock-at-the-start-of-every-transaction.md) | Take SQLite's write lock at the start of every transaction | accepted; foreign keys superseded by 0009, GET and HEAD by 0012 | 2026-11-19 |
 | [0008](0008-one-transaction-per-request-committed-at-the-endpoint.md) | One transaction per request, committed at the endpoint | accepted; a GET's lock and writes superseded by 0012 | 2026-11-20 |
@@ -31,3 +31,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0022](0022-declare-each-events-data-once.md) | Declare each event's data once | accepted | 2026-12-24 |
 | [0023](0023-play-a-roll-on-a-small-webgl-stage-of-our-own.md) | Play a roll on a small WebGL stage of our own | accepted | 2026-12-29 |
 | [0024](0024-give-surprises-a-rhythm.md) | Give surprises a rhythm | accepted | 2026-12-29 |
+| [0032](0032-count-failed-logins-by-the-name-they-mean.md) | Count failed logins by the name they mean | accepted | 2026-12-31 |
