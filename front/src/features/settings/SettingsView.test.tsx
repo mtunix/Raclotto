@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { mutate } from 'swr';
 import { useAuthStore } from '../../AuthSlice';
 import type { SessionDto } from '../../api/generated/model';
@@ -223,6 +223,7 @@ describe('session settings', () => {
     });
 
     it('shows which allergens the file leaves open, and a click enters one', async () => {
+        useAuthStore.setState({ user: { ...me, nuts: false } });
         fake.on('POST', '/ingredients/import', ingredientImport);
         await renderSettings();
         await openTab('settings.sessionSettings');
@@ -264,8 +265,10 @@ describe('session settings', () => {
 
         fireEvent.click(within(dialog).getByText('settings.importModeUpdate'));
 
-        expect(within(dialog).getByText('settings.reimportUnchecked')).toBeInTheDocument();
-        expect(within(dialog).queryByText('settings.importUnchecked')).not.toBeInTheDocument();
+        // Only that they stay: whoever avoids no allergen hears nothing of checks.
+        expect(within(dialog).getByText('settings.reimportKeeps')).toBeInTheDocument();
+        act(() => useAuthStore.setState({ user: { ...me, nuts: false } }));
+        expect(within(dialog).getByText('settings.reimportKeeps settings.reimportUnchecked')).toBeInTheDocument();
         await waitFor(() => expect(chips.getByRole('button', { name: 'tags.nuts' })).toHaveAttribute('aria-pressed', 'true'));
         expect(chips.getByRole('button', { name: 'tags.nuts' })).toBeDisabled();
     });

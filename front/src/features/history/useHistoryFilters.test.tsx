@@ -75,7 +75,7 @@ describe("useHistoryFilters", () => {
     expect(filters().filterCount).toBe(3);
   });
 
-  it("writes changes to the URL in place of the current entry", () => {
+  it("writes changes to the URL in place of the current entry, without scrolling to the top", () => {
     const { router, filters } = render("/history");
 
     act(() => filters().setSort("rating"));
@@ -84,6 +84,7 @@ describe("useHistoryFilters", () => {
 
     expect(router.state.location.search).toBe("?sort=rating&user=3&user=7&ingredients=1-3");
     expect(router.state.historyAction).toBe("REPLACE");
+    expect(router.state.preventScrollReset).toBe(true);
     expect(filters().filters).toMatchObject({ sort: "rating", users: [3, 7], ingredientCounts: ["1-3"] });
   });
 

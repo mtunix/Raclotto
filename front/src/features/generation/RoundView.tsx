@@ -3,12 +3,13 @@ import { Alert, Button, Card, Checkbox, Flex, Modal, Skeleton, Typography } from
 import { EditOutlined, TeamOutlined, UserAddOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { useGetAvailableCounts } from "../../api/generated/endpoints/ingredients/ingredients";
+import { useGetAvailableCounts, useListIngredients } from "../../api/generated/endpoints/ingredients/ingredients";
 import type { UserSummaryDto } from "../../api/generated/model";
 import { useLanguage } from "../../lib/language";
 import { MAX_ROUND } from "../../model/limits";
 import { useCurrentSession } from "../../shared/currentSession";
 import { UserAvatar } from "../../shared/UserAvatar/UserAvatar";
+import { AllergenReviewModal } from "../ingredients/components/AllergenReviewModal";
 import { countOr } from "./countOr";
 import { CountRow } from "./CountStepper";
 import type { RollCount } from "./GenerateView/useClassicRollCounts";
@@ -22,10 +23,11 @@ interface RoundOutcomeProps {
   outcome: Outcome;
   pending: boolean;
   rollFor: (userId: number) => void;
+  onReview: () => void;
 }
 
 /** How many pans there are, and who got none; that is only for whoever rolled, who can do something about it. */
-function RoundOutcome({ outcome: { pans, skipped, alreadyRolled }, pending, rollFor }: RoundOutcomeProps) {
+function RoundOutcome({ outcome: { pans, skipped, alreadyRolled }, pending, rollFor, onReview }: RoundOutcomeProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useCurrentSession();
@@ -45,7 +47,7 @@ function RoundOutcome({ outcome: { pans, skipped, alreadyRolled }, pending, roll
             </span>
           ))}
           <Flex wrap="wrap" gap={8}>
-            {waiting.length > 0 && <Button onClick={() => void navigate(`/${id}/add`)}>{t("generate.checkThem")}</Button>}
+            {waiting.length > 0 && <Button onClick={onReview}>{t("ingredient.reviewTitle")}</Button>}
             {waiting.map(({ user }) => (
               <Button key={user.id} loading={pending} onClick={() => rollFor(user.id)} className="round-roll-for">
                 {t("round.rollFor", { name: user.name })}
@@ -77,6 +79,9 @@ export function RoundView({ round, fill, sauce, canRoll, rollPreparationType, ro
   const { key: sessionKey } = session;
   const { people, seated, ticked, tick } = useRoundMembers(session);
   const { data: counts } = useGetAvailableCounts({ session_key: sessionKey });
+  const { data: ingredients } = useListIngredients({ session_key: sessionKey });
+  // Here and not in the kitchen, which offers it only to whoever avoids an allergen themself (ADR 0034).
+  const [reviewing, setReviewing] = useState(false);
   // Who the form is for: somebody new, or a guest whose diet is stated anew.
   const [seating, setSeating] = useState<UserSummaryDto | "new" | null>(null);
   const corrected = seating === "new" || seating === null ? undefined : seating;
@@ -107,6 +112,11 @@ export function RoundView({ round, fill, sauce, canRoll, rollPreparationType, ro
     num_sauce: sauce.count,
     ...(rollPreparationType ? { roll_prep_type: true } : {}),
     roll_cheese: rollCheese,
+  };
+
+  const closeReview = () => {
+    setReviewing(false);
+    round.reviewed();
   };
 
   return (
@@ -175,9 +185,21 @@ export function RoundView({ round, fill, sauce, canRoll, rollPreparationType, ro
             description={t("round.earlierRolledHint")}
           />
         )}
+        {round.awaitsCheck && !round.outcome && (
+          <Alert
+            type="warning"
+            showIcon
+            className="round-outcome"
+            title={t("round.awaitsCheck")}
+            description={<Button onClick={() => setReviewing(true)}>{t("ingredient.reviewTitle")}</Button>}
+          />
+        )}
+        {reviewing && ingredients && (
+          <AllergenReviewModal ingredients={ingredients} sessionKey={sessionKey} onClose={closeReview} />
+        )}
         {round.outcome ? (
           <>
-            <RoundOutcome outcome={round.outcome} pending={round.pending} rollFor={(userId) => round.rollFor(userId, options)} />
+            <RoundOutcome outcome={round.outcome} pending={round.pending} rollFor={(userId) => round.rollFor(userId, options)} onReview={() => setReviewing(true)} />
             {/* Not the roll itself: a second tap must not get everybody another pan. */}
             <Button size="large" block onClick={round.clear} disabled={round.pending}>
               {t("round.another")}

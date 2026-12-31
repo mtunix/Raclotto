@@ -385,9 +385,15 @@ class TestAllergenCheck(IngredientCatalogTest):
         self.catalog.update(self.ana, self.pesto, {"nuts": False})
         self.assertFalse(self.checked())
 
-    def test_a_refill_voids_it_and_running_out_does_not(self):
+    def test_neither_running_out_nor_a_refill_voids_it(self):
         self.catalog.set_available(self.ana, self.pesto, False)
         self.assertTrue(self.checked())
+        self.catalog.set_available(self.ana, self.pesto, True)
+        self.assertTrue(self.checked())
+
+    def test_a_refill_checks_nothing(self):
+        self.catalog.update(self.ana, self.pesto, {"allergens_checked": False})
+        self.catalog.set_available(self.ana, self.pesto, False)
         self.catalog.set_available(self.ana, self.pesto, True)
         self.assertFalse(self.checked())
 
@@ -424,7 +430,7 @@ class TestAllergenCheck(IngredientCatalogTest):
         self.assertTrue(self.reimport().nuts)
         self.assertTrue(self.reimport(nuts=False).nuts)
 
-    def test_a_reimport_voids_it_with_a_new_allergen_a_new_name_or_a_refill(self):
+    def test_a_reimport_voids_it_with_a_new_allergen_or_a_new_name_but_not_with_a_refill(self):
         stored = self.reimport(egg=True)
         self.assertEqual((stored.egg, stored.nuts, stored.allergens_checked), (True, True, False))
 
@@ -436,7 +442,7 @@ class TestAllergenCheck(IngredientCatalogTest):
 
         self.check(name="Pesto")
         self.catalog.reimport(self.ana, self.session, [])
-        self.assertFalse(self.reimport(available=True).allergens_checked)
+        self.assertTrue(self.reimport(available=True).allergens_checked)
 
 
 class TestClosedSession(IngredientCatalogTest):

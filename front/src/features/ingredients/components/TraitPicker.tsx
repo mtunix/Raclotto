@@ -11,14 +11,12 @@ const traitOptions = TRAITS.map((name) => ({ name, key: `traits.${name}` }));
 interface TraitPickerProps {
     traits: readonly IngredientTrait[];
     onChange: (trait: IngredientTrait, on: boolean) => void;
-    /** The ingredient was checked for allergens and won't be any more. */
-    checkDropped?: boolean;
     /** Shown below the hint. */
     children?: ReactNode;
 }
 
 /** What the ingredient counts as for achievements, kept apart from the allergens in words and looks. */
-export function TraitPicker({ traits, onChange, checkDropped = false, children }: TraitPickerProps) {
+export function TraitPicker({ traits, onChange, children }: TraitPickerProps) {
     const { t } = useTranslation();
     const labelId = useId();
 
@@ -39,11 +37,7 @@ export function TraitPicker({ traits, onChange, checkDropped = false, children }
             {children}
             {/* The allergens are out of sight by now on a phone. */}
             <div role="status">
-                {allergensBy(traits).length > 0 && (
-                    <>
-                        {t("ingredient.eggEntersAllergen")} {checkDropped && t("ingredient.confirmCheckAgain")}
-                    </>
-                )}
+                {allergensBy(traits).length > 0 && t("ingredient.eggEntersAllergen")}
             </div>
         </div>
     );

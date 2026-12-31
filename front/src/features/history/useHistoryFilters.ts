@@ -76,7 +76,7 @@ export function useHistoryFilters() {
   const filters = parseHistoryFilters(params);
 
   const change = (patch: Partial<HistoryFilters>) => {
-    setParams((current) => withHistoryFilters(current, patch), { replace: true });
+    setParams((current) => withHistoryFilters(current, patch), { replace: true, preventScrollReset: true });
   };
 
   return {

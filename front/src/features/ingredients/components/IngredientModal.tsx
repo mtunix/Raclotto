@@ -8,6 +8,7 @@ import { changedText } from "../changedText";
 import { ingredientCatalog, StaleCheck } from "../ingredientCatalog";
 import { ALLERGENS, CATEGORIES, isAllergen, isCategory } from "../../../model/diet";
 import { allergensBy } from "../../../model/traits";
+import { toReview } from "../allergenReview";
 import { traitPatch, useIngredientDraft } from "../ingredientDraft";
 import { TraitPicker } from "./TraitPicker";
 import { NamesakeNotice } from "./NamesakeNotice";
@@ -16,6 +17,7 @@ import { MAX_NAME_LENGTH } from "../../../model/limits";
 import { namesake, sameName } from "../../../model/names";
 import "./IngredientModal.css";
 import { useCurrentSession } from "../../../shared/currentSession";
+import { useAvoidsAllergen } from "../../../shared/useAvoidsAllergen";
 
 interface IngredientModalProps {
     // Modal props
@@ -74,10 +76,11 @@ export function IngredientModal(props: IngredientModalProps) {
     const { t } = useTranslation();
     const session = useCurrentSession();
     const sessionKey = session.key;
+    const avoidsAllergen = useAvoidsAllergen();
     const { pending: loading, run } = useChange();
     const editing = props.mode === 'edit' ? props.ingredient ?? null : null;
     const newType = props.initialType ?? (props.context === 'sauces' ? IngredientType.SAUCE : IngredientType.FILL);
-    const { draft, body, changes, nameMissing, categoryMissing, checkDropped, changedMeanwhile, marked, refuse, change, check } = useIngredientDraft(props.visible, editing, newType);
+    const { draft, body, changes, nameMissing, categoryMissing, changedMeanwhile, readable, marked, refuse, change, tap, check } = useIngredientDraft(props.visible, editing, newType);
 
     // Editing one whose name was there twice before is no news.
     const renamed = editing === null || sameName(draft.name) !== sameName(editing.name);
@@ -135,7 +138,7 @@ export function IngredientModal(props: IngredientModalProps) {
                     key="save" 
                     type="primary" 
                     loading={loading} 
-                    disabled={categoryMissing}
+                    disabled={categoryMissing || !readable}
                     onClick={handleSave}
                 >
                     {props.mode === 'edit' ? t("common.save") : t("common.create")}
@@ -195,18 +198,13 @@ export function IngredientModal(props: IngredientModalProps) {
                         values={draft.allergens}
                         locked={allergensBy(draft.traits)}
                         onChange={(allergen, on) => {
-                            if (isAllergen(allergen)) change({ allergens: { ...draft.allergens, [allergen]: on } });
+                            if (isAllergen(allergen)) tap(allergen, on);
                         }}
                     />
                     {allergensBy(draft.traits).length > 0 && <Typography.Text type="secondary">{t("ingredient.eggStays")}</Typography.Text>}
                     <Typography.Text type="secondary">{t("ingredient.unlistedAllergens")}</Typography.Text>
-                    <Checkbox
-                        checked={draft.allergensChecked}
-                        onChange={(e) => change({ allergensChecked: e.target.checked })}
-                        className="ingredient-modal-check"
-                    >
-                        {t("ingredient.allergensChecked")}
-                    </Checkbox>
+                    <Typography.Text>{t("ingredient.allergensCount")}</Typography.Text>
+                    {avoidsAllergen && editing && toReview([editing]).length > 0 && <Typography.Text>{t("ingredient.uncheckedInForm")}</Typography.Text>}
                 </Section>
 
                 <Section title={t("ingredient.additionalProperties")} last>
@@ -243,7 +241,6 @@ export function IngredientModal(props: IngredientModalProps) {
                     <TraitPicker
                         traits={draft.traits}
                         onChange={(trait, on) => change(traitPatch(draft, trait, on))}
-                        checkDropped={checkDropped}
                     />
                 </Section>
             </div>

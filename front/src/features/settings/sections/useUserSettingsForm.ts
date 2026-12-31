@@ -5,7 +5,7 @@ import type { MeDto } from "../../../api/generated/model";
 import type { FrameChoice } from "../../../model/cardFrames";
 import { useAuthStore } from "../../../AuthSlice";
 import { useChange } from "../../../lib/api/useChange";
-import { type DietPreferences, dietOf } from "../../../model/diet";
+import { ALLERGENS, CATEGORIES, type DietFlags, type DietPreferences, dietOf, normalizeDiet } from "../../../model/diet";
 import { myAccount } from "../../../shared/myAccount";
 import { useDietPreferences } from "../../../shared/useDietPreferences";
 
@@ -38,12 +38,22 @@ function changed<T extends object>(edited: T, saved: T): Partial<T> {
     return result;
 }
 
-/** Whether only the notice about new allergens was settled, which must not take back what is being edited. */
-function sameButNotice(a: MeDto, b: MeDto): boolean {
-    return same({ ...a, allergen_notice_due: false }, { ...b, allergen_notice_due: false });
+/** What is stored `now`, under what was edited here since `before`; what is avoided elsewhere since stays avoided. */
+function rebased(edited: Saved, before: Saved, now: Saved): Saved {
+    const diet = { ...now.diet, ...changed(edited.diet, before.diet) };
+    // One hierarchy: half of it from elsewhere could take back what was edited here.
+    const { meat, vegetarian, vegan } = edited.diet;
+    if (!same<DietFlags>({ meat, vegetarian, vegan }, before.diet)) Object.assign(diet, { meat, vegetarian, vegan });
+    for (const flag of [...CATEGORIES, ...ALLERGENS]) {
+        if (before.diet[flag] && !now.diet[flag]) diet[flag] = false;
+    }
+    return { profile: { ...now.profile, ...changed(edited.profile, before.profile) }, diet: normalizeDiet(diet) };
 }
 
-/** The signed-in user's settings as a form: edited locally, saved in one PATCH once something changed. */
+/**
+ * The signed-in user's settings as a form: edited locally, saved in one PATCH once something changed. What changes
+ * elsewhere meanwhile, on another device or by keeping the account, arrives in the fields nobody has edited here.
+ */
 export function useUserSettingsForm() {
     const { t } = useTranslation();
     const me = useAuthStore((state) => state.user);
@@ -53,16 +63,17 @@ export function useUserSettingsForm() {
     const [saved, setSaved] = useState<Saved | null>(null);
     const { pending: saving, run } = useChange();
 
-    // Loaded again whenever the user changes, which saving does too.
+    function show(form: Saved) {
+        setProfile(form.profile);
+        setDiet(form.diet);
+    }
+
     const [loadedFrom, setLoadedFrom] = useState<MeDto | null>(null);
-    if (me && loadedFrom && sameButNotice(me, loadedFrom)) {
-        if (me !== loadedFrom) setLoadedFrom(me);
-    } else if (me) {
+    if (me && me !== loadedFrom) {
         setLoadedFrom(me);
-        const loaded = savedOf(me);
-        setProfile(loaded.profile);
-        setDiet(loaded.diet);
-        setSaved(loaded);
+        const now = savedOf(me);
+        setSaved(now);
+        show(profile && saved && loadedFrom?.id === me.id ? rebased({ profile, diet }, saved, now) : now);
     }
 
     useEffect(() => {
@@ -92,7 +103,8 @@ export function useUserSettingsForm() {
             ...changed(diet, saved.diet),
             ...(settlesNotice && { allergen_notice_due: false as const }),
         };
-        void run(() => myAccount.update(changes), {
+        // Nothing can be edited while it saves, so all of it was sent; the backend may have tidied it.
+        void run(() => myAccount.update(changes).then((me) => show(savedOf(me))), {
             failed: t("settings.saveFailed"),
             succeeded: t("common.saved"),
         });

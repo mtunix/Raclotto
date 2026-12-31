@@ -8861,7 +8861,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Mark an ingredient available again; it has to be checked for allergens anew.",
+        "summary": "Mark an ingredient available again; whether it is checked for allergens stays as it was.",
         "tags": [
           "ingredients"
         ]

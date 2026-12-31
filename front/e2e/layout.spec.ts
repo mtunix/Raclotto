@@ -1,4 +1,4 @@
-import { PANTRY, addIngredients, api, createSession, expect, t, test } from "./support";
+import { PANTRY, addIngredients, api, createSession, expect, signInAsSomebodyNew, t, test } from "./support";
 
 // As long as a name may be, with a word wider than a phone.
 const long = (name: string) => `${name} Donaudampfschifffahrtsgesellschaftskapitänsmützenknopf mit extra viel Käse und Zwiebeln`.slice(0, 100);
@@ -63,6 +63,8 @@ test("the way onto a TV opens a few pixels off a phone's edges, from a toolbar o
 });
 
 test("a row of the kitchen cuts off no name and no allergen, however wide the screen is", async ({ page }) => {
+  // Only somebody like that sees the tag of an unchecked one.
+  await signInAsSomebodyNew(page, { nuts: false });
   const session = await createSession(page);
   const client = await api(page);
   const allergens = { histamine: true, gluten: true, nuts: true, shellfish: true };
@@ -70,6 +72,7 @@ test("a row of the kitchen cuts off no name and no allergen, however wide the sc
     await client.post("/ingredients", { name, type: 1, vegan: true, ...allergens, ...flags }, { session_key: session.key });
   }
   await page.goto(`/${session.id}/add`);
+  await page.getByRole("button", { name: t("ingredient.nonApplicable") }).click();
   // The group of those left out is the narrowest place for a row.
   for (const left of [2, 1, 0]) {
     await page.getByRole("button", { name: t("ingredient.leaveOut") }).first().click();
@@ -149,6 +152,13 @@ test.describe("on a phone", () => {
     const button = (await page.getByRole("button", { name: t("history.iWantThisToo") }).boundingBox())!;
     expect(third.y).toBeGreaterThan(button.y);
     expect(third.y).toBeLessThan(button.y + button.height);
+
+    const lines = await page.locator(".pan-card-title").evaluate((title) => {
+      const text = document.createRange();
+      text.selectNodeContents(title);
+      return text.getClientRects().length;
+    });
+    expect(lines).toBe(1);
 
     // A finger's width above the star still gives it.
     await page.touchscreen.tap(third.x + third.width * 0.75, third.y - 8);

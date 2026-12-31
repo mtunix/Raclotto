@@ -5,6 +5,7 @@ import type {IngredientForUserDto} from "../../../api/generated/model";
 import {useTranslation} from "react-i18next";
 import {IngredientDisplay} from "../../../shared/IngredientDisplay/IngredientDisplay";
 import {ConfirmDeleteButton} from "../../../shared/ConfirmDeleteButton";
+import {useAvoidsAllergen} from "../../../shared/useAvoidsAllergen";
 import {ItemRow} from "../../../shared/ItemList/ItemList";
 import "./IngredientList.css";
 
@@ -20,6 +21,7 @@ interface IngredientListGroupItemProps {
 
 export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
     const { t } = useTranslation();
+    const avoidsAllergen = useAvoidsAllergen();
     const state = !props.available
         ? "ingredient-list-item-unavailable"
         : props.ingredient.type === IngredientType.FILL ? "ingredient-list-item-fill" : "ingredient-list-item-sauce";
@@ -36,7 +38,7 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
                         variant="compact"
                         showTags={true}
                         showIcon={true}
-                        showUnchecked
+                        showUnchecked={avoidsAllergen}
                     />
                 </div>
                 <div className="ingredient-list-item-actions">

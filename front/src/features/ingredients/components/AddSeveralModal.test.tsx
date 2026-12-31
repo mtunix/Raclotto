@@ -1,10 +1,11 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { IngredientType, type ImportIngredientsBody, type IngredientForUserDto } from '../../../api/generated/model';
-import { ingredient, ingredientsForUser, session } from '../../../lib/api/__fixtures__/backendResponses';
+import { ingredient, ingredientsForUser, me, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { ANSWER_MS } from '../../../lib/api/changes';
 import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import de from '../../../locales/de/translation.json';
+import { useAuthStore } from '../../../AuthSlice';
 import { renderInSession } from '../../../testUtils';
 import { RETRY_MS, SLOW_MS } from '../addSeveral';
 import { KitchenManagement } from './KitchenManagement';
@@ -28,6 +29,7 @@ beforeEach(() => {
             return { created: added.length, ingredients: added };
         });
     previous = setTransport(fake);
+    useAuthStore.setState({ user: me });
 });
 
 afterEach(() => {
@@ -43,6 +45,7 @@ async function open(button: string) {
     return within(await screen.findByRole('dialog'));
 }
 
+const avoidNuts = () => useAuthStore.setState({ user: { ...me, nuts: false } });
 const sent = () => (fake.last('POST', '/ingredients/import')?.body as ImportIngredientsBody).ingredients;
 
 describe('the starter list', () => {
@@ -110,15 +113,33 @@ describe('the starter list', () => {
         expect(dialog.getByText('kitchen.alreadyThere').parentElement).toHaveFocus();
     });
 
-    it('says that the allergens are only suggested', async () => {
+    it('says that everything arrives unchecked, before and after, to whoever avoids an allergen', async () => {
+        avoidNuts();
         const dialog = await open('kitchen.fromSuggestions');
+        expect(dialog.getByText('kitchen.suggestionsUnchecked')).toBeInTheDocument();
         fireEvent.click(dialog.getByRole('checkbox', { name: 'starter.potatoes' }));
         fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
 
         expect(await dialog.findByText('kitchen.addedSuggestionsHint')).toBeInTheDocument();
     });
 
+    it('says only that the allergens are suggested to whoever avoids none, and ends without a review', async () => {
+        const dialog = await open('kitchen.fromSuggestions');
+        expect(dialog.getByText('kitchen.suggestionsHint')).toBeInTheDocument();
+        expect(dialog.queryByText('kitchen.suggestionsUnchecked')).not.toBeInTheDocument();
+        fireEvent.click(dialog.getByRole('checkbox', { name: 'starter.potatoes' }));
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+
+        expect(await dialog.findByText('kitchen.added')).toBeInTheDocument();
+        expect(dialog.queryByText('kitchen.addedSuggestionsHint')).not.toBeInTheDocument();
+        expect(dialog.queryByRole('button', { name: 'kitchen.checkNow' })).not.toBeInTheDocument();
+        fireEvent.click(dialog.getByRole('button', { name: 'common.close' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(document.querySelector('.kitchen')).toHaveFocus();
+    });
+
     it('offers the review once what was added is in the list', async () => {
+        avoidNuts();
         const dialog = await open('kitchen.fromSuggestions');
         fireEvent.click(dialog.getByRole('checkbox', { name: 'starter.potatoes' }));
         fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
@@ -131,6 +152,7 @@ describe('the starter list', () => {
     });
 
     it('gives the keyboard to the review button when what opened it is gone', async () => {
+        avoidNuts();
         const dialog = await open('kitchen.fromSuggestions');
         fireEvent.click(dialog.getByRole('checkbox', { name: 'starter.potatoes' }));
         fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
@@ -190,7 +212,18 @@ describe('a list of names', () => {
 
         await dialog.findByText('kitchen.added');
         expect(sent().map(({ name }) => name)).toEqual(['mais', 'Lauch']);
-        expect(dialog.getByText('kitchen.addedHint')).toBeInTheDocument();
+    });
+
+    it.each([['tells whoever avoids an allergen', true], ['does not tell anybody else', false]])('%s that the names arrive unchecked', async (_, avoids) => {
+        if (avoids) avoidNuts();
+        const dialog = await open('kitchen.fromList');
+        type(dialog, 'Lauch');
+        expect(dialog.queryAllByText('kitchen.uncheckedHint')).toHaveLength(avoids ? 1 : 0);
+        fireEvent.click(dialog.getByRole('button', { name: 'tags.vegan' }));
+        fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+
+        await dialog.findByText('kitchen.added');
+        expect(dialog.queryAllByText('kitchen.addedHint')).toHaveLength(avoids ? 1 : 0);
     });
 
     it('says when there are too many', async () => {

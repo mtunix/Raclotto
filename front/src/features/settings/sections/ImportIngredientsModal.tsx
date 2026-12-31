@@ -8,6 +8,7 @@ import { categoryProblem, ingredientCatalog } from "../../ingredients/ingredient
 import { isIngredientType, stageExportFile, type StagedIngredient, toImported } from "../ingredientImport";
 import { type StagedFieldChange, StagedIngredientCard } from "./StagedIngredientCard";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
+import { useAvoidsAllergen } from "../../../shared/useAvoidsAllergen";
 import "../SettingsView.css";
 
 type ImportMode = "import" | "reimport";
@@ -21,6 +22,7 @@ interface ImportIngredientsModalProps {
 /** Paste an export file, review and edit its ingredients, then add them (import) or make them the catalog (reimport). */
 export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngredientsModalProps) {
     const { t } = useTranslation();
+    const avoidsAllergen = useAvoidsAllergen();
     const [mode, setMode] = useState<ImportMode>("import");
     const [json, setJson] = useState("");
     const [staged, setStaged] = useState<StagedIngredient[]>([]);
@@ -47,6 +49,10 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
         }
         if (Object.keys(problems).length > 0) errors[index] = problems;
     });
+    const hints = [
+        ...(mode === "reimport" ? [t("settings.reimportKeeps")] : []),
+        ...(avoidsAllergen ? [mode === "import" ? t("settings.importUnchecked") : t("settings.reimportUnchecked")] : []),
+    ];
     const valid = Object.keys(errors).length === 0;
 
     const changeField: StagedFieldChange = (index, field, value) => {
@@ -144,7 +150,7 @@ export function ImportIngredientsModal({ open, sessionKey, onClose }: ImportIngr
 
             {staged.length > 0 && (
                 <div>
-                    <Alert type="info" showIcon title={mode === "import" ? t("settings.importUnchecked") : t("settings.reimportUnchecked")} className="mb-16" />
+                    {hints.length > 0 && <Alert type="info" showIcon title={hints.join(" ")} className="mb-16" />}
                     <div className="settings-import-preview-title">
                         {t("settings.stagingArea")} ({staged.length} {t("settings.ingredients")})
                     </div>

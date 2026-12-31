@@ -33,7 +33,7 @@ class IngredientDto(ResponseDto):
     nuts: bool
     egg: bool
     shellfish: bool
-    # Whether someone read the label for every allergen; until then an allergen that is false is unknown.
+    # Whether someone said it of every allergen; until then an allergen that is false is unknown.
     allergens_checked: bool
     spicy: int
     wildcard: bool

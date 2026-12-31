@@ -322,7 +322,7 @@ class TestChangeIngredient(IngredientApiTest):
         response = self.call("POST", "/ingredients/refill", self.ana, body={"id": self.leek.id})
 
         self.assertEqual(response.status_code, 200, response.json)
-        self.assertEqual((response.json["available"], response.json["allergens_checked"]), (True, False))
+        self.assertEqual((response.json["available"], response.json["allergens_checked"]), (True, True))
         self.assertTrue(self.stored(self.leek.id).available)
         self.assertEqual(self.pointers(self.call("POST", "/ingredients/refill", self.ana, body={})), ["/body/id"])
         self.assertEqual(self.call("POST", "/ingredients/refill", self.ana, body={"id": 999}).status_code, 404)

@@ -6,6 +6,7 @@ import { type Allergen, ALLERGENS } from "../../model/diet";
 import { allergensBy } from "../../model/traits";
 import { ingredientCatalog, type Marked, type MarkedOutcome, StaleCheck } from "./ingredientCatalog";
 import { allergensOf } from "./ingredientDraft";
+import { useReadable } from "./useReadable";
 
 /** What a roll could draw but nobody has checked for allergens, those the user themself waits for first. */
 export function toReview(ingredients: IngredientForUserDto[]): IngredientForUserDto[] {
@@ -33,9 +34,6 @@ function foundIn(tapped: Marked): Marked {
 
 const stateOf = (ingredient: IngredientForUserDto) =>
   JSON.stringify([ingredient.id, ingredient.label_version, ingredient.available]);
-
-// How long the check can't be tapped on what has just appeared: the second tap of a double tap would check it unread.
-const UNREAD_MS = 600;
 
 function leave(saveRef: RefObject<(() => void) | null>) {
   saveRef.current?.();
@@ -71,12 +69,7 @@ export function useAllergenReview(ingredients: IngredientForUserDto[], sessionKe
     setChangedMeanwhile(sameIngredient);
   }
 
-  const [readableState, setReadableState] = useState<string>();
-  useEffect(() => {
-    const timer = setTimeout(() => setReadableState(state), UNREAD_MS);
-    return () => clearTimeout(timer);
-  }, [state]);
-
+  const readable = useReadable(state);
   const [closingFailed, setClosingFailed] = useState(false);
 
   const locked = allergensBy(current?.traits ?? []);
@@ -137,7 +130,7 @@ export function useAllergenReview(ingredients: IngredientForUserDto[], sessionKe
     /** What became of the taps when a check of this ingredient was refused. */
     marked: current && refused?.id === current.id ? refused.marked : null,
     pending,
-    readable: readableState === state,
+    readable,
     tap: (allergen: Allergen, on: boolean) => setTapped((before) => ({ ...before, [allergen]: on })),
     check: () => {
       if (current) saveThenNext({ ...changes, allergens_checked: true, label_version: current.label_version });
