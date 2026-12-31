@@ -102,6 +102,16 @@ class TestAdd(IngredientCatalogTest):
         self.catalog.add(self.ana, self.session, fields("Truffle"))
         self.assertIn("Connoisseur", held(self.ana))
 
+    def test_another_spelling_of_a_known_ingredient_earns_no_connoisseur(self):
+        elsewhere = self.make_session("s2")
+        for name in ("Käse", "Ka\u0308se", " o\u200bnion"):
+            self.make_ingredient(elsewhere, name)
+
+        for name in ("KÄSE", "Onion", "\u200b"):
+            with self.subTest(name=ascii(name)):
+                self.catalog.add(self.ana, self.session, fields(name))
+                self.assertNotIn("Connoisseur", held(self.ana))
+
 
 class TestChange(IngredientCatalogTest):
     def setUp(self):
@@ -401,6 +411,14 @@ class TestAllergenCheck(IngredientCatalogTest):
     def test_a_reimport_that_changes_nothing_read_keeps_it(self):
         self.assertTrue(self.reimport(spicy=1).allergens_checked)
         self.assertTrue(self.reimport(nuts=True, egg=False).allergens_checked)
+
+    def test_a_reimport_that_only_cleans_the_name_keeps_it(self):
+        self.pesto.name = " Pesto\u200b"
+        db.session.commit()
+
+        stored = self.reimport()
+
+        self.assertEqual((stored.name, stored.allergens_checked), ("Pesto", True))
 
     def test_a_reimport_takes_no_allergen_away(self):
         self.assertTrue(self.reimport().nuts)

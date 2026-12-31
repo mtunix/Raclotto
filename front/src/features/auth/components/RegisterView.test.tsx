@@ -27,9 +27,10 @@ afterEach(() => {
 const field = (label: string) => screen.getByLabelText(label);
 const type = (label: string, value: string) => fireEvent.change(field(label), { target: { value } });
 
-async function submit({ token = 'invite-token', email = 'carl@example.com', password = 'carl-secret', confirm = password }: {
+async function submit({ token = 'invite-token', email = 'carl@example.com', name = registration.user.name, password = 'carl-secret', confirm = password }: {
     token?: string;
     email?: string;
+    name?: string;
     password?: string;
     confirm?: string;
 } = {}) {
@@ -37,7 +38,7 @@ async function submit({ token = 'invite-token', email = 'carl@example.com', pass
         type('auth.inviteToken', token);
     }
     type('auth.email', email);
-    type('auth.name', registration.user.name);
+    type('auth.name', name);
     type('auth.password', password);
     type('auth.confirmPassword', confirm);
     // The button reads `loading auth.register` while the invite is still being looked up.
@@ -126,6 +127,15 @@ it.each([
 
     expect(await screen.findByText(text)).toBeInTheDocument();
     expect(field('auth.inviteToken')).toHaveValue('good');
+});
+
+it('sends nothing for a name of blanks', async () => {
+    renderRoutes(routes, '/register');
+
+    await submit({ name: '  ' });
+
+    expect(await screen.findByText('auth.nameRequired')).toBeInTheDocument();
+    expect(fake.last('POST', '/auth/register')).toBeUndefined();
 });
 
 it('sends nothing while the passwords differ', async () => {

@@ -162,6 +162,13 @@ class StatsTest(AppTest):
         self.assertIn((NamedIngredient("Potato", FILL), (5 + 2 + 1) / 3), dashboard.top_rated)
         self.assertIn((NamedIngredient("Leek", FILL), 2.0), dashboard.top_rated)
 
+    def test_spellings_nobody_can_tell_apart_are_one_ingredient(self):
+        for name in ("Ka\u0308se", "K\u00e4se", " K\u00e4\u200bse"):
+            for _ in range(2):
+                self.make_pan(self.ben, self.s2, [self.make_ingredient(self.s2, name)])
+
+        self.assertEqual(Stats().of(ALL_TIME).most_used[0], (NamedIngredient("K\u00e4se", FILL), 6))
+
     def test_all_time_merges_ingredients_by_name_too(self):
         self.make_pan(self.ben, self.s2, [self.make_ingredient(self.s2, "potato")])
 

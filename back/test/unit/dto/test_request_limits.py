@@ -1,12 +1,14 @@
 import base64
+import json
 import unittest
 
 from pydantic import TypeAdapter, ValidationError
 
-from back.src.dto.base import Name
+from back.src.dto.base import Name, OptionalName
 from back.src.dto.user import MAX_PICTURE_BYTES, Color, UploadedPicture
 
 names = TypeAdapter(Name)
+optional_names = TypeAdapter(OptionalName)
 colors = TypeAdapter(Color)
 pictures = TypeAdapter(UploadedPicture)
 
@@ -24,8 +26,38 @@ class NameTest(unittest.TestCase):
             with self.subTest(name=name[:3]), self.assertRaises(ValidationError):
                 names.validate_python(name)
 
+    def refusal(self, adapter: TypeAdapter[str], name: str) -> tuple[str, str]:
+        with self.assertRaises(ValidationError) as raised:
+            adapter.validate_python(name)
+        [issue] = raised.exception.errors()
+        return issue["type"], issue["msg"]
+
+    def test_they_come_cleaned(self):
+        for name, cleaned in ((" ben ", "ben"), ("b\u200ben", "ben"), ("Ka\u0308se", "K\u00e4se"), ("a \n b", "a b")):
+            with self.subTest(name=ascii(name)):
+                self.assertEqual(names.validate_python(name), cleaned)
+                self.assertEqual(names.validate_json(json.dumps(name)), cleaned)
+
+    def test_one_nobody_would_see_is_refused_like_an_empty_one(self):
+        too_short = self.refusal(names, "")
+        self.assertEqual(too_short[0], "string_too_short")
+        for name in ("   ", "\u200b", " \u200b\u3164", "\u2800"):
+            with self.subTest(name=ascii(name)):
+                self.assertEqual(self.refusal(names, name), too_short)
+                self.assertEqual(optional_names.validate_python(name), "")
+
+    def test_the_limit_holds_for_what_was_sent_and_for_what_is_stored(self):
+        too_long = self.refusal(names, "a" * 101)
+        # Cleaning writes this letter as two.
+        for name in ("a" + " " * 100, "\u0958" * 51):
+            with self.subTest(name=ascii(name)[:10]):
+                self.assertEqual(self.refusal(names, name), too_long)
+                self.assertEqual(self.refusal(optional_names, name), too_long)
+        self.assertEqual(len(names.validate_python("\u0958" * 50)), 100)
+
     def test_the_schema_states_the_limits(self):
         self.assertEqual(names.json_schema(), {"type": "string", "minLength": 1, "maxLength": 100})
+        self.assertEqual(optional_names.json_schema(), {"type": "string", "maxLength": 100})
 
 
 class ColorTest(unittest.TestCase):

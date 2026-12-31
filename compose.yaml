@@ -17,6 +17,15 @@ services:
       RACLOTTO_TRUSTED_PROXY: "*"
     volumes:
       - data:/app/instance
+    # Only the volume can be written. /tmp is memory, for SQLite's temporary files and what waitress
+    # can't pass on at once: request bodies above 512 KB (10 MB at most) and answers above 1 MB.
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
 
   caddy:
     image: caddy:2.11.7-alpine@sha256:e70b164da81ef698b3ad19af799ea6086ce6d9e48ed4079eb9fe26f6fbf14ee5

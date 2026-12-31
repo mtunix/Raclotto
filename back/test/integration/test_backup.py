@@ -1,4 +1,5 @@
 import contextlib
+import errno
 import io
 import os
 import sqlite3
@@ -7,6 +8,7 @@ import unittest
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import patch
 
 from back.src import backup, main
 from back.src.backup import BackupError, MigrationCopy, back_up, database_path
@@ -49,6 +51,100 @@ class BackUpTest(unittest.TestCase):
             self.assertEqual(backup.main(["-"], self.environ, stdout=stdout), 0)
 
         self.assertEqual(_pans(destination), [(1, "Käse Knauserer")])
+
+    def only_the_database_is_there(self) -> None:
+        self.assertEqual([file.name for file in self.dir.iterdir()], ["raclotto.db"])
+
+    def test_a_streamed_copy_waits_beside_the_database_without_a_name(self):
+        with closing(sqlite3.connect(self.database)) as connection:
+            # More than SQLite keeps in memory.
+            connection.execute("INSERT INTO pan (name) VALUES (hex(randomblob(4000000)))")
+            connection.commit()
+        unlinked, really_unlink, fill = [], os.unlink, backup._fill
+
+        def unlink(name: str) -> None:
+            file = Path(name)
+            unlinked.append((file.parent, file.stat().st_mode & 0o777, file.stat().st_size))
+            really_unlink(name)
+
+        def look(copy: sqlite3.Connection, source: Path) -> None:
+            self.only_the_database_is_there()
+            fill(copy, source)
+            self.only_the_database_is_there()
+
+        with (
+            tempfile.TemporaryFile() as stdout,
+            patch.object(os, "unlink", unlink),
+            patch.object(backup, "_fill", look),
+        ):
+            self.assertEqual(backup.main(["-"], self.environ, stdout=stdout), 0)
+            stdout.seek(0)
+            streamed = stdout.read()
+
+        # Private, and empty if the process is killed before this.
+        self.assertEqual(unlinked, [(self.dir, 0o600, 0)])
+        self.only_the_database_is_there()
+        copy = self.dir / "copy.db"
+        copy.write_bytes(streamed)
+        self.assertEqual(_pans(copy), _pans(self.database))
+
+    @unittest.skipIf(os.geteuid() == 0, "root may write any folder")
+    def test_it_waits_in_the_temporary_folder_if_the_databases_cannot_be_written(self):
+        elsewhere = tempfile.TemporaryDirectory()
+        self.addCleanup(elsewhere.cleanup)
+        with closing(sqlite3.connect(self.database)) as server:
+            server.execute("PRAGMA journal_mode = WAL")
+            server.execute("INSERT INTO pan (name) VALUES ('Fondue Fiasko')")
+            server.commit()
+            self.addCleanup(self.dir.chmod, 0o700)
+            self.dir.chmod(0o555)
+
+            def look(copy: sqlite3.Connection, source: Path) -> None:
+                self.assertEqual(os.listdir(elsewhere.name), [])
+                fill(copy, source)
+
+            fill, stdout = backup._fill, io.BytesIO()
+            with patch.object(tempfile, "tempdir", elsewhere.name), patch.object(backup, "_fill", look):
+                self.assertEqual(backup.main(["-"], self.environ, stdout=stdout), 0)
+            self.dir.chmod(0o700)
+
+        copy = self.dir / "copy.db"
+        copy.write_bytes(stdout.getvalue())
+        self.assertEqual(_pans(copy), [(1, "Käse Knauserer"), (2, "Fondue Fiasko")])
+
+    def test_only_a_folder_that_cannot_be_written_sends_it_there(self):
+        really_make = tempfile.mkstemp
+        for reason, code in ((errno.EACCES, 0), (errno.EPERM, 0), (errno.EROFS, 0), (errno.ENOSPC, 1), (errno.EIO, 1)):
+
+            def make(*args, reason: int = reason, **kwargs) -> tuple[int, str]:
+                if kwargs.get("dir") == self.dir:
+                    raise OSError(reason, os.strerror(reason))
+                return really_make(*args, **kwargs)
+
+            with (
+                self.subTest(errno.errorcode[reason]),
+                patch.object(tempfile, "mkstemp", make),
+                contextlib.redirect_stderr(io.StringIO()) as stderr,
+            ):
+                self.assertEqual(backup.main(["-"], self.environ, stdout=io.BytesIO()), code)
+                self.assertEqual("Backup failed" in stderr.getvalue(), bool(code))
+
+    def test_a_streamed_copy_that_fails_leaves_nothing(self):
+        class ClosedPipe(io.BytesIO):
+            def write(self, _data) -> int:
+                raise BrokenPipeError("nobody reads it")
+
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            self.assertEqual(backup.main(["-"], self.environ, stdout=ClosedPipe()), 1)
+            self.only_the_database_is_there()
+            self.database.write_bytes(b"no database" * 1000)
+            self.assertEqual(backup.main(["-"], self.environ, stdout=io.BytesIO()), 1)
+            self.only_the_database_is_there()
+            self.database.unlink()
+            self.assertEqual(backup.main(["-"], self.environ, stdout=io.BytesIO()), 1)
+
+        self.assertEqual(stderr.getvalue().count("Backup failed"), 3)
+        self.assertEqual(list(self.dir.iterdir()), [])
 
     def test_the_copy_includes_what_is_still_in_the_wal_of_a_running_server(self):
         with closing(sqlite3.connect(self.database, isolation_level=None)) as server:
