@@ -263,8 +263,8 @@ what the roller had in their last two pans of the session less likely.
 Code: `num_fill` / `num_sauce`, `rollPan`, `POST /pans/generate`. UI: "Classic".
 
 **Bandit roll**:
-A roll with a number of columns; the split into fills and sauces is random too, with at least one
-of each when both exist and there are two or more columns.
+A roll with a number of columns; the split into fills and sauces is random too: at least one of
+each when both exist and there are two or more columns, and never more sauces than fills while there are enough.
 Code: `total_columns`, `split_columns`, `rollBanditPan`. UI: "Bandit", "Pull the Lever!".
 
 **Hand-picked pan**:

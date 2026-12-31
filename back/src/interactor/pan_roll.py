@@ -113,11 +113,16 @@ class RollOutcome:
     events: list[Event] = field(default_factory=list)
 
 
+# How likely a column of a bandit pan is a sauce, beyond the one it always has.
+SAUCE_SHARE = 0.25
+
+
 def split_columns(total: int, fills_available: int, sauces_available: int, rng: random.Random) -> tuple[int, int]:
     """Randomly split ``total`` columns into (fills, sauces).
 
     Never exceeds what is available, never exceeds ``total``, and gives at
     least one of each type when both exist and there are two or more columns.
+    Most are fills: sauces outnumber them only if there are too few.
     """
     total = min(total, fills_available + sauces_available)
     if total <= 0:
@@ -129,8 +134,8 @@ def split_columns(total: int, fills_available: int, sauces_available: int, rng: 
     if total == 1:
         return 1, 0
 
-    fills = 1 + rng.randint(0, total - 2)
-    sauces = total - fills
+    sauces = min(1 + sum(rng.random() < SAUCE_SHARE for _ in range(total - 2)), total // 2)
+    fills = total - sauces
     if fills > fills_available:
         fills, sauces = fills_available, total - fills_available
     if sauces > sauces_available:
