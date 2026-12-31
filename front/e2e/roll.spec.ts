@@ -72,9 +72,13 @@ for (const [width, height] of [[320, 640], [390, 844]]) {
       } while (performance.now() < until);
       return worst;
     }, ms);
+    await expect(reels.first()).toBeVisible();
+    let shown = await reels.count();
     for (const count of [3, 8, 19]) {
-      while ((await reels.count()) < count) await more.click();
-      await expect(reels).toHaveCount(count);
+      while (shown < count) {
+        await more.click();
+        await expect(reels).toHaveCount((shown += 1));
+      }
       // The pieces come in as they are painted.
       await expect(bandit.locator(".bandit-cat img").first()).toBeAttached();
       expect(await beyond(500), `${count} reels`).toBeLessThanOrEqual(1);
