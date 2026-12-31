@@ -92,6 +92,60 @@ describe('ingredients and sauces', () => {
         expect(screen.queryByText('ingredient.unchecked')).not.toBeInTheDocument();
     });
 
+    /** The server's answer to leaving out or taking back, and the list it gives from then on. */
+    function answerTaste(method: 'PUT' | 'DELETE', id: number) {
+        fake.on(method, `/ingredients/${id}/left-out`, () => {
+            stock = stock.map((i) => (i.id === id ? { ...i, left_out: method === 'PUT', applicable: method === 'DELETE' } : i));
+            return undefined;
+        });
+    }
+
+    it('leaves out what the user does not like, folds it away and says that this is no place for an allergy', async () => {
+        await renderKitchen();
+        answerTaste('PUT', leek.id);
+        const button = within(itemOf(leek.name as string)).getByRole('button', { name: 'ingredient.leaveOut' });
+        button.focus();
+
+        fireEvent.click(button);
+
+        expect(await screen.findByText('ingredient.leftOut')).toBeInTheDocument();
+        expect(await screen.findByText('ingredient.nowLeftOut')).toBeInTheDocument();
+        // Read without unfolding the group.
+        expect(screen.getByText('ingredient.leftOutHint')).toBeInTheDocument();
+        expect(screen.queryByText(leek.name as string)).not.toBeInTheDocument();
+        await waitFor(() => expect(document.activeElement).toHaveClass('kitchen'));
+        await waitFor(() => expect(fetches('/ingredients')).toBe(2));
+    });
+
+    it('takes back what was left out, which is in no other group', async () => {
+        stock = stock.map((i) => ({ ...i, allergens_checked: true, applicable: i.id !== leek.id, left_out: i.id === leek.id }));
+        await renderKitchen();
+        answerTaste('DELETE', leek.id);
+        expect(screen.queryByText('ingredient.nonApplicable')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('ingredient.leftOut'));
+        await screen.findByText(leek.name as string);
+        fireEvent.click(within(itemOf(leek.name as string)).getByRole('button', { name: 'ingredient.takeBack' }));
+
+        await waitFor(() => expect(screen.queryByText('ingredient.leftOut')).not.toBeInTheDocument());
+        expect(within(itemOf(leek.name as string)).getByRole('button', { name: 'ingredient.leaveOut' })).toBeInTheDocument();
+    });
+
+    it('leaves it where it is when the server refuses', async () => {
+        await renderKitchen();
+        fake.on('PUT', `/ingredients/${leek.id}/left-out`, () => {
+            throw Object.assign(new Error('Request failed with status code 409'), {
+                response: { status: 409, data: { errors: [{ code: ApiErrorCode.session_closed }] } },
+            });
+        });
+
+        fireEvent.click(within(itemOf(leek.name as string)).getByRole('button', { name: 'ingredient.leaveOut' }));
+
+        expect(await screen.findByText('apiError.api_error_code.session_closed')).toBeInTheDocument();
+        expect(screen.queryByText('ingredient.leftOut')).not.toBeInTheDocument();
+        expect(itemOf(leek.name as string)).toBeInTheDocument();
+    });
+
     it('takes an ingredient out of the stock on the second click only', async () => {
         const current = await renderKitchen();
         fake.on('DELETE', `/ingredients/${potato.id}`, () => {

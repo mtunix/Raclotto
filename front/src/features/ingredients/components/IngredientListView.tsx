@@ -15,12 +15,13 @@ interface IngredientListViewProps {
     onDelete: (ingredient: IngredientForUserDto) => void;
     onRefill: (ingredient: IngredientForUserDto) => void;
     onEdit: (ingredient: IngredientForUserDto) => void;
+    onLeaveOut: (ingredient: IngredientForUserDto, leaveOut: boolean) => void;
     type: IngredientType;
 }
 
 export function IngredientListView(props: IngredientListViewProps) {
     const { t } = useTranslation();
-    const { ingredients, loading, onDelete, onRefill, onEdit, type } = props;
+    const { ingredients, loading, onDelete, onRefill, onEdit, onLeaveOut, type } = props;
 
     const renderIngredients = () => {
         const filteredIngredients = ingredients.filter(ingredient => ingredient.type === type);
@@ -30,20 +31,24 @@ export function IngredientListView(props: IngredientListViewProps) {
             ingredient.available && ingredient.applicable
         );
         const availableNonApplicable = filteredIngredients.filter(ingredient => 
-            ingredient.available && !ingredient.applicable && !ingredient.awaits_check
+            ingredient.available && !ingredient.applicable && !ingredient.awaits_check && !ingredient.left_out
         );
         const awaitingCheck = filteredIngredients.filter(ingredient => ingredient.available && ingredient.awaits_check);
+        const leftOut = filteredIngredients.filter(ingredient => ingredient.available && ingredient.left_out);
         const unavailableIngredients = filteredIngredients.filter(ingredient => !ingredient.available);
 
         const collapseItems = [];
 
-        const availableGroup = (key: string, label: string, items: IngredientForUserDto[]) => ({
+        const availableGroup = (key: string, label: string, items: IngredientForUserDto[], hint?: string) => ({
             key: `ingredients-${type}-${key}`,
             label: (
-                <Space>
-                    <span className="ingredient-group-label">{label}</span>
-                    <Badge count={items.length} showZero classNames={{ indicator: "ingredient-group-count" }} />
-                </Space>
+                <>
+                    <Space>
+                        <span className="ingredient-group-label">{label}</span>
+                        <Badge count={items.length} showZero classNames={{ indicator: "ingredient-group-count" }} />
+                    </Space>
+                    {hint && <div className="ingredient-group-hint">{hint}</div>}
+                </>
             ),
             children: (
                 <ItemList
@@ -54,6 +59,7 @@ export function IngredientListView(props: IngredientListViewProps) {
                             ingredient={ingredient}
                             onDelete={() => onDelete(ingredient)}
                             onEdit={() => onEdit(ingredient)}
+                            onLeaveOut={(leaveOut) => onLeaveOut(ingredient, leaveOut)}
                             available={ingredient.available}
                         />
                     )}
@@ -65,6 +71,10 @@ export function IngredientListView(props: IngredientListViewProps) {
         }
         if (availableNonApplicable.length > 0) {
             collapseItems.push(availableGroup("non-applicable", t("ingredient.nonApplicable"), availableNonApplicable));
+        }
+        if (leftOut.length > 0) {
+            // The hint shows while it is folded: whoever put an allergy here has to read it.
+            collapseItems.push(availableGroup("left-out", t("ingredient.leftOut"), leftOut, t("ingredient.leftOutHint")));
         }
 
         // Add unavailable ingredients
@@ -88,6 +98,7 @@ export function IngredientListView(props: IngredientListViewProps) {
                                 ingredient={ingredient}
                                 onRefill={() => onRefill(ingredient)}
                                 onEdit={() => onEdit(ingredient)}
+                                onLeaveOut={(leaveOut) => onLeaveOut(ingredient, leaveOut)}
                                 available={ingredient.available}
                             />
                         )}
@@ -117,6 +128,7 @@ export function IngredientListView(props: IngredientListViewProps) {
                                         ingredient={ingredient}
                                         onDelete={() => onDelete(ingredient)}
                                         onEdit={() => onEdit(ingredient)}
+                                        onLeaveOut={(leaveOut) => onLeaveOut(ingredient, leaveOut)}
                                         available={ingredient.available}
                                     />
                                 )}

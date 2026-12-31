@@ -23,6 +23,15 @@
     overflow: hidden;
 }
 
+/* Beside three buttons a phone has room for little more than a word; the rest of a name breaks. */
+@media (width <= 767px) {
+    .ingredient-list-item-main .ingredient-name-compact {
+        flex: 1 1 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
 .ingredient-list-item-actions {
     display: flex;
     gap: 4px;
@@ -32,6 +41,11 @@
 .ingredient-group-label {
     font-weight: 500;
     color: var(--ant-color-text-tertiary);
+    font-size: var(--rc-font-size-sm);
+}
+
+.ingredient-group-hint {
+    color: var(--ant-color-text-secondary);
     font-size: var(--rc-font-size-sm);
 }
 

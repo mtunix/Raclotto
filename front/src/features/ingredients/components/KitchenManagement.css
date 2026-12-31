@@ -16,6 +16,23 @@
     overflow: visible;
 }
 
+/* As on a phone, a long tag breaks instead of cutting off a warning. */
+.kitchen-columns .ingredient-tags-container {
+    min-width: 0;
+}
+
+.kitchen-columns .ingredient-tag {
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* Beside its icon; what is longer breaks. */
+.kitchen-columns .ingredient-name-compact {
+    max-width: calc(100% - 32px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .kitchen-columns .ingredient-tags-container-inline {
     margin-left: 0;
 }

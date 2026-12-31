@@ -4,7 +4,7 @@ import { type Availability, isRestricted } from "./banditLimits";
 
 const { Text } = Typography;
 
-/** How many fills and sauces the user's diet excludes; nothing when it excludes none. */
+/** How many fills and sauces stay out by the user's diet or because they left them out; nothing when none does. */
 export function RestrictionsAlert({ fills, sauces }: { fills: Availability; sauces: Availability }) {
     const { t } = useTranslation();
     if (!isRestricted(fills) && !isRestricted(sauces)) return null;

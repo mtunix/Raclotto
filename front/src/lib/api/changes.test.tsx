@@ -159,6 +159,7 @@ const table: [string, Change, Cached[]][] = [
     ],
     ["a profile change", { type: "profileChanged", userId: author }, ["pans", "filters", "authorProfile", "authorPictures"]],
     ["a diet change", { type: "dietChanged" }, ["ingredients", "counts", "ingredientOfTheHour"]],
+    ["what they leave out", { type: "leftOutChanged", sessionKey: key }, ["ingredients", "counts", "ingredientOfTheHour"]],
     ["a chosen candidate picture", { type: "candidatePictureChosen", userId: author }, ["authorPictures"]],
     ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts"]],
     ["a preparation type change", { type: "preparationTypesChanged", sessionKey: key }, ["prepTypes"]],

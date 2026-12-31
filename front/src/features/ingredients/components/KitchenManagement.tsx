@@ -13,6 +13,7 @@ import type {
     UpdateIngredientBody,
 } from "../../../api/generated/model";
 import {ingredientCatalog} from "../ingredientCatalog";
+import {leftOut} from "../leftOut";
 import { isDefaultPreparationType, preparationTypes } from "../preparationTypes";
 import {IngredientListView} from "./IngredientListView";
 import {AddIngredientModal} from "./AddIngredientModal";
@@ -28,6 +29,7 @@ import { LoadingBlock } from "../../../shared/Loading/Loading";
 import { EmptyState } from "../../../shared/EmptyState/EmptyState";
 import { PanIcon } from "../../../shared/icons/DomainIcons";
 import { useCurrentSession } from "../../../shared/currentSession";
+import { displayName } from "../../../shared/displayName";
 
 const {Text} = Typography;
 
@@ -79,6 +81,16 @@ export function KitchenManagement() {
 
     const onRefill = (ingredient: IngredientForUserDto) => {
         void run(() => ingredientCatalog.refill(sessionKey, ingredient.id), { failed: t("ingredient.updateFailed") });
+    };
+
+    const onLeaveOut = (ingredient: IngredientForUserDto, leaveOut: boolean) => {
+        void run(() => leaveOut ? leftOut.add(sessionKey, ingredient.id) : leftOut.remove(sessionKey, ingredient.id), {
+            failed: t("ingredient.updateFailed"),
+            succeeded: t(leaveOut ? "ingredient.nowLeftOut" : "ingredient.nowBack", { name: displayName(ingredient.name, t) }),
+        }).then(() => {
+            // The button is gone with its row, which moved to another group.
+            if (document.activeElement === document.body) kitchenRef.current?.focus({ preventScroll: true });
+        });
     };
 
     const onEdit = (ingredient: IngredientForUserDto) => {
@@ -218,6 +230,7 @@ export function KitchenManagement() {
                 onDelete={onDelete}
                 onRefill={onRefill}
                 onEdit={onEdit}
+                onLeaveOut={onLeaveOut}
                 type={type}
             />
         </>
