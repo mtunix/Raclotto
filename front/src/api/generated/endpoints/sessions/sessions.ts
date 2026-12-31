@@ -17,6 +17,7 @@ import type {
 } from 'swr/mutation';
 
 import type {
+  CheerBody,
   CreateSessionBody,
   ErrorResponseDto,
   GetMyRecapParams,
@@ -28,6 +29,7 @@ import type {
   SeatGuestBody,
   SessionDto,
   SessionKeyBody,
+  SessionMemberDto,
   SessionRecapDto,
   UpdateSessionBody,
   UserSummaryDto
@@ -325,7 +327,7 @@ export const useGetMyRecap = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Delete a session.
+ * @summary Delete a session; not for a co-host.
  */
 export const deleteSession = (
     sessionId: number,
@@ -348,7 +350,7 @@ export const getDeleteSessionMutationKey = (sessionId: number,) => [`/sessions/$
 export type DeleteSessionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSession>>>
 
 /**
- * @summary Delete a session.
+ * @summary Delete a session; not for a co-host.
  */
 export const useDeleteSession = <TError = ErrorType<ErrorResponseDto>>(
   sessionId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof deleteSession>>, TError, Key, Arguments, Awaited<ReturnType<typeof deleteSession>>> & { swrKey?: string }, }
@@ -449,6 +451,143 @@ export const useUpdateSession = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
+ * @summary Greet another active session of the same party; a table sends one every few seconds, whoever does.
+ */
+export const sendCheer = (
+    sessionId: number,
+    cheerBody: CheerBody,
+ ) => {
+    return orvalMutator<void>(
+    {url: `/sessions/${sessionId}/cheers`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: cheerBody
+    },
+    );
+  }
+
+
+
+export const getSendCheerMutationFetcher = (sessionId: number, ) => {
+  return (_: Key, { arg }: { arg: CheerBody }) => {
+    return sendCheer(sessionId, arg);
+  }
+}
+export const getSendCheerMutationKey = (sessionId: number,) => [`/sessions/${sessionId}/cheers`] as const;
+
+export type SendCheerMutationResult = NonNullable<Awaited<ReturnType<typeof sendCheer>>>
+
+/**
+ * @summary Greet another active session of the same party; a table sends one every few seconds, whoever does.
+ */
+export const useSendCheer = <TError = ErrorType<ErrorResponseDto>>(
+  sessionId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof sendCheer>>, TError, Key, CheerBody, Awaited<ReturnType<typeof sendCheer>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getSendCheerMutationKey(sessionId);
+  const swrFn = getSendCheerMutationFetcher(sessionId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Let a co-host manage the session no longer; a co-host steps down with it.
+ */
+export const dismissCoHost = (
+    sessionId: number,
+    userId: number,
+ ) => {
+    return orvalMutator<void>(
+    {url: `/sessions/${sessionId}/co-hosts/${userId}`, method: 'DELETE'
+    },
+    );
+  }
+
+
+
+export const getDismissCoHostMutationFetcher = (sessionId: number,
+    userId: number, ) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return dismissCoHost(sessionId, userId);
+  }
+}
+export const getDismissCoHostMutationKey = (sessionId: number,
+    userId: number,) => [`/sessions/${sessionId}/co-hosts/${userId}`] as const;
+
+export type DismissCoHostMutationResult = NonNullable<Awaited<ReturnType<typeof dismissCoHost>>>
+
+/**
+ * @summary Let a co-host manage the session no longer; a co-host steps down with it.
+ */
+export const useDismissCoHost = <TError = ErrorType<ErrorResponseDto>>(
+  sessionId: number,
+    userId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof dismissCoHost>>, TError, Key, Arguments, Awaited<ReturnType<typeof dismissCoHost>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getDismissCoHostMutationKey(sessionId,userId);
+  const swrFn = getDismissCoHostMutationFetcher(sessionId,userId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Let a member manage the session too.
+ */
+export const appointCoHost = (
+    sessionId: number,
+    userId: number,
+ ) => {
+    return orvalMutator<void>(
+    {url: `/sessions/${sessionId}/co-hosts/${userId}`, method: 'PUT'
+    },
+    );
+  }
+
+
+
+export const getAppointCoHostMutationFetcher = (sessionId: number,
+    userId: number, ) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return appointCoHost(sessionId, userId);
+  }
+}
+export const getAppointCoHostMutationKey = (sessionId: number,
+    userId: number,) => [`/sessions/${sessionId}/co-hosts/${userId}`] as const;
+
+export type AppointCoHostMutationResult = NonNullable<Awaited<ReturnType<typeof appointCoHost>>>
+
+/**
+ * @summary Let a member manage the session too.
+ */
+export const useAppointCoHost = <TError = ErrorType<ErrorResponseDto>>(
+  sessionId: number,
+    userId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof appointCoHost>>, TError, Key, Arguments, Awaited<ReturnType<typeof appointCoHost>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getAppointCoHostMutationKey(sessionId,userId);
+  const swrFn = getAppointCoHostMutationFetcher(sessionId,userId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
  * @summary The session's guests without a phone, for whoever may state their diet anew; it says nothing about it.
  */
 export const listSeatedGuests = (
@@ -524,6 +663,43 @@ export const useSeatGuest = <TError = ErrorType<ErrorResponseDto>>(
   const swrFn = getSeatGuestMutationFetcher(sessionId);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Everybody in the session and who manages it, for whoever does: its creator first, then by name.
+ */
+export const listSessionMembers = (
+    sessionId: number,
+ ) => {
+    return orvalMutator<SessionMemberDto[]>(
+    {url: `/sessions/${sessionId}/members`, method: 'GET'
+    },
+    );
+  }
+
+
+
+export const getListSessionMembersKey = (sessionId: number,) => [`/sessions/${sessionId}/members`] as const;
+
+export type ListSessionMembersQueryResult = NonNullable<Awaited<ReturnType<typeof listSessionMembers>>>
+
+/**
+ * @summary Everybody in the session and who manages it, for whoever does: its creator first, then by name.
+ */
+export const useListSessionMembers = <TError = ErrorType<ErrorResponseDto>>(
+  sessionId: number, options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof listSessionMembers>>, TError> & { swrKey?: Key, enabled?: boolean },  }
+) => {
+  const {swr: swrOptions} = options ?? {}
+
+  const isEnabled = swrOptions?.enabled !== false && sessionId !== null && sessionId !== undefined
+  const swrKey = swrOptions?.swrKey ?? (() => isEnabled ? getListSessionMembersKey(sessionId) : null);
+  const swrFn = () => listSessionMembers(sessionId)
+
+  const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
 
   return {
     swrKey,

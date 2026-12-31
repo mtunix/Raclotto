@@ -152,20 +152,57 @@ describe("a session's configs", () => {
     expect(row(result.current, "pan_swap")?.enabled).toBe(true);
   });
 
-  it("drops the draft when the configs are loaded again with a change", async () => {
+  it("takes over what somebody else saved, but keeps what is being changed here", async () => {
     let stored = eventConfigs;
     const current = nextSession();
     fake.on("GET", "/events/configs", () => stored);
     const { result } = await edit({ session: current });
 
     act(() => result.current.change("pan_swap", { enabled: true, frequency_minutes: 5 }));
-    stored = [{ ...eventConfig, enabled: true, frequency_minutes: 45 }];
+    stored = [
+      { ...eventConfig, enabled: true, frequency_minutes: 45 },
+      { ...eventConfig, id: 99, event_type: "twin_pan", enabled: false, frequency_minutes: 20 },
+    ];
     await act(async () => {
       await report({ type: "eventConfigsChanged", sessionKey: current.key });
     });
 
-    expect(row(result.current, "pan_swap")).toMatchObject({ enabled: true, frequency_minutes: 45 });
+    expect(row(result.current, "pan_swap")).toMatchObject({ enabled: true, frequency_minutes: 5 });
+    expect(row(result.current, "twin_pan")).toMatchObject({ enabled: false, frequency_minutes: 20 });
+    expect(result.current.dirty).toBe(true);
+
+    act(() => result.current.change("pan_swap", { frequency_minutes: 45 }));
     expect(result.current.dirty).toBe(false);
+  });
+
+  it("gives up a change to a type the party has set meanwhile", async () => {
+    let stored = eventConfigs;
+    const current = nextSession();
+    fake.on("GET", "/events/configs", () => stored);
+    const { result } = await edit({ session: current });
+
+    act(() => result.current.change("twin_pan", { frequency_minutes: 5 }));
+    stored = [...eventConfigs, { ...eventConfig, id: 99, event_type: "twin_pan", session_id: null, party_id: 1, enabled: true, frequency_minutes: 40 }];
+    await act(() => report({ type: "partyEventConfigsChanged" }));
+
+    expect(row(result.current, "twin_pan")).toMatchObject({ frequency_minutes: 40, byParty: true });
+    expect(result.current.dirty).toBe(false);
+  });
+
+  it("shows what is stored to whoever may no longer manage the session, and saves nothing", async () => {
+    const current = nextSession();
+    fake.on("GET", "/events/configs", eventConfigs);
+    const { result, rerender } = renderHook((scope: EventConfigScope) => useEventConfigEditor(scope), { wrapper, initialProps: { session: current } });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.change("pan_swap", { enabled: true }));
+    expect(row(result.current, "pan_swap")?.enabled).toBe(true);
+
+    rerender({ session: { ...current, may_manage: false } });
+
+    expect(row(result.current, "pan_swap")?.enabled).toBe(false);
+    expect([result.current.readOnly, result.current.dirty]).toEqual([true, false]);
+    act(() => result.current.save());
+    expect(posted("/events/configs")).toEqual([]);
   });
 
   it("keeps the draft and says why when saving fails", async () => {
@@ -185,16 +222,13 @@ describe("a session's configs", () => {
     expect(reported).toEqual([]);
   });
 
-  it("is read-only to anyone but the session's creator and an admin", async () => {
+  it("is read-only to whoever does not manage the session", async () => {
     fake.on("GET", "/events/configs", eventConfigs);
-    useAuthStore.setState({ user: { ...me, id: me.id + 1 } });
-    const current = nextSession();
-    const { result, rerender } = await edit({ session: current });
+    const { result: member } = await edit({ session: { ...nextSession(), may_manage: false } });
+    const { result: manager } = await edit({ session: nextSession() });
 
-    expect(result.current.readOnly).toBe(true);
-    act(() => useAuthStore.setState({ user: { ...me, id: me.id + 1, is_admin: true } }));
-    rerender();
-    expect(result.current.readOnly).toBe(false);
+    expect(member.current.readOnly).toBe(true);
+    expect(manager.current.readOnly).toBe(false);
   });
 });
 
@@ -212,6 +246,21 @@ describe("a party's configs", () => {
       { type: "ingredient_of_the_hour", enabled: true, frequency_minutes: 60, ownPause: 60, byParty: false },
       { type: "twin_pan", enabled: false, frequency_minutes: 30, ownPause: 15, byParty: false },
     ]);
+  });
+
+  it("starts over with another party, which the session joined meanwhile", async () => {
+    const [own, other] = [nextParty(), nextParty()];
+    fake.on("GET", "/events/party-configs", []);
+    const { result, rerender } = renderHook((scope: EventConfigScope) => useEventConfigEditor(scope), { wrapper, initialProps: { party: own } });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => result.current.change("twin_pan", { enabled: false }));
+
+    rerender({ party: other });
+    expect(result.current.dirty).toBe(false);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(row(result.current, "twin_pan")?.enabled).toBe(true);
+    expect(result.current.dirty).toBe(false);
   });
 
   it("saves what changed for the party and reports it", async () => {
@@ -234,7 +283,7 @@ describe("a party's configs", () => {
     const own = nextParty();
     fake.on("GET", "/events/party-configs", []);
 
-    const { result } = await edit({ party: { ...own, sessions: [own.sessions[0], { ...own.sessions[1], created_by_user_id: 999 }] } });
+    const { result } = await edit({ party: { ...own, sessions: [own.sessions[0], { ...own.sessions[1], may_manage: false }] } });
 
     expect(result.current.readOnly).toBe(true);
   });

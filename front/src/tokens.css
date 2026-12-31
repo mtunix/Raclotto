@@ -27,6 +27,9 @@
   --rc-font-size-celebration-name: clamp(28px, min(4vw, 7vh), 72px);
   --rc-font-size-celebration-text: clamp(17px, min(1.7vw, 3vh), 32px);
 
+  /* The code that pairs a TV: six characters and a gap, as large as they fit. */
+  --rc-font-size-pairing-code: clamp(48px, min(15vw, 32vh), 260px);
+
   /* A card of somebody's evening as a story: by the card's size, which is its container. */
   --rc-font-size-story-figure: clamp(72px, min(42cqw, 24cqh), 230px);
   --rc-font-size-story-title: clamp(25px, min(9.4cqw, 6.6cqh), 46px);

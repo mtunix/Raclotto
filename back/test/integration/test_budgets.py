@@ -27,6 +27,7 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.interactor.bingo import Bingo
+from back.src.interactor.displays import Displays
 from back.src.interactor.event_evaluators.trades import trade_between
 from back.src.interactor.events import default_evaluators
 from back.src.interactor.pan_photos import MAX_PHOTO_BYTES
@@ -243,6 +244,7 @@ class ReadBudgetTest(BudgetTest):
         "/pans?limit=20": 17,
         "/pans/filters": 15,
         # Polled, like the dashboard; what a poll costs that finds nothing new is in `test_revalidation.py`.
+        "/sessions/by-key": 8,
         "/events": 8,
         "/events/ingredient-of-the-hour": 9,
         "/ingredients": 7,
@@ -250,12 +252,12 @@ class ReadBudgetTest(BudgetTest):
         "/sessions/recap/me": 20,
     }
 
-    def read(self, path: str, evening: Evening) -> Cost:
+    def read(self, path: str, evening: Evening, viewer: int | None = None) -> Cost:
         address, _, page = path.partition("?")
         query = {} if address == "/achievements" else dict(evening.key)
         if page:
             query["limit"] = page.removeprefix("limit=")
-        return self.asked("GET", address, evening.host, query=query)
+        return self.asked("GET", address, viewer or evening.host, query=query)
 
     def test_an_answer_takes_no_more_statements_in_a_fuller_evening(self):
         small, full = self.evening(SMALL), self.evening(FULLER)
@@ -265,6 +267,15 @@ class ReadBudgetTest(BudgetTest):
                 statements = self.read(path, full).statements
                 self.assert_no_growth(self.read(path, small).statements, statements)
                 self.assert_at_most(ceiling, statements)
+
+    def test_whoever_created_nothing_asks_once_more_what_they_manage(self):
+        evening = self.evening(FULLER)
+
+        for path in ("/stats", "/pans", "/sessions/by-key"):
+            with self.subTest(path):
+                host, member = (self.read(path, evening, viewer).statements for viewer in evening.member_ids[:2])
+                self.assert_no_growth(host, member, allowed=1)
+                self.assert_at_most(self.CEILINGS[path], member)
 
     def test_a_trade_somebody_may_still_make_takes_a_few_more_to_judge(self):
         evening = self.evening(SMALL)
@@ -283,6 +294,38 @@ class ReadBudgetTest(BudgetTest):
         self.assertIn("pan_swap", [event["event_type"] for event in cost.answer])
         self.assert_no_growth(before, cost.statements, allowed=14)
 
+    def test_what_a_display_polls_takes_no_more_statements_in_a_fuller_evening(self):
+        def polled(size: Size) -> dict[str, Cost]:
+            party, evening = self.party(2, size)
+            self.start_bingo(evening)
+            session = db.session.get_one(RaclottoSession, evening.session_id)
+            display, token = Displays().open()
+            assert display.code is not None
+            Displays().pair(db.session.get_one(User, evening.host), session, display.code)
+            db.session.commit()
+            as_display = {"Authorization": f"Bearer {token}"}
+            return {
+                name: self.cost_for(as_display, "GET", path, query=query)
+                for name, path, query in (
+                    ("itself", "/displays/me", None),
+                    ("its session", "/stats", evening.key),
+                    ("its party", "/stats", party),
+                    ("the hour", "/events/ingredient-of-the-hour", evening.key),
+                    ("the bingo", "/bingo", evening.key),
+                )
+            }
+
+        # As many ingredients as a bingo game needs.
+        small, full = polled(replace(SMALL, fills=20, sauces=10)), polled(FULLER)
+
+        ceilings = {"itself": 10, "its session": 40, "its party": 45, "the hour": 9, "the bingo": 14}
+        for name, ceiling in ceilings.items():
+            with self.subTest(name):
+                statements = full[name].statements
+                self.assertEqual([each for each in statements if PICTURE_ROW.search(each)], [])
+                self.assert_no_growth(small[name].statements, statements)
+                self.assert_at_most(ceiling, statements)
+
     def test_the_seated_guests_take_no_more_statements_for_more_of_them(self):
         asked = []
         for size in (SMALL, FULLER):
@@ -293,6 +336,16 @@ class ReadBudgetTest(BudgetTest):
 
         few, many = asked
         self.assertEqual((len(few.answer), len(many.answer)), (2, 8))
+        self.assert_no_growth(few.statements, many.statements)
+        self.assert_at_most(10, many.statements)
+
+    def test_a_sessions_members_take_no_more_statements_for_more_of_them(self):
+        few, many = (
+            self.asked("GET", f"/sessions/{evening.session_id}/members", evening.host)
+            for evening in (self.evening(SMALL), self.evening(FULLER))
+        )
+
+        self.assertEqual((len(few.answer), len(many.answer)), (SMALL.members, FULLER.members))
         self.assert_no_growth(few.statements, many.statements)
         self.assert_at_most(10, many.statements)
 
@@ -323,8 +376,8 @@ class ReadBudgetTest(BudgetTest):
 
     def test_the_dashboard_of_all_time_takes_no_more_statements_for_more_evenings(self):
         # It shows ten pans, so fewer to begin with.
-        small = self.asked("GET", "/stats", self.evening(replace(SMALL, evenings_before=0)).host)
-        full = self.asked("GET", "/stats", self.evening(FULLER).host)
+        small = self.asked("GET", "/stats", self.evening(replace(SMALL, evenings_before=0)).member_ids[1])
+        full = self.asked("GET", "/stats", self.evening(FULLER).member_ids[1])
 
         self.assert_no_growth(small.statements, full.statements)
         self.assert_at_most(22, full.statements)

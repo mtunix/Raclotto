@@ -1,6 +1,7 @@
 export * from './achievements/achievements';
 export * from './auth/auth';
 export * from './bingo/bingo';
+export * from './displays/displays';
 export * from './events/events';
 export * from './health/health';
 export * from './images/images';

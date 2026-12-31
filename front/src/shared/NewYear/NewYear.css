@@ -92,6 +92,11 @@
     body:has(.new-year) .xp-notification {
         top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 72px);
     }
+
+    /* An allergen warning stands where the card would lie, which goes down above the tab bar for it. */
+    body:has(.event-notice-warning) .new-year:where(:not(.new-year-big)) {
+        --new-year-top: calc(100dvh - var(--new-year-height, 60px) - 72px - env(safe-area-inset-bottom));
+    }
 }
 
 @media (prefers-reduced-motion: no-preference) {

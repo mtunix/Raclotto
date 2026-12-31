@@ -130,6 +130,15 @@
     margin-top: 8px;
 }
 
+.co-hosts-name {
+    overflow-wrap: anywhere;
+}
+
+/* The switch stays beside a long name, on a phone too. */
+.item-list .co-hosts-row {
+    flex-wrap: nowrap;
+}
+
 .settings-help-text-small {
     font-size: var(--rc-font-size-sm);
 }
@@ -224,6 +233,16 @@
 .settings-party-select {
     flex: 1 1 240px;
     min-width: 0;
+}
+
+.settings-pairing-code {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.settings-pairing-refused {
+    display: block;
+    margin-top: 8px;
 }
 
 .settings-import-card {

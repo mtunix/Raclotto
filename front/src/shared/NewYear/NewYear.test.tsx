@@ -59,6 +59,19 @@ it("shows the last fifteen minutes on the big screen", async () => {
     expect(clock()).toBe("14:55");
 });
 
+it("can't be hidden on a paired screen, and shows there though somebody hid it in this browser", async () => {
+    const { unmount } = await open(5_000);
+    fireEvent.click(screen.getByRole("button", { name: "newYear.hide" }));
+    expect(card()).toBeNull();
+    unmount();
+
+    render(<NewYear bigScreen dismissable={false} />);
+    await pass(1);
+
+    expect(card()).not.toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+});
+
 it("greets whoever opens the app right after midnight, but nobody later", async () => {
     const { unmount } = await open(-5_000);
     expect(card()).toHaveTextContent("newYear.greeting");

@@ -4,6 +4,7 @@ from back.src.dto.pan import PanDto
 from back.src.dto.session import SessionDto
 from back.src.dto.session_recap import IngredientUsageDto
 from back.src.entity.pan import Pan
+from back.src.interactor.permissions import Permissions
 from back.src.interactor.personal_recap import PersonalRecap
 
 
@@ -47,16 +48,16 @@ class PersonalRecapDto(ResponseDto):
     ratings_given: int
 
     @classmethod
-    def of(cls, recap: PersonalRecap) -> PersonalRecapDto:
+    def of(cls, recap: PersonalRecap, viewer: Permissions) -> PersonalRecapDto:
         named = {pan.id: pan for pan in (recap.first_pan, recap.largest_pan, recap.favorite_pan) if pan is not None}
-        dtos = {dto.id: dto for dto in PanDto.many(list(named.values()), {recap.user.id: recap.user})}
+        dtos = {dto.id: dto for dto in PanDto.many(list(named.values()), {recap.user.id: recap.user}, viewer)}
 
         def dto(pan: Pan | None) -> PanDto | None:
             return dtos[pan.id] if pan is not None else None
 
         favorite = dto(recap.favorite_pan)
         return cls(
-            session=SessionDto.of(recap.session, recap.user),
+            session=SessionDto.of(recap.session, viewer),
             pan_count=recap.pan_count,
             xp=recap.xp,
             place=recap.place,

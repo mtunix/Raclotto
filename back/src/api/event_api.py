@@ -1,6 +1,6 @@
-from back.src.api.base_api import BaseApi, found, not_found
+from back.src.api.base_api import BaseApi, found, knows_cheers, not_found
 from back.src.api.guard import guarded, permissions
-from back.src.auth.middleware import get_current_user, require_auth
+from back.src.auth.middleware import get_current_display, get_current_user, require_auth, require_auth_or_display
 from back.src.dto.event import (
     EventConfigDto,
     EventDto,
@@ -24,7 +24,7 @@ from back.src.repository.session_repository import SessionRepository
 
 
 class EventApi(BaseApi):
-    """A session's event configs are its creator's to change, a party's whoever manages all its sessions.
+    """Whoever manages a session changes its event configs, whoever manages all sessions of a party the party's.
 
     The global ones are an admin's.
     """
@@ -66,7 +66,7 @@ class EventApi(BaseApi):
     def get_events(self, query: SessionKeyQuery) -> list[EventDto]:
         """List a session's events the signed-in user has not dismissed, newest first."""
         events = self.events.pending(self._session(query.session_key), get_current_user())
-        return [EventDto.of(event) for event in events]
+        return [EventDto.of(event) for event in events if event.event_type != "cheer" or knows_cheers()]
 
     @BaseApi.endpoint(
         "/ingredient-of-the-hour",
@@ -74,14 +74,15 @@ class EventApi(BaseApi):
         query=SessionKeyQuery,
         response=IngredientOfTheHourDto,
         operation_id="getIngredientOfTheHour",
-        errors=(404,),
+        errors=(403, 404),
         revalidated=True,
     )
-    @require_auth
+    @require_auth_or_display
     def get_ingredient_of_the_hour(self, query: SessionKeyQuery) -> IngredientOfTheHourDto:
         """Get the session's ingredient of the hour, and whether the signed-in user's diet allows it."""
         pick = IngredientOfTheHour().current(self._session(query.session_key))
-        return IngredientOfTheHourDto.of(pick, Diet.of(get_current_user()))
+        diet = Diet.of(get_current_user()) if get_current_display() is None else Diet.of_nobody()
+        return IngredientOfTheHourDto.of(pick, diet)
 
     @BaseApi.endpoint("/<int:event_id>/dismiss", ["POST"], status=204, operation_id="dismissEvent", errors=(404,))
     @require_auth

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { LoadingPage } from './Loading/Loading';
 import { CurrentSessionProvider, useRouteSession } from './currentSession';
 
-/** A session's routes: they render once the session the URL names is known, and read it with `useCurrentSession`. */
+/** A session's routes: they render once the session the URL names is known, start over with another, and read it with `useCurrentSession`. */
 export function SessionLayout() {
     const { sessionId = "" } = useParams<{ sessionId: string }>();
     const navigate = useNavigate();
@@ -24,7 +24,7 @@ export function SessionLayout() {
 
     if (route.status === "ready") {
         return (
-            <CurrentSessionProvider session={route.session}>
+            <CurrentSessionProvider key={route.session.id} session={route.session}>
                 <Outlet/>
             </CurrentSessionProvider>
         );

@@ -14,7 +14,9 @@ import type { PlaceDto } from './placeDto';
 import type { StatsCountersDto } from './statsCountersDto';
 
 /**
- * The dashboard of one session, a party or all time; the leaderboard is always all time's.
+ * The dashboard of one session, a party or all time.
+ *
+ * The leaderboard is always all time's, and empty for a display.
  */
 export interface StatsDto {
   counters: StatsCountersDto;

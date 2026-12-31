@@ -6,6 +6,7 @@ import { useAuthStore } from "../../../AuthSlice";
 import {
   bingo,
   ingredientOfTheHour,
+  me,
   partySession,
   partyStats,
   roundEvent,
@@ -13,7 +14,7 @@ import {
   stats,
 } from "../../../lib/api/__fixtures__/backendResponses";
 import { sessionEvent, tradeData } from "../../../lib/api/__fixtures__/sessionEvents";
-import type { GetStatsParams, PanDto, SessionDto, StatsDto } from "../../../api/generated/model";
+import type { BingoGameDto, GetStatsParams, PanDto, SessionDto, StatsDto } from "../../../api/generated/model";
 import { FakeTransport } from "../../../lib/api/fakeTransport";
 import { setViewportWidth } from "../../../testUtils";
 import { setTransport, type Transport } from "../../../lib/api/transport";
@@ -52,13 +53,15 @@ afterEach(() => {
 
 const swrCache = new Map();
 
-function inSession(session: SessionDto) {
+function inSession(session: SessionDto, game?: BingoGameDto | null) {
   return (
-    <SWRConfig value={{ provider: () => swrCache, dedupingInterval: 0 }}>
-      <CurrentSessionProvider session={session}>
-        <Dashboard />
-      </CurrentSessionProvider>
-    </SWRConfig>
+    <MemoryRouter>
+      <SWRConfig value={{ provider: () => swrCache, dedupingInterval: 0 }}>
+        <CurrentSessionProvider session={session}>
+          <BingoContext value={game}><Dashboard /></BingoContext>
+        </CurrentSessionProvider>
+      </SWRConfig>
+    </MemoryRouter>
   );
 }
 
@@ -77,7 +80,7 @@ const tile = (title: string) =>
 describe("the session's live view", () => {
   it("shows how the session's bingo stands, which the party has none of", async () => {
     current = partySession;
-    render(<MemoryRouter><BingoContext value={bingo.game}>{inSession(current)}</BingoContext></MemoryRouter>);
+    render(inSession(current, bingo.game));
 
     const bingoCard = within(card("bingo.title"));
     expect(bingoCard.getByRole("link", { name: "bingo.toGame" })).toHaveAttribute("href", `/${partySession.id}/bingo`);
@@ -295,6 +298,30 @@ it("pans and ingredients the old API left without a name show as unnamed", async
   await waitFor(() => expect(screen.getAllByText("common.unnamed").length).toBeGreaterThanOrEqual(3));
 });
 
+describe("a greeting", () => {
+  it("is offered in the party's view only", async () => {
+    current = { ...partySession, may_cheer: true, party: { id: 1, sessions: [kitchen, { ...garden, active: true }] } };
+    renderDashboard();
+    await screen.findByText("dashboard.tonight");
+    expect(screen.queryByText("cheers.title")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("dashboard.party"));
+
+    expect(await screen.findByText("cheers.title")).toBeInTheDocument();
+  });
+
+  it("from another table shows on the dashboard itself while that fills the screen, where the page's notice doesn't", async () => {
+    fake.on("GET", "/events", [sessionEvent("cheer", { greeting: "cheers", user_name: "Ines", session_name: "Garden" })]);
+    renderDashboard();
+    await screen.findByText("dashboard.tonight");
+    expect(screen.queryByText(/^events\.cheer/)).not.toBeInTheDocument();
+
+    fill(document.querySelector(".dashboard"));
+
+    expect(await screen.findByText(/^events\.cheer\.message/)).toBeInTheDocument();
+  });
+});
+
 it("keeps the screen on while it fills it", async () => {
   const lock = { release: vi.fn(() => Promise.resolve()) };
   const request = vi.fn(() => Promise.resolve(lock));
@@ -324,6 +351,10 @@ describe("celebrating a roll", () => {
   const now = (...pans: PanDto[]): StatsDto => ({ ...stats, pans: [...pans.reverse(), ...stats.pans], events: [] });
   const celebrated = () => document.querySelector<HTMLElement>(".dashboard .pan-celebration-card");
   const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
+  const lost = () => document.querySelector(".connection-status");
+  const unreachable = () => {
+    throw new Error("Network Error");
+  };
   /** One poll, and as long as the phones play the roll. */
   const HEARD_AND_HELD = 10;
 
@@ -523,7 +554,7 @@ describe("celebrating a roll", () => {
 
   it("says the level, which the feed doesn't, politely and without taking the focus", async () => {
     await open();
-    const status = screen.getByRole("status");
+    const status = document.querySelector(".pan-celebration-status");
     expect(status).toBeEmptyDOMElement();
 
     fake.on("GET", "/stats", now(rolled(1, { reached_level: newest.reached_level })));
@@ -532,6 +563,48 @@ describe("celebrating a roll", () => {
     expect(status).toHaveTextContent("dashboard.levelUp");
     expect(within(celebrated() as HTMLElement).getByText("dashboard.levelUp")).toBeInTheDocument();
     expect(document.body).toHaveFocus();
+  });
+
+  it("says when it no longer hears from the server, celebrates nothing meanwhile and recovers by itself", async () => {
+    await open();
+    await pass(10);
+    fake.on("GET", "/stats", now(rolled(1)));
+    await pass(5);
+    fake.on("GET", "/stats", unreachable);
+    const live = () => within(feed().closest(".dashboard-card") as HTMLElement).queryByLabelText("dashboard.live");
+
+    // The celebration was still being held back when the answers stopped.
+    await pass(6);
+    expect(celebrated()).not.toBeNull();
+    expect(lost()).toBeEmptyDOMElement();
+    expect(live()).not.toBeNull();
+    await pass(15);
+    expect(lost()).toHaveTextContent("connection.lostSince");
+    expect(live()).toBeNull();
+
+    fake.on("GET", "/stats", now(rolled(1), rolled(20)));
+    await pass(5.1);
+    expect(lost()).toBeEmptyDOMElement();
+    expect(live()).not.toBeNull();
+    await pass(5.1);
+    expect(feed()).toHaveTextContent("Fresh 20");
+    await pass(10);
+
+    fake.on("GET", "/stats", now(rolled(1), rolled(20), rolled(40)));
+    await pass(HEARD_AND_HELD);
+    expect(celebrated()).toHaveTextContent("Fresh 40");
+  });
+
+  it("takes a card down with the connection", async () => {
+    await open();
+    fake.on("GET", "/stats", now(...Array.from({ length: 10 }, (_, i) => rolled(i + 1))));
+    await pass(5.1);
+    fake.on("GET", "/stats", unreachable);
+
+    await pass(19);
+    expect(celebrated()).not.toBeNull();
+    await pass(1.5);
+    expect(celebrated()).toBeNull();
   });
 
   it.each([
@@ -646,5 +719,148 @@ describe("the countdown to midnight", () => {
 
     expect(document.querySelector(".pan-celebration-card")).toHaveTextContent("Fresh");
     expect(countdown()).toHaveTextContent("newYear.untilMidnight1:30");
+  });
+});
+
+describe("on a paired screen", () => {
+  const user = { ...me, id: stats.standings[0].user.id };
+
+  function renderOnDisplay(session: SessionDto) {
+    swrCache.clear();
+    // Outside a router: nothing on it may be a link.
+    return render(
+      <SWRConfig value={{ provider: () => swrCache, dedupingInterval: 0 }}>
+        <CurrentSessionProvider session={session}>
+          <BingoContext value={bingo.game}><Dashboard onDisplay /></BingoContext>
+        </CurrentSessionProvider>
+      </SWRConfig>,
+    );
+  }
+
+  it("shows the session without links, anything to close or copy, or whoever is signed in to the browser", async () => {
+    useAuthStore.setState({ user });
+    renderOnDisplay({ ...session, may_manage: false });
+
+    expect(await screen.findByText(`${stats.standings[0].xp} XP`)).toBeInTheDocument();
+    expect(screen.getByText("bingo.title")).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.origin}/join/${session.join_code}`)).toBeInTheDocument();
+    expect(screen.queryByText("dashboard.you")).toBeNull();
+    expect(document.querySelector(".dashboard-standing-me")).toBeNull();
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("shows a greeting to its table, from its stats, but none that went to another of the party", async () => {
+    const greeting = (session_id: number, user_name: string) => ({
+      ...sessionEvent("cheer", { greeting: "cheers", user_name, session_name: "Garden" }), id: 900 + session_id, session_id,
+    });
+    const here = { ...partySession, may_cheer: false };
+    const elsewhere = greeting(here.id + 1, "Ines");
+    fake.on("GET", "/stats", { ...partyStats, events: [elsewhere] });
+    const { unmount } = renderOnDisplay(here);
+    fireEvent.click(await screen.findByText("dashboard.party"));
+    await waitFor(() => expect(within(feed()).getByText(/^events\.cheer/)).toBeInTheDocument());
+    const notice = () => document.querySelector(".event-notice");
+    expect(notice()).toBeNull();
+    expect(screen.queryByText("cheers.title")).toBeNull();
+    unmount();
+
+    fake.on("GET", "/stats", { ...partyStats, events: [elsewhere, greeting(here.id, "Ben")] });
+    renderOnDisplay(here);
+
+    await waitFor(() => expect(notice()).toHaveTextContent(/^events\.cheer/));
+    expect(within(notice() as HTMLElement).queryByRole("button")).toBeNull();
+    expect(fake.last("GET", "/events")).toBeUndefined();
+  });
+
+  it("names the one session it shows, or lets somebody choose the party, but never all time", async () => {
+    const { unmount } = renderOnDisplay(session);
+    expect(await screen.findByRole("heading", { name: session.name })).toBeInTheDocument();
+    expect(screen.queryByText("dashboard.session")).toBeNull();
+    unmount();
+
+    renderOnDisplay(partySession);
+    fireEvent.click(await screen.findByText("dashboard.party"));
+    await waitFor(() => expect(statsQueries()).toContainEqual({ party_id: partySession.party?.id }));
+    expect(screen.queryByText("dashboard.allTime")).toBeNull();
+    expect(statsQueries()).not.toContainEqual(undefined);
+  });
+
+  it("shows how to join also on a small one, which a phone in somebody's hand doesn't", async () => {
+    setViewportWidth(390);
+    const { unmount } = renderOnDisplay(session);
+    const join = () => screen.getByText(`${window.location.origin}/join/${session.join_code}`).closest(".dashboard-area-join");
+    await screen.findByText("dashboard.tonight");
+    expect(join()).not.toHaveClass("dashboard-join-col");
+    unmount();
+
+    renderDashboard();
+    await screen.findByText("dashboard.tonight");
+    expect(join()).toHaveClass("dashboard-join-col");
+  });
+
+  it("counts down to midnight without a button, also where somebody hid it before", async () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 1).getTime() - 5_000 });
+    localStorage.setItem("new_year_hidden", "2027");
+    try {
+      renderOnDisplay(session);
+      await act(() => vi.advanceTimersByTimeAsync(100));
+
+      expect(document.querySelector(".new-year")).toHaveTextContent("newYear.untilMidnight5");
+      expect(screen.queryAllByRole("button")).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+      localStorage.clear();
+    }
+  });
+
+  it("celebrates also on a small one, without a button, and leaves Escape alone", async () => {
+    setViewportWidth(390);
+    vi.useFakeTimers();
+    try {
+      renderOnDisplay(session);
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      const [newest, ...rest] = stats.pans;
+      const fresh = { ...newest, id: 5000, name: "Fresh", timestamp: new Date(new Date(newest.timestamp).getTime() + 1000).toISOString() };
+      fake.on("GET", "/stats", { ...stats, pans: [fresh, newest, ...rest] });
+      await act(() => vi.advanceTimersByTimeAsync(10_100));
+      const celebrated = () => document.querySelector(".pan-celebration-card");
+      expect(celebrated()).toHaveTextContent("Fresh");
+
+      fireEvent.keyDown(document.body, { key: "Escape" });
+
+      expect(celebrated()).not.toBeNull();
+      expect(screen.queryAllByRole("button")).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+it("offers its width only where there is some to cap, so that a phone's buttons stay in one row", async () => {
+  setViewportWidth(575);
+  const { unmount } = renderDashboard();
+  await screen.findByText("dashboard.tonight");
+  expect(screen.queryByRole("button", { name: /dashboard\.removeWidthCap/ })).toBeNull();
+  unmount();
+
+  setViewportWidth(576);
+  renderDashboard();
+  expect(await screen.findByRole("button", { name: /dashboard\.removeWidthCap/ })).toBeInTheDocument();
+});
+
+describe("the way onto a TV", () => {
+  const offer = () => screen.queryByRole("button", { name: "display.onTv" });
+
+  it.each([
+    ["is offered to whoever manages the session", { may_manage: true }, true],
+    ["is not offered to others", { may_manage: false }, false],
+    ["is not offered for a closed session, which pairs none", { may_manage: true, active: false }, false],
+  ])("%s", async (_, change, offered) => {
+    current = { ...session, ...change };
+    render(inSession(current));
+    await screen.findByText("dashboard.tonight");
+
+    expect(offer() !== null).toBe(offered);
   });
 });

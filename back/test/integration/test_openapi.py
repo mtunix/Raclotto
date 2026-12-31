@@ -129,7 +129,10 @@ class LevelsSpecTest(unittest.TestCase):
                 "/sessions",
                 "/sessions/{session_id}",
                 "/sessions/{session_id}/party",
+                "/sessions/{session_id}/cheers",
+                "/sessions/{session_id}/co-hosts/{user_id}",
                 "/sessions/{session_id}/guests",
+                "/sessions/{session_id}/members",
                 "/sessions/by-key",
                 "/sessions/close",
                 "/sessions/reactivate",
@@ -159,6 +162,10 @@ class LevelsSpecTest(unittest.TestCase):
                 "/bingo",
                 "/bingo/card",
                 "/bingo/cards",
+                "/displays",
+                "/displays/me",
+                "/displays/pair",
+                "/displays/{display_id}",
                 "/images/generation",
                 "/images/profile-picture-history/{user_id}",
                 "/images/generate-banana",
@@ -358,6 +365,10 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
                 ("/sessions/recap", "get"): "getSessionRecap",
                 ("/sessions/recap/me", "get"): "getMyRecap",
                 ("/sessions/{session_id}/party", "post"): "linkSessions",
+                ("/sessions/{session_id}/cheers", "post"): "sendCheer",
+                ("/sessions/{session_id}/co-hosts/{user_id}", "put"): "appointCoHost",
+                ("/sessions/{session_id}/co-hosts/{user_id}", "delete"): "dismissCoHost",
+                ("/sessions/{session_id}/members", "get"): "listSessionMembers",
                 ("/sessions/{session_id}/guests", "post"): "seatGuest",
                 ("/sessions/{session_id}/guests", "get"): "listSeatedGuests",
                 ("/sessions/{session_id}/party", "delete"): "unlinkSession",
@@ -441,7 +452,7 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         operations = {
             (path, method): (operation["operationId"], sorted(int(s) for s in operation["responses"]))
             for path, methods in self.spec["paths"].items()
-            if path.startswith(("/achievements", "/bingo", "/events", "/images", "/stats"))
+            if path.startswith(("/achievements", "/bingo", "/displays", "/events", "/images", "/stats"))
             for method, operation in methods.items()
         }
         self.assertEqual(
@@ -450,13 +461,18 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
                 ("/achievements", "get"): ("listAchievements", [200, 401]),
                 ("/achievements/{achievement_id}", "get"): ("getAchievement", [200, 401, 404]),
                 ("/achievements/leaderboard", "get"): ("getLeaderboard", [200, 401]),
-                ("/bingo", "get"): ("getBingo", [200, 400, 401, 404]),
+                ("/bingo", "get"): ("getBingo", [200, 400, 401, 403, 404]),
+                ("/displays", "get"): ("listDisplays", [200, 400, 401, 403, 404]),
+                ("/displays", "post"): ("openDisplay", [200, 400, 429]),
+                ("/displays/me", "get"): ("getDisplayState", [200, 401]),
+                ("/displays/pair", "post"): ("pairDisplay", [200, 400, 401, 403, 404, 409, 429]),
+                ("/displays/{display_id}", "delete"): ("unpairDisplay", [204, 401, 403, 404]),
                 ("/bingo", "post"): ("startBingo", [200, 400, 401, 403, 404, 409]),
                 ("/bingo/card", "post"): ("takeBingoCard", [200, 400, 401, 404, 409]),
                 ("/bingo/cards", "get"): ("listBingoCards", [200, 400, 401, 403, 404]),
                 ("/events", "get"): ("listEvents", [200, 400, 401, 404]),
                 ("/events/{event_id}/dismiss", "post"): ("dismissEvent", [204, 401, 404]),
-                ("/events/ingredient-of-the-hour", "get"): ("getIngredientOfTheHour", [200, 400, 401, 404]),
+                ("/events/ingredient-of-the-hour", "get"): ("getIngredientOfTheHour", [200, 400, 401, 403, 404]),
                 ("/events/types", "get"): ("listEventTypes", [200, 401]),
                 ("/events/configs", "get"): ("listEventConfigs", [200, 400, 401]),
                 ("/events/configs", "post"): ("saveEventConfig", [200, 400, 401, 403, 404]),
@@ -471,7 +487,7 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
                     [200, 400, 401, 403, 404, 409, 429, 500, 503],
                 ),
                 ("/images/set-candidate-picture/{picture_id}", "post"): ("setCandidatePicture", [204, 401, 403, 404]),
-                ("/stats", "get"): ("getStats", [200, 400, 401]),
+                ("/stats", "get"): ("getStats", [200, 400, 401, 403]),
             },
         )
 
@@ -486,7 +502,7 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         variants = self.schemas["EventDto"]["discriminator"]["mapping"]
         configured = set(self.schemas["EventType"]["enum"])
 
-        self.assertEqual(set(variants), configured | {"round", "bingo", "allergen_added", "unknown"})
+        self.assertEqual(set(variants), configured | {"round", "bingo", "cheer", "allergen_added", "unknown"})
 
         golden = self.schemas["GoldenPanEventDto"]
         self.assertEqual(golden["properties"]["event_type"]["const"], "golden_pan")

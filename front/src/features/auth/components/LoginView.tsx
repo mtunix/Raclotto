@@ -93,6 +93,7 @@ export function LoginView() {
             {t("auth.noAccount")} <Link to="/register">{t("auth.register")}</Link>
           </span>
           <Link to="/rules">{t("rules.newHere")}</Link>
+          <Link to="/tv">{t("display.thisIsAScreen")}</Link>
         </div>
       </Card>
     </div>

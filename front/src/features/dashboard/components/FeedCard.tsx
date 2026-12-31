@@ -112,13 +112,15 @@ function EventFeedItem({ event, place, now }: { event: EventDto; place?: Session
 
 /**
  * The newest pans and events, newest first; `places` (a party's sessions) tags each with where it
- * happened, and is left out where there is only one place. Without `pans` they are still loading.
+ * happened, and is left out where there is only one place. Without `pans` they are still loading; without a
+ * connection nothing says that they are up to date.
  */
-export function FeedCard({ pans, events, places, live }: {
+export function FeedCard({ pans, events, places, live, connected }: {
     pans?: PanDto[];
     events: EventDto[];
     places?: SessionSummaryDto[];
     live: boolean;
+    connected: boolean;
 }) {
     const { t } = useTranslation();
     const now = useNow();
@@ -128,7 +130,7 @@ export function FeedCard({ pans, events, places, live }: {
     return (
         <DashboardCard
             title={live ? t("dashboard.liveFeed") : t("dashboard.pans")}
-            extra={<span className="dashboard-live-dot" aria-label={t("dashboard.live")} />}
+            extra={connected && <span className="dashboard-live-dot" aria-label={t("dashboard.live")} />}
         >
             {items.length === 0 && <EmptyState compact icon={<PanIcon />} title={t("dashboard.feedEmpty")} />}
             {/* Also while empty, so that the first pan is announced; not before the first answer, or all of it would be. */}

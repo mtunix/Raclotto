@@ -15,6 +15,21 @@ describe("axiosTransport", () => {
     expect(new Date(serverNow()).toISOString()).toMatch(/^2099-12-24T19:0/);
   });
 
+  it("says that it knows greetings, which the server keeps from pages that don't", async () => {
+    await axiosTransport.request("GET", "/things");
+
+    const headers: unknown = expect.objectContaining({ "X-Raclotto-Knows": "cheer" });
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ headers }));
+  });
+
+  it("gives up on a read that nobody answers, but on nothing that may have changed something", async () => {
+    await axiosTransport.request("GET", "/things");
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ timeout: 15_000 }));
+
+    await axiosTransport.request("POST", "/things");
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ timeout: 0 }));
+  });
+
   it("drops empty query values and repeats keys for arrays", async () => {
     const body = await axiosTransport.request("GET", "/things", {
       query: { tags: ["a", null, "b"], limit: undefined, session_key: "s", flag: false },

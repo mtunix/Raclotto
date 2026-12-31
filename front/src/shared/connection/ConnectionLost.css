@@ -1,0 +1,19 @@
+.connection-status:empty {
+    /* No gap where nothing is said; `display: none` would take it from the screen readers. */
+    position: absolute;
+}
+
+.connection-lost {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border: 1px solid var(--ant-color-warning-border);
+    border-radius: var(--ant-border-radius);
+    background: var(--ant-color-warning-bg);
+    color: var(--ant-color-text);
+    font-size: var(--rc-font-size-lg);
+    font-weight: 600;
+    text-align: center;
+}

@@ -66,6 +66,20 @@ export function setAuthHooks(hooks: AuthHooks): void {
   auth = hooks;
 }
 
+/**
+ * Makes the requests `ask` begins with `hooks` in place of the signed-in user's: a paired screen asks with its own token,
+ * whoever is signed in to the same browser. A request takes its hooks when it begins and keeps them.
+ */
+export function askWith<Answer>(hooks: AuthHooks, ask: () => Answer): Answer {
+  const usual = auth;
+  auth = hooks;
+  try {
+    return ask();
+  } finally {
+    auth = usual;
+  }
+}
+
 /** The id of the user requests are made for; null while nobody is signed in. */
 export function signedInUser(): number | null {
   return auth.userId();
@@ -73,11 +87,13 @@ export function signedInUser(): number | null {
 
 export const API_BASE = "/api";
 const CONTENT_TYPE = "application/json";
+const LONGEST_READ_MS = 15_000;
 
 function headers(token: string | null): Record<string, string> {
   const result: Record<string, string> = {
     "Content-Type": CONTENT_TYPE,
     Accept: CONTENT_TYPE,
+    "X-Raclotto-Knows": "cheer",
   };
   if (token) {
     result["Authorization"] = `Bearer ${token}`;
@@ -113,7 +129,8 @@ function dropEmpty(
 /** Production adapter: axios, JSON headers, bearer token, 401 for that token → logout. */
 export const axiosTransport: Transport = {
   async request(method, path, options = {}) {
-    const token = auth.token();
+    const asking = auth;
+    const token = asking.token();
     try {
       const response = await axios.request<unknown>({
         method,
@@ -124,6 +141,8 @@ export const axiosTransport: Transport = {
         paramsSerializer: { indexes: null },
         data: options.body,
         headers: headers(token),
+        // A connection that broke off unnoticed leaves an answer out for minutes, and a poll waits for it.
+        timeout: method === "GET" ? LONGEST_READ_MS : 0,
       });
       learnServerTime(response.headers.date);
       return response.data === "" ? undefined : response.data;
@@ -131,7 +150,7 @@ export const axiosTransport: Transport = {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
         // A wrong password signs nobody out, nor does a late answer whoever signed in since.
         // Clear auth state; the redirect is handled by ProtectedRoute
-        if (token !== null && token === auth.token()) auth.onUnauthorized();
+        if (token !== null && token === asking.token()) asking.onUnauthorized();
         throw new UnauthorizedError();
       }
       if (!options.signal?.aborted) console.error("Error:", error);

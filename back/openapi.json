@@ -293,7 +293,9 @@
           "api_error_code.guest_known",
           "api_error_code.bingo_too_few_labels",
           "api_error_code.bingo_already_started",
+          "api_error_code.pairing_code_unknown",
           "api_error_code.party_conflict",
+          "api_error_code.not_in_party",
           "api_error_code.frame_locked",
           "api_error_code.too_many_requests",
           "api_error_code.request_too_large",
@@ -328,7 +330,9 @@
           "guest_known",
           "bingo_too_few_labels",
           "bingo_already_started",
+          "pairing_code_unknown",
           "party_conflict",
+          "not_in_party",
           "frame_locked",
           "too_many_requests",
           "request_too_large",
@@ -758,6 +762,117 @@
         "title": "ChangePasswordBody",
         "type": "object"
       },
+      "CheerBody": {
+        "additionalProperties": false,
+        "description": "A greeting for another active session of the same party; the browser has the words.",
+        "properties": {
+          "greeting": {
+            "enum": [
+              "more_cheese",
+              "enjoy_your_meal",
+              "cheers",
+              "doing_great"
+            ],
+            "title": "Greeting",
+            "type": "string"
+          },
+          "to_session_id": {
+            "title": "To Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "to_session_id",
+          "greeting"
+        ],
+        "title": "CheerBody",
+        "type": "object"
+      },
+      "CheerData": {
+        "description": "Told in the session it was sent to; who sent it and from where are named as they were then.",
+        "properties": {
+          "greeting": {
+            "enum": [
+              "more_cheese",
+              "enjoy_your_meal",
+              "cheers",
+              "doing_great"
+            ],
+            "title": "Greeting",
+            "type": "string"
+          },
+          "session_name": {
+            "title": "Session Name",
+            "type": "string"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "greeting",
+          "user_name",
+          "session_name"
+        ],
+        "title": "CheerData",
+        "type": "object"
+      },
+      "CheerEventDto": {
+        "description": "A greeting from another table of the party (ADR 0030); no `EventType` either.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheerData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "cheer",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "CheerEventDto",
+        "type": "object"
+      },
       "CheeseStrikeData": {
         "properties": {
           "minutes": {
@@ -1059,6 +1174,68 @@
         "title": "CreateSessionBody",
         "type": "object"
       },
+      "DisplayDto": {
+        "description": "A paired screen, for whoever manages its session.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "paired_at": {
+            "format": "date-time",
+            "title": "Paired At",
+            "type": "string"
+          },
+          "paired_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserSummaryDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "paired_at",
+          "paired_by"
+        ],
+        "title": "DisplayDto",
+        "type": "object"
+      },
+      "DisplayStateDto": {
+        "description": "How a display stands: exactly one of the two is set.",
+        "properties": {
+          "paired": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairedSessionDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairingCodeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "waiting",
+          "paired"
+        ],
+        "title": "DisplayStateDto",
+        "type": "object"
+      },
       "EarlierRoundDto": {
         "description": "What became of a round whose answer got lost.",
         "properties": {
@@ -1162,6 +1339,7 @@
           "mapping": {
             "allergen_added": "#/components/schemas/AllergenAddedEventDto",
             "bingo": "#/components/schemas/BingoEventDto",
+            "cheer": "#/components/schemas/CheerEventDto",
             "cheese_strike": "#/components/schemas/CheeseStrikeEventDto",
             "golden_pan": "#/components/schemas/GoldenPanEventDto",
             "ingredient_of_the_hour": "#/components/schemas/IngredientOfTheHourEventDto",
@@ -1197,6 +1375,9 @@
           },
           {
             "$ref": "#/components/schemas/BingoEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/CheerEventDto"
           },
           {
             "$ref": "#/components/schemas/AllergenAddedEventDto"
@@ -2778,6 +2959,22 @@
         "title": "MeDto",
         "type": "object"
       },
+      "MemberRole": {
+        "enum": [
+          "creator",
+          "co_host",
+          "member",
+          "seated"
+        ],
+        "title": "MemberRole",
+        "type": "string",
+        "x-enum-varnames": [
+          "creator",
+          "co_host",
+          "member",
+          "seated"
+        ]
+      },
       "NamedBingoCardDto": {
         "description": "A card among everybody's, as whoever runs the game prints them.",
         "properties": {
@@ -2854,6 +3051,114 @@
         "title": "NamedIngredientUsageDto",
         "type": "object"
       },
+      "NewDisplayDto": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/PairingCodeDto"
+          }
+        },
+        "required": [
+          "token",
+          "waiting"
+        ],
+        "title": "NewDisplayDto",
+        "type": "object"
+      },
+      "OpenDisplayBody": {
+        "additionalProperties": false,
+        "properties": {
+          "replaces": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Replaces"
+          }
+        },
+        "title": "OpenDisplayBody",
+        "type": "object"
+      },
+      "PairDisplayBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "session_key": {
+            "minLength": 1,
+            "title": "Session Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_key",
+          "code"
+        ],
+        "title": "PairDisplayBody",
+        "type": "object"
+      },
+      "PairedSessionDto": {
+        "description": "The session a display shows, with its party and the join code: the screen stands at the table.",
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "de",
+                  "en"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionDto"
+          }
+        },
+        "required": [
+          "session",
+          "language"
+        ],
+        "title": "PairedSessionDto",
+        "type": "object"
+      },
+      "PairingCodeDto": {
+        "description": "What a waiting screen shows, for whoever manages a session to type.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "PairingCodeDto",
+        "type": "object"
+      },
       "PanDto": {
         "properties": {
           "author": {
@@ -2910,6 +3215,10 @@
             },
             "title": "Ingredients",
             "type": "array"
+          },
+          "may_remove_photo": {
+            "title": "May Remove Photo",
+            "type": "boolean"
           },
           "name": {
             "anyOf": [
@@ -2987,17 +3296,6 @@
             "title": "Session Active",
             "type": "boolean"
           },
-          "session_creator_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Session Creator Id"
-          },
           "session_id": {
             "title": "Session Id",
             "type": "integer"
@@ -3023,7 +3321,7 @@
           "session_id",
           "session_name",
           "session_active",
-          "session_creator_id",
+          "may_remove_photo",
           "timestamp",
           "preparation_type_id",
           "preparation_type",
@@ -4416,17 +4714,6 @@
             "title": "Active",
             "type": "boolean"
           },
-          "created_by_user_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By User Id"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -4445,6 +4732,18 @@
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "may_cheer": {
+            "title": "May Cheer",
+            "type": "boolean"
+          },
+          "may_delete": {
+            "title": "May Delete",
+            "type": "boolean"
+          },
+          "may_manage": {
+            "title": "May Manage",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -4472,7 +4771,9 @@
           "name",
           "timestamp",
           "active",
-          "created_by_user_id",
+          "may_manage",
+          "may_delete",
+          "may_cheer",
           "join_code",
           "party"
         ],
@@ -4492,6 +4793,23 @@
           "key"
         ],
         "title": "SessionKeyBody",
+        "type": "object"
+      },
+      "SessionMemberDto": {
+        "description": "Somebody in the session and their part in it, for whoever manages it: it tells who has no phone.",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto"
+          }
+        },
+        "required": [
+          "user",
+          "role"
+        ],
+        "title": "SessionMemberDto",
         "type": "object"
       },
       "SessionPanCountDto": {
@@ -4612,17 +4930,6 @@
             "title": "Active",
             "type": "boolean"
           },
-          "created_by_user_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By User Id"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -4630,6 +4937,10 @@
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "may_manage": {
+            "title": "May Manage",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -4641,7 +4952,7 @@
           "key",
           "name",
           "active",
-          "created_by_user_id"
+          "may_manage"
         ],
         "title": "SessionSummaryDto",
         "type": "object"
@@ -4728,7 +5039,7 @@
         "type": "object"
       },
       "StatsDto": {
-        "description": "The dashboard of one session, a party or all time; the leaderboard is always all time's.",
+        "description": "The dashboard of one session, a party or all time.\n\nThe leaderboard is always all time's, and empty for a display.",
         "properties": {
           "counters": {
             "$ref": "#/components/schemas/StatsCountersDto"
@@ -6500,6 +6811,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -6516,7 +6837,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Get the session's bingo game with its winners and the signed-in user's card.",
+        "summary": "Get the session's bingo game with its winners and the signed-in user's card; a display gets no card.",
         "tags": [
           "bingo"
         ]
@@ -6760,6 +7081,327 @@
         "summary": "List everybody's card by name, for whoever runs the game; none without one.",
         "tags": [
           "bingo"
+        ]
+      }
+    },
+    "/displays": {
+      "get": {
+        "operationId": "listDisplays",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Session Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DisplayDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the screens paired with a session, the first one first, for whoever manages it.",
+        "tags": [
+          "displays"
+        ]
+      },
+      "post": {
+        "operationId": "openDisplay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenDisplayBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewDisplayDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Make a display that waits to be paired: its token, told only now, and a code valid for five minutes.",
+        "tags": [
+          "displays"
+        ]
+      }
+    },
+    "/displays/me": {
+      "get": {
+        "operationId": "getDisplayState",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayStateDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Whether the asking display waits, with its code, or is paired, with its session; 401 once it is neither.",
+        "tags": [
+          "displays"
+        ]
+      }
+    },
+    "/displays/pair": {
+      "post": {
+        "operationId": "pairDisplay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairDisplayBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Show a session on the screen that has this code; too many wrong ones pause the user and the address.",
+        "tags": [
+          "displays"
+        ]
+      }
+    },
+    "/displays/{display_id}": {
+      "delete": {
+        "operationId": "unpairDisplay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "display_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Take a screen away from its session; it shows a new code.",
+        "tags": [
+          "displays"
         ]
       }
     },
@@ -7108,6 +7750,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -9526,7 +10178,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Roll a pan for each of these members, by their own diets; the session's creator or an admin only.",
+        "summary": "Roll a pan for each of these members, by their own diets; only for whoever manages the session.",
         "tags": [
           "pans"
         ]
@@ -11035,7 +11687,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Delete a session.",
+        "summary": "Delete a session; not for a co-host.",
         "tags": [
           "sessions"
         ]
@@ -11174,6 +11826,247 @@
           }
         ],
         "summary": "Rename a session.",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/cheers": {
+      "post": {
+        "operationId": "sendCheer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheerBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Greet another active session of the same party; a table sends one every few seconds, whoever does.",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/co-hosts/{user_id}": {
+      "delete": {
+        "operationId": "dismissCoHost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Let a co-host manage the session no longer; a co-host steps down with it.",
+        "tags": [
+          "sessions"
+        ]
+      },
+      "put": {
+        "operationId": "appointCoHost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Let a member manage the session too.",
         "tags": [
           "sessions"
         ]
@@ -11337,6 +12230,75 @@
           }
         ],
         "summary": "Add somebody without a phone to a session, for its rounds, or state the diet of one of them anew.",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/members": {
+      "get": {
+        "operationId": "listSessionMembers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionMemberDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Everybody in the session and who manages it, for whoever does: its creator first, then by name.",
         "tags": [
           "sessions"
         ]
@@ -11565,6 +12527,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [

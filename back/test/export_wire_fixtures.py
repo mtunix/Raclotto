@@ -205,6 +205,9 @@ class _Recorder(AppTest):
             )
         )
         round_event = self.ok(self.call("GET", "/events", ben, query=query))[0]
+        appointed = self.call("PUT", f"/sessions/{session.id}/co-hosts/{ben.id}", ana)
+        assert appointed.status_code == 204, appointed.json
+        session_members = self.ok(self.call("GET", f"/sessions/{session.id}/members", ana))
         # In a session of its own: a game needs more ingredients than the lists above show.
         bingo_night = self.make_session("s3", creator=ana)
         labels = [self.make_ingredient(bingo_night, f"Bingo {n:02}", vegan=True) for n in range(24)]
@@ -220,6 +223,14 @@ class _Recorder(AppTest):
         bingo = self.ok(self.call("GET", "/bingo", ana, query=bingo_query))
         bingo_cards = self.ok(self.call("GET", "/bingo/cards", ana, query=bingo_query))
         bingo_event = self.ok(self.call("GET", "/events", ana, query=bingo_query))[0]
+
+        opened = self.ok(self.call("POST", "/displays", body={}))
+        as_display = {"Authorization": f"Bearer {opened['token']}"}
+        code = {**query, "code": opened["waiting"]["code"]}
+        waiting_display = self.ok(self._open("GET", "/displays/me", as_display, None, None))
+        self.ok(self.call("POST", "/displays/pair", ana, body=code))
+        paired_display = self.ok(self._open("GET", "/displays/me", as_display, None, None))
+        displays = self.ok(self.call("GET", "/displays", ana, query=query))
 
         assert roll["reward"]["leveled_up"] and roll["events"] and roll["achievements"], roll
         assert clone["reward"]["xp_gained"] == 0 and not clone["reward"]["leveled_up"], clone
@@ -251,6 +262,7 @@ class _Recorder(AppTest):
         assert (reimported["created"], reimported["deleted"]) == (1, 2), reimported
         assert len(table_round["pans"]) == 1 and table_round["skipped"][0]["unchecked"] > 0, table_round
         assert round_event["event_type"] == "round", round_event
+        assert [m["role"] for m in session_members] == ["creator", "co_host", "member", "seated"], session_members
         assert bingo["game"]["card"]["won_turn"] == 1 and bingo["game"]["players"] == 2, bingo
         assert sum(cell["ran_out"] for cell in bingo["game"]["card"]["cells"]) == 1, bingo
         assert bingo_event["event_type"] == "bingo", bingo_event
@@ -302,10 +314,15 @@ class _Recorder(AppTest):
             "seatedGuest": ("UserSummaryDto", finn),
             "tableRound": ("RoundDto", table_round),
             "roundEvent": ("EventDto", round_event),
+            "sessionMembers": ("SessionMemberDto[]", session_members),
             "bingo": ("BingoDto", bingo),
             "bingoCards": ("NamedBingoCardDto[]", bingo_cards),
             "bingoEvent": ("EventDto", bingo_event),
             "grantedAdmin": ("UserAccountDto", granted),
+            "newDisplay": ("NewDisplayDto", opened),
+            "waitingDisplay": ("DisplayStateDto", waiting_display),
+            "pairedDisplay": ("DisplayStateDto", paired_display),
+            "displays": ("DisplayDto[]", displays),
         }
 
 

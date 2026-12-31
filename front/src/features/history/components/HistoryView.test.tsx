@@ -329,7 +329,7 @@ it('opens with the sort and filters a link names, ignoring what it does not know
 it("shows a pan's photo on its card, and the camera only on one's own", async () => {
     const items = [
         pan(2, { user_id: me.id, photo: '/api/pictures/mine' }),
-        pan(1, { user_id: me.id + 1, session_creator_id: null, photo: null }),
+        pan(1, { user_id: me.id + 1, may_remove_photo: false, photo: null }),
     ];
     useAuthStore.setState({ user: { ...me, is_admin: false } });
     fake.on('GET', '/pans', { ...panPage, items, has_more: false });

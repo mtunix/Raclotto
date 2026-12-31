@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type RouteObject } from 'react-router';
 import { useAppStore } from '../../AppSlice';
 import { useAuthStore } from '../../AuthSlice';
-import type { BingoGameDto, EventDto, SessionDto } from '../../api/generated/model';
+import type { BingoGameDto, CheerData, EventDto, SessionDto } from '../../api/generated/model';
 import { bingo, events as recorded, me, session } from '../../lib/api/__fixtures__/backendResponses';
 import { announcedAt, sessionEvent } from '../../lib/api/__fixtures__/sessionEvents';
 import { report } from '../../lib/api/changes';
@@ -123,6 +123,55 @@ it('announces the ingredient of the hour once as a toast and keeps it out of the
     await waitFor(() => expect(fake.last('POST', `/events/${hourEvent.id}/dismiss`)).toBeDefined());
     expect(screen.getByRole('status')).toHaveTextContent('events.types.pan_swap.message');
     expect(fake.requests.filter((request) => request.method === 'POST')).toHaveLength(1);
+});
+
+describe('a greeting from another table', () => {
+    const cheer = (id: number, greeting: CheerData['greeting'], secondsAgo: number) =>
+        sessionEvent('cheer', { greeting, user_name: 'Ines', session_name: 'Garden' }, { id, created_at: new Date(Date.now() - secondsAgo * 1000).toISOString() });
+    const golden = sessionEvent('golden_pan', { user_id: 1, user_name: 'Ada' }, { id: 800, created_at: new Date(Date.now() - 60_000).toISOString() });
+
+    it('stands beside what else there is, the newest of them, and goes with those before it', async () => {
+        const current = inSession();
+        pendingEvents = [cheer(903, 'cheers', 5), cheer(902, 'more_cheese', 30), cheer(901, 'doing_great', 125), golden];
+        for (const { id } of pendingEvents) fake.on('POST', `/events/${id}/dismiss`, undefined);
+        renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+
+        expect(await screen.findByText(/^events\.cheer\.message/)).toBeInTheDocument();
+        const [first, second, ...more] = screen.getAllByRole('status');
+        expect(more).toEqual([]);
+        expect(first).toHaveTextContent('events.types.golden_pan.message');
+        fireEvent.click(within(second).getByRole('button', { name: /events\.dismiss/ }));
+
+        await waitFor(() => expect(fake.requests.filter(({ method }) => method === 'POST').map(({ path }) => path)).toEqual([
+            '/events/903/dismiss', '/events/902/dismiss',
+        ]));
+        await settle();
+    });
+
+    it('is told on the dashboard at once, as it is about no pan', async () => {
+        const current = inSession();
+        pendingEvents = [cheer(903, 'cheers', 1)];
+        renderRoutes(routes, `/${current.id}/dashboard`, { sharedCache: true });
+
+        expect(await screen.findByText(/^events\.cheer\.message/)).toBeInTheDocument();
+        await settle();
+    });
+
+    it('waits until the pan is drawn', async () => {
+        const current = inSession();
+        pendingEvents = [];
+        renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+        await settle();
+        act(() => useAppStore.getState().setRoll('drawing'));
+        pendingEvents = [cheer(903, 'cheers', 1)];
+        await act(() => report({ type: 'eventDismissed', sessionKey: current.key }));
+        await settle();
+        expect(screen.queryByText(/^events\.cheer\.message/)).not.toBeInTheDocument();
+
+        act(() => useAppStore.getState().setRoll('none'));
+
+        expect(screen.getByText(/^events\.cheer\.message/)).toBeInTheDocument();
+    });
 });
 
 it('keeps a cheese strike in view beside the newest event, with no way to dismiss it, and drops one that is over', async () => {

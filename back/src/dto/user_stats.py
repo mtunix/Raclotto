@@ -2,6 +2,7 @@ from back.src.dto.base import ResponseDto
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.pan import PanDto
 from back.src.entity.user import User
+from back.src.interactor.permissions import Permissions
 from back.src.interactor.user_stats import UserStats
 
 
@@ -35,7 +36,7 @@ class UserStatsDto(ResponseDto):
     most_ingredients_pan: PanDto | None
 
     @classmethod
-    def of(cls, stats: UserStats, user: User) -> UserStatsDto:
+    def of(cls, stats: UserStats, user: User, viewer: Permissions) -> UserStatsDto:
         best = stats.best_rated_ingredient
         most = stats.most_pans_session
         return cls(
@@ -56,5 +57,7 @@ class UserStatsDto(ResponseDto):
             if most
             else None,
             sessions_participated=stats.sessions_participated,
-            most_ingredients_pan=PanDto.of(stats.most_ingredients_pan, user) if stats.most_ingredients_pan else None,
+            most_ingredients_pan=PanDto.of(stats.most_ingredients_pan, user, viewer)
+            if stats.most_ingredients_pan
+            else None,
         )

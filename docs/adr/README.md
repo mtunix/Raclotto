@@ -19,21 +19,24 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0010](0010-serve-pictures-from-public-unguessable-addresses.md) | Serve pictures from public, unguessable addresses | accepted | 2026-12-23 |
 | [0011](0011-copy-the-database-before-migrating-it.md) | Copy the database before migrating it | accepted | 2026-12-23 |
 | [0012](0012-let-reads-run-beside-a-write.md) | Let reads run beside a write | accepted | 2026-12-23 |
-| [0013](0013-answer-unchanged-polls-from-a-revision-in-memory.md) | Answer unchanged polls from a revision in memory | accepted | 2026-12-23 |
+| [0013](0013-answer-unchanged-polls-from-a-revision-in-memory.md) | Answer unchanged polls from a revision in memory | accepted; whom a tag names extended by 0026 | 2026-12-23 |
 | [0014](0014-keep-unchecked-ingredients-from-whoever-avoids-an-allergen.md) | Keep unchecked ingredients from whoever avoids an allergen | accepted | 2026-12-23 |
 | [0015](0015-keep-pan-photos-in-the-database-without-their-metadata.md) | Keep pan photos in the database, without their metadata | accepted | 2026-12-23 |
 | [0016](0016-traits-are-for-play-and-only-ever-add-an-allergen.md) | Traits are for play and only ever add an allergen | accepted; guessing allergens narrowed by 0031 | 2026-12-23 |
 | [0017](0017-take-the-metadata-out-of-profile-pictures.md) | Take the metadata out of profile pictures | accepted; how the database file loses what was replaced superseded by 0033 | 2026-12-24 |
-| [0018](0018-let-whoever-manages-a-session-roll-for-its-members.md) | Let whoever manages a session roll for its members | accepted | 2026-12-24 |
-| [0019](0019-warn-whoever-has-a-pan-of-an-allergen-added-to-it.md) | Warn whoever has a pan of an allergen added to it | accepted | 2026-12-24 |
+| [0018](0018-let-whoever-manages-a-session-roll-for-its-members.md) | Let whoever manages a session roll for its members | accepted; who manages it extended by 0029 | 2026-12-24 |
+| [0019](0019-warn-whoever-has-a-pan-of-an-allergen-added-to-it.md) | Warn whoever has a pan of an allergen added to it | accepted; who hears for a seated guest extended by 0029 | 2026-12-24 |
 | [0020](0020-let-an-address-try-many-links.md) | Let an address try many links | accepted | 2026-12-24 |
 | [0021](0021-name-a-roll-and-a-join-so-they-happen-once.md) | Name a roll and a join, so they happen once | accepted; where the ids are kept superseded by 0028 | 2026-12-24 |
 | [0022](0022-declare-each-events-data-once.md) | Declare each event's data once | accepted | 2026-12-24 |
 | [0023](0023-play-a-roll-on-a-small-webgl-stage-of-our-own.md) | Play a roll on a small WebGL stage of our own | accepted | 2026-12-29 |
 | [0024](0024-give-surprises-a-rhythm.md) | Give surprises a rhythm | accepted | 2026-12-29 |
 | [0025](0025-let-bingo-marks-belong-to-the-game.md) | Let bingo marks belong to the game | accepted | 2026-12-31 |
+| [0026](0026-pair-a-screen-by-a-short-code.md) | Pair a screen by a short code | accepted | 2026-12-31 |
 | [0027](0027-let-everybody-leave-out-single-ingredients.md) | Let everybody leave out single ingredients | accepted | 2026-12-31 |
 | [0028](0028-keep-an-unanswered-roll-across-a-reload.md) | Keep an unanswered roll across a reload | accepted | 2026-12-31 |
+| [0029](0029-let-members-manage-a-session-too.md) | Let members manage a session too | accepted | 2026-12-31 |
+| [0030](0030-greet-another-table-with-a-few-fixed-words.md) | Greet another table with a few fixed words | accepted | 2026-12-31 |
 | [0031](0031-suggest-the-likely-allergens-in-the-starter-list.md) | Suggest the likely allergens in the starter list | accepted | 2026-12-31 |
 | [0032](0032-count-failed-logins-by-the-name-they-mean.md) | Count failed logins by the name they mean | accepted | 2026-12-31 |
 | [0033](0033-rebuild-the-database-after-cleaning-pictures.md) | Rebuild the database after cleaning pictures | accepted | 2026-12-31 |

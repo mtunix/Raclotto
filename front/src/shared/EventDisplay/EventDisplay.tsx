@@ -41,10 +41,27 @@ function Notice({ icon, text, warns = false, onShow, showLabel, onDismiss }: Not
     );
 }
 
+/** The newest greeting from another table while it is news; dismissing it hides those before it, too. */
+export function CheerNotice({ events, onDismiss }: { events: EventDto[]; onDismiss?: (eventId: number) => void }) {
+    const { t } = useTranslation();
+    const cheers = useCurrentEvents(events).filter(({ event_type }) => event_type === "cheer");
+    const newest = cheers.at(0);
+    if (newest === undefined) return null;
+    return (
+        <Notice
+            key={newest.id}
+            icon={eventIcon(newest)}
+            text={eventMessage(newest, t)}
+            onDismiss={onDismiss && (() => cheers.forEach(({ id }) => onDismiss(id)))}
+        />
+    );
+}
+
 /**
  * One event the signed-in user hasn't dismissed (`noticedEvent`) and can still act on, as a notice above the page; events a card shows are left
  * to `useEventToasts`. A cheese strike has its own until it ends: dismissed, it would be unknown to the roll
- * options too, and it must not cover a swap somebody still has to make. An allergen somebody added comes before all of them.
+ * options too, and it must not cover a swap somebody still has to make; nor must a greeting from another table, which has
+ * its own as well. An allergen somebody added comes before all of them.
  */
 export function EventDisplay({ events, onDismiss, onShowPan, onShowPrivately }: EventDisplayProps) {
     const { t } = useTranslation();
@@ -72,6 +89,7 @@ export function EventDisplay({ events, onDismiss, onShowPan, onShowPrivately }: 
                     onDismiss={() => onDismiss(event.id)}
                 />
             )}
+            <CheerNotice events={events} onDismiss={onDismiss} />
             {strikeEnd !== null && (
                 <Notice icon={<StopOutlined />} text={t("events.cheeseStrikeUntil", { time: formatTime(strikeEnd, language) })} />
             )}

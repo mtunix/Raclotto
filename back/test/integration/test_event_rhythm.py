@@ -136,13 +136,16 @@ class RhythmTest(AppTest):
         self.assertEqual(self.roll(events), ["heavy"])
 
     def test_what_another_module_announces_neither_waits_nor_makes_anything_wait(self):
-        events = self.events([Heavy(), Light()])
-        self.assertEqual(self.roll(events), ["heavy"])
-        self.now += PAUSE
+        for event_type in ("round", "cheer"):
+            with self.subTest(event_type):
+                self.now += timedelta(days=1)
+                events = self.events([Heavy(), Light()])
+                self.assertEqual(self.roll(events), ["heavy"])
+                self.now += PAUSE
 
-        events.announce(self.session, "round", "", CheeseStrikeData(minutes=1))
+                events.announce(self.session, event_type, "", CheeseStrikeData(minutes=1))
 
-        self.assertEqual(self.roll(events), ["light"])
+                self.assertEqual(self.roll(events), ["light"])
 
     def test_the_very_first_pan_names_an_ingredient_of_the_hour_and_nothing_else(self):
         for seed in range(5):

@@ -5,6 +5,8 @@ import { useNewWin, winOf } from "../../shared/bingo/useHeldBingo";
 import { useCurrentSession } from "../../shared/currentSession";
 import { useHeldBack } from "../../shared/heldBack";
 
+const ignore = () => {};
+
 const POLL = { onErrorRetry, refreshInterval: 5000, revalidateOnFocus: true, revalidateOnReconnect: true };
 
 /** What an answer may give away. Not the id alone: the next pan gets the id of a deleted newest one. */
@@ -20,10 +22,21 @@ function lastWinIn({ events }: StatsDto, sessionId: number): string | null {
     return won ? winOf(won) : null;
 }
 
-/** The polled stats, held back while the phones play a new roll. `onShown` takes every answer once it may be shown. */
-export function useHeldStats(params: GetStatsParams | undefined, onShown: (stats: StatsDto) => void): StatsDto | undefined {
+/**
+ * The polled stats, held back while the phones play a new roll. `onShown` takes every answer once it may be shown,
+ * `onAnswer` hears of each as it comes.
+ */
+export function useHeldStats(
+    params: GetStatsParams | undefined,
+    onShown: (stats: StatsDto) => void,
+    onAnswer: () => void = ignore,
+): StatsDto | undefined {
     const { answered, held } = useHeldBack(JSON.stringify(params ?? null), newsIn, onShown);
-    const { data } = useGetStats(params, { swr: { ...POLL, onSuccess: answered } });
+    const onSuccess = (stats: StatsDto) => {
+        onAnswer();
+        answered(stats);
+    };
+    const { data } = useGetStats(params, { swr: { ...POLL, onSuccess } });
     const session = useCurrentSession();
     useNewWin(session.key, data && lastWinIn(data, session.id));
     return held(data);

@@ -146,7 +146,7 @@
     "creating": "Creating...",
     "welcome": "Welcome, {{name}}",
     "sessionNotFound": "This session does not exist or has been closed.",
-    "closedMessage": "This session is closed. Only its creator can reopen it, but you can see how it went.",
+    "closedMessage": "This session is closed. Only whoever manages it can reopen it, but you can see how it went.",
     "loading": "Loading session...",
     "closeFailed": "Failed to end the session",
     "errorLoadingSession": "The session could not be loaded.",
@@ -270,7 +270,7 @@
     "changePasswordInfo": "Changing your password signs you out on every other device.",
     "passwordChanged": "Password changed. Your other devices are signed out.",
     "wrongPassword": "Your current password is not right.",
-    "onlyCreatorManages": "Only the session's creator or an admin can rename it, change its events or end it.",
+    "onlyManagersManage": "Only whoever manages the session can rename it, change its events or end it.",
     "admins": "Admins",
     "adminRights": "Admin rights",
     "adminsDescription": "Admins may change every session and pan, and the global settings. Your own rights are changed by another admin.",
@@ -363,6 +363,15 @@
       "message_other": "{{name}} rolled a round: {{count}} pans.",
       "ready": "{{name}} rolled a round. Your pan is ready!",
       "show": "Show me"
+    },
+    "cheer": {
+      "message": "{{name}} from “{{place}}” calls: {{greeting}}",
+      "greetings": {
+        "more_cheese": "More cheese!",
+        "enjoy_your_meal": "Enjoy your meal!",
+        "cheers": "Cheers!",
+        "doing_great": "You're doing great!"
+      }
     },
     "bingo": {
       "message": "Bingo for {{names, list}}! Full line with pan {{pan}}."
@@ -743,7 +752,7 @@
     "joinTitle": "Grab a seat",
     "joinBody": "Scan the link under “Invite to the table”, pick a name, done: you're in. Under Settings, tell it what you eat (meat, fish, vegetarian, vegan) and what you can't stomach. Only what fits gets drawn. If there's something you don't tolerate, whatever nobody has checked for allergens stays out too; but Raclotto knows no more than what the table entered. A pan you steal from the History with “$t(history.iWantThisToo)” comes exactly as it is, or, because of an allergen, not at all.",
     "rollTitle": "Spin the wheel",
-    "rollBody": "Under Draw, roll a pan full of surprises. Say how many fillings and sauces you want, or pull the bandit's lever and let it decide everything. Feeling brave? Roll the preparation and the cheese too. If you created the session, you can also roll a round: a pan for everyone at the table at once, even for people without a phone.",
+    "rollBody": "Under Draw, roll a pan full of surprises. Say how many fillings and sauces you want, or pull the bandit's lever and let it decide everything. Feeling brave? Roll the preparation and the cheese too. If you manage the session, you can also roll a round: a pan for everyone at the table at once, even for people without a phone.",
     "rateTitle": "Eat. Judge.",
     "rateBody": "Into the pan it goes, whatever it is. Then give it up to five stars: whole ones right after the roll, half ones later in the History. And yes, you get to judge everyone else's pans mercilessly too.",
     "xpTitle": "Grab XP",
@@ -753,11 +762,11 @@
     "achievementsTitle": "Achievements",
     "achievementsBody": "Roll, rate and bring ingredients, and achievements come raining down. Some are secret, some only land when the evening is over. Suspense!",
     "eventsTitle": "Chaos",
-    "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Draw. Once the evening gets going, a golden pan may promise the next one double XP, the rolled cheese may go on strike, and in sauce roulette two of you swap only your sauces. The session's creator can tame the chaos or switch it off.",
+    "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Draw. Once the evening gets going, a golden pan may promise the next one double XP, the rolled cheese may go on strike, and in sauce roulette two of you swap only your sauces. Whoever manages the session can tame the chaos or switch it off.",
     "bingoTitle": "Bingo",
-    "bingoBody": "Whoever created the session can start a bingo. Everybody then gets a card with 24 ingredients, and every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally. Pans you put together yourself don't count.",
+    "bingoBody": "Whoever manages the session can start a bingo. Everybody then gets a card with 24 ingredients, and every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally. Pans you put together yourself don't count.",
     "endTitle": "Closing time",
-    "endBody": "The session's creator (or an admin) ends it under Settings. Then comes the big showdown: best, worst and boldest pan, the favorite ingredient, and who raked in how much."
+    "endBody": "Whoever manages the session can end it under Settings: you, if you created it, and anyone you let manage it too. Then comes the big showdown: best, worst and boldest pan, the favorite ingredient, and who raked in how much."
   },
   "achievements": {
     "gotta_eat_em_all": {
@@ -931,6 +940,7 @@
       "image_generation_failed": "The picture could not be generated. Please try again.",
       "internal_error": "Something went wrong on the server.",
       "party_conflict": "These sessions can't be linked: they already belong to different parties.",
+      "not_in_party": "This session is no longer in your party.",
       "frame_locked": "That frame isn't unlocked for you yet.",
       "allergens_unchecked": "What you could still get has to be checked for allergens first. You can do that under \"Ingredients\".",
       "all_left_out": "There is nothing for you to draw because you left out ingredients. You can take them back under \"Ingredients\".",
@@ -942,7 +952,8 @@
       "round_already_rolled": "This round was rolled already. The pans are in the history.",
       "guest_known": "There is somebody without a phone of this name already.",
       "bingo_too_few_labels": "Bingo needs 24 different ingredients that somebody at the table can draw. Add a few more or refill what ran out.",
-      "bingo_already_started": "Somebody has just started a new bingo. It is running now."
+      "bingo_already_started": "Somebody has just started a new bingo. It is running now.",
+      "pairing_code_unknown": "This code isn't valid, or not any more. Enter the one that is on the screen now."
     }
   },
   "join": {
@@ -976,6 +987,31 @@
     "inThisPan": "Ingredient of the hour: bonus XP!",
     "drawn": "{{ingredient}} is the ingredient of the hour: bonus XP!"
   },
+  "cheers": {
+    "title": "Call over",
+    "to": "Who should hear it?",
+    "toOnly": "To “{{place}}”",
+    "sending": "Calling...",
+    "sent": "“{{place}}” hears you.",
+    "tooSoon": "Your table has only just sent a greeting. Wait a few seconds.",
+    "failed": "The greeting didn't go out"
+  },
+  "coHosts": {
+    "title": "Who manages it too",
+    "description": "Whoever manages the session too can do almost everything here, even while your phone is away: roll rounds, start a bingo, remove photos and end the session. That includes adding people without a phone, changing what they eat, and hearing about allergens in their pans. They can't let anyone else manage it.",
+    "ownDescription": "You manage this session too. Whoever created it, or an admin, can let others do the same.",
+    "creator": "created the session",
+    "coHost": "manages it too",
+    "seated": "without a phone",
+    "letManage": "Let {{name}} manage it too",
+    "appointed": "{{name}} manages the session too now",
+    "dismissed": "{{name}} no longer manages the session",
+    "stepDown": "Stop managing it",
+    "stop": "Stop",
+    "stepDownTitle": "Stop managing this session?",
+    "stepDownMessage": "You will no longer be able to roll rounds or change the session's settings. Whoever created it, or an admin, can bring you back.",
+    "steppedDown": "You no longer manage the session"
+  },
   "party": {
     "title": "Party",
     "description": "Link this session with sessions in other places to follow them together on the dashboard. Each keeps its own ingredients, join link and events.",
@@ -985,6 +1021,9 @@
     "choose": "Choose a session to link",
     "link": "Link",
     "unlink": "Unlink",
+    "dissolve": "Dissolve",
+    "dissolveTitle": "Dissolve the party?",
+    "dissolveMessage": "A party takes at least two sessions. Without this one the party is gone, and so are the settings under “Party events”. You can link the sessions again, but that doesn't bring the settings back.",
     "linked": "Sessions linked",
     "unlinked": "Session unlinked",
     "linkFailed": "The sessions could not be linked",
@@ -1271,7 +1310,7 @@
     "title": "Bingo",
     "explanation": "Every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally.",
     "none": "No bingo is running right now.",
-    "noneForGuests": "Whoever created the session can start one.",
+    "noneForGuests": "Whoever manages the session can start one.",
     "start": "Start a bingo",
     "startFailed": "The bingo could not be started",
     "startAgain": "New bingo",
@@ -1305,5 +1344,34 @@
     "withPan": "with pan {{pan}}",
     "toGame": "To the bingo",
     "hintNoCard": "A bingo is running. Get your card!"
+  },
+  "connection": {
+    "lostSince": "No connection since {{time}}"
+  },
+  "display": {
+    "thisIsAScreen": "Is this the TV at the table? Pair it",
+    "screens": "Screens",
+    "description": "Show the dashboard on a TV without anybody signing in there. Open {{address}} on it and enter the code it shows here.",
+    "code": "Code on the screen",
+    "pair": "Pair",
+    "paired": "Screen paired",
+    "pairFailed": "The screen couldn't be paired.",
+    "none": "No screen is paired yet.",
+    "pairedBy": "Paired by {{name}} · {{when}}",
+    "pairedAt": "Paired · {{when}}",
+    "unpair": "Unpair screen",
+    "unpaired": "Screen unpaired",
+    "unpairFailed": "The screen couldn't be unpaired.",
+    "loadFailed": "The paired screens couldn't be loaded.",
+    "onTv": "Show on a TV",
+    "hint": "Open {{address}} on the TV. Enter the code it shows in the session's settings.",
+    "enterCode": "Enter code",
+    "waitingTitle": "Pair this screen",
+    "whereToType": "Whoever manages the session enters this code on their phone, in the session's settings under “Screens”.",
+    "opening": "The code is on its way.",
+    "openFailed": "There is no code right now. It will be tried again in a moment.",
+    "noScreen": "Not a screen? Go to the app",
+    "ended": "This session is over. This is the final standing.",
+    "newCode": "Show another evening? New code"
   }
 }

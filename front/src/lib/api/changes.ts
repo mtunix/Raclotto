@@ -2,6 +2,7 @@ import { mutate } from "swr";
 import { getListAchievementsKey } from "../../api/generated/endpoints/achievements/achievements";
 import { getListCardFramesKey } from "../../api/generated/endpoints/auth/auth";
 import { getGetBingoKey } from "../../api/generated/endpoints/bingo/bingo";
+import { getListDisplaysKey } from "../../api/generated/endpoints/displays/displays";
 import {
     getGetIngredientOfTheHourKey,
     getListEventConfigsKey,
@@ -20,6 +21,7 @@ import {
     getGetMyRecapKey,
     getGetSessionRecapKey,
     getListSeatedGuestsKey,
+    getListSessionMembersKey,
     getListSessionsKey,
 } from "../../api/generated/endpoints/sessions/sessions";
 import { getGetStatsKey } from "../../api/generated/endpoints/stats/stats";
@@ -64,9 +66,17 @@ export type Change =
     /** Created or reactivated: every session list shows it from now on. */
     | { type: "sessionOpened" }
     | { type: "sessionRenamed"; sessionKey: string }
+    /** Somebody was let manage the session too, or no longer; maybe the user themselves, who stepped down. */
+    | { type: "coHostsChanged"; sessionId: number; sessionKey: string }
+    /** The poll of the session told of a change somebody else made: its name, its party, or what the user may do. */
+    | { type: "sessionChangedElsewhere" }
     | { type: "sessionClosed"; sessionKey: string }
     /** Sessions linked into a party or taken out of one; every session of the party before and after. */
     | { type: "partyChanged"; sessionKeys: string[] }
+    /** A screen paired with the session, or unpaired. */
+    | { type: "displaysChanged"; sessionKey: string }
+    /** A greeting went out to another table of the party, whose dashboard tells of it. */
+    | { type: "cheerSent" }
     /** A guest set a password; generating pictures is theirs now. */
     | { type: "accountClaimed" };
 
@@ -169,7 +179,7 @@ function refetches(change: Change): Promise<unknown>[] {
                 byPath(getGetStatsKey()[0]),
             ];
         case "guestSeated":
-            return [sessionFigures(), swr(getListSeatedGuestsKey(change.sessionId))];
+            return [sessionFigures(), swr(getListSeatedGuestsKey(change.sessionId)), swr(getListSessionMembersKey(change.sessionId))];
         case "panRated": {
             const people = new Set([change.pan.user_id, ...(change.raterId === null ? [] : [change.raterId])]);
             return [
@@ -240,6 +250,11 @@ function refetches(change: Change): Promise<unknown>[] {
             return [byPath(getListSessionsKey()[0])];
         case "sessionRenamed":
             return theSession(change.sessionKey);
+        case "coHostsChanged":
+            return [swr(getListSessionMembersKey(change.sessionId)), ...theSession(change.sessionKey), panLists()];
+        case "sessionChangedElsewhere":
+            // Whoever manages the session may remove its pans' photos.
+            return [byPath(getListSessionsKey()[0]), panLists()];
         case "sessionClosed":
             return [...theSession(change.sessionKey), sessionFigures()];
         case "partyChanged":
@@ -248,6 +263,10 @@ function refetches(change: Change): Promise<unknown>[] {
                 byPath(getListSessionsKey()[0]),
                 sessionFigures(),
             ];
+        case "displaysChanged":
+            return [swr(getListDisplaysKey({ session_key: change.sessionKey }))];
+        case "cheerSent":
+            return [byPath(getGetStatsKey()[0])];
         case "accountClaimed":
             return [swr(getGetImageGenerationKey())];
     }

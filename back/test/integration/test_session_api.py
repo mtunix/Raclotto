@@ -20,6 +20,8 @@ from back.src.interactor.accounts import Accounts
 from back.src.interactor.diet import CATEGORIES, SUBSTANCES
 from back.src.interactor.levels import Levels
 from back.src.interactor.pan_roll import RollOptions
+from back.src.interactor.parties import Parties
+from back.src.interactor.permissions import Permissions
 from back.src.interactor.rounds import Rounds
 from back.src.interactor.sessions import Sessions
 from back.test.support import AppTest
@@ -53,7 +55,8 @@ class TestCreateSession(SessionApiTest):
         self.assertEqual(response.status_code, 200, response.json)
         self.assertEqual(set(response.json), set(SessionDto.model_fields))
         session = SessionDto.model_validate(response.json)
-        self.assertEqual((session.name, session.active, session.created_by_user_id), ("Friday", True, self.ana.id))
+        self.assertEqual((session.name, session.active), ("Friday", True))
+        self.assertEqual((session.may_manage, session.may_delete), (True, True))
         self.assertTrue(session.key)
         self.assertEqual(response.json["timestamp"], session.timestamp.isoformat())
         members = db.session.execute(user_sessions.select().where(user_sessions.c.session_id == session.id)).all()
@@ -100,12 +103,12 @@ class TestReadSessions(SessionApiTest):
     def test_get_by_id_and_by_key(self):
         session = self.make_session("s1", creator=self.ana)
 
-        by_id = self.call("GET", f"/sessions/{session.id}", self.ben)
-        by_key = self.call("GET", "/sessions/by-key", self.ben, query={"session_key": "s1"})
+        by_id = self.call("GET", f"/sessions/{session.id}", self.ana)
+        by_key = self.call("GET", "/sessions/by-key", self.ana, query={"session_key": "s1"})
 
         self.assertEqual(by_id.status_code, 200, by_id.json)
         self.assertEqual(by_id.json, by_key.json)
-        self.assertEqual((by_id.json["key"], by_id.json["created_by_user_id"]), ("s1", self.ana.id))
+        self.assertEqual((by_id.json["key"], by_id.json["may_manage"]), ("s1", True))
 
     def test_unknown_sessions_are_404(self):
         self.assertEqual(self.call("GET", "/sessions/999", self.ana).status_code, 404)
@@ -198,11 +201,12 @@ class TestSessionRecap(SessionApiTest):
         self.assertEqual(set(response.json), set(SessionRecapDto.model_fields))
         recap = SessionRecapDto.model_validate(response.json)
         db.session.expire_all()
-        bold_dto, xp = PanDto.of(bold, self.ben), Levels().xp_for(bold)
-        self.assertEqual(recap.session, SessionDto.of(session, self.ana))
+        viewer = Permissions(self.ana)
+        bold_dto, xp = PanDto.of(bold, self.ben, viewer), Levels().xp_for(bold)
+        self.assertEqual(recap.session, SessionDto.of(session, viewer))
         self.assertEqual((recap.pan_count, recap.rating_count), (2, 2))
         self.assertEqual(response.json["last_pan_at"], bold.timestamp.astimezone().isoformat())
-        self.assertEqual((recap.best_pan, recap.worst_pan), (PanDto.of(plain, self.ana), bold_dto))
+        self.assertEqual((recap.best_pan, recap.worst_pan), (PanDto.of(plain, self.ana, viewer), bold_dto))
         self.assertEqual(recap.boldest_pan, BoldestPanDto(pan=bold_dto, xp=xp))
         self.assertEqual(
             recap.favorite_ingredient, IngredientUsageDto(ingredient=IngredientDto.model_validate(chili), pan_count=2)
@@ -245,8 +249,9 @@ class TestMyRecap(SessionApiTest):
         recap = PersonalRecapDto.model_validate(response.json)
         db.session.expire_all()
         leek, corn = (IngredientDto.model_validate(ingredient) for ingredient in (self.leek, self.corn))
-        first_dto, second_dto = (PanDto.of(pan, self.ana) for pan in (first, second))
-        self.assertEqual(recap.session, SessionDto.of(self.session, self.ana))
+        viewer = Permissions(self.ana)
+        first_dto, second_dto = (PanDto.of(pan, self.ana, viewer) for pan in (first, second))
+        self.assertEqual(recap.session, SessionDto.of(self.session, viewer))
         self.assertEqual((recap.pan_count, recap.place, recap.participant_count), (2, 1, 1))
         self.assertEqual((recap.xp, recap.ingredient_count), (sum(map(Levels().xp_for, self.pans)), 2))
         self.assertEqual((recap.first_pan, recap.largest_pan), (first_dto, first_dto))
@@ -389,6 +394,140 @@ class TestChangeSession(SessionApiTest):
         self.assertEqual(
             self.call("GET", f"/sessions/{session.id}", self.ana).json["timestamp"], "2026-11-18T19:30:05+01:00"
         )
+
+
+class TestCoHosts(SessionApiTest):
+    """Members the creator lets manage the session too (ADR 0029)."""
+
+    def setUp(self):
+        super().setUp()
+        self.session = Sessions().create(self.ana, "Friday")
+        Sessions().join(self.ben, self.session)
+        self.root = self.make_user("root", is_admin=True)
+        db.session.commit()
+        self.path = f"/sessions/{self.session.id}"
+
+    def change(self, method: str, by: User | None, who: User) -> int:
+        return self.call(method, f"{self.path}/co-hosts/{who.id}", by).status_code
+
+    def seen_by(self, viewer: User) -> tuple[bool, bool]:
+        session = self.call("GET", self.path, viewer).json
+        [listed] = self.call("GET", "/sessions", viewer).json
+        self.assertEqual(listed, session)
+        return session["may_manage"], session["may_delete"]
+
+    def test_a_co_host_manages_the_session_until_dismissed_but_never_deletes_it(self):
+        self.assertEqual(self.seen_by(self.ben), (False, False))
+        self.assertEqual(self.call("PATCH", self.path, self.ben, body={"name": "mine"}).status_code, 403)
+
+        self.assertEqual(self.change("PUT", self.ana, self.ben), 204)
+
+        self.assertEqual(self.seen_by(self.ben), (True, False))
+        self.assertEqual(self.call("PATCH", self.path, self.ben, body={"name": "ours"}).status_code, 200)
+        for change in ("close", "reactivate"):
+            done = self.call("POST", f"/sessions/{change}", self.ben, body={"key": self.session.key})
+            self.assertEqual((done.status_code, done.json["may_manage"]), (200, True))
+        self.assertEqual(self.call("DELETE", self.path, self.ben).status_code, 403)
+
+        self.assertEqual(self.change("DELETE", self.ana, self.ben), 204)
+
+        self.assertEqual(self.seen_by(self.ben), (False, False))
+        self.assertEqual(self.call("PATCH", self.path, self.ben, body={"name": "mine"}).status_code, 403)
+
+    def test_a_co_host_of_one_session_manages_no_other_of_its_party(self):
+        garden = Sessions().create(self.ana, "Garden")
+        Parties().link(self.session, garden)
+        db.session.commit()
+        self.assertEqual(self.change("PUT", self.ana, self.ben), 204)
+
+        for path in (self.path, f"/sessions/{garden.id}"):
+            places = self.call("GET", path, self.ben).json["party"]["sessions"]
+            self.assertEqual(
+                [(place["name"], place["may_manage"]) for place in places], [("Friday", True), ("Garden", False)]
+            )
+
+    def test_only_the_creator_and_admins_choose_them(self):
+        cleo = self.make_user("cleo")
+        Sessions().join(cleo, self.session)
+        db.session.commit()
+
+        with self.recorded_writes() as writes:
+            self.assertEqual(self.change("PUT", self.ben, self.ben), 403)
+            self.assertEqual(self.change("PUT", None, self.ben), 401)
+        self.assertEqual(writes, [])
+        self.assertEqual(self.change("PUT", self.root, self.ben), 204)
+        self.assertEqual(self.change("PUT", self.ben, cleo), 403)
+        self.assertEqual(self.change("PUT", self.ana, cleo), 204)
+        self.assertEqual(self.change("DELETE", self.ben, cleo), 403)
+        self.assertEqual(self.change("DELETE", self.root, cleo), 204)
+
+    def test_a_co_host_steps_down(self):
+        self.change("PUT", self.ana, self.ben)
+
+        self.assertEqual(self.change("DELETE", self.ben, self.ben), 204)
+        self.assertEqual(self.change("DELETE", self.ben, self.ben), 204)
+
+        self.assertEqual(self.seen_by(self.ben), (False, False))
+
+    def test_who_can_be_none_and_what_is_unknown(self):
+        diet = dict.fromkeys((*CATEGORIES, *SUBSTANCES), True)
+        oma = Accounts().seat(self.ana, self.session, "oma", diet)
+        db.session.commit()
+
+        self.assertEqual(self.change("PUT", self.root, self.ana), 400)
+        self.assertEqual(self.change("PUT", self.ana, oma), 400)
+        self.assertEqual(self.change("PUT", self.ana, self.root), 404)
+        self.assertEqual(self.call("PUT", f"{self.path}/co-hosts/999", self.ana).status_code, 404)
+        self.assertEqual(self.call("PUT", f"/sessions/999/co-hosts/{self.ben.id}", self.ana).status_code, 404)
+
+    def test_the_members_with_their_part_are_only_for_whoever_manages_the_session(self):
+        diet = dict.fromkeys((*CATEGORIES, *SUBSTANCES), True)
+        oma = Accounts().seat(self.ana, self.session, "Oma", diet)
+        db.session.commit()
+        path = f"{self.path}/members"
+        self.assertEqual(self.call("GET", path, self.ben).status_code, 403)
+        self.assertEqual(self.call("GET", "/sessions/999/members", self.ana).status_code, 404)
+
+        self.change("PUT", self.ana, self.ben)
+
+        members = self.call("GET", path, self.ben)
+        self.assertEqual(
+            [(member["user"]["name"], member["role"]) for member in members.json],
+            [("ana", "creator"), ("ben", "co_host"), ("Oma", "seated")],
+        )
+        self.assertEqual(members.json[2]["user"], UserSummaryDto.of(oma).model_dump(mode="json"))
+
+    def test_a_co_host_seats_a_guest_and_corrects_the_diet_of_one_somebody_else_seated(self):
+        diet = dict.fromkeys((*CATEGORIES, *SUBSTANCES), True)
+        oma = Accounts().seat(self.ana, self.session, "oma", diet)
+        db.session.commit()
+        body = {"name": "oma", **diet, "nuts": False, "same_person": True}
+        self.assertEqual(self.call("POST", f"{self.path}/guests", self.ben, body=body).status_code, 403)
+        self.change("PUT", self.ana, self.ben)
+
+        unsaid = self.call("POST", f"{self.path}/guests", self.ben, body={**body, "same_person": False})
+        self.assertEqual((unsaid.status_code, unsaid.json["errors"][0]["code"]), (409, "api_error_code.guest_known"))
+        self.assertEqual(self.call("POST", f"{self.path}/guests", self.ben, body=body).status_code, 200)
+
+        db.session.refresh(oma)
+        self.assertFalse(oma.nuts)
+        self.change("DELETE", self.ana, self.ben)
+        again = self.call("POST", f"{self.path}/guests", self.ben, body={**body, "nuts": True})
+        self.assertEqual(again.status_code, 403)
+
+    def test_a_list_of_sessions_takes_no_more_questions_for_more_of_them(self):
+        asked = []
+        ana_id, ben_id = self.ana.id, self.ben.id
+        for size in (2, 12):
+            ana, ben = (db.session.get_one(User, user_id) for user_id in (ana_id, ben_id))
+            for number in range(size):
+                Sessions().join(ben, Sessions().create(ana, f"{size}-{number}"))
+            db.session.commit()
+            asked.append(self.cost("GET", "/sessions", ben_id).statements)
+
+        few, many = asked
+        # Each one's party is asked for apart, as before there were co-hosts.
+        self.assert_no_growth(few, many, allowed=12)
 
 
 class TestSeatGuest(SessionApiTest):
@@ -612,18 +751,18 @@ class TestParty(SessionApiTest):
                     "key": "kitchen",
                     "name": "kitchen",
                     "active": True,
-                    "created_by_user_id": self.ana.id,
+                    "may_manage": True,
                 },
                 {
                     "id": self.garden.id,
                     "key": "garden",
                     "name": "garden",
                     "active": False,
-                    "created_by_user_id": self.ana.id,
+                    "may_manage": True,
                 },
             ],
         )
-        read = self.call("GET", f"/sessions/{self.garden.id}", self.ben).json
+        read = self.call("GET", f"/sessions/{self.garden.id}", self.ana).json
         self.assertEqual(read["party"], party)
 
     def test_a_session_outside_a_party_has_none(self):

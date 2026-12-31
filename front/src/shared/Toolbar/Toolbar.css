@@ -144,6 +144,10 @@
     .app-bar-session-name {
         max-width: 160px;
     }
+
+    .app-bar-link {
+        padding: 6px 8px;
+    }
 }
 
 @media (width <= 991px) {
@@ -178,8 +182,7 @@
         position: fixed;
         inset: auto 0 0;
         z-index: 100;
-        display: grid;
-        grid-template-columns: repeat(5, 1fr);
+        display: flex;
         padding: 4px 4px env(safe-area-inset-bottom);
         background: color-mix(in srgb, var(--ant-color-bg-container) 92%, transparent);
         backdrop-filter: saturate(1.4) blur(12px);
@@ -187,6 +190,9 @@
     }
 
     .tab-bar-link {
+        /* As wide as its label asks for: six equal tabs are too narrow for the longest on a small phone. */
+        flex: 1 1 auto;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -203,11 +209,18 @@
     .tab-bar-icon {
         display: grid;
         place-items: center;
-        width: 52px;
+        width: min(44px, 100%);
         height: 28px;
         border-radius: var(--rc-radius-pill);
         font-size: var(--rc-font-size-lg);
         transition: background-color var(--rc-duration-fast) var(--rc-ease);
+    }
+
+    .tab-bar-label {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .tab-bar-link.active {

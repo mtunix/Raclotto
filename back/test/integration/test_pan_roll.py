@@ -22,6 +22,7 @@ from back.src.interactor.pan_roll import (
     split_columns,
     weighted_sample,
 )
+from back.src.interactor.permissions import Permissions
 from back.src.interactor.sessions import Sessions
 from back.test.support import AppTest
 
@@ -116,7 +117,7 @@ class TestPanRoll(AppTest):
         assert reaching.reward.level is not None
         self.assertEqual(reaching.pan.reached_level, reaching.reward.level)
         self.assertIsNone(staying.pan.reached_level)
-        reached = PanDto.of(reaching.pan, user).reached_level
+        reached = PanDto.of(reaching.pan, user, Permissions(user)).reached_level
         assert reached is not None
         self.assertEqual(reached.required_experience, 100)
 

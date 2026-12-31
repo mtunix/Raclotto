@@ -63,6 +63,10 @@ def _is_language(value: str) -> TypeIs[Language]:
     return value in LANGUAGES
 
 
+def language_of(user: User) -> Language:
+    return user.language if _is_language(user.language) else DEFAULT_LANGUAGE
+
+
 class _UserCard(ResponseDto):
     """Name, avatar and card decoration: what anyone may see of a user."""
 
@@ -188,7 +192,7 @@ class MeDto(_UserCard):
             nuts=user.nuts,
             egg=user.egg,
             shellfish=user.shellfish,
-            language=user.language if _is_language(user.language) else DEFAULT_LANGUAGE,
+            language=language_of(user),
             is_admin=user.is_admin,
             is_guest=user.password is None,
             add_ingredient_of_the_hour=user.add_ingredient_of_the_hour,

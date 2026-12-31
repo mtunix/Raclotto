@@ -3,14 +3,17 @@ import type { GetStatsParams, SessionDto } from "../../api/generated/model";
 /** What the dashboard shows: the current session, the party it belongs to, or every session ever. */
 export type DashboardScope = "session" | "party" | "allTime";
 
-/** The scopes the switch offers for `session`: the party only while it belongs to one. */
-export function scopesOf(session: SessionDto): DashboardScope[] {
-    return session.party ? ["session", "party", "allTime"] : ["session", "allTime"];
+/**
+ * The scopes the switch offers for `session`: the party only while it belongs to one, and no "all time" `onDisplay`,
+ * which stands at one table and isn't told of everybody else.
+ */
+export function scopesOf(session: SessionDto, onDisplay = false): DashboardScope[] {
+    return ["session", ...(session.party ? (["party"] as const) : []), ...(onDisplay ? [] : (["allTime"] as const))];
 }
 
 /** `chosen`, unless `session` no longer offers it (left its party): then the first it offers. */
-export function effectiveScope(chosen: DashboardScope, session: SessionDto): DashboardScope {
-    const offered = scopesOf(session);
+export function effectiveScope(chosen: DashboardScope, session: SessionDto, onDisplay = false): DashboardScope {
+    const offered = scopesOf(session, onDisplay);
     return offered.includes(chosen) ? chosen : offered[0];
 }
 

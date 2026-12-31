@@ -4,6 +4,7 @@ import { mutate, SWRConfig } from "swr";
 import { useListAchievements } from "../../api/generated/endpoints/achievements/achievements";
 import { useListCardFrames } from "../../api/generated/endpoints/auth/auth";
 import { useGetBingo } from "../../api/generated/endpoints/bingo/bingo";
+import { useListDisplays } from "../../api/generated/endpoints/displays/displays";
 import {
     useGetIngredientOfTheHour,
     useListEventConfigs,
@@ -19,6 +20,7 @@ import {
     useGetSessionByKey,
     useGetSessionRecap,
     useListSeatedGuests,
+    useListSessionMembers,
     useListSessions,
 } from "../../api/generated/endpoints/sessions/sessions";
 import { useGetStats } from "../../api/generated/endpoints/stats/stats";
@@ -37,10 +39,12 @@ import {
     panFilterOptions,
     panPage,
     pictureHistory,
+    displays,
     prepTypes,
     rollOutcome,
     personalRecap,
     seatedGuest,
+    sessionMembers,
     session,
     sessionRecap,
     sessions,
@@ -82,6 +86,7 @@ const cached = {
     ),
     ingredients: probe(() => useListIngredients({ session_key: key }), "/ingredients", ingredientsForUser),
     counts: probe(() => useGetAvailableCounts({ session_key: key }), "/ingredients/available-counts", availableCounts),
+    displays: probe(() => useListDisplays({ session_key: key }), "/displays", displays),
     prepTypes: probe(() => useListPreparationTypes({ session_key: key }), "/preparation_type", prepTypes),
     eventConfigs: probe(() => useListEventConfigs({ session_key: key }), "/events/configs", eventConfigs),
     partyEventConfigs: probe(() => useListPartyEventConfigs({ party_id: 1 }), "/events/party-configs", eventConfigs),
@@ -94,6 +99,7 @@ const cached = {
     ),
     session: probe(() => useGetSessionByKey({ session_key: key }), "/sessions/by-key", session),
     seatedGuests: probe(() => useListSeatedGuests(session.id), `/sessions/${session.id}/guests`, [seatedGuest]),
+    members: probe(() => useListSessionMembers(session.id), `/sessions/${session.id}/members`, sessionMembers),
     sessions: probe(() => useListSessions(), "/sessions", sessions),
     imageGeneration: probe(() => useGetImageGeneration(), "/images/generation", imageGeneration),
 };
@@ -140,7 +146,10 @@ const table: [string, Change, Cached[]][] = [
     ],
     ["a bingo started, or a card taken", { type: "bingoChanged", sessionKey: key }, ["bingo"]],
     ["a win at bingo one poll heard of", { type: "bingoWon", sessionKey: key }, ["bingo", "events", "stats"]],
-    ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "myRecap", "seatedGuests"]],
+    ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "myRecap", "seatedGuests", "members"]],
+    ["somebody let manage the session too, or no longer", { type: "coHostsChanged", sessionId: session.id, sessionKey: key }, ["members", "session", "sessions", "pans", "filters"]],
+    ["a greeting to another table", { type: "cheerSent" }, ["stats"]],
+    ["a change to the session its poll heard of", { type: "sessionChangedElsewhere" }, ["sessions", "pans", "filters"]],
     ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap", "myRecap"]],
     [
         "a roll that got the golden pan an earlier event promised",
@@ -177,6 +186,7 @@ const table: [string, Change, Cached[]][] = [
         { type: "partyChanged", sessionKeys: [key, "elsewhere"] },
         ["session", "sessions", "stats", "recap", "myRecap"],
     ],
+    ["a paired or unpaired screen", { type: "displaysChanged", sessionKey: key }, ["displays"]],
     ["a kept account", { type: "accountClaimed" }, ["imageGeneration"]],
 ];
 

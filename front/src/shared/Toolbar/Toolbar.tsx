@@ -36,6 +36,7 @@ function useDestinations(sessionId: number): Destination[] {
   return [
     { path: `/${sessionId}/dashboard`, label: t("nav.dashboard"), icon: <DashboardOutlined /> },
     { path: `/${sessionId}/generate`, label: t("nav.draw"), icon: <PanIcon /> },
+    { path: `/${sessionId}/bingo`, label: t("bingo.title"), icon: <BingoIcon /> },
     { path: `/${sessionId}/history`, label: t("nav.history"), icon: <HistoryOutlined /> },
     { path: `/${sessionId}/add`, label: t("nav.ingredients"), icon: <IngredientIcon /> },
     { path: `/${sessionId}/achievements`, label: t("nav.achievements"), icon: <TrophyOutlined /> },
@@ -57,7 +58,6 @@ export function Toolbar() {
 
   const accountMenu: MenuProps["items"] = [
     { key: "profile", icon: <UserOutlined />, label: t("nav.profile"), onClick: () => void navigate(`/${session.id}/profile/${currentUser?.id ?? ""}`) },
-    { key: "bingo", icon: <BingoIcon />, label: t("bingo.title"), onClick: () => void navigate(`/${session.id}/bingo`) },
     { key: "settings", icon: <SettingOutlined />, label: t("nav.settings"), onClick: () => void navigate(`/${session.id}/settings`) },
     { key: "rules", icon: <ReadOutlined />, label: t("nav.rules"), onClick: () => void navigate("/rules") },
     { type: "divider" },

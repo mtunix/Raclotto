@@ -10,13 +10,14 @@ from back.src.driver.database import commit_before_slow_work, db
 from back.src.driver.revision import Revision
 from back.src.entity.event import Event
 from back.src.entity.ingredient import Ingredient, IngredientType
+from back.src.interactor.sessions import Sessions
 from back.test.support import AppTest
 
 STATS = "/stats?session_key=s1"
 EVENTS = "/events?session_key=s1"
 HOUR = "/events/ingredient-of-the-hour?session_key=s1"
 BINGO = "/bingo?session_key=s1"
-POLLED = (STATS, "/stats", EVENTS, HOUR, BINGO)
+POLLED = (STATS, "/stats", EVENTS, HOUR, BINGO, "/sessions/by-key?session_key=s1", "/sessions/1/members")
 
 
 class RevalidationTest(AppTest):
@@ -102,6 +103,43 @@ class RevalidationTest(AppTest):
                 after = self.poll(address, before.headers["ETag"])
                 self.assertEqual(after.status_code, 200)
                 self.assertNotEqual(after.json, before.json)
+
+    def test_what_a_co_host_may_do_is_answered_anew_once_they_are_appointed_and_dismissed(self):
+        Sessions().join(self.ben, self.session)
+        db.session.commit()
+        co_host = f"/sessions/{self.session.id}/co-hosts/{self.ben.id}"
+        addresses = ("/sessions/by-key?session_key=s1", STATS)
+
+        def may_manage(address: str) -> bool:
+            answer = self.poll(address, tags.get(address), bearer=self.as_ben)
+            self.assertEqual(answer.status_code, 200, address)
+            tags[address] = answer.headers["ETag"]
+            return (
+                answer.json["may_manage"] if "by-key" in address else answer.json["places"][0]["session"]["may_manage"]
+            )
+
+        tags: dict[str, str] = {}
+        self.assertEqual([may_manage(address) for address in addresses], [False, False])
+        self.call("PUT", co_host, self.ana)
+        self.assertEqual([may_manage(address) for address in addresses], [True, True])
+        self.call("DELETE", co_host, self.ana)
+        self.assertEqual([may_manage(address) for address in addresses], [False, False])
+
+    def test_a_dismissed_co_hosts_next_poll_is_refused_whatever_they_hold(self):
+        Sessions().join(self.ben, self.session)
+        db.session.commit()
+        co_host = f"/sessions/{self.session.id}/co-hosts/{self.ben.id}"
+        self.call("PUT", co_host, self.ana)
+        for path in ("guests", "members"):
+            with self.subTest(path):
+                self.call("PUT", co_host, self.ana)
+                address = f"/sessions/{self.session.id}/{path}"
+                held = self.poll(address, bearer=self.as_ben).headers["ETag"]
+                self.assertEqual(self.poll(address, held, bearer=self.as_ben).status_code, 304)
+
+                self.call("DELETE", co_host, self.ana)
+
+                self.assertEqual(self.poll(address, held, bearer=self.as_ben).status_code, 403)
 
     def test_work_committed_early_counts_as_a_change(self):
         tag = self.tag(STATS)

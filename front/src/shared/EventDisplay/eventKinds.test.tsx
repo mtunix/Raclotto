@@ -1,6 +1,6 @@
 import type { EventDto } from "../../api/generated/model";
 import { sessionEvent, tradeData } from "../../lib/api/__fixtures__/sessionEvents";
-import { eventMessage, eventOutcome, isAnnouncedOnce, isNoticed, noticeMessage, tradedPanOf } from "./eventKinds";
+import { eventIcon, eventMessage, eventOutcome, isAnnouncedOnce, isNoticed, noticeMessage, tradedPanOf } from "./eventKinds";
 
 const t = (key: string, options?: Record<string, unknown>) => (options ? `${key} ${JSON.stringify(options)}` : key);
 
@@ -27,6 +27,10 @@ describe("the announcement", () => {
         ["a golden pan", promised, 'events.types.golden_pan.message {"name":"Ada"}'],
         ["a cheese strike", strike, 'events.types.cheese_strike.message {"count":15}'],
         ["a round", round, 'events.round.message {"name":"Ada","count":2}'],
+        [
+            "a greeting from another table", sessionEvent("cheer", { greeting: "enjoy_your_meal", user_name: "Ada", session_name: "Kitchen" }),
+            'events.cheer.message {"name":"Ada","place":"Kitchen","greeting":"events.cheer.greetings.enjoy_your_meal"}',
+        ],
         ["a bingo", bingo, 'events.bingo.message {"names":["Ada","Ben"],"pan":9}'],
     ])("of %s is in the UI's words", (_, event, message) => {
         expect(eventMessage(event, t)).toBe(message);
@@ -53,6 +57,13 @@ describe("the announcement", () => {
         for (const event of unreadable) {
             expect([eventMessage(event, t), eventOutcome(event, t), noticeMessage(event, t)]).toEqual(Array(3).fill("events.unknown.message"));
         }
+    });
+
+    it("is the generic one for a type that came with an update since the page was opened", () => {
+        const newer = { ...promised, event_type: "from_an_update" } as unknown as EventDto;
+
+        expect([eventMessage(newer, t), eventOutcome(newer, t), noticeMessage(newer, t, 1)]).toEqual(Array(3).fill("events.unknown.message"));
+        expect([eventIcon(newer) !== undefined, isAnnouncedOnce(newer), isNoticed(newer), tradedPanOf(newer, 1)]).toEqual([true, false, true, undefined]);
     });
 
     it("reads in German and English through the real translations, plural and all", async () => {

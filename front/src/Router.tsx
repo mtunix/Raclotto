@@ -33,6 +33,11 @@ export const RaclottoRouter = createBrowserRouter([
                 errorElement: <ErrorPage/>,
             },
             {
+                path: "tv",
+                lazy: lazyPage(async () => (await import("./features/display/TvView")).TvView),
+                errorElement: <ErrorPage/>,
+            },
+            {
                 path: "rules",
                 lazy: lazyPage(async () => (await import("./shared/Rules/RulesView")).RulesView),
                 errorElement: <ErrorPage/>,

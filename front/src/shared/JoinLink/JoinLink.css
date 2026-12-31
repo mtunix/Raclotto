@@ -17,6 +17,13 @@
     font-size: var(--rc-font-size-xs);
 }
 
+/* Read off a screen and typed. */
+.join-qr-link-whole {
+    font-size: var(--rc-font-size-md);
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
 /* An icon on a phone, a square target; the label stays as the button's name. */
 @media (width <= 767px) {
     .join-link-button {
