@@ -274,6 +274,25 @@ describe('nothing arrives twice', () => {
         }
     });
 
+    it('fetches the kitchen at once when the connection is back', async () => {
+        const connection = loseTheAnswer([]);
+        const dialog = await open('kitchen.fromSuggestions');
+        tick(dialog, 'potatoes');
+        // The clock stands still, so no retry of its own comes first.
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+            const passed = () => act(async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); });
+            await passed();
+            expect(dialog.getByText('kitchen.maybeArrived kitchen.reloading kitchen.reloadNoAnswer')).toBeInTheDocument();
+            connection.back();
+            await passed();
+            expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeEnabled();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('asks again for a name the kitchen had already, once an answer got lost', async () => {
         stock = [inKitchen('Mais', 1)];
         const connection = loseTheAnswer(['Mais']);
