@@ -251,7 +251,7 @@ export const useImportIngredients = <TError = ErrorType<ErrorResponseDto>>(
   }
 }
 /**
- * @summary Mark an ingredient available again; it has to be checked for allergens anew.
+ * @summary Mark an ingredient available again; whether it is checked for allergens stays as it was.
  */
 export const refillIngredient = (
     refillIngredientBody: RefillIngredientBody,
@@ -276,7 +276,7 @@ export const getRefillIngredientMutationKey = () => [`/ingredients/refill`] as c
 export type RefillIngredientMutationResult = NonNullable<Awaited<ReturnType<typeof refillIngredient>>>
 
 /**
- * @summary Mark an ingredient available again; it has to be checked for allergens anew.
+ * @summary Mark an ingredient available again; whether it is checked for allergens stays as it was.
  */
 export const useRefillIngredient = <TError = ErrorType<ErrorResponseDto>>(
    options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof refillIngredient>>, TError, Key, RefillIngredientBody, Awaited<ReturnType<typeof refillIngredient>>> & { swrKey?: string }, }

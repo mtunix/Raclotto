@@ -203,18 +203,26 @@ class TestSettleCheck(unittest.TestCase):
         self.assertEqual(settled, changes)
         return voids
 
-    def test_another_name_allergen_or_a_refill_voids_it(self):
+    def test_another_name_or_allergen_voids_it(self):
         self.assertTrue(self.voided({"name": "Pesto"}))
         for allergen in SUBSTANCES:
             with self.subTest(allergen):
                 self.assertTrue(self.voided({allergen: True}))
                 self.assertTrue(self.voided({allergen: False}, **{allergen: True}))
-        self.assertTrue(self.voided({"available": True}, available=False))
 
     def test_anything_else_keeps_it(self):
         self.assertFalse(self.voided({"spicy": 2, "sweet": True, "type": 2}))
         self.assertFalse(self.voided({"name": "Leek", "nuts": False, "available": True}))
         self.assertFalse(self.voided({"available": False}))
+
+    def test_a_refill_keeps_it_but_is_another_package(self):
+        for checked in (True, False):
+            with self.subTest(checked=checked):
+                settled = settle_check(
+                    {"available": True}, ingredient("vegan", available=False, allergens_checked=checked)
+                )
+                self.assertNotIn("allergens_checked", settled)
+                self.assertIn("label_since", settled)
 
     def test_a_name_stored_before_names_were_cleaned_is_no_other_one(self):
         self.assertFalse(self.voided({"name": "Käse"}, name=" Ka\u0308\u200bse "))

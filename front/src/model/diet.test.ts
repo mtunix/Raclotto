@@ -1,5 +1,5 @@
 import { ingredient, me } from "../lib/api/__fixtures__/backendResponses";
-import { ALLERGENS, CATEGORIES, DEFAULT_DIET_PREFERENCES, normalizeDiet, toggleDietPreference } from "./diet";
+import { ALLERGENS, avoidsAllergen, CATEGORIES, DEFAULT_DIET_PREFERENCES, normalizeDiet, toggleDietPreference } from "./diet";
 
 const diet = (meat: boolean, vegetarian: boolean, vegan: boolean, fish = false) => ({
     meat,
@@ -56,6 +56,11 @@ describe("toggleDietPreference", () => {
             DEFAULT_DIET_PREFERENCES,
         );
     });
+});
+
+it.each(ALLERGENS)("counts whoever doesn't tolerate %s as avoiding an allergen, but nobody for the category they eat", (allergen) => {
+    expect(avoidsAllergen(DEFAULT_DIET_PREFERENCES)).toBe(false);
+    expect(avoidsAllergen({ ...DEFAULT_DIET_PREFERENCES, [allergen]: false })).toBe(true);
 });
 
 it("knows every allergen the backend has, on an ingredient and on a user alike", () => {

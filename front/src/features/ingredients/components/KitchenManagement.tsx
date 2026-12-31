@@ -27,6 +27,7 @@ import "../../../shared/MainScreen/MainScreen.css";
 import "./KitchenManagement.css";
 import { useCurrentSession } from "../../../shared/currentSession";
 import { displayName } from "../../../shared/displayName";
+import { useAvoidsAllergen } from "../../../shared/useAvoidsAllergen";
 
 type Segment = "ingredients" | "sauces" | "prepTypes";
 
@@ -37,6 +38,7 @@ export function KitchenManagement() {
     const { t } = useTranslation();
     const session = useCurrentSession();
     const sessionKey = session.key;
+    const avoidsAllergen = useAvoidsAllergen();
     const [activeSegment, setActiveSegment] = useState<Segment>('ingredients');
     const wide = Grid.useBreakpoint().xl ?? false;
     const [editingIngredient, setEditingIngredient] = useState<IngredientForUserDto | null>(null);
@@ -76,7 +78,7 @@ export function KitchenManagement() {
         hadDialogRef.current = dialog !== null;
     }, [dialog]);
 
-    const unchecked = toReview(ingredients).length;
+    const unchecked = avoidsAllergen ? toReview(ingredients).length : 0;
     // The form follows the list, which someone else's edit changes under it.
     const edited = ingredients.find((ingredient) => ingredient.id === editingIngredient?.id) ?? editingIngredient;
 

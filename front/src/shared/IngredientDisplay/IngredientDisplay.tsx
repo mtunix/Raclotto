@@ -15,7 +15,7 @@ interface IngredientDisplayProps {
     variant?: "card" | "badge" | "compact";
     showTags?: boolean;
     showIcon?: boolean;
-    /** Tag it while nobody has checked it for allergens; for where someone can. */
+    /** Tag it while nobody has checked it for allergens; for whoever avoids one, where they can check it. */
     showUnchecked?: boolean;
 }
 

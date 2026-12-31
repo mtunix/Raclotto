@@ -15,6 +15,7 @@ import { PanActionsMenu } from "./PanActionsMenu";
 import { PanPhotoButton } from "./PanPhotoButton";
 import { RollSessionModals } from "../../generation/RollSessionModals";
 import { useRollSession } from "../../generation/rollSession";
+import { useAvoidsAllergen } from "../../../shared/useAvoidsAllergen";
 import { usePanPages } from "../usePanPages";
 import { useHistoryFilters } from "../useHistoryFilters";
 import { ratePan } from "../../rating/ratePan";
@@ -40,6 +41,7 @@ export function HistoryView() {
     const session = useCurrentSession();
     const sessionKey = session.key;
     const currentUser = useAuthStore((state) => state.user);
+    const avoidsAllergen = useAvoidsAllergen();
     const [cloningPanId, setCloningPanId] = useState<number | null>(null);
     const [cloneConfirmVisible, setCloneConfirmVisible] = useState(false);
     // The reason a copy failed, which can name several ingredients; too much for a toast.
@@ -205,7 +207,9 @@ export function HistoryView() {
                 onCancel={handleCloneCancel}
                 title={t("history.cloneConfirmTitle")}
                 message={
-                    t("history.cloneConfirmMessage")
+                    avoidsAllergen
+                        ? `${t("history.cloneConfirmMessage")} ${t("history.cloneConfirmAllergens")}`
+                        : t("history.cloneConfirmMessage")
                 }
             />
 

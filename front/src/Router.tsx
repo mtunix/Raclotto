@@ -1,4 +1,4 @@
-import {createBrowserRouter, Navigate} from "react-router";
+import {createBrowserRouter, Navigate, ScrollRestoration} from "react-router";
 import ErrorPage from "./shared/ErrorPage/ErrorPage";
 import {lazyPage} from "./shared/ErrorPage/lazyPage";
 import App from "./App";
@@ -12,7 +12,9 @@ import {LoadingPage} from "./shared/Loading/Loading";
 export const RaclottoRouter = createBrowserRouter([
     {
         path: "/",
-        element: <App/>,
+        // Another page starts at its top, Back returns to where one was. A change of the query keeps the place only with
+        // `preventScrollReset`.
+        element: <><ScrollRestoration/><App/></>,
         errorElement: <ErrorPage/>,
         // Shown while the first page's code loads; the feature pages are split out of the main bundle.
         hydrateFallbackElement: <LoadingPage/>,

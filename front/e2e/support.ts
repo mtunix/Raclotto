@@ -47,11 +47,11 @@ export async function login(page: Page, name: string, password: string) {
 }
 
 /** Signs the page in as somebody new, for a test whose pans or pictures the shared admin's pages mustn't show. */
-export async function signInAsSomebodyNew(page: Page) {
+export async function signInAsSomebodyNew(page: Page, diet: Record<string, boolean> = {}) {
   await page.goto("/");
   const { token: invite } = await (await api(page)).post<{ token: string }>("/invites", undefined);
   const name = `Guest ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const response = await page.request.post("/api/auth/register", { data: { token: invite, name, password: "end-to-end-password" } });
+  const response = await page.request.post("/api/auth/register", { data: { token: invite, name, password: "end-to-end-password", ...diet } });
   expect(response.ok(), await response.text()).toBeTruthy();
   const { token, user } = (await response.json()) as { token: string; user: { id: number } };
   // From the next page on, before the app reads it.

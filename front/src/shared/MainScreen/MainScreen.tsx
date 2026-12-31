@@ -34,6 +34,7 @@ export function MainScreen() {
     const { game, tells } = useHeldBingo(sessionKey, data);
     const events = useEventsOnceDrawn(data).filter(tells);
     const onDashboard = location.pathname.endsWith("/dashboard");
+    const onGenerate = location.pathname.endsWith("/generate");
     const told = useToldEvents(events, onDashboard);
     useEventToasts(sessionKey, told);
 
@@ -79,7 +80,7 @@ export function MainScreen() {
                 <EventDisplay
                     events={told}
                     onDismiss={handleDismissEvent}
-                    onShowPan={(panId) => void navigate(`/${session.id}/generate?pan=${panId}`)}
+                    onShowPan={(panId) => void navigate(`/${session.id}/generate?pan=${panId}`, { preventScrollReset: onGenerate })}
                     onShowPrivately={onDashboard ? () => void navigate(`/${session.id}/history`) : undefined}
                 />
                 {title !== undefined && <PageHeader title={title} />}

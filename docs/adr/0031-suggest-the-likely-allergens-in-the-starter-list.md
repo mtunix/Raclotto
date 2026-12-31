@@ -1,6 +1,6 @@
 # Suggest the likely allergens in the starter list
 
-- Status: accepted
+- Status: accepted; who is told that they arrive unchecked narrowed by [0034](0034-take-what-the-form-says-for-a-check.md)
 - Date: 2026-12-31
 
 ## Context

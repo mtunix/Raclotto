@@ -60,6 +60,12 @@ export const DEFAULT_DIET_PREFERENCES: DietPreferences = {
     shellfish: true,
 };
 
+/**
+ * Whether somebody with this diet avoids an allergen; only they hear of checks (ADR 0034). What they may eat the backend
+ * says.
+ */
+export const avoidsAllergen = (diet: Record<Allergen, boolean>): boolean => ALLERGENS.some((allergen) => !diet[allergen]);
+
 /** The diet among a user's fields. */
 export function dietOf(user: DietPreferences): DietPreferences {
     const diet = { ...DEFAULT_DIET_PREFERENCES };

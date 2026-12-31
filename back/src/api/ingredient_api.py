@@ -168,7 +168,7 @@ class IngredientApi(BaseApi):
     )
     @require_auth
     def refill_ingredient(self, body: RefillIngredientBody) -> IngredientDto:
-        """Mark an ingredient available again; it has to be checked for allergens anew."""
+        """Mark an ingredient available again; whether it is checked for allergens stays as it was."""
         ingredient = self._ingredient(body.id)
         IngredientCatalog().set_available(get_current_user(), ingredient, True)
         return IngredientDto.model_validate(ingredient)

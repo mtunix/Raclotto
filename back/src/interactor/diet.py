@@ -13,7 +13,7 @@ Two different vocabularies meet here:
   omnivore may not). The allergen flags (``SUBSTANCES``) mean "tolerates".
 * An ingredient belongs to exactly one category (meat, vegetarian, vegan or
   fish) and its allergen flags mean "contains". A flag that is off says
-  nothing until ``allergens_checked``: someone read the label for all of them.
+  nothing until ``allergens_checked``: someone said it of all of them, in the ingredient's form or the review.
   So whoever avoids an allergen gets only checked ingredients (ADR 0014).
 
 Besides, a user may leave out single ingredients they don't like (ADR 0027). That only ever takes an ingredient
@@ -183,7 +183,8 @@ def settle_check(
 ) -> dict[str, Any]:
     """``changes`` to an ingredient (None: a new one) with what they do to its check and its ``label_since``.
 
-    Another name, another allergen or a refill voids the check: the label someone read may not be this one's.
+    Another name or another allergen voids the check: the label someone read may not be this one's. A refill doesn't,
+    though it may be another package: only a pan from before it isn't handed to whoever avoids an allergen (ADR 0034).
     A check the changes state themselves stands only if it says what it is based on: every allergen of a new
     ingredient, the ``label_version`` of a stored one. ``CheckRefused`` without that, or if the stored version is
     another by now: the check would cover a package, a name or a finding that person never saw.
@@ -206,6 +207,7 @@ def settle_check(
     withdrawn = settled.get("allergens_checked") is False and ingredient.allergens_checked
     if another_label or refilled or withdrawn:
         settled["label_since"] = utc_now()
+    if another_label:
         settled.setdefault("allergens_checked", False)
     return settled
 

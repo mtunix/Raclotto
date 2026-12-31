@@ -49,6 +49,7 @@ function inSession(): SessionDto {
         children: [
             { index: true, element: <p>home</p> },
             { path: 'dashboard', element: <p>big screen</p> },
+            { path: 'generate', element: <p>roll</p> },
             { path: 'history', element: <p>pans</p> },
             { path: 'settings', element: <p>form</p> },
         ],
@@ -396,17 +397,18 @@ describe('the notice about new allergens', () => {
     });
 });
 
-it("leads whoever a round got a pan to that pan", async () => {
+it.each([['history', false], ['generate', true]])("leads whoever a round got a pan to that pan, from %s", async (page, staysPut) => {
     const round = sessionEvent('round', { round_id: 'round', user_name: 'Ada', count: 1, pans: [{ user_id: 5, pan_id: 70 }] });
     useAuthStore.setState({ user: { ...me, id: 5 } });
     pendingEvents = [round];
     const current = inSession();
-    const { router } = renderRoutes(routes, `/${current.id}`, { sharedCache: true });
+    const { router } = renderRoutes(routes, `/${current.id}/${page}`, { sharedCache: true });
 
     expect(await screen.findByText('events.round.ready')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'events.round.show' }));
 
     await waitFor(() => expect(router.state.location).toMatchObject({ pathname: `/${current.id}/generate`, search: '?pan=70' }));
+    expect(router.state.preventScrollReset).toBe(staysPut);
 });
 
 it("puts older rounds away with the one dismissed, so the notice changes", async () => {

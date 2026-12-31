@@ -5,6 +5,7 @@ import type { ImportedIngredient, IngredientForUserDto, IngredientType } from ".
 import { type AddBlock, type AddNotice, useAddSeveral } from "../addSeveral";
 import { ingredientsNamed, isChosen, MAX_LISTED, readNameList, withoutTicks } from "../nameList";
 import { starterGroups, starterIngredient, type StarterKey } from "../starterList";
+import { useAvoidsAllergen } from "../../../shared/useAvoidsAllergen";
 import { NameListForm, type NameListDraft } from "./NameListForm";
 import { StarterPicker } from "./StarterPicker";
 import "./AddSeveralModal.css";
@@ -44,11 +45,12 @@ function said(notice: AddNotice | null, block: AddBlock | null) {
 }
 
 /**
- * Adds many ingredients in one request, so all of them or none. They arrive unchecked, and it ends with the offer to
- * review them.
+ * Adds many ingredients in one request, so all of them or none. They arrive unchecked: whoever avoids an allergen hears
+ * so, and is offered to review them at the end.
  */
 export function AddSeveralModal({ ingredients, sessionKey, source: initialSource, type, onClose, onReview }: AddSeveralModalProps) {
     const { t } = useTranslation();
+    const avoidsAllergen = useAvoidsAllergen();
     const statusId = useId();
     const [source, setSource] = useState(initialSource);
     const [picked, setPicked] = useState<ReadonlySet<StarterKey>>(() => new Set());
@@ -87,7 +89,9 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
 
     // The review goes by the kitchen's list, which is fetched again after the import.
     const arrived = added !== null && ingredients.some(({ id }) => added.includes(id));
-    const footer = added ? (
+    const footer = added && !avoidsAllergen ? (
+        <Button type="primary" onClick={onClose}>{t("common.close")}</Button>
+    ) : added ? (
         <>
             <Button onClick={onClose}>{t("kitchen.later")}</Button>
             <Button type="primary" loading={!arrived} onClick={onReview}>
@@ -147,6 +151,7 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
 
 function Added({ count, suggested }: { count: number; suggested: boolean }) {
     const { t } = useTranslation();
+    const avoidsAllergen = useAvoidsAllergen();
     const textRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -157,7 +162,7 @@ function Added({ count, suggested }: { count: number; suggested: boolean }) {
     return (
         <div ref={textRef} tabIndex={-1} className="add-several-done">
             <p className="add-several-done-title">{t("kitchen.added", { count })}</p>
-            <p>{suggested ? t("kitchen.addedSuggestionsHint") : t("kitchen.addedHint")}</p>
+            {avoidsAllergen && <p>{suggested ? t("kitchen.addedSuggestionsHint") : t("kitchen.addedHint")}</p>}
         </div>
     );
 }
