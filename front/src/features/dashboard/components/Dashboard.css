@@ -57,8 +57,14 @@
     text-align: center;
 }
 
+/* antd moves it onto the screen, up to the very edge: this keeps it off that. */
+.dashboard-tv-popover {
+    padding-inline: 12px;
+}
+
+/* Beside it on the narrowest phone: that padding and the popover's own. */
 .dashboard-tv-hint {
-    max-width: 300px;
+    max-width: min(300px, 100vw - 48px);
 }
 
 .dashboard-tv-hint > p {

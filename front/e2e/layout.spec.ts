@@ -42,6 +42,26 @@ for (const width of [320, 390]) {
   });
 }
 
+test("the way onto a TV opens a few pixels off a phone's edges, from a toolbar of one row where it fits", async ({ page }) => {
+  const session = await createSession(page);
+  for (const width of [320, 390, 430]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto(`/${session.id}/dashboard`);
+    const button = page.getByRole("button", { name: t("display.onTv") });
+    await button.click();
+    const hint = page.locator(".ant-popover-container");
+    await expect(hint).toBeInViewport();
+    // It grows as it opens, and is narrower until then.
+    await page.locator(".ant-popover").evaluate((popover) => Promise.all(popover.getAnimations({ subtree: true }).map(({ finished }) => finished)));
+    const { x, width: wide } = (await hint.boundingBox())!;
+    expect.soft(x, `left at ${width}px`).toBeGreaterThanOrEqual(8);
+    expect.soft(width - x - wide, `right at ${width}px`).toBeGreaterThanOrEqual(8);
+    const scopes = (await page.locator(".dashboard-toolbar .ant-segmented").boundingBox())!;
+    const oneRow = (await button.boundingBox())!.y < scopes.y + scopes.height;
+    expect(oneRow, `one row at ${width}px`).toBe(width >= 390);
+  }
+});
+
 test("a long name on a printed bingo card starts with its first word and ends with a whole line", async ({ page }) => {
   // As wide as the text on A4. Printing answers nothing, so the sheet stays.
   await page.setViewportSize({ width: 718, height: 1000 });

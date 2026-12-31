@@ -12,7 +12,8 @@ export function ShowOnTvButton({ sessionId }: { sessionId: number }) {
     return (
         <Popover
             trigger="click"
-            placement="bottomRight"
+            placement="bottom"
+            classNames={{ root: "dashboard-tv-popover" }}
             content={
                 <div className="dashboard-tv-hint">
                     <p>{t("display.hint", { address: tvAddress() })}</p>
