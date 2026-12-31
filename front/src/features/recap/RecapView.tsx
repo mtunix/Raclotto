@@ -19,6 +19,7 @@ import { LoadingPage } from "../../shared/Loading/Loading";
 import { PanCardPhoto } from "../../shared/PanCard/PanCardPhoto";
 import { PanPhotoButton } from "../history/components/PanPhotoButton";
 import { RecapImageButtons } from "./RecapImageButtons";
+import { FROM_RECAP } from "./story/openedFrom";
 import "./RecapView.css";
 import { EmptyState } from "../../shared/EmptyState/EmptyState";
 import { PanIcon } from "../../shared/icons/DomainIcons";
@@ -172,7 +173,7 @@ export function RecapView() {
             />
 
             {recap.participants.some(({ user, pan_count }) => user.id === me && pan_count > 0) && (
-                <Button type="primary" size="large" icon={<PlayCircleOutlined />} className="recap-mine" onClick={() => navigate(`/recap/${sessionKey}/me`)}>
+                <Button type="primary" size="large" icon={<PlayCircleOutlined />} className="recap-mine" onClick={() => navigate(`/recap/${sessionKey}/me`, { state: FROM_RECAP })}>
                     {t("myRecap.open")}
                 </Button>
             )}

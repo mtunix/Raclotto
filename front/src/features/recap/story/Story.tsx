@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeftOutlined, ArrowRightOutlined, CaretRightOutlined, CheckOutlined, CloseOutlined, PauseOutlined, PictureOutlined, UnorderedListOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { usePrefersDark } from "../../../AppTheme";
@@ -23,6 +23,8 @@ interface StoryProps {
     chapters: Chapter[];
     /** Something lies over it. */
     covered: boolean;
+    /** The click in the text that led back here, whose button is gone and the focus with it. */
+    cameBack: { detail: number } | null;
     onShowAll: () => void;
     onImage: () => void;
     /** Back to where it was opened. */
@@ -30,7 +32,7 @@ interface StoryProps {
 }
 
 /** A personal recap as a story: one card after the other, over the whole page. */
-export function Story({ recap, chapters, covered, onShowAll, onImage, onClose }: StoryProps) {
+export function Story({ recap, chapters, covered, cameBack, onShowAll, onImage, onClose }: StoryProps) {
     const { t } = useTranslation();
     // By its kind: a recap that comes in anew may have a chapter more before it.
     const [kind, setKind] = useState<ChapterKind>("opening");
@@ -38,13 +40,18 @@ export function Story({ recap, chapters, covered, onShowAll, onImage, onClose }:
     const chapter = chapters[at];
     const isLast = at === chapters.length - 1;
     const turn = (by: 1 | -1) => setKind(chapters[Math.min(chapters.length - 1, Math.max(0, at + by))].kind);
-    const { stage, still, turning, moving, paused, togglePause } = useStory({ card: chapter.kind, isLast, covered, turn, close: onClose });
+    const { stage, still, turning, moving, paused, scrolls, focusFor, togglePause } = useStory({ card: chapter.kind, isLast, covered, turn, close: onClose });
     const nextRef = useRef<HTMLButtonElement>(null);
-    const startAgain = () => {
+    const startAgain = (event: MouseEvent) => {
         setKind(chapters[0].kind);
         // The button leaves with its card, and must not take the focus along.
-        nextRef.current?.focus();
+        focusFor(event, nextRef.current);
     };
+    const showAllRef = useRef<HTMLButtonElement>(null);
+    const takeFocus = useEffectEvent(() => {
+        if (cameBack) focusFor(cameBack, showAllRef.current);
+    });
+    useEffect(() => takeFocus(), []);
     const { sheetRef, sceneryFor } = useScenery(chapters, at);
     // On a low screen a card is higher than its place and scrolls; the next one starts at its top.
     const scrollerRef = useRef<HTMLDivElement>(null);
@@ -72,12 +79,12 @@ export function Story({ recap, chapters, covered, onShowAll, onImage, onClose }:
                     <div className={styles.segments} aria-hidden>
                         {chapters.map((each, index) => (
                             <span key={each.kind} className={styles.segment} data-done={index < at || (index === at && !turning) || undefined}>
-                                {index === at && turning && <span className={styles.passing} style={{ animationDuration: `${TURN_MS}ms`, animationPlayState: moving ? "running" : "paused" }} />}
+                                {index === at && turning && <span key={scrolls} className={styles.passing} style={{ animationDuration: `${TURN_MS}ms`, animationPlayState: moving ? "running" : "paused" }} />}
                             </span>
                         ))}
                     </div>
                     <div className={styles.controls}>
-                        <button type="button" className={styles.textButton} onClick={onShowAll}><UnorderedListOutlined aria-hidden />{t("myRecap.showAll")}</button>
+                        <button ref={showAllRef} type="button" className={styles.textButton} onClick={onShowAll}><UnorderedListOutlined aria-hidden />{t("myRecap.showAll")}</button>
                         <span className={styles.space} />
                         {!still && (
                             <button type="button" className={styles.iconButton} aria-label={paused ? t("myRecap.play") : t("myRecap.pause")} onClick={togglePause}>

@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type FocusEvent, type PointerEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type FocusEvent, type PointerEvent, type TouchEvent as ReactTouchEvent } from "react";
 import { usePrefersReducedMotion } from "../../../AppTheme";
 
 /** How long a card stays before the next comes by itself (Story.module.css). */
@@ -14,11 +14,13 @@ function subscribeToVisibility(onChange: () => void) {
     return () => document.removeEventListener("visibilitychange", onChange);
 }
 
+const onControl = (target: EventTarget) => target instanceof Element && target.closest("button, a") !== null;
+
 interface StoryOptions {
     /** What names the card shown; another one gets its whole time. */
     card: string;
     isLast: boolean;
-    /** Something lies over the story: it waits, and the keys aren't meant for it. */
+    /** Something lies over the story, and the keys aren't meant for it. */
     covered: boolean;
     turn: (by: 1 | -1) => void;
     close: () => void;
@@ -26,8 +28,9 @@ interface StoryOptions {
 
 /**
  * How a story of cards goes on: by a tap on either half, a swipe, the arrow keys, or by itself. It waits while it is
- * paused, covered, touched, focused by keyboard, or on a page nobody sees, and goes on with the time that was left. For
- * whoever asked for less motion nothing turns by itself. `stage` goes onto the element the cards are on.
+ * paused, touched, focused by keyboard, or on a page nobody sees, and goes on with the time that was left, or with all of
+ * it once the card was scrolled, which `scrolls` counts. For whoever asked for less motion nothing turns by itself. `stage`
+ * goes onto the element the cards are on.
  */
 export function useStory({ card, isLast, covered, turn, close }: StoryOptions) {
     const still = usePrefersReducedMotion();
@@ -35,13 +38,14 @@ export function useStory({ card, isLast, covered, turn, close }: StoryOptions) {
     const [paused, setPaused] = useState(false);
     const [touched, setTouched] = useState(false);
     const [focused, setFocused] = useState(false);
+    const [scrolls, setScrolls] = useState(0);
     const turning = !still && !isLast;
-    const moving = turning && !paused && !hidden && !touched && !focused && !covered;
+    const moving = turning && !paused && !hidden && !touched && !focused;
 
     const leftRef = useRef(TURN_MS);
     useEffect(() => {
         leftRef.current = TURN_MS;
-    }, [card]);
+    }, [card, scrolls]);
     const next = useEffectEvent(() => turn(1));
     useEffect(() => {
         if (!moving) return undefined;
@@ -51,7 +55,7 @@ export function useStory({ card, isLast, covered, turn, close }: StoryOptions) {
             clearTimeout(timer);
             leftRef.current = Math.max(0, leftRef.current - (performance.now() - since));
         };
-    }, [moving, card]);
+    }, [moving, card, scrolls]);
 
     const onKey = useEffectEvent((event: KeyboardEvent) => {
         if (covered || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -66,10 +70,43 @@ export function useStory({ card, isLast, covered, turn, close }: StoryOptions) {
     }, []);
 
     const downRef = useRef<{ x: number; y: number; at: number } | null>(null);
+    /** What stops listening for the end of the touches; none while no finger is on the story. */
+    const fingersRef = useRef<AbortController | null>(null);
+    const ownFocusRef = useRef<{ byKeyboard: boolean } | null>(null);
+    const letGo = () => {
+        downRef.current = null;
+        // Fingers are gone only when their touches end: a pointer is cancelled while its finger still scrolls.
+        if (!fingersRef.current) setTouched(false);
+    };
+    const onTouchStart = ({ target: touchedAt, touches }: ReactTouchEvent<HTMLElement>) => {
+        const target = touchedAt as HTMLElement;
+        if (!onControl(target)) setTouched(true);
+        if (touches.length === 1 || !fingersRef.current) {
+            fingersRef.current?.abort();
+            fingersRef.current = new AbortController();
+        }
+        const { signal } = fingersRef.current;
+        const onEnd = (event: TouchEvent) => {
+            if (event.touches.length > 0) return;
+            fingersRef.current?.abort();
+            fingersRef.current = null;
+            setTouched(false);
+        };
+        // At the target itself: a tap takes its card off the page before the touch ends, and from there nothing bubbles.
+        target.addEventListener("touchend", onEnd, { signal });
+        target.addEventListener("touchcancel", onEnd, { signal });
+    };
+    /** Moves the focus, which counts as the keyboard's only if the click that asked for it came from there. */
+    const focusFor = (click: { detail: number }, element: HTMLElement | null) => {
+        ownFocusRef.current = { byKeyboard: click.detail === 0 };
+        element?.focus();
+        ownFocusRef.current = null;
+    };
+
     const stage = {
         onPointerDown: (event: PointerEvent<HTMLElement>) => {
             // A button does what it says, and nothing else.
-            if (!event.isPrimary || event.button > 0 || (event.target as Element).closest("button, a")) return;
+            if (!event.isPrimary || event.button > 0 || onControl(event.target)) return;
             downRef.current = { x: event.clientX, y: event.clientY, at: performance.now() };
             setTouched(true);
         },
@@ -85,16 +122,17 @@ export function useStory({ card, isLast, covered, turn, close }: StoryOptions) {
                 turn(event.clientX < left + width / 2 ? -1 : 1);
             }
         },
-        // The browser scrolls instead, or the finger left.
-        onPointerCancel: letGo,
+        // The browser scrolls instead.
+        onPointerCancel: () => {
+            letGo();
+            setScrolls((count) => count + 1);
+        },
         onPointerLeave: letGo,
-        onFocus: (event: FocusEvent<HTMLElement>) => setFocused(event.target.matches(":focus-visible")),
+        onTouchStart,
+        // Browsers disagree on whether a focus set by code is visible.
+        onFocus: (event: FocusEvent<HTMLElement>) => setFocused(ownFocusRef.current?.byKeyboard ?? event.target.matches(":focus-visible")),
         onBlur: () => setFocused(false),
     };
-    function letGo() {
-        downRef.current = null;
-        setTouched(false);
-    }
 
-    return { stage, still, turning, moving, paused, togglePause: () => setPaused(!paused) };
+    return { stage, still, turning, moving, paused, scrolls, focusFor, togglePause: () => setPaused(!paused) };
 }

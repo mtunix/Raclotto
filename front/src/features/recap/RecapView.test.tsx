@@ -6,6 +6,7 @@ import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { currentPath, renderRoutes, settle, setViewportWidth } from '../../testUtils';
 import { RecapView } from './RecapView';
+import { FROM_RECAP } from './story/openedFrom';
 
 let fake: FakeTransport;
 let previous: Transport;
@@ -129,9 +130,11 @@ it('drops a photo that was removed meanwhile when the user comes back, and keeps
 it('leads whoever rolled there to their own evening, and nobody else', async () => {
     const [ada, ...others] = sessionRecap.participants;
     useAuthStore.setState({ user: { ...me, id: ada.user.id } });
-    const { unmount } = renderRecap({ ...sessionRecap, participants: [{ ...ada, pan_count: 1 }, ...others] });
+    const { router, unmount } = renderRecap({ ...sessionRecap, participants: [{ ...ada, pan_count: 1 }, ...others] });
     fireEvent.click(await screen.findByRole('button', { name: /myRecap\.open/ }));
     await waitFor(() => expect(currentPath()).toBe(`/recap/${sessionRecap.session.key}/me`));
+    // By which closing knows to go back here.
+    expect(router.state.location.state).toEqual(FROM_RECAP);
     unmount();
 
     renderRecap({ ...sessionRecap, participants: [{ ...ada, pan_count: 0 }, ...others] });
