@@ -19,6 +19,7 @@ from back.src.auth.jwt import generate_token
 from back.src.auth.throttle import (
     MAX_WRONG_CODES,
     MAX_WRONG_LINKS,
+    CheerLimit,
     DisplayLimit,
     GenerationLimit,
     LoginThrottle,
@@ -179,6 +180,7 @@ class AppTest(unittest.TestCase):
         self.app.extensions["link_throttle"] = LoginThrottle(MAX_WRONG_LINKS)
         self.app.extensions["generation_limit"] = GenerationLimit()
         self.app.extensions["photo_limit"] = PhotoLimit()
+        self.app.extensions["cheer_limit"] = CheerLimit()
         self.app.extensions["display_limit"] = DisplayLimit()
         self.app.extensions["pairing_throttle"] = LoginThrottle(MAX_WRONG_CODES)
         self.client = self.app.test_client()

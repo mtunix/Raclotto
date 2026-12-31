@@ -9,7 +9,7 @@ ingredients from the session's catalog, filtered by their diet, then rates what 
 avoids an allergen gets only what someone at the table has checked for allergens; the app knows no
 more than what the table entered. Rolling
 earns XP and levels, rolling and rating earn achievements, and session events such as a pan swap
-keep the table moving. Beside the rolls the table can play bingo with its ingredients, on the phone or on paper. When the session's creator ends it, everyone gets a recap of the evening;
+keep the table moving. Beside the rolls the table can play bingo with its ingredients, on the phone or on paper. When whoever manages the session ends it, everyone gets a recap of the evening;
 the rules are in the app under Rules. Guests join a session by its link or QR code with just a name and can keep the account later;
 full accounts are created by invite link. Ingredient catalogs can
 be exported and imported, and profile pictures can be generated with Google's image model.
@@ -39,7 +39,8 @@ demo answers only on this machine. Your own database is never touched.
 
 `.env.example` lists every variable; copy it to `.env` to set any. Set `RACLOTTO_ADMIN_PASSWORD`
 there to get an `admin` user on the first start, who can then invite others. A session can be
-renamed, closed, reopened or deleted only by its creator or an admin, and only admins change the
+renamed, closed and reopened only by its creator, an admin or members they let manage it too under
+Settings → Session, and deleted only by its creator or an admin. Only admins change the
 global settings. An admin grants or revokes admin for other users under Settings → Admins; nobody
 changes their own, so there is always an admin left.
 

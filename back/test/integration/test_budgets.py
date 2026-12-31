@@ -201,10 +201,10 @@ class RollBudgetTest(BudgetTest):
         self.switch_events_off()
 
         # Everybody draws all there is, so that chance doesn't unlock now more, now less.
-        # Then it is 34 for each, and one or none for who comes first.
+        # Then it is 35 for each, one of them for what they leave out, and one or none for who comes first.
         full = replace(FULLER, fills=3, sauces=1)
 
-        self.assert_no_growth(self.round(self.evening(full), 3), self.round(self.evening(full), 9), allowed=34 * 6 + 2)
+        self.assert_no_growth(self.round(self.evening(full), 3), self.round(self.evening(full), 9), allowed=35 * 6 + 2)
 
     def test_a_bingo_game_adds_little_to_a_roll_and_a_round(self):
         self.switch_events_off()
@@ -244,6 +244,7 @@ class ReadBudgetTest(BudgetTest):
         "/pans?limit=20": 17,
         "/pans/filters": 15,
         # Polled, like the dashboard; what a poll costs that finds nothing new is in `test_revalidation.py`.
+        "/sessions/by-key": 8,
         "/events": 8,
         "/events/ingredient-of-the-hour": 9,
         "/ingredients": 7,
@@ -251,12 +252,12 @@ class ReadBudgetTest(BudgetTest):
         "/sessions/recap/me": 20,
     }
 
-    def read(self, path: str, evening: Evening) -> Cost:
+    def read(self, path: str, evening: Evening, viewer: int | None = None) -> Cost:
         address, _, page = path.partition("?")
         query = {} if address == "/achievements" else dict(evening.key)
         if page:
             query["limit"] = page.removeprefix("limit=")
-        return self.asked("GET", address, evening.host, query=query)
+        return self.asked("GET", address, viewer or evening.host, query=query)
 
     def test_an_answer_takes_no_more_statements_in_a_fuller_evening(self):
         small, full = self.evening(SMALL), self.evening(FULLER)
@@ -266,6 +267,15 @@ class ReadBudgetTest(BudgetTest):
                 statements = self.read(path, full).statements
                 self.assert_no_growth(self.read(path, small).statements, statements)
                 self.assert_at_most(ceiling, statements)
+
+    def test_whoever_created_nothing_asks_once_more_what_they_manage(self):
+        evening = self.evening(FULLER)
+
+        for path in ("/stats", "/pans", "/sessions/by-key"):
+            with self.subTest(path):
+                host, member = (self.read(path, evening, viewer).statements for viewer in evening.member_ids[:2])
+                self.assert_no_growth(host, member, allowed=1)
+                self.assert_at_most(self.CEILINGS[path], member)
 
     def test_a_trade_somebody_may_still_make_takes_a_few_more_to_judge(self):
         evening = self.evening(SMALL)
@@ -329,6 +339,16 @@ class ReadBudgetTest(BudgetTest):
         self.assert_no_growth(few.statements, many.statements)
         self.assert_at_most(10, many.statements)
 
+    def test_a_sessions_members_take_no_more_statements_for_more_of_them(self):
+        few, many = (
+            self.asked("GET", f"/sessions/{evening.session_id}/members", evening.host)
+            for evening in (self.evening(SMALL), self.evening(FULLER))
+        )
+
+        self.assertEqual((len(few.answer), len(many.answer)), (SMALL.members, FULLER.members))
+        self.assert_no_growth(few.statements, many.statements)
+        self.assert_at_most(10, many.statements)
+
     def test_a_bingo_game_takes_no_more_statements_for_more_cards_and_winners(self):
         for path in ("/bingo", "/bingo/cards"):
             with self.subTest(path):
@@ -356,8 +376,8 @@ class ReadBudgetTest(BudgetTest):
 
     def test_the_dashboard_of_all_time_takes_no_more_statements_for_more_evenings(self):
         # It shows ten pans, so fewer to begin with.
-        small = self.asked("GET", "/stats", self.evening(replace(SMALL, evenings_before=0)).host)
-        full = self.asked("GET", "/stats", self.evening(FULLER).host)
+        small = self.asked("GET", "/stats", self.evening(replace(SMALL, evenings_before=0)).member_ids[1])
+        full = self.asked("GET", "/stats", self.evening(FULLER).member_ids[1])
 
         self.assert_no_growth(small.statements, full.statements)
         self.assert_at_most(22, full.statements)

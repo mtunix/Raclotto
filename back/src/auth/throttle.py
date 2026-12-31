@@ -18,8 +18,9 @@ can't overshoot the limit; one that fails gives its place back, so only pictures
     limit.take(key)             # None, and the generation counts; or how long until one may start
     limit.give_back(key)        # the generation failed
 
-The photo limit counts each user's uploads of pan photos the same way, the display limit each network's new displays.
-The pairing throttle counts wrong pairing codes for the user who types them and for their network (ADR 0026).
+The photo limit counts each user's uploads of pan photos the same way, the cheer limit each session's greetings to the
+other sessions of its party, whoever sends them, the display limit each network's new displays. The pairing throttle
+counts wrong pairing codes for the user who types them and for their network (ADR 0026).
 
 All live in memory, which fits the single waitress process; a restart forgets them.
 """
@@ -39,6 +40,8 @@ MAX_GENERATIONS = 5
 GENERATION_WINDOW = timedelta(hours=1)
 MAX_PHOTOS = 30
 PHOTO_WINDOW = timedelta(hours=1)
+MAX_CHEERS = 1
+CHEER_WINDOW = timedelta(seconds=15)
 # A waiting screen takes one every five minutes; several may stand behind one address.
 MAX_DISPLAYS = 40
 MAX_WRONG_CODES = 20
@@ -151,6 +154,17 @@ class PhotoLimit(SlidingWindow):
         super().__init__(max_photos, window, clock, sweep_above)
 
 
+class CheerLimit(SlidingWindow):
+    def __init__(
+        self,
+        max_cheers: int = MAX_CHEERS,
+        window: timedelta = CHEER_WINDOW,
+        clock: Callable[[], datetime] = datetime.now,
+        sweep_above: int = SWEEP_ABOVE,
+    ):
+        super().__init__(max_cheers, window, clock, sweep_above)
+
+
 class DisplayLimit(SlidingWindow):
     def __init__(
         self,
@@ -194,6 +208,12 @@ def generation_limit() -> GenerationLimit:
 def photo_limit() -> PhotoLimit:
     """The current app's limit on pan photos, made on first use."""
     limit: PhotoLimit = current_app.extensions.setdefault("photo_limit", PhotoLimit())
+    return limit
+
+
+def cheer_limit() -> CheerLimit:
+    """The current app's limit on cheers, made on first use."""
+    limit: CheerLimit = current_app.extensions.setdefault("cheer_limit", CheerLimit())
     return limit
 
 

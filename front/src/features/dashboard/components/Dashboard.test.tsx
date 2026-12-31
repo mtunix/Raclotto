@@ -14,7 +14,7 @@ import {
   stats,
 } from "../../../lib/api/__fixtures__/backendResponses";
 import { sessionEvent, tradeData } from "../../../lib/api/__fixtures__/sessionEvents";
-import type { GetStatsParams, PanDto, SessionDto, StatsDto } from "../../../api/generated/model";
+import type { BingoGameDto, GetStatsParams, PanDto, SessionDto, StatsDto } from "../../../api/generated/model";
 import { FakeTransport } from "../../../lib/api/fakeTransport";
 import { setViewportWidth } from "../../../testUtils";
 import { setTransport, type Transport } from "../../../lib/api/transport";
@@ -53,13 +53,15 @@ afterEach(() => {
 
 const swrCache = new Map();
 
-function inSession(session: SessionDto) {
+function inSession(session: SessionDto, game?: BingoGameDto | null) {
   return (
-    <SWRConfig value={{ provider: () => swrCache, dedupingInterval: 0 }}>
-      <CurrentSessionProvider session={session}>
-        <Dashboard />
-      </CurrentSessionProvider>
-    </SWRConfig>
+    <MemoryRouter>
+      <SWRConfig value={{ provider: () => swrCache, dedupingInterval: 0 }}>
+        <CurrentSessionProvider session={session}>
+          <BingoContext value={game}><Dashboard /></BingoContext>
+        </CurrentSessionProvider>
+      </SWRConfig>
+    </MemoryRouter>
   );
 }
 
@@ -78,7 +80,7 @@ const tile = (title: string) =>
 describe("the session's live view", () => {
   it("shows how the session's bingo stands, which the party has none of", async () => {
     current = partySession;
-    render(<MemoryRouter><BingoContext value={bingo.game}>{inSession(current)}</BingoContext></MemoryRouter>);
+    render(inSession(current, bingo.game));
 
     const bingoCard = within(card("bingo.title"));
     expect(bingoCard.getByRole("link", { name: "bingo.toGame" })).toHaveAttribute("href", `/${partySession.id}/bingo`);
@@ -294,6 +296,30 @@ it("pans and ingredients the old API left without a name show as unnamed", async
   await waitFor(() => expect(screen.getAllByText("common.unnamed").length).toBeGreaterThanOrEqual(2));
   fireEvent.click(screen.getByText("dashboard.usage"));
   await waitFor(() => expect(screen.getAllByText("common.unnamed").length).toBeGreaterThanOrEqual(3));
+});
+
+describe("a greeting", () => {
+  it("is offered in the party's view only", async () => {
+    current = { ...partySession, may_cheer: true, party: { id: 1, sessions: [kitchen, { ...garden, active: true }] } };
+    renderDashboard();
+    await screen.findByText("dashboard.tonight");
+    expect(screen.queryByText("cheers.title")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("dashboard.party"));
+
+    expect(await screen.findByText("cheers.title")).toBeInTheDocument();
+  });
+
+  it("from another table shows on the dashboard itself while that fills the screen, where the page's notice doesn't", async () => {
+    fake.on("GET", "/events", [sessionEvent("cheer", { greeting: "cheers", user_name: "Ines", session_name: "Garden" })]);
+    renderDashboard();
+    await screen.findByText("dashboard.tonight");
+    expect(screen.queryByText(/^events\.cheer/)).not.toBeInTheDocument();
+
+    fill(document.querySelector(".dashboard"));
+
+    expect(await screen.findByText(/^events\.cheer\.message/)).toBeInTheDocument();
+  });
 });
 
 it("keeps the screen on while it fills it", async () => {
@@ -713,7 +739,7 @@ describe("on a paired screen", () => {
 
   it("shows the session without links, anything to close or copy, or whoever is signed in to the browser", async () => {
     useAuthStore.setState({ user });
-    renderOnDisplay({ ...session, created_by_user_id: user.id });
+    renderOnDisplay({ ...session, may_manage: false });
 
     expect(await screen.findByText(`${stats.standings[0].xp} XP`)).toBeInTheDocument();
     expect(screen.getByText("bingo.title")).toBeInTheDocument();
@@ -722,6 +748,29 @@ describe("on a paired screen", () => {
     expect(document.querySelector(".dashboard-standing-me")).toBeNull();
     expect(screen.queryAllByRole("link")).toEqual([]);
     expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("shows a greeting to its table, from its stats, but none that went to another of the party", async () => {
+    const greeting = (session_id: number, user_name: string) => ({
+      ...sessionEvent("cheer", { greeting: "cheers", user_name, session_name: "Garden" }), id: 900 + session_id, session_id,
+    });
+    const here = { ...partySession, may_cheer: false };
+    const elsewhere = greeting(here.id + 1, "Ines");
+    fake.on("GET", "/stats", { ...partyStats, events: [elsewhere] });
+    const { unmount } = renderOnDisplay(here);
+    fireEvent.click(await screen.findByText("dashboard.party"));
+    await waitFor(() => expect(within(feed()).getByText(/^events\.cheer/)).toBeInTheDocument());
+    const notice = () => document.querySelector(".event-notice");
+    expect(notice()).toBeNull();
+    expect(screen.queryByText("cheers.title")).toBeNull();
+    unmount();
+
+    fake.on("GET", "/stats", { ...partyStats, events: [elsewhere, greeting(here.id, "Ben")] });
+    renderOnDisplay(here);
+
+    await waitFor(() => expect(notice()).toHaveTextContent(/^events\.cheer/));
+    expect(within(notice() as HTMLElement).queryByRole("button")).toBeNull();
+    expect(fake.last("GET", "/events")).toBeUndefined();
   });
 
   it("names the one session it shows, or lets somebody choose the party, but never all time", async () => {
@@ -804,13 +853,12 @@ describe("the way onto a TV", () => {
   const offer = () => screen.queryByRole("button", { name: "display.onTv" });
 
   it.each([
-    ["is offered to whoever manages the session", { created_by_user_id: me.id }, true],
-    ["is not offered to others", { created_by_user_id: me.id + 1 }, false],
-    ["is not offered for a closed session, which pairs none", { created_by_user_id: me.id, active: false }, false],
+    ["is offered to whoever manages the session", { may_manage: true }, true],
+    ["is not offered to others", { may_manage: false }, false],
+    ["is not offered for a closed session, which pairs none", { may_manage: true, active: false }, false],
   ])("%s", async (_, change, offered) => {
-    useAuthStore.setState({ user: { ...me, is_admin: false } });
     current = { ...session, ...change };
-    render(<MemoryRouter>{inSession(current)}</MemoryRouter>);
+    render(inSession(current));
     await screen.findByText("dashboard.tonight");
 
     expect(offer() !== null).toBe(offered);

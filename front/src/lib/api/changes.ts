@@ -21,6 +21,7 @@ import {
     getGetMyRecapKey,
     getGetSessionRecapKey,
     getListSeatedGuestsKey,
+    getListSessionMembersKey,
     getListSessionsKey,
 } from "../../api/generated/endpoints/sessions/sessions";
 import { getGetStatsKey } from "../../api/generated/endpoints/stats/stats";
@@ -53,6 +54,8 @@ export type Change =
     | { type: "profileChanged"; userId: number }
     /** What they eat or tolerate, which every session's ingredients are marked and counted by. */
     | { type: "dietChanged" }
+    /** What they leave out of their pans in the session, which its ingredients are marked and counted by for them. */
+    | { type: "leftOutChanged"; sessionKey: string }
     | { type: "candidatePictureChosen"; userId: number }
     | { type: "catalogChanged"; sessionKey: string }
     | { type: "preparationTypesChanged"; sessionKey: string }
@@ -63,11 +66,17 @@ export type Change =
     /** Created or reactivated: every session list shows it from now on. */
     | { type: "sessionOpened" }
     | { type: "sessionRenamed"; sessionKey: string }
+    /** Somebody was let manage the session too, or no longer; maybe the user themselves, who stepped down. */
+    | { type: "coHostsChanged"; sessionId: number; sessionKey: string }
+    /** The poll of the session told of a change somebody else made: its name, its party, or what the user may do. */
+    | { type: "sessionChangedElsewhere" }
     | { type: "sessionClosed"; sessionKey: string }
     /** Sessions linked into a party or taken out of one; every session of the party before and after. */
     | { type: "partyChanged"; sessionKeys: string[] }
     /** A screen paired with the session, or unpaired. */
     | { type: "displaysChanged"; sessionKey: string }
+    /** A greeting went out to another table of the party, whose dashboard tells of it. */
+    | { type: "cheerSent" }
     /** A guest set a password; generating pictures is theirs now. */
     | { type: "accountClaimed" };
 
@@ -170,7 +179,7 @@ function refetches(change: Change): Promise<unknown>[] {
                 byPath(getGetStatsKey()[0]),
             ];
         case "guestSeated":
-            return [sessionFigures(), swr(getListSeatedGuestsKey(change.sessionId))];
+            return [sessionFigures(), swr(getListSeatedGuestsKey(change.sessionId)), swr(getListSessionMembersKey(change.sessionId))];
         case "panRated": {
             const people = new Set([change.pan.user_id, ...(change.raterId === null ? [] : [change.raterId])]);
             return [
@@ -208,6 +217,12 @@ function refetches(change: Change): Promise<unknown>[] {
                     getGetIngredientOfTheHourKey({ session_key: "" })[0],
                 ),
             ];
+        case "leftOutChanged":
+            return [
+                swr(getListIngredientsKey({ session_key: change.sessionKey })),
+                swr(getGetAvailableCountsKey({ session_key: change.sessionKey })),
+                swr(getGetIngredientOfTheHourKey({ session_key: change.sessionKey })),
+            ];
         case "candidatePictureChosen":
             return [swr(getGetProfilePictureHistoryKey(change.userId))];
         case "catalogChanged":
@@ -235,6 +250,11 @@ function refetches(change: Change): Promise<unknown>[] {
             return [byPath(getListSessionsKey()[0])];
         case "sessionRenamed":
             return theSession(change.sessionKey);
+        case "coHostsChanged":
+            return [swr(getListSessionMembersKey(change.sessionId)), ...theSession(change.sessionKey), panLists()];
+        case "sessionChangedElsewhere":
+            // Whoever manages the session may remove its pans' photos.
+            return [byPath(getListSessionsKey()[0]), panLists()];
         case "sessionClosed":
             return [...theSession(change.sessionKey), sessionFigures()];
         case "partyChanged":
@@ -245,6 +265,8 @@ function refetches(change: Change): Promise<unknown>[] {
             ];
         case "displaysChanged":
             return [swr(getListDisplaysKey({ session_key: change.sessionKey }))];
+        case "cheerSent":
+            return [byPath(getGetStatsKey()[0])];
         case "accountClaimed":
             return [swr(getGetImageGenerationKey())];
     }

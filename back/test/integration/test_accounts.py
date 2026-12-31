@@ -386,6 +386,29 @@ class SeatTest(AccountsTest):
         for manager in (ben, self.ana, admin):
             self.assertEqual(self.seat(manager, session=elsewhere, same_person=True), oma)
 
+    def assert_not_reached(self, manager: User, name: str) -> None:
+        with self.assertRaises(AccountError) as raised:
+            self.seat(manager, name, same_person=True)
+        self.assertEqual(raised.exception.kind, AccountError.Kind.TAKEN)
+
+    def test_a_co_host_corrects_whoever_is_seated_there_and_nobody_elsewhere(self):
+        ben = self.accounts.create_user("ben", None, "correct horse")
+        elsewhere = self.make_session("s2", creator=self.ana)
+        oma, opa = self.seat(self.ana), self.seat(self.ana, "opa", elsewhere)
+        self.accounts._sessions.join(ben, self.session)
+        self.assert_not_reached(ben, "oma")
+
+        self.accounts._sessions.appoint_co_host(ben, self.session)
+
+        self.refused(AccountError.Kind.SEATED_BEFORE, self.seat, ben, "oma")
+        self.assertEqual(self.seat(ben, "oma", diet={"egg": False}, same_person=True), oma)
+        self.assertEqual(Diet.of(oma), Diet(meat=True, nuts=False, egg=False))
+        self.assert_not_reached(ben, "opa")
+        self.assertEqual(Diet.of(opa), Diet(meat=True, nuts=False))
+
+        self.accounts._sessions.dismiss_co_host(ben, self.session)
+        self.assert_not_reached(ben, "oma")
+
     def test_a_taken_name_and_a_closed_session_seat_no_one(self):
         self.refused(AccountError.Kind.TAKEN, self.accounts.seat, self.ana, self.session, "ana", self.DIET)
         self.session.active = False

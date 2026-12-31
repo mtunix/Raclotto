@@ -37,7 +37,8 @@ beforeEach(async () => {
     fake = new FakeTransport()
         .on('GET', '/auth/me', me)
         .on('GET', '/sessions', () => listed)
-        .on('GET', '/invites', () => invites);
+        .on('GET', '/invites', () => invites)
+        .on('GET', `/sessions/${session.id}/members`, []);
     previous = setTransport(fake);
     useAuthStore.setState({ user: me });
 });
@@ -166,13 +167,13 @@ describe('session settings', () => {
         expect(fake.last('POST', '/sessions/close')?.body).toEqual({ key: session.key });
     });
 
-    it("leaves renaming and ending to the session's creator", async () => {
-        useAuthStore.setState({ user: { ...me, id: me.id + 1 } });
+    it("leaves renaming and ending to whoever manages the session", async () => {
+        listed = [{ ...session, may_manage: false }];
         await renderSettings();
         await openTab('settings.sessionSettings');
         const panel = screen.getByRole('tabpanel');
 
-        expect(await within(panel).findByText('settings.onlyCreatorManages')).toBeInTheDocument();
+        expect(await within(panel).findByText('settings.onlyManagersManage')).toBeInTheDocument();
         expect(within(panel).getByPlaceholderText('common.enterName')).toBeDisabled();
         expect(within(panel).queryByText('session.endSession')).not.toBeInTheDocument();
         expect(button('settings.export', panel)).toBeEnabled();
@@ -458,10 +459,10 @@ describe('the way from the dashboard to the code of a screen', () => {
     });
 
     it('shows no screens to somebody who does not manage the session', async () => {
-        useAuthStore.setState({ user: { ...me, is_admin: false, id: me.id + 1 } });
+        listed = [{ ...session, may_manage: false }];
         open();
 
-        expect(await screen.findByText('settings.onlyCreatorManages')).toBeInTheDocument();
+        expect(await screen.findByText('settings.onlyManagersManage')).toBeInTheDocument();
         expect(screen.queryByText('display.screens')).not.toBeInTheDocument();
         expect(fake.last('GET', '/displays')).toBeUndefined();
     });

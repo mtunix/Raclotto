@@ -1,6 +1,7 @@
 import {
   AchievementKey,
   ApiErrorCode,
+  CheerBodyGreeting,
   EventType,
   FrameOptionDtoSeason,
   IngredientTrait,
@@ -79,6 +80,7 @@ const serverTexts = {
     `achievements.${key}.description`,
   ]),
   events: Object.values(EventType).flatMap((type) => [`events.types.${type}.name`, `events.types.${type}.message`]),
+  "events.cheer.greetings": Object.values(CheerBodyGreeting).map((greeting) => `events.cheer.greetings.${greeting}`),
   traits: Object.values(IngredientTrait).map((trait) => `traits.${trait}`),
   apiError: [...Object.values(ApiErrorCode).map((code) => `apiError.${code}`), "apiError.unknown"],
   "frame.style": Object.values(UserSummaryDtoBorderStyle).map((style) => `frame.style.${style}`),

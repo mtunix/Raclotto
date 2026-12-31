@@ -5,7 +5,7 @@ There were none before. Like the earlier revisions, it leaves a table alone wher
 create_all already has it.
 
 Revision ID: 5008285bb0df
-Revises: 29c429301a68
+Revises: 6ace4b2dbeaa
 Create Date: 2026-12-31
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "5008285bb0df"
-down_revision: str | None = "29c429301a68"
+down_revision: str | None = "6ace4b2dbeaa"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

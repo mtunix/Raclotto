@@ -1,18 +1,8 @@
-import type { MeDto, PanDto, PartyDto, SessionDto } from "../api/generated/model";
+import type { MeDto, PanDto, PartyDto } from "../api/generated/model";
 
-/**
- * Rename, close, reactivate, delete, configure events, take out of its party, roll a round, seat a guest, start a bingo game, print
- * its cards and pair a screen: the session's creator or an admin, as the backend decides (interactor/permissions.py); views only hide what it would refuse.
- * Linking two sessions into a party takes managing both.
- */
-export function canManageSession(user: MeDto | null, session: Pick<SessionDto, "created_by_user_id"> | null): boolean {
-  if (!user || !session) return false;
-  return user.is_admin || session.created_by_user_id === user.id;
-}
-
-/** Configure a party's shared events: whoever may manage every session in it. */
-export function canManageParty(user: MeDto | null, party: PartyDto | null): boolean {
-  return party !== null && party.sessions.every((session) => canManageSession(user, session));
+/** Configure a party's shared events: whoever may manage every session in it, each of which says so itself (`may_manage`). */
+export function canManageParty(party: PartyDto | null): boolean {
+  return party !== null && party.sessions.every((session) => session.may_manage);
 }
 
 /** Delete a pan, with its ratings: its author alone, not even an admin. */
@@ -25,10 +15,9 @@ export function canPhotographPan(user: MeDto | null, pan: Pick<PanDto, "user_id"
   return user !== null && pan.user_id === user.id && pan.session_active;
 }
 
-/** Remove a pan's photo: its author, the session's creator or an admin, in a closed session too. */
-export function canRemovePhoto(user: MeDto | null, pan: Pick<PanDto, "user_id" | "session_creator_id" | "photo">): boolean {
-  if (!user || pan.photo === null) return false;
-  return user.is_admin || pan.user_id === user.id || pan.session_creator_id === user.id;
+/** Remove a pan's photo, if it has one: its author or whoever manages its session, in a closed session too. */
+export function canRemovePhoto(pan: Pick<PanDto, "may_remove_photo" | "photo">): boolean {
+  return pan.photo !== null && pan.may_remove_photo;
 }
 
 /** See who is an admin: admins only. */

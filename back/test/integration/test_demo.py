@@ -121,7 +121,7 @@ class DemoTest(unittest.TestCase):
         self.assertTrue(dashboard.top_rated)
         self.assertTrue(dashboard.most_used)
         self.assertTrue(
-            {"round", "pan_swap", "twin_pan", "ingredient_of_the_hour"}
+            {"round", "pan_swap", "twin_pan", "ingredient_of_the_hour", "cheer"}
             <= {event.event_type for event in dashboard.events}
         )
         self.assertTrue(Stats().of(ALL_TIME).leaderboard)

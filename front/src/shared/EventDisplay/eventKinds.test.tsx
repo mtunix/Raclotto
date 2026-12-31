@@ -27,6 +27,10 @@ describe("the announcement", () => {
         ["a golden pan", promised, 'events.types.golden_pan.message {"name":"Ada"}'],
         ["a cheese strike", strike, 'events.types.cheese_strike.message {"count":15}'],
         ["a round", round, 'events.round.message {"name":"Ada","count":2}'],
+        [
+            "a greeting from another table", sessionEvent("cheer", { greeting: "enjoy_your_meal", user_name: "Ada", session_name: "Kitchen" }),
+            'events.cheer.message {"name":"Ada","place":"Kitchen","greeting":"events.cheer.greetings.enjoy_your_meal"}',
+        ],
         ["a bingo", bingo, 'events.bingo.message {"names":["Ada","Ben"],"pan":9}'],
     ])("of %s is in the UI's words", (_, event, message) => {
         expect(eventMessage(event, t)).toBe(message);

@@ -17,10 +17,23 @@ The session's unique, generated identifier; the API addresses a session by it (`
 and so does the recap's URL. The app's other session URLs use the numeric id.
 
 **Creator**:
-The user who created a session; it is theirs to rename, close, reactivate, delete and configure
-events for. A session without a creator can only be managed by an admin.
-Code: `created_by_user_id`, `Permissions.manage_session`.
+The user who created a session. They manage it, and with the admins alone delete it and choose its co-hosts. A session
+without a creator is managed by admins and the co-hosts they choose.
+Code: `created_by_user_id`, `Permissions.delete_session` / `appoint_co_hosts`, `SessionDto.may_delete`.
 _Avoid_: owner, host
+
+**Co-host**:
+A member the creator or an admin lets manage the session too, until they are dismissed or step down. Never a seated guest,
+who has no phone.
+Code: `user_sessions.co_host`, `Sessions.appoint_co_host` / `dismiss_co_host`, `CoHostsCard`. UI: "manages it too",
+"verwaltet mit".
+_Avoid_: "Mitgastgeber", moderator
+
+**Managing a session**:
+Renaming, closing and reactivating it, linking it into a party and taking it out, configuring its events, rolling rounds,
+seating guests and stating their diet anew, running its bingo and removing its pans' photos. Its creator, its co-hosts
+and admins may.
+Code: `Permissions.manage_session`, `SessionDto.may_manage`.
 
 **Active / closed**:
 A session is active until it is closed; a closed session is inactive and can be reactivated.
@@ -41,6 +54,13 @@ Code: `Party`, `PartyDto`, `Parties` (`link`, `unlink`), `Permissions.link_sessi
 `linkSessions` / `unlinkSession`. UI: on the dashboard its sessions are its places
 (`Place`, `PlaceDto`); the party view tags each pan and event with its place.
 _Avoid_: group, event (that is the announcement below)
+
+**Cheer**:
+One of four fixed greetings that a member of an active session sends to another active session of its party, at most one
+per sending session every 15 seconds. That table hears it by an event, which names the sender and their session.
+Code: `Cheers`, `Greeting`, `CheerLimit`, `Permissions.cheer`, `sendCheer`, `CheersCard`, `CheerNotice`.
+UI: "Ruf rüber" / "Call over".
+_Avoid_: message, chat
 
 **Participant**:
 A user who belongs to a session. A user becomes a member the first time they roll a pan there;
@@ -121,9 +141,9 @@ Code: `available`, `deleteIngredient`, `refillIngredient`. UI: "Unavailable", "M
 "Make available again".
 
 **Drawable**:
-An ingredient a roll may draw: available and named. For a user, also one their diet allows. The
-counts a roll view shows, the ingredient of the hour and the "eat every …" achievements use the
-same pool.
+An ingredient a roll may draw: available and named. For a user, also one their diet allows
+and they haven't left out. The counts a roll view shows, the ingredient of the hour and the "eat
+every …" achievements use the same pool.
 Code: `Drawable` (`of_type`, `counts`).
 
 **Ingredient type**:
@@ -191,6 +211,13 @@ An ingredient fits when none of its category or allergen flags is one the diet l
 whoever avoids an allergen, when it is checked.
 Code: `Diet` (`allows`, `ingredient_filter`, `tolerates`, `awaits_check`), the same flags on `User`. UI: "All OK to Snack".
 
+**Left out**:
+A single ingredient a user doesn't like and so never draws, in the one session it belongs to. Taste, not allergy: it
+only ever takes an ingredient away, and what is about allergens never looks at it. A hand-picked pan may still have
+it. Only the user themself is ever told.
+Code: `LeftOut`, `LeftOutIngredient`, `Diet.left_out`, `IngredientForUserDto.left_out`. UI: "Not for me".
+_Avoid_: excluded, disliked, intolerance (see Diet)
+
 ## Pans and rolls
 
 **Pan**:
@@ -202,7 +229,7 @@ _Avoid_: dish, plate, result
 
 **Pan photo**:
 A photo of the real pan, added by its author; at most one per pan. Kept without its metadata and served at a
-public address like a profile picture, which it is not. Its author, the session's creator or an admin may
+public address like a profile picture, which it is not. Its author or whoever manages the session may
 remove it, also once the session is closed.
 Code: `PanPhotos`, `Pan.photo_key`, `PanDto.photo`. UI: "Photo of the pan".
 _Avoid_: pan picture, image
@@ -270,8 +297,8 @@ full line of five: across, down or diagonally. All cards that get there with the
 Code: `BingoCard`, `BingoCardDto`, `takeBingoCard`, `listBingoCards`.
 
 **Label**:
-An ingredient name on bingo cards, frozen when the game starts: one that a member's diet allows and a roll could draw then. One no roll
-can draw any more is shown as run out.
+An ingredient name on bingo cards, frozen when the game starts: one that a member's diet allows and a roll could draw then,
+also if they left it out. One no roll can draw any more is shown as run out.
 Code: `StoredLabel`, `Cell.ran_out`.
 
 **Mark**:
@@ -367,14 +394,15 @@ An achievement its holder loses again when the evaluator no longer finds it earn
 An announcement to a session's table that fires on a fact; each user can dismiss it for themselves.
 Most only announce something; a golden pan and a cheese strike last (`LASTING_EVENT_TYPES`), until someone
 rolls the pan or the time is up, or until the type is switched off.
-A trade, a strike, a round, a bingo and twin pans end by the clock (`ends_at`), the last three once they are no news any more.
+A trade, a strike, a round, a bingo, a cheer and twin pans end by the clock (`ends_at`), the last four once they are no news any more.
 What it says beside its message depends on its type; one the app no longer knows is told as `unknown`.
 Code: `Event`, `EventDto`, `EventType`, `Events`, `event_data.py`, `eventKinds.tsx`.
 _Avoid_: notification
 
 **Label warning**:
 An event only one person sees: somebody added an allergen they avoid to an ingredient of a pan they got in the last
-three hours, or were told to take in a trade. For somebody without a phone it goes to the session's creator, or to the admins if it has none. No config
+three hours, or were told to take in a trade. For somebody without a phone it goes to the session's creator
+and co-hosts, or to the admins if it has none of them. No config
 switches it off, and it stays until it is dismissed. Taking the allergen off again doesn't take it back.
 Code: `LabelWarnings`, `Event.only_for_user_id`, event type `allergen_added`, `allergenWarnings`.
 _Avoid_: allergen notice (that tells an old account of allergens the app has learned)
@@ -411,7 +439,7 @@ What a pan swap and a sauce roulette announce: two people hand each other food. 
 in the other's pan, also when only sauces change hands, for whoever avoids an allergen from a package whose label
 hasn't changed since the pan was rolled. A pan is traded only once, by either event, and not at all if it is from
 before its author last deleted a pan in the session: that one may still be on their plate. Phones announce it for 10 minutes, and only while all of this still holds and
-both pans are their authors' newest. Nobody is told why a trade didn't happen or is over. The stored pans stay as
+both pans are their authors' newest; what one of them leaves out only afterwards doesn't end it. Nobody is told why a trade didn't happen or is over. The stored pans stay as
 rolled.
 Code: `trade_between`, `standing`, `ends_at`, `useCurrentEvents`, `Diet.allows_from`.
 
@@ -447,7 +475,7 @@ A config's cooldown in minutes. Code: `frequency_minutes`. UI: "Shortest pause".
 
 **Event config**:
 Whether an event type is enabled, and its frequency. The global config (an admin's) applies unless
-the session has its own (the creator's), which overrides it. For a shared event type, a party's
+the session has its own (set by whoever manages it), which overrides it. For a shared event type, a party's
 config (whoever manages every session in it) overrides both in each of its sessions.
 Code: `EventConfig` (`session_id` and `party_id` null for global), `EventConfigDto`,
 `savePartyEventConfig`. UI: "Global Default", "Party events", "Set for the whole party".

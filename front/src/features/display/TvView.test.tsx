@@ -3,10 +3,12 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { mutate } from "swr";
 import type { DisplayStateDto, SessionDto } from "../../api/generated/model";
 import { getGetStatsKey } from "../../api/generated/endpoints/stats/stats";
+import { useAuthStore } from "../../AuthSlice";
 import i18n from "../../i18n";
 import {
     bingo,
     ingredientOfTheHour,
+    loginResult,
     newDisplay,
     pairedDisplay,
     session,
@@ -263,4 +265,16 @@ it("asks for the feed at once when a poll brings a win at bingo", async () => {
     await pass(0.1);
 
     expect(asked()).toBe(before + 1);
+});
+
+it("asks for nothing but what a display may, also where somebody is signed in", async () => {
+    useAuthStore.setState({ token: loginResult.token, user: loginResult.user, userId: loginResult.user.id, isAuthenticated: true });
+    await open();
+    await pair(pairedDisplay);
+    await pass(31);
+
+    expect(new Set(fake.requests.map(({ path }) => path))).toEqual(
+        new Set(["/displays", "/displays/me", "/stats", "/bingo", "/events/ingredient-of-the-hour"]),
+    );
+    act(() => useAuthStore.getState().logout());
 });

@@ -15,8 +15,10 @@ from back.src.entity.event import Event
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.bingo import Bingo
+from back.src.interactor.cheers import Cheers
 from back.src.interactor.diet import SUBSTANCES
 from back.src.interactor.displays import CODE_LIFE, Displays
+from back.src.interactor.left_out import LeftOut
 from back.src.interactor.parties import Parties
 from back.src.interactor.sessions import Sessions
 from back.test.support import AppTest
@@ -164,17 +166,55 @@ def _parts(rule: str) -> list[str]:
     return [*parts, current]
 
 
+def _permissions_in(answer: Any) -> list[tuple[str, Any]]:
+    """Every field of an answer, however deep, that says what the viewer may do."""
+    if isinstance(answer, list):
+        return [found for part in answer for found in _permissions_in(part)]
+    if not isinstance(answer, dict):
+        return []
+    own = [(name, value) for name, value in answer.items() if name.startswith("may_")]
+    return own + [found for part in answer.values() for found in _permissions_in(part)]
+
+
 class WhatADisplaySeesTest(DisplayTest):
     def test_the_dashboard_of_its_session_without_the_names_of_all_time(self):
         potato = self.make_ingredient(self.session, "Potato")
         self.make_pan(self.ana, self.session, [potato])
-        for_a_user = self.call("GET", "/stats", self.ana, query={"session_key": "s1"}).json
+        # Somebody who isn't in the session may do as little there as a display.
+        for_a_user = self.call("GET", "/stats", self.ben, query={"session_key": "s1"}).json
 
         stats = self.ask(self.paired(), "/stats?session_key=s1").json
 
         self.assertTrue(for_a_user["leaderboard"])
         self.assertEqual(stats, {**for_a_user, "leaderboard": []})
         self.assertEqual([pan["author"]["name"] for pan in stats["pans"]], ["ana"])
+
+    def test_it_may_do_nothing_whoever_paired_it_and_whoever_has_its_number(self):
+        potato = self.make_ingredient(self.session, "Potato")
+        self.make_pan(self.ana, self.session, [potato])
+        self.make_pan(self.ana, self.other, [self.make_ingredient(self.other, "Leek")])
+        for session in (self.session, self.other):
+            Sessions().join(self.ana, session)
+        self.ana.is_admin = True
+        party = Parties().link(self.session, self.other)
+        db.session.commit()
+        token = self.paired(by=self.ana)
+        self.assertEqual(db.session.query(Display).one().id, self.ana.id)
+
+        addresses = ["/displays/me", f"/stats?party_id={party.id}", *RevalidationTest.POLLED]
+        answers = {address: self.ask(token, address).json for address in addresses}
+
+        for address, answer in answers.items():
+            for field, value in _permissions_in(answer):
+                with self.subTest(address, field=field):
+                    self.assertIs(value, False)
+        self.assertEqual(
+            {field for answer in answers.values() for field, _ in _permissions_in(answer)},
+            {"may_manage", "may_delete", "may_cheer", "may_remove_photo"},
+        )
+        shown = answers["/displays/me"]["paired"]["session"]
+        self.assertEqual(shown["join_code"], self.session.join_code)
+        self.assertEqual(len(shown["party"]["sessions"]), 2)
 
     def test_its_party_as_long_as_it_belongs_to_one(self):
         token = self.paired()
@@ -218,18 +258,25 @@ class WhatADisplaySeesTest(DisplayTest):
         # Whoever pairs it, and whoever sits at the table, can eat none of it.
         for substance in SUBSTANCES:
             setattr(self.ana, substance, False)
+        LeftOut(self.ana).add(salami)
         db.session.commit()
         for_ana = self.call("GET", "/events/ingredient-of-the-hour", self.ana, query={"session_key": "s1"}).json
 
         shown = self.ask(self.paired(), "/events/ingredient-of-the-hour?session_key=s1").json["ingredient"]
 
-        self.assertFalse(for_ana["ingredient"]["applicable"])
+        self.assertEqual([for_ana["ingredient"][field] for field in ("applicable", "left_out")], [False, True])
         self.assertEqual(shown["name"], "Salami")
         # Everything the answer adds to the ingredient itself. A field that is new here is about whoever asks, unless
         # shown otherwise: a display has to get what is true of nobody.
         added = {name: shown[name] for name in shown.keys() - IngredientDto.model_fields.keys()}
         self.assertEqual(
-            added, {"applicable": True, "awaits_check": False, "label_version": for_ana["ingredient"]["label_version"]}
+            added,
+            {
+                "applicable": True,
+                "awaits_check": False,
+                "left_out": False,
+                "label_version": for_ana["ingredient"]["label_version"],
+            },
         )
 
     def test_the_fields_of_each_answer(self):
@@ -258,7 +305,31 @@ class WhatADisplaySeesTest(DisplayTest):
         self.assertEqual((game["players"], game["card"]), (1, None))
         self.assertIsNotNone(self.call("GET", "/bingo", self.ana, query={"session_key": "s1"}).json["game"]["card"])
 
+    def test_a_greeting_from_another_table_at_the_next_poll_and_no_private_event(self):
+        Parties().link(self.session, self.other)
+        self.warn(self.ana)
+        db.session.commit()
+        token = self.paired()
+        before = self.ask(token, "/stats?session_key=s1")
+        self.assertEqual(before.json["events"], [])
+
+        Cheers().send(self.ben, self.other, self.session, "enjoy_your_meal")
+        db.session.commit()
+
+        after = self.ask(token, "/stats?session_key=s1", tag=before.headers["ETag"])
+        self.assertEqual(after.status_code, 200)
+        [greeting] = after.json["events"]
+        self.assertEqual((greeting["event_type"], greeting["session_id"]), ("cheer", self.session.id))
+        unchanged = self.ask(token, "/stats?session_key=s1", tag=after.headers["ETag"])
+        self.assertEqual(unchanged.status_code, 304)
+
     def test_no_private_event(self):
+        self.warn(self.ana)
+        db.session.commit()
+
+        self.assertEqual(self.ask(self.paired(), "/stats?session_key=s1").json["events"], [])
+
+    def warn(self, user: User) -> None:
         warning = {"ingredient_id": 1, "ingredient_name": "Pesto", "allergens": ["nuts"], "pan_id": 1}
         db.session.add(
             Event(
@@ -266,12 +337,9 @@ class WhatADisplaySeesTest(DisplayTest):
                 event_type="allergen_added",
                 message="",
                 data=warning,
-                only_for_user_id=self.ana.id,
+                only_for_user_id=user.id,
             )
         )
-        db.session.commit()
-
-        self.assertEqual(self.ask(self.paired(), "/stats?session_key=s1").json["events"], [])
 
 
 class RevalidationTest(DisplayTest):
@@ -384,6 +452,22 @@ class PairingTest(DisplayTest):
         self.assertEqual(self.pair(code, admin).status_code, 200)
         self.assertEqual(len(self.call("GET", "/displays", admin, query={"session_key": "s1"}).json), 2)
         self.assertEqual(self.call("DELETE", address, admin).status_code, 204)
+
+    def test_a_co_host_does_so_too_until_they_are_dismissed(self):
+        code = self.waiting()["waiting"]["code"]
+        Sessions().join(self.ben, self.session)
+        Sessions().appoint_co_host(self.ben, self.session)
+        db.session.commit()
+
+        screen = self.pair(code, self.ben)
+        self.assertEqual(screen.status_code, 200)
+        self.assertEqual(len(self.call("GET", "/displays", self.ben, query={"session_key": "s1"}).json), 1)
+
+        Sessions().dismiss_co_host(self.ben, self.session)
+        db.session.commit()
+        self.assert_code(self.pair(self.waiting()["waiting"]["code"], self.ben), 403, "forbidden")
+        self.assert_code(self.call("GET", "/displays", self.ben, query={"session_key": "s1"}), 403, "forbidden")
+        self.assert_code(self.call("DELETE", f"/displays/{screen.json['id']}", self.ben), 403, "forbidden")
 
     def test_a_screen_that_waits_is_nobodys_to_unpair(self):
         self.waiting()

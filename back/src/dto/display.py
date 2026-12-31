@@ -6,6 +6,7 @@ from back.src.dto.base import RequestDto, ResponseDto, Timestamp
 from back.src.dto.session import SessionDto
 from back.src.dto.user import Language, UserSummaryDto, language_of
 from back.src.entity.display import Display
+from back.src.interactor.permissions import Permissions
 
 
 class PairingCodeDto(ResponseDto):
@@ -48,7 +49,7 @@ class DisplayStateDto(ResponseDto):
     def of(cls, display: Display) -> DisplayStateDto:
         if display.session is not None:
             language = language_of(display.paired_by) if display.paired_by is not None else None
-            session = SessionDto.on_display(display.session)
+            session = SessionDto.of(display.session, Permissions(display))
             return cls(waiting=None, paired=PairedSessionDto(session=session, language=language))
         assert display.code is not None and display.code_expires_at is not None
         return cls(waiting=PairingCodeDto.of(display.code, display.code_expires_at), paired=None)

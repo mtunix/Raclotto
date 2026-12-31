@@ -6,6 +6,7 @@
  */
 import type { AllergenAddedEventDto } from './allergenAddedEventDto';
 import type { BingoEventDto } from './bingoEventDto';
+import type { CheerEventDto } from './cheerEventDto';
 import type { CheeseStrikeEventDto } from './cheeseStrikeEventDto';
 import type { GoldenPanEventDto } from './goldenPanEventDto';
 import type { IngredientOfTheHourEventDto } from './ingredientOfTheHourEventDto';
@@ -18,4 +19,4 @@ import type { UnknownEventDto } from './unknownEventDto';
 /**
  * A session event, one variant for each type.
  */
-export type EventDto = PanSwapEventDto | IngredientOfTheHourEventDto | TwinPanEventDto | GoldenPanEventDto | CheeseStrikeEventDto | SauceRouletteEventDto | RoundEventDto | BingoEventDto | AllergenAddedEventDto | UnknownEventDto;
+export type EventDto = PanSwapEventDto | IngredientOfTheHourEventDto | TwinPanEventDto | GoldenPanEventDto | CheeseStrikeEventDto | SauceRouletteEventDto | RoundEventDto | BingoEventDto | CheerEventDto | AllergenAddedEventDto | UnknownEventDto;

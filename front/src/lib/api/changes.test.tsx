@@ -20,6 +20,7 @@ import {
     useGetSessionByKey,
     useGetSessionRecap,
     useListSeatedGuests,
+    useListSessionMembers,
     useListSessions,
 } from "../../api/generated/endpoints/sessions/sessions";
 import { useGetStats } from "../../api/generated/endpoints/stats/stats";
@@ -43,6 +44,7 @@ import {
     rollOutcome,
     personalRecap,
     seatedGuest,
+    sessionMembers,
     session,
     sessionRecap,
     sessions,
@@ -97,6 +99,7 @@ const cached = {
     ),
     session: probe(() => useGetSessionByKey({ session_key: key }), "/sessions/by-key", session),
     seatedGuests: probe(() => useListSeatedGuests(session.id), `/sessions/${session.id}/guests`, [seatedGuest]),
+    members: probe(() => useListSessionMembers(session.id), `/sessions/${session.id}/members`, sessionMembers),
     sessions: probe(() => useListSessions(), "/sessions", sessions),
     imageGeneration: probe(() => useGetImageGeneration(), "/images/generation", imageGeneration),
 };
@@ -143,7 +146,10 @@ const table: [string, Change, Cached[]][] = [
     ],
     ["a bingo started, or a card taken", { type: "bingoChanged", sessionKey: key }, ["bingo"]],
     ["a win at bingo one poll heard of", { type: "bingoWon", sessionKey: key }, ["bingo", "events", "stats"]],
-    ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "myRecap", "seatedGuests"]],
+    ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "myRecap", "seatedGuests", "members"]],
+    ["somebody let manage the session too, or no longer", { type: "coHostsChanged", sessionId: session.id, sessionKey: key }, ["members", "session", "sessions", "pans", "filters"]],
+    ["a greeting to another table", { type: "cheerSent" }, ["stats"]],
+    ["a change to the session its poll heard of", { type: "sessionChangedElsewhere" }, ["sessions", "pans", "filters"]],
     ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap", "myRecap"]],
     [
         "a roll that got the golden pan an earlier event promised",
@@ -165,6 +171,7 @@ const table: [string, Change, Cached[]][] = [
     ],
     ["a profile change", { type: "profileChanged", userId: author }, ["pans", "filters", "authorProfile", "authorPictures"]],
     ["a diet change", { type: "dietChanged" }, ["ingredients", "counts", "ingredientOfTheHour"]],
+    ["what they leave out", { type: "leftOutChanged", sessionKey: key }, ["ingredients", "counts", "ingredientOfTheHour"]],
     ["a chosen candidate picture", { type: "candidatePictureChosen", userId: author }, ["authorPictures"]],
     ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts", "bingo"]],
     ["a preparation type change", { type: "preparationTypesChanged", sessionKey: key }, ["prepTypes"]],

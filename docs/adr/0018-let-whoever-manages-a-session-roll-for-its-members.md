@@ -1,6 +1,6 @@
 # Let whoever manages a session roll for its members
 
-- Status: accepted
+- Status: accepted; who manages it extended by [0029](0029-let-members-manage-a-session-too.md)
 - Date: 2026-12-24
 
 ## Context

@@ -385,9 +385,7 @@ class PanPhotoApiTest(AppTest):
         self.assertEqual(served.headers["Cache-Control"], "private, max-age=31536000, immutable")
         self.assertEqual(served.headers["X-Content-Type-Options"], "nosniff")
         listed = PanPageDto.model_validate(self.call("GET", "/pans", self.host).json).items
-        self.assertEqual(
-            [(p.photo, p.session_creator_id, p.session_active) for p in listed], [(pan.photo, self.host.id, True)]
-        )
+        self.assertEqual([(p.photo, p.may_remove_photo, p.session_active) for p in listed], [(pan.photo, True, True)])
 
     def test_the_sessions_creator_removes_it_also_once_the_session_is_closed(self):
         address = self.put().photo

@@ -469,3 +469,87 @@ export const useUpdateIngredient = <TError = ErrorType<ErrorResponseDto>>(
     ...query
   }
 }
+/**
+ * @summary Let the signed-in user's rolls draw an ingredient again that they left out, if their diet allows it.
+ */
+export const takeIngredientBack = (
+    ingredientId: number,
+ ) => {
+    return orvalMutator<void>(
+    {url: `/ingredients/${ingredientId}/left-out`, method: 'DELETE'
+    },
+    );
+  }
+
+
+
+export const getTakeIngredientBackMutationFetcher = (ingredientId: number, ) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return takeIngredientBack(ingredientId);
+  }
+}
+export const getTakeIngredientBackMutationKey = (ingredientId: number,) => [`/ingredients/${ingredientId}/left-out`] as const;
+
+export type TakeIngredientBackMutationResult = NonNullable<Awaited<ReturnType<typeof takeIngredientBack>>>
+
+/**
+ * @summary Let the signed-in user's rolls draw an ingredient again that they left out, if their diet allows it.
+ */
+export const useTakeIngredientBack = <TError = ErrorType<ErrorResponseDto>>(
+  ingredientId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof takeIngredientBack>>, TError, Key, Arguments, Awaited<ReturnType<typeof takeIngredientBack>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getTakeIngredientBackMutationKey(ingredientId);
+  const swrFn = getTakeIngredientBackMutationFetcher(ingredientId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Leave an ingredient out of the signed-in user's rolls, as a matter of taste; nobody else is told.
+ */
+export const leaveOutIngredient = (
+    ingredientId: number,
+ ) => {
+    return orvalMutator<void>(
+    {url: `/ingredients/${ingredientId}/left-out`, method: 'PUT'
+    },
+    );
+  }
+
+
+
+export const getLeaveOutIngredientMutationFetcher = (ingredientId: number, ) => {
+  return (_: Key, __: { arg: Arguments }) => {
+    return leaveOutIngredient(ingredientId);
+  }
+}
+export const getLeaveOutIngredientMutationKey = (ingredientId: number,) => [`/ingredients/${ingredientId}/left-out`] as const;
+
+export type LeaveOutIngredientMutationResult = NonNullable<Awaited<ReturnType<typeof leaveOutIngredient>>>
+
+/**
+ * @summary Leave an ingredient out of the signed-in user's rolls, as a matter of taste; nobody else is told.
+ */
+export const useLeaveOutIngredient = <TError = ErrorType<ErrorResponseDto>>(
+  ingredientId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof leaveOutIngredient>>, TError, Key, Arguments, Awaited<ReturnType<typeof leaveOutIngredient>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getLeaveOutIngredientMutationKey(ingredientId);
+  const swrFn = getLeaveOutIngredientMutationFetcher(ingredientId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}

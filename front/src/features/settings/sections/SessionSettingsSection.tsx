@@ -3,48 +3,46 @@ import { Alert, Button, Card, Flex, Input, Modal } from "antd";
 import { BarChartOutlined, BulbOutlined, CopyOutlined, UploadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { useAuthStore } from "../../../AuthSlice";
 import { useChange } from "../../../lib/api/useChange";
-import { canManageSession } from "../../../model/permissions";
 import { copyToClipboard } from "../../../shared/copyToClipboard";
 import { sessionLifecycle, useCurrentSession } from "../../../shared/currentSession";
 import { INGREDIENT_PROMPT } from "../ingredientPrompt";
+import { CoHostsCard } from "./CoHostsCard";
 import { ExportIngredientsButton } from "./ExportIngredientsButton";
 import { ImportIngredientsModal } from "./ImportIngredientsModal";
 import { PartySettingsCard } from "./PartySettingsCard";
 import { ScreensCard } from "./ScreensCard";
 import { SettingsAction } from "./SettingsField";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
+import { cleanName } from "../../../model/names";
 import "../SettingsView.css";
 
-/** The current session: its name, its ingredient catalog as a file, its party, its recap and its end. */
+/** The current session: its name, its ingredient catalog as a file, who manages it too, its party, its recap and its end. */
 export function SessionSettingsSection() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const session = useCurrentSession();
-    const user = useAuthStore((state) => state.user);
     const sessionKey = session.key;
-    const canManage = canManageSession(user, session);
+    const canManage = session.may_manage;
 
-    const [name, setName] = useState(session.name);
+    // What somebody typed here; without it, or without the right to save it, the field shows the session's name.
+    const [draft, setDraft] = useState<string | null>(null);
+    const name = canManage && draft !== null ? draft : session.name;
+    const chosen = cleanName(name);
+    const canSave = canManage && draft !== null && chosen !== "" && chosen !== session.name;
     const renaming = useChange();
     const closing = useChange();
     const [importOpen, setImportOpen] = useState(false);
     const [promptOpen, setPromptOpen] = useState(false);
     const [confirmingEnd, setConfirmingEnd] = useState(false);
 
-    // The field follows the name whenever it changes, here or elsewhere.
-    const [namedFrom, setNamedFrom] = useState(session.name);
-    if (session.name !== namedFrom) {
-        setNamedFrom(session.name);
-        setName(session.name);
-    }
-
     function saveName() {
-        if (!name.trim()) return;
-        void renaming.run(() => sessionLifecycle.rename(session, name.trim()), {
+        if (!canSave) return;
+        void renaming.run(() => sessionLifecycle.rename(session, chosen), {
             failed: t("common.saveFailed"),
             succeeded: t("common.saved"),
+        }).then((saved) => {
+            if (saved) setDraft(null);
         });
     }
 
@@ -65,7 +63,7 @@ export function SessionSettingsSection() {
                 <Alert
                     type="info"
                     showIcon
-                    title={t("settings.onlyCreatorManages")}
+                    title={t("settings.onlyManagersManage")}
                     className="mb-24"
                 />
             )}
@@ -75,7 +73,7 @@ export function SessionSettingsSection() {
                     <Input
                         size="large"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
+                        onChange={({ target }) => setDraft(target.value === session.name ? null : target.value)}
                         placeholder={t("common.enterName")}
                         maxLength={MAX_NAME_LENGTH}
                         onPressEnter={saveName}
@@ -88,7 +86,7 @@ export function SessionSettingsSection() {
                             size="large"
                             onClick={saveName}
                             loading={renaming.pending}
-                            disabled={!name.trim() || name === session.name}
+                            disabled={!canSave}
                         >
                             {t("common.save")}
                         </Button>
@@ -115,6 +113,8 @@ export function SessionSettingsSection() {
                     </Button>
                 </SettingsAction>
             </Card>
+
+            {canManage && <CoHostsCard session={session} />}
 
             <PartySettingsCard session={session} />
 

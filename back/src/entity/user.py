@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Column, DateTime, ForeignKey, Table, false, select, true
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Table, false, select, true
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from back.src.driver.database import Base
@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from back.src.entity.bingo_card import BingoCard
     from back.src.entity.display import Display
     from back.src.entity.event import Event
+    from back.src.entity.left_out_ingredient import LeftOutIngredient
     from back.src.entity.level import Level
     from back.src.entity.raclotto_session import RaclottoSession
     from back.src.entity.user_achievement_progress import UserAchievementProgress
@@ -25,6 +26,8 @@ user_sessions = Table(
     Column("joined_at", DateTime, nullable=False, default=datetime.now),
     # In UTC; null: never. Their pans rolled before stay out of trades (``event_evaluators/trades.py``).
     Column("last_pan_deleted_at", DateTime),
+    # Manages the session too, without having created it (ADR 0029); never a seated guest.
+    Column("co_host", Boolean, nullable=False, default=False, server_default=false()),
 )
 
 user_achievements = Table(
@@ -111,6 +114,9 @@ class User(Base):
     private_events: Mapped[list[Event]] = relationship(back_populates="only_for", cascade="all, delete-orphan")
 
     bingo_cards: Mapped[list[BingoCard]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+    # Of every session; `Diet` reads it as a part of what they eat. Not loaded with the user, whom each poll loads.
+    left_out: Mapped[list[LeftOutIngredient]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
     # They stay paired without the user.
     paired_displays: Mapped[list[Display]] = relationship(back_populates="paired_by")

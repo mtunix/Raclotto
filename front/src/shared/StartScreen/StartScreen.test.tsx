@@ -137,7 +137,7 @@ describe('JoinSession', () => {
     });
 
     it("offers someone else's closed session only as a recap", async () => {
-        fake.on('GET', '/sessions', [session, { ...inactive, created_by_user_id: me.id + 1 }]);
+        fake.on('GET', '/sessions', [session, { ...inactive, may_manage: false }]);
         renderRoute(<JoinSession />);
         await screen.findByText(session.name);
 

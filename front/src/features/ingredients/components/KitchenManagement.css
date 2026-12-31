@@ -70,17 +70,6 @@
     margin: 0;
 }
 
-/* A column is too narrow for a row of tags to scroll; they wrap below the name. */
-.kitchen-columns .ingredient-display-compact-main,
-.kitchen-columns .ingredient-tags-container {
-    flex-wrap: wrap;
-    overflow: visible;
-}
-
-.kitchen-columns .ingredient-tags-container-inline {
-    margin-left: 0;
-}
-
 /* A heading for the outline, in the look of a card title rather than a page title. */
 .kitchen-column-title {
     margin: 0;

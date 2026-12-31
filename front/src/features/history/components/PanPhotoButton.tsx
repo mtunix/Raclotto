@@ -29,7 +29,7 @@ export function PanPhotoButton({ pan }: { pan: PanDto }) {
     const removing = useChange();
     const pending = preparing.pending || uploading.pending || removing.pending;
     const canAdd = canPhotographPan(user, pan);
-    const canRemove = canRemovePhoto(user, pan);
+    const canRemove = canRemovePhoto(pan);
 
     if (!canAdd && !canRemove) return removed ? <RemovedNote /> : null;
 

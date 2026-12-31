@@ -1,41 +1,26 @@
-import { me, panPage, session } from "../lib/api/__fixtures__/backendResponses";
-import { canChangeAdmin, canDeletePan, canInvite, canManageAdmins, canManageParty, canManageSession } from "./permissions";
+import { me, panPage } from "../lib/api/__fixtures__/backendResponses";
+import { canChangeAdmin, canDeletePan, canInvite, canManageAdmins, canManageParty, canRemovePhoto } from "./permissions";
 
 const other = { ...me, id: me.id + 100 };
 
-describe("canManageSession", () => {
-  it("lets the creator and admins manage a session", () => {
-    const own = { ...session, created_by_user_id: me.id };
-
-    expect(canManageSession(me, own)).toBe(true);
-    expect(canManageSession(other, own)).toBe(false);
-    expect(canManageSession({ ...other, is_admin: true }, own)).toBe(true);
-  });
-
-  it("leaves a session without a creator to admins", () => {
-    const orphan = { ...session, created_by_user_id: null };
-
-    expect(canManageSession(me, orphan)).toBe(false);
-    expect(canManageSession({ ...me, is_admin: true }, orphan)).toBe(true);
-  });
-
-  it("answers no while the user or the session is unknown", () => {
-    expect(canManageSession(null, session)).toBe(false);
-    expect(canManageSession(me, null)).toBe(false);
-  });
-});
-
 describe("canManageParty", () => {
-  const place = (created_by_user_id: number | null) => ({ id: 1, key: "k", name: "n", active: true, created_by_user_id });
+  const place = (may_manage: boolean) => ({ id: 1, key: "k", name: "n", active: true, may_manage });
 
   it("takes managing every session of the party", () => {
-    expect(canManageParty(me, { id: 1, sessions: [place(me.id), place(me.id)] })).toBe(true);
-    expect(canManageParty(me, { id: 1, sessions: [place(me.id), place(other.id)] })).toBe(false);
-    expect(canManageParty({ ...other, is_admin: true }, { id: 1, sessions: [place(me.id), place(null)] })).toBe(true);
+    expect(canManageParty({ id: 1, sessions: [place(true), place(true)] })).toBe(true);
+    expect(canManageParty({ id: 1, sessions: [place(true), place(false)] })).toBe(false);
   });
 
   it("answers no without a party", () => {
-    expect(canManageParty(me, null)).toBe(false);
+    expect(canManageParty(null)).toBe(false);
+  });
+});
+
+describe("canRemovePhoto", () => {
+  it("takes a photo, and what the backend says of it", () => {
+    expect(canRemovePhoto({ photo: "/api/pictures/new", may_remove_photo: true })).toBe(true);
+    expect(canRemovePhoto({ photo: "/api/pictures/new", may_remove_photo: false })).toBe(false);
+    expect(canRemovePhoto({ photo: null, may_remove_photo: true })).toBe(false);
   });
 });
 

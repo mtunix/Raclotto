@@ -24,6 +24,7 @@ from back.src.entity.user import User
 from back.src.interactor.accounts import AccountError, Accounts
 from back.src.interactor.card_frames import CardFrames, FrameLocked
 from back.src.interactor.levels import Levels
+from back.src.interactor.permissions import Permissions
 from back.src.interactor.profile_pictures import PictureError
 
 
@@ -184,7 +185,7 @@ class AuthApi(BaseApi):
             if e.kind == AccountError.Kind.UNKNOWN_JOIN_CODE:
                 link_throttle().failed(_join_key())
             raise
-        return JoinResultDto(token=_token(user), user=_me(user), session=SessionDto.of(session, user))
+        return JoinResultDto(token=_token(user), user=_me(user), session=SessionDto.of(session, Permissions(user)))
 
     @BaseApi.endpoint(
         "/claim", ["POST"], body=ClaimAccountBody, response=MeDto, operation_id="claimAccount", raises=_CLAIM_ERRORS

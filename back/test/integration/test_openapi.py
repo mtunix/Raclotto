@@ -129,7 +129,10 @@ class LevelsSpecTest(unittest.TestCase):
                 "/sessions",
                 "/sessions/{session_id}",
                 "/sessions/{session_id}/party",
+                "/sessions/{session_id}/cheers",
+                "/sessions/{session_id}/co-hosts/{user_id}",
                 "/sessions/{session_id}/guests",
+                "/sessions/{session_id}/members",
                 "/sessions/by-key",
                 "/sessions/close",
                 "/sessions/reactivate",
@@ -137,6 +140,7 @@ class LevelsSpecTest(unittest.TestCase):
                 "/sessions/recap/me",
                 "/ingredients",
                 "/ingredients/{ingredient_id}",
+                "/ingredients/{ingredient_id}/left-out",
                 "/ingredients/refill",
                 "/ingredients/available-counts",
                 "/ingredients/export",
@@ -361,6 +365,10 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
                 ("/sessions/recap", "get"): "getSessionRecap",
                 ("/sessions/recap/me", "get"): "getMyRecap",
                 ("/sessions/{session_id}/party", "post"): "linkSessions",
+                ("/sessions/{session_id}/cheers", "post"): "sendCheer",
+                ("/sessions/{session_id}/co-hosts/{user_id}", "put"): "appointCoHost",
+                ("/sessions/{session_id}/co-hosts/{user_id}", "delete"): "dismissCoHost",
+                ("/sessions/{session_id}/members", "get"): "listSessionMembers",
                 ("/sessions/{session_id}/guests", "post"): "seatGuest",
                 ("/sessions/{session_id}/guests", "get"): "listSeatedGuests",
                 ("/sessions/{session_id}/party", "delete"): "unlinkSession",
@@ -369,6 +377,8 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
                 ("/ingredients/{ingredient_id}", "get"): "getIngredient",
                 ("/ingredients/{ingredient_id}", "patch"): "updateIngredient",
                 ("/ingredients/{ingredient_id}", "delete"): "deleteIngredient",
+                ("/ingredients/{ingredient_id}/left-out", "put"): "leaveOutIngredient",
+                ("/ingredients/{ingredient_id}/left-out", "delete"): "takeIngredientBack",
                 ("/ingredients/refill", "post"): "refillIngredient",
                 ("/ingredients/available-counts", "get"): "getAvailableCounts",
                 ("/ingredients/export", "get"): "exportIngredients",
@@ -385,7 +395,8 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
         plain = self.schemas["IngredientDto"]
 
         self.assertEqual(
-            set(listed["properties"]) - set(plain["properties"]), {"applicable", "awaits_check", "label_version"}
+            set(listed["properties"]) - set(plain["properties"]),
+            {"applicable", "awaits_check", "left_out", "label_version"},
         )
         self.assertEqual(set(listed["required"]), set(listed["properties"]))
 
@@ -491,7 +502,7 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         variants = self.schemas["EventDto"]["discriminator"]["mapping"]
         configured = set(self.schemas["EventType"]["enum"])
 
-        self.assertEqual(set(variants), configured | {"round", "bingo", "allergen_added", "unknown"})
+        self.assertEqual(set(variants), configured | {"round", "bingo", "cheer", "allergen_added", "unknown"})
 
         golden = self.schemas["GoldenPanEventDto"]
         self.assertEqual(golden["properties"]["event_type"]["const"], "golden_pan")

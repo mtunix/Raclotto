@@ -8,6 +8,7 @@ from back.src.dto.pan import PanDto
 from back.src.dto.session import SessionSummaryDto
 from back.src.dto.session_recap import ParticipantRecapDto
 from back.src.entity.ingredient import IngredientType
+from back.src.interactor.permissions import Permissions
 from back.src.interactor.stats import ALL_TIME, Dashboard, NamedIngredient, PartyScope, Place, Scope, SessionScope
 
 
@@ -75,10 +76,10 @@ class PlaceDto(ResponseDto):
     ingredient_of_the_hour: IngredientDto | None
 
     @classmethod
-    def of(cls, place: Place) -> PlaceDto:
+    def of(cls, place: Place, viewer: Permissions) -> PlaceDto:
         pick = place.ingredient_of_the_hour
         return cls(
-            session=SessionSummaryDto.model_validate(place.session),
+            session=SessionSummaryDto.of(place.session, viewer),
             pan_count=place.pan_count,
             people=place.people,
             xp=place.xp,
@@ -108,15 +109,15 @@ class StatsDto(ResponseDto):
     leaderboard: list[LeaderboardEntryDto]
 
     @classmethod
-    def of(cls, dashboard: Dashboard) -> StatsDto:
+    def of(cls, dashboard: Dashboard, viewer: Permissions) -> StatsDto:
         return cls(
-            pans=PanDto.many(dashboard.pans, dashboard.authors),
+            pans=PanDto.many(dashboard.pans, dashboard.authors, viewer),
             events=[EventDto.of(event) for event in dashboard.events],
             counters=StatsCountersDto(
                 pan_count=dashboard.pan_count, rating_count=dashboard.rating_count, people=dashboard.people
             ),
             standings=[ParticipantRecapDto.of(participant) for participant in dashboard.standings],
-            places=[PlaceDto.of(place) for place in dashboard.places],
+            places=[PlaceDto.of(place, viewer) for place in dashboard.places],
             ingredients_top_rated=[
                 NamedIngredientRatingDto(ingredient=NamedIngredientDto.of(ingredient), avg_rating=average)
                 for ingredient, average in dashboard.top_rated

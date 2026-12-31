@@ -14,15 +14,14 @@ import { RoundView } from "../RoundView";
 import { useTableRound } from "../round";
 import { useServedPan } from "../servedPan";
 import { UncheckedNotice } from "../UncheckedNotice";
+import { AllLeftOutNotice } from "../AllLeftOutNotice";
 import { BingoHint } from "../BingoHint";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { useClassicRollCounts } from "./useClassicRollCounts";
 import { RollStage } from "./RollStage";
 import { useRollStage } from "./useRollStage";
 import { useCurrentSession } from "../../../shared/currentSession";
-import { useAuthStore } from "../../../AuthSlice";
 import { usePrefersDark } from "../../../AppTheme";
-import { canManageSession } from "../../../model/permissions";
 
 export function GenerateView() {
   const { t } = useTranslation();
@@ -33,7 +32,7 @@ export function GenerateView() {
   // Kept here: the tabs go away while a result is open.
   const [mode, setMode] = useState("classic");
   const round = useTableRound(sessionKey);
-  const managesSession = useAuthStore((auth) => canManageSession(auth.user, session));
+  const managesSession = session.may_manage;
 
   const swr = { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true };
   const { data: ingredients = [] } = useListIngredients({ session_key: sessionKey }, { swr });
@@ -87,8 +86,10 @@ export function GenerateView() {
           </aside>
           <div className={styles.main}>
             <UncheckedNotice />
+            <AllLeftOutNotice ingredients={ingredients} />
             <Tabs
-              activeKey={mode}
+              // Somebody may no longer manage the session while they are at a round.
+              activeKey={mode === "round" && !managesSession ? "classic" : mode}
               onChange={setMode}
               items={[
                 {

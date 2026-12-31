@@ -133,6 +133,31 @@ class LabelWarningsTest(AppTest):
         [warning] = self.warnings(self.ana)
         self.assertEqual((warning["eater_name"], warning["allergens"]), ("nora", ["egg"]))
 
+    def test_the_co_hosts_hear_too_in_case_its_creator_has_no_phone_at_hand(self):
+        ben, cleo = self.make_user("ben"), self.make_user("cleo")
+        for user in (ben, cleo):
+            Sessions().join(user, self.session)
+        Sessions().appoint_co_host(ben, self.session)
+        self.nora.seated = True
+        self.make_pan(self.nora, self.session, [self.aioli])
+
+        self.add_egg()
+
+        for user, eaters in ((self.ana, ["nora"]), (ben, ["nora"]), (cleo, [])):
+            self.assertEqual([warning["eater_name"] for warning in self.warnings(user)], eaters, user.name)
+
+    def test_the_co_hosts_hear_for_them_in_a_session_without_a_creator(self):
+        self.session.created_by_user_id = None
+        ben, root = self.make_user("ben"), self.make_user("root", is_admin=True)
+        Sessions().join(ben, self.session)
+        Sessions().appoint_co_host(ben, self.session)
+        self.nora.seated = True
+        self.make_pan(self.nora, self.session, [self.aioli])
+
+        self.add_egg()
+
+        self.assertEqual((len(self.warnings(ben)), self.warnings(root)), (1, []))
+
     def test_the_admins_hear_for_them_in_a_session_without_a_creator(self):
         self.session.created_by_user_id = None
         self.nora.seated = True

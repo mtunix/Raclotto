@@ -10,8 +10,8 @@
  */
 export interface SessionSummaryDto {
   active: boolean;
-  created_by_user_id: number | null;
   id: number;
   key: string;
+  may_manage: boolean;
   name: string;
 }

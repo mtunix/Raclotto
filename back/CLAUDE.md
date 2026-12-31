@@ -120,10 +120,12 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | `interactor/` | What it answers |
 |---|---|
 | `diet.py` | May this person eat this? What does a change do to an ingredient's allergen check? |
+| `left_out.py` | How does somebody say that they don't like an ingredient? |
 | `drawable.py` | Which ingredients of a session can a roll draw, and how many? |
 | `pan_roll.py`, `pan_names.py` | What happens when somebody rolls a pan? What is it called? |
 | `rounds.py` | How does one person roll for the whole table, at most once? |
 | `bingo.py` | Whose card does a rolled pan mark, and who wins with it? |
+| `cheers.py` | How does one table of a party greet another? |
 | `pans.py`, `pan_ratings.py`, `pan_photos.py` | Rename, delete, rate, photograph a pan |
 | `pan_history.py`, `pan_highlights.py` | Which pans, sorted and paged in SQL? What stands out about them? |
 | `levels.py`, `card_frames.py` | What XP does a pan earn, which level is that, what does it unlock? |
@@ -143,7 +145,7 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | Elsewhere | |
 |---|---|
 | `api/base_api.py`, `api/registry.py`, `api/openapi.py` | The endpoint machinery, the list of APIs, the spec |
-| `auth/` | The tokens of users and displays, `@require_auth` and its like, and the limits on logins, links, generated pictures, photos, new displays and pairing codes (`auth/throttle.py`, ADR 0005, 0020, 0026, 0032) |
+| `auth/` | The tokens of users and displays, `@require_auth` and its like, and the limits on logins, links, generated pictures, photos, cheers, new displays and pairing codes (`auth/throttle.py`, ADR 0005, 0020, 0026, 0030, 0032) |
 | `driver/app.py` | Startup, the error handlers, the frontend's files, and pictures at `/api/pictures/<key>`, which need no token |
 | `driver/seeding.py`, `driver/seed_data.py` | What every start puts into the database |
 | `driver/security_headers.py` | What a page may load and use: the Content-Security-Policy and its like, on every answer of Flask's |

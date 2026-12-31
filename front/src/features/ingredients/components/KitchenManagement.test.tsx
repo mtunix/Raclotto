@@ -93,6 +93,198 @@ describe('ingredients and sauces', () => {
         expect(screen.queryByText('ingredient.unchecked')).not.toBeInTheDocument();
     });
 
+    /** The server's answer to leaving out or taking back, and the list it gives from then on. */
+    function answerTaste(method: 'PUT' | 'DELETE', id: number) {
+        fake.on(method, `/ingredients/${id}/left-out`, () => {
+            stock = stock.map((i) => (i.id === id ? { ...i, left_out: method === 'PUT', applicable: method === 'DELETE' } : i));
+            return undefined;
+        });
+    }
+
+    it('leaves out what the user does not like, folds it away and says that this is no place for an allergy', async () => {
+        await renderKitchen();
+        answerTaste('PUT', leek.id);
+        const button = within(itemOf(leek.name as string)).getByRole('button', { name: 'ingredient.leaveOut' });
+        button.focus();
+
+        fireEvent.click(button);
+
+        expect(await screen.findByText('ingredient.leftOut')).toBeInTheDocument();
+        expect(await screen.findByText('ingredient.nowLeftOut')).toBeInTheDocument();
+        // Read without unfolding the group.
+        expect(screen.getByText('ingredient.leftOutHint')).toBeInTheDocument();
+        expect(screen.queryByText(leek.name as string)).not.toBeInTheDocument();
+        await waitFor(() => expect(fetches('/ingredients')).toBe(2));
+    });
+
+    describe('where the keyboard is once the row has gone', () => {
+        const names = ['Mais', 'Birnen', 'Oliven'];
+        const tasteOf = (name: string, label = 'ingredient.leaveOut') => within(itemOf(name)).getByRole('button', { name: label });
+        /** Presses it as a keyboard does: the button has the focus. */
+        const press = (button: HTMLElement) => {
+            act(() => button.focus());
+            fireEvent.click(button);
+        };
+
+        beforeEach(() => {
+            stock = names.map((name, i) => ({ ...potato, name, id: 101 + i }));
+            for (const { id } of stock) {
+                answerTaste('PUT', id);
+                answerTaste('DELETE', id);
+            }
+        });
+
+        async function renderFills() {
+            renderInSession({ ...session, key: `focus-${(sessions += 1)}` }, <KitchenManagement />, { sharedCache: true });
+            await screen.findByText('Mais');
+        }
+
+        it('is on the next one, then on the one before, then on the group they went to', async () => {
+            await renderFills();
+
+            press(tasteOf('Birnen'));
+            await waitFor(() => expect(tasteOf('Oliven')).toHaveFocus());
+            press(tasteOf('Oliven'));
+            await waitFor(() => expect(tasteOf('Mais')).toHaveFocus());
+            press(tasteOf('Mais'));
+            await waitFor(() => expect(screen.getByRole('button', { name: /ingredient\.leftOut / })).toHaveFocus());
+        });
+
+        it('is on the next one to take back, and on the one just taken back after the last', async () => {
+            stock = stock.map((i) => ({ ...i, applicable: false, left_out: i.name !== 'Oliven', available: i.name !== 'Oliven' }));
+            renderInSession({ ...session, key: `focus-${(sessions += 1)}` }, <KitchenManagement />, { sharedCache: true });
+            fireEvent.click(await screen.findByText('ingredient.leftOut'));
+            await screen.findByText('Mais');
+
+            press(tasteOf('Mais', 'ingredient.takeBack'));
+            await waitFor(() => expect(tasteOf('Birnen', 'ingredient.takeBack')).toHaveFocus());
+            press(tasteOf('Birnen', 'ingredient.takeBack'));
+            await waitFor(() => expect(tasteOf('Birnen')).toHaveFocus());
+        });
+
+        it('is on the nearest one before the last', async () => {
+            await renderFills();
+
+            press(tasteOf('Oliven'));
+
+            await waitFor(() => expect(tasteOf('Birnen')).toHaveFocus());
+        });
+
+        it.each([
+            ['scrolls there for a keyboard', true],
+            ['leaves the page where a finger or a mouse has scrolled it', false],
+        ])('%s', async (_, byKeyboard) => {
+            await renderFills();
+            const button = tasteOf('Birnen');
+            const matches = button.matches.bind(button);
+            vi.spyOn(button, 'matches').mockImplementation((selector) => (selector === ':focus-visible' ? byKeyboard : matches(selector)));
+            const focus = vi.spyOn(tasteOf('Oliven'), 'focus');
+
+            press(button);
+
+            await waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: !byKeyboard }));
+        });
+
+        it('goes nowhere when it failed, whatever the list says later', async () => {
+            const key = `focus-${(sessions += 1)}`;
+            renderInSession({ ...session, key }, <KitchenManagement />, { sharedCache: true });
+            await screen.findByText('Mais');
+            fake.on('PUT', `/ingredients/${stock[1].id}/left-out`, () => {
+                throw Object.assign(new Error('Request failed with status code 409'), {
+                    response: { status: 409, data: { errors: [{ code: ApiErrorCode.session_closed }] } },
+                });
+            });
+            press(tasteOf('Birnen'));
+            await screen.findByText('apiError.api_error_code.session_closed');
+            act(() => tasteOf('Birnen').blur());
+
+            // Left out in another tab.
+            stock = stock.map((i) => (i.name === 'Birnen' ? { ...i, left_out: true, applicable: false } : i));
+            await act(() => report({ type: 'catalogChanged', sessionKey: key }));
+
+            expect(await screen.findByText('ingredient.leftOut')).toBeInTheDocument();
+            expect(document.body).toHaveFocus();
+        });
+
+        it('takes a key that is held down for one press, on a row and on the group it leads to', async () => {
+            await renderFills();
+            // What the browser does with it unless prevented: a click.
+            expect(fireEvent.keyDown(tasteOf('Mais'), { key: 'Enter' })).toBe(true);
+            expect(fireEvent.keyDown(tasteOf('Mais'), { key: 'Enter', repeat: true })).toBe(false);
+            // Space clicks once, when it is let go, so its repeats need no stopping.
+            expect(fireEvent.keyDown(tasteOf('Mais'), { key: ' ', repeat: true })).toBe(true);
+
+            fireEvent.click(tasteOf('Mais'));
+            const group = await screen.findByRole('button', { name: /ingredient\.leftOut / });
+            fireEvent.keyDown(group, { key: 'Enter', repeat: true });
+            expect(group).toHaveAttribute('aria-expanded', 'false');
+            fireEvent.keyDown(group, { key: 'Enter' });
+            expect(group).toHaveAttribute('aria-expanded', 'true');
+        });
+
+        it('stays with whoever has gone on to something else meanwhile', async () => {
+            await renderFills();
+            press(tasteOf('Birnen'));
+            act(() => tasteOf('Mais').focus());
+
+            await screen.findByText('ingredient.leftOut');
+
+            expect(tasteOf('Mais')).toHaveFocus();
+        });
+
+        it('keeps to what a search found', async () => {
+            stock = [...stock, ...Array.from({ length: 9 }, (_, i) => ({ ...potato, name: `Birne ${i}`, id: 201 + i }))];
+            await renderFills();
+            fireEvent.change(screen.getByRole('textbox', { name: 'kitchen.search' }), { target: { value: 'Birnen' } });
+            await waitFor(() => expect(screen.queryByText('Mais')).not.toBeInTheDocument());
+            const found = screen.getAllByRole('button', { name: 'ingredient.leaveOut' });
+            expect(found).toHaveLength(1);
+
+            press(found[0]);
+
+            await waitFor(() => expect(screen.getByRole('button', { name: /ingredient\.leftOut / })).toHaveFocus());
+            expect(tasteOf('Birnen', 'ingredient.takeBack')).toBeInTheDocument();
+        });
+
+        it('says only the last of many quick taps', async () => {
+            await renderFills();
+
+            for (const name of names) fireEvent.click(tasteOf(name));
+
+            await waitFor(() => expect(screen.queryByRole('button', { name: 'ingredient.leaveOut' })).not.toBeInTheDocument());
+            await waitFor(() => expect(screen.getAllByText('ingredient.nowLeftOut')).toHaveLength(1));
+        });
+    });
+
+    it('takes back what was left out, which is in no other group', async () => {
+        stock = stock.map((i) => ({ ...i, allergens_checked: true, applicable: i.id !== leek.id, left_out: i.id === leek.id }));
+        await renderKitchen();
+        answerTaste('DELETE', leek.id);
+        expect(screen.queryByText('ingredient.nonApplicable')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('ingredient.leftOut'));
+        await screen.findByText(leek.name as string);
+        fireEvent.click(within(itemOf(leek.name as string)).getByRole('button', { name: 'ingredient.takeBack' }));
+
+        await waitFor(() => expect(screen.queryByText('ingredient.leftOut')).not.toBeInTheDocument());
+        expect(within(itemOf(leek.name as string)).getByRole('button', { name: 'ingredient.leaveOut' })).toBeInTheDocument();
+    });
+
+    it('leaves it where it is when the server refuses', async () => {
+        await renderKitchen();
+        fake.on('PUT', `/ingredients/${leek.id}/left-out`, () => {
+            throw Object.assign(new Error('Request failed with status code 409'), {
+                response: { status: 409, data: { errors: [{ code: ApiErrorCode.session_closed }] } },
+            });
+        });
+
+        fireEvent.click(within(itemOf(leek.name as string)).getByRole('button', { name: 'ingredient.leaveOut' }));
+
+        expect(await screen.findByText('apiError.api_error_code.session_closed')).toBeInTheDocument();
+        expect(screen.queryByText('ingredient.leftOut')).not.toBeInTheDocument();
+        expect(itemOf(leek.name as string)).toBeInTheDocument();
+    });
+
     it('takes an ingredient out of the stock on the second click only', async () => {
         const current = await renderKitchen();
         fake.on('DELETE', `/ingredients/${potato.id}`, () => {
@@ -268,6 +460,7 @@ describe('the search', () => {
             ...ingredientsForUser,
             ...names.map((name) => extra(name)),
             extra('Raclettekäse', { available: false }),
+            extra('Ziegenkäse', { applicable: false, left_out: true }),
             extra('Schmelzkäsesoße', { type: IngredientType.SAUCE, applicable: false }),
         ].map((item, i) => ({ ...item, id: i + 1 }));
     });
@@ -284,7 +477,7 @@ describe('the search', () => {
         await renderKitchen();
         search('KASE');
 
-        for (const name of ['Käsekuchen', 'Raclettekäse', 'Schmelzkäsesoße']) expect(screen.getByText(name)).toBeInTheDocument();
+        for (const name of ['Käsekuchen', 'Raclettekäse', 'Ziegenkäse', 'Schmelzkäsesoße']) expect(screen.getByText(name)).toBeInTheDocument();
         expect(screen.queryByText('Käsig')).not.toBeInTheDocument();
         expect(screen.queryByText(potato.name as string)).not.toBeInTheDocument();
         expect(screen.getByText('kitchen.matches')).toBeInTheDocument();

@@ -9,7 +9,6 @@ import { LogoutOutlined } from "@ant-design/icons";
 import {useNavigate} from "react-router";
 import {useTranslation} from "react-i18next";
 import {useAuthStore} from "../../AuthSlice";
-import {canManageSession} from "../../model/permissions";
 import { MAX_NAME_LENGTH } from "../../model/limits";
 import { useSignOut } from "../useSignOut";
 import { sessionLifecycle } from "../currentSession";
@@ -22,7 +21,6 @@ export function JoinSession() {
     const {data, isLoading, error} = useListSessions({include_inactive: true}, {swr: {onErrorRetry}});
     const [selectedIndex, setSelectedIndex] = useState(0);
     const { pending: reactivating, run } = useChange();
-    const user = useAuthStore((state) => state.user);
 
     // Sort sessions: active first, then inactive
     const sortedSessions = useMemo(() => {
@@ -76,8 +74,8 @@ export function JoinSession() {
     }
 
     const selected: SessionDto | undefined = sortedSessions[selectedIndex];
-    // A closed session only its creator or an admin can reopen; everyone else sees how it went.
-    const recapOnly = selected !== undefined && !selected.active && !canManageSession(user, selected);
+    // A closed session only whoever manages it can reopen; everyone else sees how it went.
+    const recapOnly = selected !== undefined && !selected.active && !selected.may_manage;
 
     return (
         <Card title={t("session.joinExisting")} className="start-card">

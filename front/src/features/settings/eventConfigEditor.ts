@@ -8,12 +8,11 @@ import {
   useListEventTypes,
   useListPartyEventConfigs,
 } from "../../api/generated/endpoints/events/events";
-import { EventType, SharedEventType, type MeDto, type PartyDto, type SessionDto } from "../../api/generated/model";
-import { useAuthStore } from "../../AuthSlice";
+import { EventType, SharedEventType, type PartyDto, type SessionDto } from "../../api/generated/model";
 import { type Change, report } from "../../lib/api/changes";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { useChange } from "../../lib/api/useChange";
-import { canManageParty, canManageSession } from "../../model/permissions";
+import { canManageParty } from "../../model/permissions";
 
 /** A session's own event configs, or the ones a party shares across its sessions. */
 export type EventConfigScope = { session: SessionDto } | { party: PartyDto };
@@ -44,7 +43,7 @@ type SentSetting = { enabled: boolean; frequency_minutes?: number };
 
 interface Target {
   types: readonly EventType[];
-  mayChange: (user: MeDto | null) => boolean;
+  mayChange: boolean;
   send: (type: EventType, setting: SentSetting) => Promise<unknown>;
   saved: Change;
 }
@@ -54,7 +53,7 @@ function targetOf(scope: EventConfigScope): Target {
     const { party } = scope;
     return {
       types: SHARED_TYPES,
-      mayChange: (user) => canManageParty(user, party),
+      mayChange: canManageParty(party),
       send: (type, setting) =>
         isShared(type) ? savePartyEventConfig({ party_id: party.id, event_type: type, ...setting }) : Promise.resolve(),
       saved: { type: "partyEventConfigsChanged" },
@@ -63,7 +62,7 @@ function targetOf(scope: EventConfigScope): Target {
   const { session } = scope;
   return {
     types: EVENT_TYPES,
-    mayChange: (user) => canManageSession(user, session),
+    mayChange: session.may_manage,
     send: (type, setting) => saveEventConfig({ session_key: session.key, event_type: type, ...setting }),
     saved: { type: "eventConfigsChanged", sessionKey: session.key },
   };
@@ -71,13 +70,13 @@ function targetOf(scope: EventConfigScope): Target {
 
 /**
  * The event configs of a session or a party as a form: loaded, edited as a draft, saved together, of which only what
- * changed is sent. The draft starts over whenever the configs are loaded again, and is clean once it matches what was
- * loaded or saved.
+ * changed is sent. Loaded again, they replace whatever isn't being changed here; another party's start over. The draft
+ * is clean once it matches what was loaded or saved.
  */
 export function useEventConfigEditor(scope: EventConfigScope) {
   const { t } = useTranslation();
-  const user = useAuthStore((state) => state.user);
   const target = targetOf(scope);
+  const owner = "party" in scope ? `party ${scope.party.id}` : scope.session.key;
   const swr = { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true };
   const own = useListEventConfigs(
     { session_key: "session" in scope ? scope.session.key : "" },
@@ -93,26 +92,16 @@ export function useEventConfigEditor(scope: EventConfigScope) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [baseline, setBaseline] = useState<Draft | null>(null);
   const [loadedFrom, setLoadedFrom] = useState<typeof data>(undefined);
+  const [draftOf, setDraftOf] = useState(owner);
+  if (owner !== draftOf) {
+    setDraftOf(owner);
+    setLoadedFrom(undefined);
+    setDraft(null);
+    setBaseline(null);
+  }
 
   const configOf = (type: EventType) => data?.find((config) => config.event_type === type);
   const ownPause = (type: EventType) => eventTypes?.find((each) => each.event_type === type)?.pause_minutes ?? 0;
-
-  if (data && eventTypes && data !== loadedFrom) {
-    setLoadedFrom(data);
-    const loaded = Object.fromEntries(
-      target.types.map((type): [EventType, EventSetting] => {
-        const config = configOf(type);
-        return [type, { enabled: config?.enabled ?? true, frequency_minutes: config?.frequency_minutes ?? ownPause(type) }];
-      }),
-    );
-    setDraft(loaded);
-    setBaseline(loaded);
-  }
-
-  const failure: unknown = error ?? typesError;
-  useEffect(() => {
-    if (failure) void message.error(t("settings.loadFailed"));
-  }, [failure, t]);
 
   const settingIn = (settings: Draft | null, type: EventType): EventSetting & { frequency_minutes: number } => {
     const { enabled, frequency_minutes } = settings?.[type] ?? { enabled: true, frequency_minutes: null };
@@ -124,12 +113,33 @@ export function useEventConfigEditor(scope: EventConfigScope) {
   };
   // Only a session lists its party's configs, which override its own.
   const byParty = (type: EventType) => "session" in scope && (configOf(type)?.party_id ?? null) !== null;
-  const changes = target.types.filter((type) => !byParty(type) && changed(type));
+
+  if (data && eventTypes && data !== loadedFrom) {
+    setLoadedFrom(data);
+    const loaded = Object.fromEntries(
+      target.types.map((type): [EventType, EventSetting] => {
+        const config = configOf(type);
+        return [type, { enabled: config?.enabled ?? true, frequency_minutes: config?.frequency_minutes ?? ownPause(type) }];
+      }),
+    );
+    const kept = draft ? Object.fromEntries(target.types.filter((type) => !byParty(type) && changed(type)).map((type) => [type, draft[type]])) : {};
+    setDraft({ ...loaded, ...kept });
+    setBaseline(loaded);
+  }
+
+  const failure: unknown = error ?? typesError;
+  useEffect(() => {
+    if (failure) void message.error(t("settings.loadFailed"));
+  }, [failure, t]);
+
+  // Whoever may no longer save sees what is in force instead of what they were changing.
+  const shown = target.mayChange ? draft : baseline;
+  const changes = target.mayChange ? target.types.filter((type) => !byParty(type) && changed(type)) : [];
   const dirty = changes.length > 0;
   const rows: EventConfigRow[] =
-    draft === null
+    shown === null
       ? []
-      : target.types.map((type) => ({ ...settingIn(draft, type), ...draft[type], type, ownPause: ownPause(type), byParty: byParty(type) }));
+      : target.types.map((type) => ({ ...settingIn(shown, type), ...shown[type], type, ownPause: ownPause(type), byParty: byParty(type) }));
 
   function change(type: EventType, setting: Partial<EventSetting>) {
     setDraft((current) => current && { ...current, [type]: { ...settingIn(current, type), ...setting } });
@@ -154,5 +164,5 @@ export function useEventConfigEditor(scope: EventConfigScope) {
     );
   }
 
-  return { loading: draft === null, readOnly: !target.mayChange(user), saving, dirty, rows, change, save };
+  return { loading: draft === null, readOnly: !target.mayChange, saving, dirty, rows, change, save };
 }

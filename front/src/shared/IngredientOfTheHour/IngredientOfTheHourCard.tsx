@@ -51,7 +51,10 @@ const newsIn = ({ chosen_at }: IngredientOfTheHourDto) => (chosen_at === null ? 
 interface IngredientOfTheHourCardProps {
     sessionKey: string;
     optIn?: boolean;
-    /** On a screen the table looks at: tells of a new one only once the phone that rolled it did. */
+    /**
+     * On a screen the table looks at: tells of a new one only once the phone that rolled it did, and never whether the
+     * one who is signed in there may or wants to eat it.
+     */
     onBigScreen?: boolean;
 }
 
@@ -63,6 +66,11 @@ export function IngredientOfTheHourCard({ sessionKey, optIn = false, onBigScreen
     const data = onBigScreen ? held(latest) : latest;
     if (!data) return null;
     const { ingredient, chosen_at, bonus_xp } = data;
+    const reasonAgainst = ingredient?.left_out
+        ? t("ingredient.leftOut")
+        : ingredient?.awaits_check
+          ? t("ingredient.unchecked")
+          : t("ingredient.nonApplicable");
 
     return (
         <Card className="ingredient-of-the-hour" classNames={{ body: "ingredient-of-the-hour-body" }}>
@@ -79,9 +87,7 @@ export function IngredientOfTheHourCard({ sessionKey, optIn = false, onBigScreen
                         <Flex align="center" gap={8} wrap="wrap">
                             <span className="ingredient-of-the-hour-name">{displayName(ingredient.name, t)}</span>
                             <Tag color="gold">+{formatNumber(bonus_xp, language)} XP</Tag>
-                            {!ingredient.applicable && (
-                                <Tag>{ingredient.awaits_check ? t("ingredient.unchecked") : t("ingredient.nonApplicable")}</Tag>
-                            )}
+                            {!onBigScreen && !ingredient.applicable && <Tag>{reasonAgainst}</Tag>}
                         </Flex>
                     ) : (
                         <Typography.Text>{t("ingredientOfTheHour.none")}</Typography.Text>

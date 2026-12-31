@@ -9,6 +9,8 @@ export interface ChangeTexts {
   failed: string;
   /** A toast once it worked; left out where the view shows the result itself. */
   succeeded?: string;
+  /** Names the toast of a success, which then replaces the last one of that name; for what is tapped many times in a row. */
+  replaces?: string;
   /** Texts that say more than the code's for this change, by status: a wrong current password's 400. */
   byStatus?: Readonly<Partial<Record<number, string>>>;
   /** Where the failure text goes instead of a toast, such as a form's error line. */
@@ -25,6 +27,22 @@ export interface ChangeRunner {
   run: (change: () => Promise<unknown>, texts: ChangeTexts) => Promise<boolean>;
 }
 
+const lastToasts = new Map<string, string>();
+let toasts = 0;
+
+function succeed(content: string, replaces?: string) {
+  if (replaces === undefined) {
+    void message.success(content);
+    return;
+  }
+  // A key of its own: one that takes the place of another by its key has only what is left of that one's time.
+  const key = `${replaces}-${(toasts += 1)}`;
+  const last = lastToasts.get(replaces);
+  lastToasts.set(replaces, key);
+  if (last !== undefined) message.destroy(last);
+  void message.success({ content, key });
+}
+
 /** Changes the user makes from a view, told the same way everywhere. */
 export function useChange(): ChangeRunner {
   const { t } = useTranslation();
@@ -36,7 +54,7 @@ export function useChange(): ChangeRunner {
     return new Promise((resolve) => resolve(change()))
       .then(
         () => {
-          if (texts.succeeded) void message.success(texts.succeeded);
+          if (texts.succeeded) succeed(texts.succeeded, texts.replaces);
           return true;
         },
         (error: unknown) => {

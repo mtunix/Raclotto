@@ -4,9 +4,10 @@ import { CompressOutlined, ExpandOutlined, FullscreenExitOutlined, FullscreenOut
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../AuthSlice";
 import { useAppStore } from "../../../AppSlice";
-import { canManageSession } from "../../../model/permissions";
 import { ConnectionLost } from "../../../shared/connection/ConnectionLost";
 import { useConnection } from "../../../shared/connection/useConnection";
+import { CheerNotice } from "../../../shared/EventDisplay/EventDisplay";
+import { useKnownSessionEvents } from "../../../shared/EventDisplay/sessionEvents";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { NewYear } from "../../../shared/NewYear/NewYear";
 import { effectiveScope, scopesOf, statsParams, type DashboardScope } from "../dashboardScope";
@@ -15,6 +16,7 @@ import { usePanCelebration } from "../panCelebration";
 import { useFullscreen } from "../useFullscreen";
 import { useWakeLock } from "../useWakeLock";
 import { BingoGameCard } from "./BingoGameCard";
+import { CheersCard } from "./CheersCard";
 import { CountersCard } from "./CountersCard";
 import { FeedCard } from "./FeedCard";
 import { HeadToHeadCard } from "./HeadToHeadCard";
@@ -65,6 +67,9 @@ export function Dashboard({ onDisplay = false }: { onDisplay?: boolean }) {
     const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), bigScreen && connected);
     const stats = useHeldStats(params, answered, heard);
     const places = scope === "party" ? stats?.places.map((place) => place.session) : undefined;
+    // A display may not ask for the events, but gets the same in its stats, a party's with those of the other tables.
+    const { data: known } = useKnownSessionEvents(onDisplay ? "" : session.key);
+    const events = (onDisplay ? stats?.events.filter((event) => event.session_id === session.id) : known) ?? [];
     const joinCode = tonight ? session.join_code : undefined;
 
     return (
@@ -77,6 +82,8 @@ export function Dashboard({ onDisplay = false }: { onDisplay?: boolean }) {
             />
             {session.active && <NewYear bigScreen={bigScreen} dismissable={!onDisplay} />}
             {onDisplay && !session.active && <div className="dashboard-ended">{t("display.ended")}</div>}
+            {/* The page's own notices are behind what fills the screen, and a paired one has none. */}
+            {filled && <CheerNotice events={events} />}
             <ConnectionLost since={lostSince} />
             <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="dashboard-toolbar">
                 {scopes.length > 1 ? (
@@ -89,7 +96,7 @@ export function Dashboard({ onDisplay = false }: { onDisplay?: boolean }) {
                     <Typography.Title level={1} ellipsis className="display-face dashboard-session-name">{session.name}</Typography.Title>
                 )}
                 <Flex gap={8}>
-                    {!filled && session.active && canManageSession(user, session) && <ShowOnTvButton sessionId={session.id} />}
+                    {!filled && session.active && session.may_manage && <ShowOnTvButton sessionId={session.id} />}
                     {supported && (
                         <Button icon={fullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />} onClick={toggle}>
                             <span className="dashboard-toolbar-label">
@@ -115,6 +122,7 @@ export function Dashboard({ onDisplay = false }: { onDisplay?: boolean }) {
                 <Flex vertical gap={16}>
                     <CountersCard counters={stats?.counters} favorite={stats?.ingredients_most_used[0]} />
                     {scope === "party" && stats && <HeadToHeadCard places={stats.places} />}
+                    {scope === "party" && <CheersCard />}
                     <IngredientOfTheHourCard sessionKey={session.key} onBigScreen />
                 </Flex>
             )}
