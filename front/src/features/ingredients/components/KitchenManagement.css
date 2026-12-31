@@ -70,34 +70,6 @@
     margin: 0;
 }
 
-/* A column is too narrow for a row of tags to scroll; they wrap below the name. */
-.kitchen-columns .ingredient-display-compact-main,
-.kitchen-columns .ingredient-tags-container {
-    flex-wrap: wrap;
-    overflow: visible;
-}
-
-/* As on a phone, a long tag breaks instead of cutting off a warning. */
-.kitchen-columns .ingredient-tags-container {
-    min-width: 0;
-}
-
-.kitchen-columns .ingredient-tag {
-    max-width: 100%;
-    white-space: normal;
-}
-
-/* Beside its icon; what is longer breaks. */
-.kitchen-columns .ingredient-name-compact {
-    max-width: calc(100% - 32px);
-    white-space: normal;
-    overflow-wrap: anywhere;
-}
-
-.kitchen-columns .ingredient-tags-container-inline {
-    margin-left: 0;
-}
-
 /* A heading for the outline, in the look of a card title rather than a page title. */
 .kitchen-column-title {
     margin: 0;

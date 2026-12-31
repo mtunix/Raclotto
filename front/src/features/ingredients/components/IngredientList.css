@@ -23,13 +23,28 @@
     overflow: hidden;
 }
 
-/* Beside three buttons a phone has room for little more than a word; the rest of a name breaks. */
-@media (width <= 767px) {
-    .ingredient-list-item-main .ingredient-name-compact {
-        flex: 1 1 0;
-        white-space: normal;
-        overflow-wrap: anywhere;
-    }
+/* However wide the screen is, name and tags break: a row that scrolled would hide that nobody checked it. */
+.ingredient-list-item-main .ingredient-display-compact-main,
+.ingredient-list-item-main .ingredient-tags-container {
+    flex-wrap: wrap;
+    min-width: 0;
+    overflow: visible;
+}
+
+.ingredient-list-item-main .ingredient-tag {
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* Beside its icon. */
+.ingredient-list-item-main .ingredient-name-compact {
+    max-width: calc(100% - 32px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ingredient-list-item-main .ingredient-tags-container-inline {
+    margin-left: 0;
 }
 
 .ingredient-list-item-actions {
