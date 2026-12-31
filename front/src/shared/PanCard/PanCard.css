@@ -70,7 +70,7 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    padding: 20px 16px 14px;
+    padding: 18px 14px 8px;
 }
 
 
@@ -162,16 +162,12 @@
     flex-shrink: 0;
     align-items: center;
     gap: 2px;
-    margin: -2px -6px 0 0;
+    margin: -4px -8px -4px 0;
 }
 
-/* On a phone the buttons go under the score, or the name would keep a third of the line. */
-@media (width <= 575px) {
-    .pan-card-extra {
-        flex-wrap: wrap;
-        justify-content: flex-end;
-        max-width: 96px;
-    }
+/* Narrower than they are high on a touch screen, which leaves a name its line on a phone. */
+.pan-card-extra .pan-card-button {
+    width: 36px;
 }
 
 .pan-card-score {
@@ -198,12 +194,25 @@
 }
 
 .pan-card-ingredients {
-    margin: 12px 0 14px;
+    margin: 10px 0;
+}
+
+/* Only read here, and up to a dozen of them: tight on a touch screen as well. */
+.pan-card-ingredients .ingredient-display-badge {
+    margin: 0;
+    padding: 2px 8px;
+    border-radius: var(--ant-border-radius);
+    line-height: 1.5;
+}
+
+.pan-card-ingredients .ingredient-badge-icon {
+    margin-right: 4px;
+    font-size: var(--rc-font-size-sm);
 }
 
 .pan-card-empty {
     display: block;
-    margin: 12px 0 14px;
+    margin: 10px 0;
     font-size: var(--rc-font-size-sm);
 }
 
@@ -213,10 +222,10 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 4px 12px;
+    gap: 0 8px;
 
     /* At the bottom, whatever the ingredients above it take. */
     margin-top: auto;
-    padding-top: 10px;
+    padding-top: 6px;
     border-top: 1px solid color-mix(in srgb, var(--frame-color) 18%, var(--ant-color-border-secondary));
 }

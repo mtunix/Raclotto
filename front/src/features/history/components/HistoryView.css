@@ -1,13 +1,22 @@
-/* Compact under a mouse; on touch screens the theme's star size, a finger's width. */
-@media (pointer: fine) {
-    .history-rate {
-        font-size: var(--rc-font-size-md);
-    }
+/* Quiet beside what is in the pan, in the gold of its score. */
+.history-rate {
+    color: var(--rc-color-gold);
+    font-size: var(--rc-font-size-lg);
+    white-space: nowrap;
+}
+
+/* A finger hits more than the star shows. */
+.history-rate [role="radio"]::after {
+    content: "";
+    position: absolute;
+    inset: -12px -4px;
 }
 
 /* At the end of the footer, also when a phone wraps it below the stars. */
 .history-clone-button {
     margin: 0 -8px 0 auto;
+    padding-inline: 8px;
+    font-size: var(--rc-font-size-sm);
     color: var(--ant-color-primary);
 }
 

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Card, Flex, Typography } from "antd";
 import { ClockCircleFilled, CopyFilled, CrownFilled, RetweetOutlined, StarFilled, SwapOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
-import type { IngredientDto, PanDtoHighlightsItem } from "../../api/generated/model";
+import { type IngredientDto, IngredientType, type PanDtoHighlightsItem } from "../../api/generated/model";
 import { IngredientDisplay } from "../IngredientDisplay/IngredientDisplay";
 import type { FrameChoice } from "../../model/cardFrames";
 import { formatRating, useLanguage } from "../../lib/language";
@@ -76,14 +76,16 @@ export function PanScore({ rating, count }: { rating: number; count?: number }) 
   );
 }
 
-/** A pan's ingredients as badges, or that it has none. */
+/** A pan's ingredients as badges, the sauces last and marked as such, or that it has none. */
 export function PanCardIngredients({ ingredients }: { ingredients: IngredientDto[] }) {
   const { t } = useTranslation();
+  const isSauce = ({ type }: IngredientDto) => type === IngredientType.SAUCE;
+  const sorted = [...ingredients.filter((ingredient) => !isSauce(ingredient)), ...ingredients.filter(isSauce)];
 
   return ingredients.length > 0 ? (
     <Flex wrap gap={6} className="pan-card-ingredients">
-      {ingredients.map((ingredient) => (
-        <IngredientDisplay key={ingredient.id} ingredient={ingredient} variant="badge" showTags={false} showIcon={true} />
+      {sorted.map((ingredient) => (
+        <IngredientDisplay key={ingredient.id} ingredient={ingredient} variant="badge" showTags={false} showIcon={isSauce(ingredient)} />
       ))}
     </Flex>
   ) : (

@@ -4,7 +4,7 @@ import type {PanDto} from "../../../api/generated/model";
 import {Card, Row, Col, Rate, Button, Tag, message, Grid, Modal} from "antd";
 import {useTranslation} from "react-i18next";
 import {useAuthStore} from "../../../AuthSlice";
-import {CopyOutlined, DownOutlined, FilterOutlined, UpOutlined} from "@ant-design/icons";
+import {CopyOutlined, DownOutlined, FilterOutlined, StarFilled, StarOutlined, UpOutlined} from "@ant-design/icons";
 import {useNavigate, useParams} from "react-router";
 import { PanCard, PanCardHeader, PanCardIngredients, PanScore } from "../../../shared/PanCard/PanCard";
 import { PanCardPhoto } from "../../../shared/PanCard/PanCardPhoto";
@@ -159,11 +159,11 @@ export function HistoryView() {
                                 <time dateTime={pan.timestamp} title={formatDateTime(pan.timestamp, language)}>
                                     {formatWhen(pan.timestamp, language)}
                                 </time>
+                                <PanScore rating={pan.rating} count={pan.ratings.length} />
                             </>
                         }
                         extra={
                             <>
-                                <PanScore rating={pan.rating} count={pan.ratings.length} />
                                 <PanPhotoButton pan={pan} />
                                 <PanActionsMenu pan={pan} />
                             </>
@@ -176,6 +176,7 @@ export function HistoryView() {
                             value={userRating ?? 0}
                             onChange={(rating: number) => onRating(pan.id, rating)}
                             allowHalf
+                            character={({ index = 0, value = 0 }) => (value > index ? <StarFilled /> : <StarOutlined />)}
                             aria-label={t("history.yourRating")}
                             className="history-rate"
                         />

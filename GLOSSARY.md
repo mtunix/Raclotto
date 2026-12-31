@@ -271,7 +271,7 @@ the category of a diet doesn't apply, its allergens do, and one that isn't drawa
 tolerated (or unchecked, for whoever avoids an allergen) refuses the whole pan. The app uses it to
 clone a pan from the history. Rolling is the game and hand-picking a convenience, so it earns no
 XP; achievements still count it like a rolled pan.
-Code: `ingredient_ids`, `Pan.hand_picked`, `createPan`. UI: "I want this too", "Clone Pan".
+Code: `ingredient_ids`, `Pan.hand_picked`, `createPan`. UI: "I want this too" ("Will ich auch"), "Clone Pan".
 
 **Preparation type**:
 How a pan is cooked. Default types belong to no session and are an admin's to change; a session
