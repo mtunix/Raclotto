@@ -31,7 +31,7 @@ from .revision import revision
 logger = logging.getLogger(__name__)
 
 BUSY_TIMEOUT_SECONDS = 30
-# At the start, when nothing else should have the database open; not worth waiting longer for.
+# For each step of the wipe at the start, when nothing else should have the database open; not worth waiting longer.
 _WIPE_SECONDS = 5
 # SQLite's `user_version`, which nothing else here uses: 1 while the file holds what a rebuild has yet to drop.
 _REBUILD_DUE = 1

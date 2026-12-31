@@ -16,7 +16,7 @@ from unittest.mock import patch
 from flask import Flask
 from sqlalchemy import Engine, event, text
 
-from back.src.driver.database import db
+from back.src.driver.database import db, leave_no_trace
 from back.src.entity.level import Level
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User
@@ -539,6 +539,13 @@ class CleanStoredOnFileTest(unittest.TestCase):
         self.assertEqual(self.clean(), [])
 
         self.assertEqual(self.execute("PRAGMA user_version"), [(0,)])
+
+    def test_what_is_replaced_is_overwritten_even_if_the_rebuild_never_succeeds(self):
+        with self.app.app_context():
+            db.session.execute(text("PRAGMA secure_delete = OFF"))
+            leave_no_trace()
+            self.assertEqual(db.session.execute(text("PRAGMA secure_delete")).scalar(), 1)
+            db.session.rollback()
 
     def test_a_start_that_cleans_nothing_rebuilds_nothing(self):
         self.store(data_url(b"GIF89a", "image/gif"))

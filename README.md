@@ -113,10 +113,11 @@ hold the latest changes: copy it only with the backup command below, never the f
 
 **Disk space:** nearly all of it is photos of pans, up to 200 KB each: an evening of 80 pans with a photo each takes
 16 MB at most. The three copies made before migrations hold them too, and a backup needs room for one more while it runs,
-so plan five times the size of the database. The one start that
-[cleans old profile pictures](#metadata-in-profile-pictures) needs room for two more while it runs. Run by a user who can't write the database's folder, the backup takes that
+so plan five times the size of the database. Run by a user who can't write the database's folder, the backup takes that
 room in the temporary folder instead. A photo someone removes is gone from the app at once, but stays in the backups and
 copies made before, and its bytes in the database file until others overwrite them.
+The one start that [cleans old profile pictures](#metadata-in-profile-pictures) needs room for two more while it runs,
+without Docker one of them in the temporary folder.
 
 Already running a reverse proxy? Leave Caddy out: publish the app on the loopback interface in a
 `compose.override.yaml`, start only the app with `docker compose up -d app`, and proxy to
@@ -193,7 +194,8 @@ did so are cleaned at the first start after the update, which takes some seconds
 database from just before, in `instance/backups/`, and your own earlier backups still hold them as they were
 uploaded:** delete those once you are sure you won't go back. The database file and its `-wal` file no longer
 hold them, unless the log says `The database files may still hold pictures`; then the next start tries again.
-If `database or disk is full` stands before it, make room first: that start rebuilds the database, which takes twice its size.
+If `database or disk is full` stands before it, make room first: that start rebuilds the database, which takes
+twice its size.
 
 A picture that can't be cleaned, such as a GIF or a damaged file, stays as it is. Each start says how many
 there are, and for each the user's id and why:
