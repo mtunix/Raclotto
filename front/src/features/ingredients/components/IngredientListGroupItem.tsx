@@ -44,6 +44,7 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
                         type="text"
                         icon={left_out ? <LikeOutlined /> : <DislikeOutlined />}
                         onClick={() => props.onLeaveOut(!left_out)}
+                        data-taste={props.ingredient.id}
                         title={taste}
                         aria-label={taste}
                     />

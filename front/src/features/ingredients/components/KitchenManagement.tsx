@@ -100,15 +100,11 @@ export function KitchenManagement() {
         void run(() => ingredientCatalog.refill(sessionKey, ingredient.id), { failed: t("ingredient.updateFailed") });
     };
 
-    const onLeaveOut = (ingredient: IngredientForUserDto, leaveOut: boolean) => {
-        void run(() => leaveOut ? leftOut.add(sessionKey, ingredient.id) : leftOut.remove(sessionKey, ingredient.id), {
+    const onLeaveOut = (ingredient: IngredientForUserDto, leaveOut: boolean) =>
+        run(() => leaveOut ? leftOut.add(sessionKey, ingredient.id) : leftOut.remove(sessionKey, ingredient.id), {
             failed: t("ingredient.updateFailed"),
             succeeded: t(leaveOut ? "ingredient.nowLeftOut" : "ingredient.nowBack", { name: displayName(ingredient.name, t) }),
-        }).then(() => {
-            // The button is gone with its row, which moved to another group.
-            if (document.activeElement === document.body) kitchenRef.current?.focus({ preventScroll: true });
         });
-    };
 
     const onEdit = (ingredient: IngredientForUserDto) => {
         setEditingIngredient(ingredient);
@@ -153,6 +149,7 @@ export function KitchenManagement() {
                 onRefill={onRefill}
                 onEdit={onEdit}
                 onLeaveOut={onLeaveOut}
+                onFocusLost={() => kitchenRef.current?.focus({ preventScroll: true })}
                 type={type}
                 searching={searching}
             />
