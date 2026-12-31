@@ -5,12 +5,14 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { BingoCardDto } from './bingoCardDto';
+import type { BingoSize } from './bingoSize';
 import type { BingoWinnerDto } from './bingoWinnerDto';
 
 export interface BingoGameDto {
   card: BingoCardDto | null;
   key: string;
   players: number;
+  size: BingoSize;
   turn: number;
   winners: BingoWinnerDto[];
 }

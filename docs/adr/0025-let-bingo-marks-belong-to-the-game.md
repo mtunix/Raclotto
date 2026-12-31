@@ -1,6 +1,6 @@
 # Let bingo marks belong to the game
 
-- Status: accepted
+- Status: accepted; the fixed five by five superseded by [0035](0035-let-a-bingo-game-choose-its-size.md)
 - Date: 2026-12-31
 
 ## Context

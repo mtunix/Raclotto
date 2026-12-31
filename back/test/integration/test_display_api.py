@@ -290,7 +290,7 @@ class WhatADisplaySeesTest(DisplayTest):
         for path, names in fields.items():
             with self.subTest(path):
                 self.assertEqual(set(self.ask(token, f"{path}?session_key=s1").json), set(names.split()))
-        self.assertEqual(set(BingoGameDto.model_fields), {"key", "turn", "players", "winners", "card"})
+        self.assertEqual(set(BingoGameDto.model_fields), {"key", "size", "turn", "players", "winners", "card"})
 
     def test_the_bingo_game_without_anybodys_card(self):
         for n in range(24):

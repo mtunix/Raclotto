@@ -4286,10 +4286,12 @@ export const bingo: BingoDto = {
           20
         ]
       ],
+      "size": 5,
       "won_turn": 1
     },
     "key": "88QSaurJtEWb",
     "players": 2,
+    "size": 5,
     "turn": 1,
     "winners": [
       {
@@ -4510,6 +4512,7 @@ export const bingoCards: NamedBingoCardDto[] = [
           20
         ]
       ],
+      "size": 5,
       "won_turn": 1
     },
     "user": {
@@ -4652,6 +4655,7 @@ export const bingoCards: NamedBingoCardDto[] = [
         }
       ],
       "lines": [],
+      "size": 5,
       "won_turn": null
     },
     "user": {

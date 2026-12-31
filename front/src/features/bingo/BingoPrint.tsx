@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from "react";
+import { type CSSProperties, useEffect, useEffectEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { NamedBingoCardDto } from "../../api/generated/model";
@@ -26,7 +26,7 @@ export function BingoPrint({ cards, onPrinted }: { cards: NamedBingoCardDto[]; o
     return createPortal(
         <div className="bingo-print">
             {cards.map(({ user, card }) => (
-                <section key={user.id} className="bingo-print-card">
+                <section key={user.id} className="bingo-print-card" data-size={card.size} style={{ "--size": card.size } as CSSProperties}>
                     <h2 className="bingo-print-name">{user.name}</h2>
                     <p className="bingo-print-session">{t("bingo.title")} · {session.name}</p>
                     <div className="bingo-print-grid">

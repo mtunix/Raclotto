@@ -287,15 +287,17 @@ Code: `cheese_level`, `rolled_cheese`. UI: "Roll Cheese", "Cheese Level".
 ## Bingo
 
 **Bingo game**:
-A game beside the rolls, at most one a session, started by whoever manages it. Everybody has a card, and every rolled pan
-marks its ingredients on all of them. The first full line wins, and the game goes on for the others. A new game replaces
-the old one, a closed session keeps its last, and its recap names who won it.
-Code: `Bingo`, `BingoGame`, `startBingo`, `getBingo`, `BingoDto`; `useHeldBingo`, `useBingo`. UI: "Bingo".
+A game beside the rolls, at most one a session, started by whoever manages it, who picks its size: five, six or seven
+cells a side. Everybody has a card, and every rolled pan marks its ingredients on all of them. The first full line wins,
+and the game goes on for the others. A new game replaces the old one, a closed session keeps its last, and its recap
+names who won it.
+Code: `Bingo`, `BingoGame`, `BingoSize`, `startBingo`, `getBingo`, `BingoDto`; `useHeldBingo`, `useBingo`. UI: "Bingo".
 _Avoid_: round (that is a roll for the table)
 
 **Bingo card**:
-One player's 24 labels around a free centre, five by five, dealt at the start, with the first roll or on request. It wins with its first
-full line of five: across, down or diagonally. All cards that get there with the same pan win together.
+One player's labels, dealt at the start, with the first roll or on request: 24 on a card of five by five, 36 of six by six,
+48 of seven by seven. The odd sizes have a free centre. It wins with its first
+full line from edge to edge: across, down or diagonally. All cards that get there with the same pan win together.
 Code: `BingoCard`, `BingoCardDto`, `takeBingoCard`, `listBingoCards`.
 
 **Label**:

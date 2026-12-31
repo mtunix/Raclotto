@@ -5,9 +5,11 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { BingoCellDto } from './bingoCellDto';
+import type { BingoSize } from './bingoSize';
 
 export interface BingoCardDto {
   cells: BingoCellDto[];
   lines: number[][];
+  size: BingoSize;
   won_turn: number | null;
 }

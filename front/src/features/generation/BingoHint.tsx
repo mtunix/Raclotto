@@ -1,7 +1,7 @@
 import { RightOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { LABELS, markedOn, useBingo } from "../../shared/bingo/useBingo";
+import { progressOf, useBingo } from "../../shared/bingo/useBingo";
 import { useCurrentSession } from "../../shared/currentSession";
 import { BingoIcon } from "../../shared/icons/DomainIcons";
 import styles from "./BingoHint.module.css";
@@ -13,7 +13,7 @@ export function BingoHint() {
     const game = useBingo();
     if (!game) return null;
     const { card } = game;
-    const progress = card && `${t("bingo.title")}: ${t("bingo.progress", { count: markedOn(card), total: LABELS })}`;
+    const progress = card && `${t("bingo.title")}: ${t("bingo.progress", progressOf(card))}`;
 
     return (
         <Link to={`/${id}/bingo`} className={styles.hint}>

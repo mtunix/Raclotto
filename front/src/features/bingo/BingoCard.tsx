@@ -1,26 +1,29 @@
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BingoCardDto } from "../../api/generated/model";
 import { PanIcon } from "../../shared/icons/DomainIcons";
 import { BrokenName } from "./BrokenName";
-import { CENTRE, SIDE, cellAfter, cellsInLines, cellText } from "./cells";
+import { cellAfter, cellsInLines, cellText, middleOf } from "./cells";
 import { Stamp } from "./Stamp";
 import styles from "./BingoCard.module.css";
 
-const ROWS = Array.from({ length: SIDE }, (_, row) => Array.from({ length: SIDE }, (_, column) => row * SIDE + column));
-
-/** A card as it lies on the table. Its cells have little room, so a tap says a cell's whole name below. */
+/**
+ * A card as it lies on the table. Its cells have little room, so a tap says a cell's whole name below. It remembers a cell
+ * by its place, so a card of another game needs a `key` of its own.
+ */
 export function BingoCard({ card }: { card: BingoCardDto }) {
     const { t } = useTranslation();
+    const { size } = card;
+    const rows = Array.from({ length: size }, (_, row) => Array.from({ length: size }, (_, column) => row * size + column));
     const gridRef = useRef<HTMLDivElement>(null);
     // One stop for the Tab key; the arrow keys lead on.
-    const [current, setCurrent] = useState(CENTRE);
+    const [current, setCurrent] = useState(() => middleOf(size));
     const [read, setRead] = useState<number>();
     const inLines = cellsInLines(card);
     const textOf = (cell: number) => cellText(card.cells[cell], inLines.has(cell), t);
 
     function onKeyDown(event: KeyboardEvent) {
-        const next = cellAfter(current, event.key);
+        const next = cellAfter(current, event.key, size);
         if (next === undefined) return;
         event.preventDefault();
         setCurrent(next);
@@ -33,12 +36,12 @@ export function BingoCard({ card }: { card: BingoCardDto }) {
     }
 
     return (
-        <div className={styles.sheet}>
+        <div className={styles.sheet} data-size={size} style={{ "--size": size } as CSSProperties}>
             <div className={styles.heading} aria-hidden>
                 {[..."BINGO"].map((letter) => <span key={letter}>{letter}</span>)}
             </div>
             <div ref={gridRef} role="grid" aria-label={t("bingo.yourCard")} className={styles.grid}>
-                {ROWS.map((row) => (
+                {rows.map((row) => (
                     <div key={row[0]} role="row" className={styles.row}>
                         {row.map((cell) => {
                             const { label, marked, ran_out } = card.cells[cell];

@@ -26,7 +26,7 @@ function tellsOf(game: Game, event: EventDto): boolean {
 }
 
 const withoutMarks = (card: BingoCardDto): BingoCardDto =>
-    ({ cells: card.cells.map((cell) => ({ ...cell, marked: cell.label === null })), lines: [], won_turn: null });
+    ({ ...card, cells: card.cells.map((cell) => ({ ...cell, marked: cell.label === null })), lines: [], won_turn: null });
 
 /** `shown` with the card the user has got since, which gives no pan away as long as its marks are left out. */
 function withNewCard(shown: Game, latest: Game): Game {

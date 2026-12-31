@@ -31,7 +31,7 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0022](0022-declare-each-events-data-once.md) | Declare each event's data once | accepted | 2026-12-24 |
 | [0023](0023-play-a-roll-on-a-small-webgl-stage-of-our-own.md) | Play a roll on a small WebGL stage of our own | accepted | 2026-12-29 |
 | [0024](0024-give-surprises-a-rhythm.md) | Give surprises a rhythm | accepted | 2026-12-29 |
-| [0025](0025-let-bingo-marks-belong-to-the-game.md) | Let bingo marks belong to the game | accepted | 2026-12-31 |
+| [0025](0025-let-bingo-marks-belong-to-the-game.md) | Let bingo marks belong to the game | accepted; the fixed five by five superseded by 0035 | 2026-12-31 |
 | [0026](0026-pair-a-screen-by-a-short-code.md) | Pair a screen by a short code | accepted | 2026-12-31 |
 | [0027](0027-let-everybody-leave-out-single-ingredients.md) | Let everybody leave out single ingredients | accepted | 2026-12-31 |
 | [0028](0028-keep-an-unanswered-roll-across-a-reload.md) | Keep an unanswered roll across a reload | accepted | 2026-12-31 |
@@ -41,3 +41,4 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0032](0032-count-failed-logins-by-the-name-they-mean.md) | Count failed logins by the name they mean | accepted | 2026-12-31 |
 | [0033](0033-rebuild-the-database-after-cleaning-pictures.md) | Rebuild the database after cleaning pictures | accepted | 2026-12-31 |
 | [0034](0034-take-what-the-form-says-for-a-check.md) | Take what the form says for a check | accepted; ingredients nobody has checked by now still open | 2026-12-31 |
+| [0035](0035-let-a-bingo-game-choose-its-size.md) | Let a bingo game choose its size | accepted | 2026-12-31 |

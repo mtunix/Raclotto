@@ -1,6 +1,7 @@
 """Bingo: a game beside the rolls. Everybody has a card of ingredient names, and every pan rolled marks its own on all.
 
-    game = Bingo(rng).start(session, replaces=None)   # deals every member a card; BingoError, ClosedSessionError
+    # Deals every member a card; BingoError, ClosedSessionError.
+    game = Bingo(rng).start(session, replaces=None, size=5)
     Bingo().take(session, user)                       # a card for whoever has none
     won = Bingo(rng, events).count(session, user, pan)   # after the pan is stored; None if nobody wins with it
     session.bingo_game                                # the running game, or None
@@ -9,8 +10,11 @@
 
 A label is an ingredient name that somebody at the table can draw at the start: what ``Drawable`` offers and the
 ``Diet`` of at least one member allows, also if they leave it out, since a missing label would tell of that (ADR 0027).
-The labels are frozen with the game, with the ids of their ingredients and the name shown. A card has ``LABELS`` of
-them, drawn at random, around a free centre.
+The labels are frozen with the game, with the ids of their ingredients and the name shown.
+
+A game is played on cards of 5, 6 or 7 cells a side (``BingoSize``), and everything else follows from that
+(ADR 0035): an odd size has a free centre (``centre``), the other cells take labels drawn at random
+(``labels_on_a_card``), and a line is a whole row, column or diagonal (``lines``).
 
 Marks belong to the game, not to a card (ADR 0025). Every rolled pan is a turn, a hand-picked one is none. The game
 keeps for each label the last turn that marked it, and a card the turn it was dealt at: marked on it is what was marked
@@ -33,10 +37,11 @@ import random
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from enum import Enum
+from functools import cache
 
 from back.src.driver.database import db
 from back.src.entity.bingo_card import BingoCard
-from back.src.entity.bingo_game import BingoGame, StoredLabel
+from back.src.entity.bingo_game import BingoGame, BingoSize, StoredLabel
 from back.src.entity.event import Event
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
@@ -53,17 +58,27 @@ from back.src.repository.user_repository import UserRepository
 # Not one of ``EventType``: whoever wins is told so, whatever is switched off.
 EVENT_TYPE = "bingo"
 
-SIDE = 5
-CENTRE = SIDE * SIDE // 2
-# On a card, so also the fewest a game needs.
-LABELS = SIDE * SIDE - 1
 
-LINES: tuple[tuple[int, ...], ...] = (
-    *(tuple(range(row * SIDE, (row + 1) * SIDE)) for row in range(SIDE)),
-    *(tuple(range(column, SIDE * SIDE, SIDE)) for column in range(SIDE)),
-    tuple(range(0, SIDE * SIDE, SIDE + 1)),
-    tuple(range(SIDE - 1, SIDE * SIDE - 1, SIDE - 1)),
-)
+def centre(size: int) -> int | None:
+    """The free cell; None for an even size, whose middle is no cell."""
+    return size * size // 2 if size % 2 else None
+
+
+def labels_on_a_card(size: int) -> int:
+    """Also the fewest a game needs."""
+    return size * size - size % 2
+
+
+@cache
+def lines(size: int) -> tuple[tuple[int, ...], ...]:
+    """Each as indexes into the cells."""
+    cells = size * size
+    return (
+        *(tuple(range(row * size, (row + 1) * size)) for row in range(size)),
+        *(tuple(range(column, cells, size)) for column in range(size)),
+        tuple(range(0, cells, size + 1)),
+        tuple(range(size - 1, cells - 1, size - 1)),
+    )
 
 
 class BingoError(Exception):
@@ -91,6 +106,7 @@ class Cell:
 @dataclass(frozen=True)
 class Card:
     user: User
+    size: BingoSize
     # Row by row.
     cells: list[Cell]
     # The full ones, as indexes into the cells.
@@ -112,7 +128,7 @@ class Bingo:
         self._events = events or Events()
         self._users = UserRepository()
 
-    def start(self, session: RaclottoSession, replaces: str | None) -> BingoGame:
+    def start(self, session: RaclottoSession, replaces: str | None, size: BingoSize = 5) -> BingoGame:
         """``replaces`` is the key of the game that is over with this, None if there is none."""
         refuse_if_closed(session)
         running = session.bingo_game
@@ -120,15 +136,16 @@ class Bingo:
             raise BingoError(BingoError.Kind.ALREADY_STARTED, "Another game has started meanwhile")
         members = self._users.eaters(self._users.get_users_in_session(session.id))
         labels = _labels(session, {Diet.of(member).whatever_the_taste() for member in members.values()})
-        if len(labels) < LABELS:
+        if len(labels) < (needed := labels_on_a_card(size)):
             raise BingoError(
-                BingoError.Kind.TOO_FEW_LABELS, f"A game needs {LABELS} ingredients that somebody can draw"
+                BingoError.Kind.TOO_FEW_LABELS,
+                f"A game of {size} by {size} needs {needed} ingredients that somebody can draw",
             )
         if running is not None:
             db.session.delete(running)
             db.session.flush()
             db.session.expire(session, ["bingo_game"])
-        game = BingoGame(turn=0, labels=labels, marked=[0] * len(labels))
+        game = BingoGame(size=size, turn=0, labels=labels, marked=[0] * len(labels))
         session.bingo_game = game
         for _, member in sorted(members.items()):
             self._deal(game, member)
@@ -158,7 +175,7 @@ class Bingo:
             game.turn if any(rolled.get(id) == label["key"] for id in label["ingredient_ids"]) else before
             for label, before in zip(game.labels, game.marked, strict=True)
         ]
-        won = [card for card in game.cards if card.won_turn is None and _full_lines(_marks(game, card))]
+        won = [card for card in game.cards if card.won_turn is None and _full_lines(game, _marks(game, card))]
         for card in won:
             card.won_turn = game.turn
         db.session.flush()
@@ -189,7 +206,7 @@ class Bingo:
             self._deal(game, user)
 
     def _deal(self, game: BingoGame, user: User) -> None:
-        labels = self._rng.sample(range(len(game.labels)), LABELS)
+        labels = self._rng.sample(range(len(game.labels)), labels_on_a_card(game.size))
         game.cards.append(BingoCard(user_id=user.id, labels=labels, dealt_turn=game.turn))
 
     def _by_name(self, user_ids: Iterable[int]) -> list[User]:
@@ -215,9 +232,9 @@ class Bingo:
             Cell(label=None, marked=marked, ran_out=False)
             if label is None
             else Cell(label=game.labels[label]["name"], marked=marked, ran_out=label not in on_the_shelf)
-            for label, marked in zip(_placed(card), marks, strict=True)
+            for label, marked in zip(_placed(game, card), marks, strict=True)
         ]
-        return Card(user=user, cells=cells, lines=_full_lines(marks), won_turn=card.won_turn)
+        return Card(user=user, size=game.size, cells=cells, lines=_full_lines(game, marks), won_turn=card.won_turn)
 
 
 def _labels(session: RaclottoSession, diets: Collection[Diet]) -> list[StoredLabel]:
@@ -245,14 +262,15 @@ def _on_the_shelf(game: BingoGame, labels: Iterable[int]) -> set[int]:
     }
 
 
-def _placed(card: BingoCard) -> list[int | None]:
+def _placed(game: BingoGame, card: BingoCard) -> list[int | None]:
     """The label of every cell, row by row; None in the free centre."""
-    return [*card.labels[:CENTRE], None, *card.labels[CENTRE:]]
+    free = centre(game.size)
+    return [*card.labels] if free is None else [*card.labels[:free], None, *card.labels[free:]]
 
 
 def _marks(game: BingoGame, card: BingoCard) -> list[bool]:
-    return [label is None or game.marked[label] > card.dealt_turn for label in _placed(card)]
+    return [label is None or game.marked[label] > card.dealt_turn for label in _placed(game, card)]
 
 
-def _full_lines(marks: Sequence[bool]) -> list[tuple[int, ...]]:
-    return [line for line in LINES if all(marks[cell] for cell in line)]
+def _full_lines(game: BingoGame, marks: Sequence[bool]) -> list[tuple[int, ...]]:
+    return [line for line in lines(game.size) if all(marks[cell] for cell in line)]

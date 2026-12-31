@@ -49,8 +49,28 @@
   margin-top: 20px;
 }
 
+/* On the narrowest phone the bubble begins 40px from the left and has its icon and padding beside this. */
 .confirm {
-  max-width: 260px;
+  max-width: min(260px, 100vw - 104px);
+}
+
+.confirm p {
+  margin: 0 0 12px;
+}
+
+.size {
+  max-width: 420px;
+  margin: 0 auto 16px;
+}
+
+.size p {
+  margin: 8px 0 0;
+  font-size: var(--rc-font-size-sm);
+  color: var(--ant-color-text-secondary);
+}
+
+.confirm .size {
+  margin-bottom: 4px;
 }
 
 .noCard {

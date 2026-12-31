@@ -17,7 +17,7 @@ class BingoCard(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     game_id: Mapped[int] = mapped_column(ForeignKey("bingo_game.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("user.id"), index=True)
-    # Indexes into the game's labels, row by row without the free centre.
+    # Indexes into the game's labels, row by row without the free centre, if the game's size has one.
     labels: Mapped[list[int]] = mapped_column(JSON)
     # Only what was marked in a later turn counts on this card.
     dealt_turn: Mapped[int]

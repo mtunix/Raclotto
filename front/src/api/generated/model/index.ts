@@ -23,6 +23,7 @@ export * from './bingoDto';
 export * from './bingoEventDto';
 export * from './bingoEventDtoEventType';
 export * from './bingoGameDto';
+export * from './bingoSize';
 export * from './bingoWinner';
 export * from './bingoWinnerDto';
 export * from './boldestPanDto';
