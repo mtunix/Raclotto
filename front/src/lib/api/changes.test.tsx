@@ -47,7 +47,7 @@ import {
     userStats,
 } from "./__fixtures__/backendResponses";
 import { sessionEvent } from "./__fixtures__/sessionEvents";
-import { type Change, onChange, report } from "./changes";
+import { ANSWER_MS, type Change, latestIngredients, NoAnswer, onChange, report } from "./changes";
 import { FakeTransport } from "./fakeTransport";
 import { setTransport, type Transport } from "./transport";
 
@@ -160,7 +160,7 @@ const table: [string, Change, Cached[]][] = [
     ["a profile change", { type: "profileChanged", userId: author }, ["pans", "filters", "authorProfile", "authorPictures"]],
     ["a diet change", { type: "dietChanged" }, ["ingredients", "counts", "ingredientOfTheHour"]],
     ["a chosen candidate picture", { type: "candidatePictureChosen", userId: author }, ["authorPictures"]],
-    ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts"]],
+    ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts", "bingo"]],
     ["a preparation type change", { type: "preparationTypesChanged", sessionKey: key }, ["prepTypes"]],
     ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs", "events"]],
     ["a party's event config change", { type: "partyEventConfigsChanged" }, ["eventConfigs", "partyEventConfigs"]],
@@ -225,4 +225,82 @@ it("tells every listener about each change until it unsubscribes", async () => {
     await report(deleted);
 
     expect(heard).toEqual([deleted]);
+});
+
+it("puts a session's latest ingredients into its cached list, and rejects when there is no answer", async () => {
+    await loadAll();
+    const [hook, path] = cached.ingredients;
+    const { result } = renderHook(hook, { wrapper });
+    fake.on("GET", path, []);
+
+    await act(() => latestIngredients(key));
+    expect(result.current.data).toEqual([]);
+    fake.on("GET", path, () => { throw new Error("offline"); });
+    await expect(latestIngredients(key)).rejects.toThrow("offline");
+    expect(result.current.data).toEqual([]);
+});
+
+it("gives up on a session's latest ingredients when no answer comes for too long, and aborts the request", async () => {
+    vi.useFakeTimers();
+    try {
+        const send = vi.spyOn(fake.on("GET", cached.ingredients[1], () => new Promise(() => {})), "request");
+        const failed = vi.fn();
+        latestIngredients(key).catch(failed);
+        const signal = send.mock.lastCall?.[2]?.signal;
+        await vi.advanceTimersByTimeAsync(ANSWER_MS - 1);
+        expect(failed).not.toHaveBeenCalled();
+        expect(signal?.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(failed).toHaveBeenCalledExactlyOnceWith(expect.any(NoAnswer));
+        expect(signal?.aborted).toBe(true);
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+describe("answers to a session's latest ingredients that come out of order", () => {
+    const [hook, path] = cached.ingredients;
+    const [older, newer] = [[], ingredientsForUser];
+
+    /** Requests of the ingredients from now on wait for `answer`, in the order they were made. */
+    function holdAnswers() {
+        const answers: ((ingredients: unknown) => void)[] = [];
+        fake.on("GET", path, () => new Promise((resolve) => answers.push(resolve)));
+        return (index: number, ingredients: unknown) =>
+            act(async () => {
+                answers[index](ingredients);
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+    }
+
+    it("leave the newer one in the cached list", async () => {
+        await loadAll();
+        const { result } = renderHook(hook, { wrapper });
+        const answer = holdAnswers();
+        const asked = [latestIngredients(key), latestIngredients(key)];
+
+        await answer(1, newer);
+        await answer(0, older);
+
+        expect(await Promise.all(asked)).toEqual([older, newer]);
+        expect(result.current.data).toEqual(newer);
+    });
+
+    it.each<[string, Change]>([
+        ["the catalog changed", { type: "catalogChanged", sessionKey: key }],
+        ["the diet changed", { type: "dietChanged" }],
+    ])("leave what was refetched since %s", async (_, change) => {
+        await loadAll();
+        const { result } = renderHook(hook, { wrapper });
+        const answer = holdAnswers();
+        const asked = latestIngredients(key);
+        let reported: Promise<void> | undefined;
+        act(() => { reported = report(change); });
+
+        await answer(0, older);
+        await answer(1, newer);
+
+        await Promise.all([asked, reported]);
+        expect(result.current.data).toEqual(newer);
+    });
 });

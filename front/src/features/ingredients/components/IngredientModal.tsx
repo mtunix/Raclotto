@@ -10,8 +10,10 @@ import { ALLERGENS, CATEGORIES, isAllergen, isCategory } from "../../../model/di
 import { allergensBy } from "../../../model/traits";
 import { traitPatch, useIngredientDraft } from "../ingredientDraft";
 import { TraitPicker } from "./TraitPicker";
+import { NamesakeNotice } from "./NamesakeNotice";
 import { ExclusiveTagChipGroup, TagChipGroup } from "../../../shared/TagChipGroup";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
+import { namesake, sameName } from "../../../model/names";
 import "./IngredientModal.css";
 import { useCurrentSession } from "../../../shared/currentSession";
 
@@ -33,6 +35,9 @@ interface IngredientModalProps {
     
     // Context props
     context?: 'ingredients' | 'sauces';
+
+    /** The session's ingredients, to say when one has the name already. */
+    kitchen?: IngredientForUserDto[];
 }
 
 interface SectionProps {
@@ -73,6 +78,18 @@ export function IngredientModal(props: IngredientModalProps) {
     const editing = props.mode === 'edit' ? props.ingredient ?? null : null;
     const newType = props.initialType ?? (props.context === 'sauces' ? IngredientType.SAUCE : IngredientType.FILL);
     const { draft, body, changes, nameMissing, categoryMissing, checkDropped, changedMeanwhile, marked, refuse, change, check } = useIngredientDraft(props.visible, editing, newType);
+
+    // Editing one whose name was there twice before is no news.
+    const renamed = editing === null || sameName(draft.name) !== sameName(editing.name);
+    const there = renamed ? namesake(draft.name, (props.kitchen ?? []).filter(({ id }) => id !== editing?.id)) : null;
+
+    const refill = (used: IngredientForUserDto) => {
+        const refilled = () => ingredientCatalog.refill(sessionKey, used.id).then(() => {
+            // The new one isn't needed any more; an edited one may have other changes to save.
+            if (!editing) props.onCancel();
+        });
+        void run(refilled, { failed: t("ingredient.updateFailed"), succeeded: t("kitchen.madeAvailable", { name: used.name }) });
+    };
 
     /** The request the save button makes; null when there is nothing to save to. */
     const save = (): Promise<void> | null => {
@@ -144,6 +161,7 @@ export function IngredientModal(props: IngredientModalProps) {
                             className="ingredient-modal-name"
                         />
                     </Checked>
+                    <NamesakeNotice there={there} pending={loading} onRefill={refill} />
                 </Section>
 
                 <Section title={t("ingredient.type")}>

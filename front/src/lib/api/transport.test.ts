@@ -1,5 +1,5 @@
 import { serverNow } from "./serverClock";
-import { axiosTransport } from "./transport";
+import { axiosTransport, setAuthHooks } from "./transport";
 
 const { request } = vi.hoisted(() => ({
   request: vi.fn(() => Promise.resolve({ data: { ok: true }, headers: { date: "Thu, 24 Dec 2099 19:00:00 GMT" } })),
@@ -29,5 +29,24 @@ describe("axiosTransport", () => {
         paramsSerializer: { indexes: null },
       }),
     );
+  });
+
+  it("aborts by the caller's signal, which is neither logged nor a sign-out", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onUnauthorized = vi.fn();
+    setAuthHooks({ token: () => "token", userId: () => null, onUnauthorized });
+    const controller = new AbortController();
+    const canceled = new Error("canceled");
+    request.mockImplementationOnce(() => {
+      controller.abort();
+      return Promise.reject(canceled);
+    });
+
+    await expect(axiosTransport.request("GET", "/things", { signal: controller.signal })).rejects.toBe(canceled);
+
+    expect(request).toHaveBeenLastCalledWith(expect.objectContaining({ signal: controller.signal }));
+    expect(log).not.toHaveBeenCalled();
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    setAuthHooks({ token: () => null, userId: () => null, onUnauthorized: () => {} });
   });
 });
