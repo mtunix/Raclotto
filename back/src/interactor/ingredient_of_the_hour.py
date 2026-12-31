@@ -5,9 +5,8 @@
     IngredientOfTheHour.shared_candidates(party, current)   # {name: each active place's fill}
 
 It is the ingredient of the session's latest ``ingredient_of_the_hour`` event. Its evaluator picks
-the first with the session's first pan. The next one comes once the event is off cooldown (an hour,
-or the session's frequency) and is drawn as the table's next surprise (``Events``), so a pick stays
-a while longer than its hour. A rolled pan that contains it
+the first with the session's first pan. The next one comes with the first roll once the event is off
+cooldown (an hour, or the session's frequency), whatever other surprise there just was. A rolled pan that contains it
 earns bonus XP (``Levels``), and users who opt in (``User.add_ingredient_of_the_hour``) get it in
 every rolled pan their diet allows (``PanRoll``). A party shares one pick: a name drawable in every
 active place, each of which records it with its own ingredient; with no fill common to them all,
