@@ -201,7 +201,7 @@
 }
 
 .dashboard-feed-meta .dashboard-feed-tag,
-.dashboard-feed-meta .dashboard-place {
+.dashboard-feed-item .dashboard-place {
     overflow-wrap: anywhere;
     white-space: normal;
 }
