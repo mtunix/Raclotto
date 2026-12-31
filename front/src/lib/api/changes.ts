@@ -212,6 +212,8 @@ function refetches(change: Change): Promise<unknown>[] {
             return [
                 swr(getListIngredientsKey({ session_key: change.sessionKey })),
                 swr(getGetAvailableCountsKey({ session_key: change.sessionKey })),
+                // A card shows what ran out.
+                swr(getGetBingoKey({ session_key: change.sessionKey })),
             ];
         case "preparationTypesChanged":
             return [swr(getListPreparationTypesKey({ session_key: change.sessionKey }))];

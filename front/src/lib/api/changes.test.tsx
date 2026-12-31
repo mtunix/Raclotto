@@ -160,7 +160,7 @@ const table: [string, Change, Cached[]][] = [
     ["a profile change", { type: "profileChanged", userId: author }, ["pans", "filters", "authorProfile", "authorPictures"]],
     ["a diet change", { type: "dietChanged" }, ["ingredients", "counts", "ingredientOfTheHour"]],
     ["a chosen candidate picture", { type: "candidatePictureChosen", userId: author }, ["authorPictures"]],
-    ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts"]],
+    ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts", "bingo"]],
     ["a preparation type change", { type: "preparationTypesChanged", sessionKey: key }, ["prepTypes"]],
     ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs", "events"]],
     ["a party's event config change", { type: "partyEventConfigsChanged" }, ["eventConfigs", "partyEventConfigs"]],
