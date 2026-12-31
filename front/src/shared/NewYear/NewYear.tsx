@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "antd";
 import { CloseOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
@@ -10,13 +10,36 @@ import "./NewYear.css";
 /** A `setTimeout` with more fires at once. */
 const LONGEST_TIMER_MS = 2 ** 31 - 1;
 
+/** The greeting this page began last, and when by `performance.now()`: the dashboard and the other pages each have a view of it. */
+let begun: { year: number; at: number } | null = null;
+
+/** A view's part in a greeting: whether it was the first to show it, which tells the screen readers, and how old it was by then. */
+interface Greeting {
+    year: number;
+    isFirst: boolean;
+    age: number;
+}
+
+function joinGreeting(year: number): Greeting {
+    const now = performance.now();
+    if (begun?.year === year) return { year, isFirst: false, age: now - begun.at };
+    begun = { year, at: now };
+    return { year, isFirst: true, age: 0 };
+}
+
 /** What to show of the new year now, by the server's clock. It sleeps until the countdown begins and ticks only in it. */
-function useNewYear(leadSeconds: number): NewYearMoment | null {
+function useNewYear(leadSeconds: number): { moment: NewYearMoment | null; greeting: Greeting | null } {
     const [moment, setMoment] = useState<NewYearMoment | null>(null);
+    const [greeting, setGreeting] = useState<Greeting | null>(null);
+    const greetingRef = useRef<Greeting | null>(null);
     useEffect(() => {
         const look = () => {
             const { moment: next, changesIn } = newYearAt(steadyServerNow(), leadSeconds);
             setMoment(next);
+            if (next?.secondsLeft === 0 && greetingRef.current?.year !== next.year) {
+                greetingRef.current = joinGreeting(next.year);
+                setGreeting(greetingRef.current);
+            }
             wakeIn(changesIn);
         };
         let timer: number | undefined;
@@ -34,16 +57,17 @@ function useNewYear(leadSeconds: number): NewYearMoment | null {
             stop();
         };
     }, [leadSeconds]);
-    return moment;
+    return { moment, greeting };
 }
 
 const HIDDEN_KEY = "new_year_hidden";
-// For when storage is unavailable (private windows).
-let hiddenHere: number | null = null;
+// For when storage is unavailable (private windows) or full.
+let hiddenHere = 0;
 
-function hiddenYear(): number | null {
+/** The new year hidden last; 0 if none was. */
+function hiddenYear(): number {
     try {
-        return Number(localStorage.getItem(HIDDEN_KEY)) || hiddenHere;
+        return Math.max(Number(localStorage.getItem(HIDDEN_KEY)) || 0, hiddenHere);
     } catch {
         return hiddenHere;
     }
@@ -81,7 +105,7 @@ const BITS = Array.from({ length: 72 }, (_, i): ConfettiBit => {
  */
 export function NewYear({ bigScreen = false }: { bigScreen?: boolean }) {
     const { t } = useTranslation();
-    const moment = useNewYear(bigScreen ? LEAD.bigScreen : LEAD.elsewhere);
+    const { moment, greeting } = useNewYear(bigScreen ? LEAD.bigScreen : LEAD.elsewhere);
     const [hidden, setHidden] = useState(hiddenYear);
     const shown = moment && moment.year !== hidden ? moment : null;
     const phase = !shown ? null : shown.secondsLeft === 0 ? "greeting" : shown.secondsLeft <= LEAD.elsewhere ? "seconds" : "minutes";
@@ -95,11 +119,11 @@ export function NewYear({ bigScreen = false }: { bigScreen?: boolean }) {
         <>
             {/* Always there: a live region announces only what changes inside it. */}
             <div aria-live="polite" className="new-year-announced">
-                {shown && phase === "greeting" && t("newYear.announced", { year: String(shown.year) })}
+                {shown && phase === "greeting" && greeting?.isFirst && t("newYear.announced", { year: String(shown.year) })}
             </div>
             {shown && (
                 <div className={bigScreen ? "new-year new-year-big" : "new-year"} data-phase={phase}>
-                    {phase === "greeting" && <PaperConfetti className="new-year-confetti" bits={BITS} />}
+                    {phase === "greeting" && <PaperConfetti className="new-year-confetti" bits={BITS} age={greeting?.age} />}
                     <div className="new-year-card">
                         {phase === "greeting" ? (
                             <span className="new-year-text" aria-hidden>

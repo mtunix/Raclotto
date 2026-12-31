@@ -24,7 +24,8 @@ async function open(beforeMidnight: number, bigScreen = false) {
 
 const card = () => document.querySelector(".new-year-card");
 const clock = () => screen.queryByRole("timer")?.querySelector("strong")?.textContent ?? null;
-const announced = () => document.querySelector("[aria-live]")?.textContent;
+const region = () => document.querySelector('[aria-live="polite"]');
+const announced = () => region()?.textContent;
 const confetti = () => document.querySelectorAll(".paper-confetti-bit").length;
 
 it("counts the last ten seconds, greets with confetti and goes by itself", async () => {
@@ -68,10 +69,13 @@ it("greets whoever opens the app right after midnight, but nobody later", async 
 });
 
 it("tells a screen reader of the new year once and of no second before", async () => {
-    await open(8_000);
+    // A year of its own: the page says it once, however many views of it there are.
+    vi.setSystemTime(new Date(2035, 0, 1).getTime() - 8_000);
+    render(<NewYear />);
+    await pass(1);
     const changes: string[] = [];
     const observer = new MutationObserver(() => changes.push(announced() ?? ""));
-    observer.observe(document.querySelector("[aria-live]")!, { childList: true, characterData: true, subtree: true });
+    observer.observe(region()!, { childList: true, characterData: true, subtree: true });
     expect(announced()).toBe("");
 
     await pass(20_000);
@@ -116,6 +120,43 @@ it("can be hidden without a storage", async () => {
     await pass(1);
     expect(card()).toBeNull();
     vi.restoreAllMocks();
+});
+
+it("goes by the year hidden last where storage still has an earlier one", async () => {
+    localStorage.setItem("new_year_hidden", "2030");
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new Error("full");
+    });
+    vi.setSystemTime(new Date(2031, 0, 1).getTime() - 5_000);
+    const { unmount } = render(<NewYear />);
+    await pass(1);
+    fireEvent.click(screen.getByRole("button", { name: "newYear.hide" }));
+    unmount();
+
+    render(<NewYear />);
+    await pass(1);
+    expect(card()).toBeNull();
+    vi.restoreAllMocks();
+});
+
+it("goes on with the greeting on the next page: not announced again, and its confetti not thrown again", async () => {
+    vi.setSystemTime(new Date(2033, 0, 1).getTime() - 1_000);
+    const thrown = () => document.querySelector<HTMLElement>(".new-year-confetti")?.style.getPropertyValue("--thrown");
+    const { unmount } = render(<NewYear />);
+    await pass(1_001);
+    expect(announced()).toBe("newYear.announced");
+    expect(thrown()).toBe("0ms");
+    await pass(6_000);
+    expect(announced()).toBe("newYear.announced");
+    expect(thrown()).toBe("0ms");
+    unmount();
+
+    render(<NewYear bigScreen />);
+    await pass(1);
+
+    expect(card()).toHaveTextContent("newYear.greeting");
+    expect(announced()).toBe("");
+    expect(Number.parseFloat(thrown() ?? "")).toBeCloseTo(-6_000, -2);
 });
 
 it("sleeps until its time comes, however far that is", async () => {

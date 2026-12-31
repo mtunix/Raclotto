@@ -13,10 +13,17 @@ export interface ConfettiBit {
     after?: string;
 }
 
+interface PaperConfettiProps {
+    bits: ConfettiBit[];
+    className: string;
+    /** How many milliseconds ago it was thrown, where another page showed it before. */
+    age?: number;
+}
+
 /** Paper confetti, thrown once and then lying where it fell; with reduced motion it just lies there. */
-export function PaperConfetti({ bits, className }: { bits: ConfettiBit[]; className: string }) {
+export function PaperConfetti({ bits, className, age = 0 }: PaperConfettiProps) {
     return (
-        <span className={className} aria-hidden>
+        <span className={className} style={{ "--thrown": `${-age}ms` } as CSSProperties} aria-hidden>
             {bits.map(({ left, top, fromX, fromY, high, after = "0s" }, i) => (
                 <span
                     // eslint-disable-next-line @eslint-react/no-array-index-key -- a bit is nothing but its place

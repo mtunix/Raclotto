@@ -13,7 +13,7 @@
 .paper-confetti-bit:nth-child(5n + 3) { background: var(--rc-color-scrap-blue); }
 
 @media (prefers-reduced-motion: no-preference) {
-    .paper-confetti-bit { animation: paper-confetti-throw 1s var(--after) backwards; }
+    .paper-confetti-bit { animation: paper-confetti-throw 1s calc(var(--thrown) + var(--after)) backwards; }
 }
 
 /* Up from where it was, and down beside it. */
