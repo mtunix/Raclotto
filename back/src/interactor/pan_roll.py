@@ -10,7 +10,8 @@ user got in their last pans in the session less likely (``RECENT_WEIGHTS``),
 and a generated name (``pan_names``), in the roller's language, keeps its
 adjective unique within the session while the word list lasts. A rolled
 pan claims the golden pan that waits for its roller (``GoldenPan``), and
-gets no cheese during a strike (``CheeseStrike``). A closed
+gets no cheese during a strike (``CheeseStrike``). It counts in the
+session's bingo game (``Bingo``), whose winners ``events`` names. A closed
 session refuses the roll before anything is written (``RollError.Kind.SESSION_CLOSED``).
 Asked for again by its id, a roll whose answer got lost answers with the
 same pan and rolls nothing (ADR 0021).
@@ -32,7 +33,8 @@ from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
-from back.src.interactor.achievements import Achievements, PanRolled
+from back.src.interactor.achievements import Achievements, BingoWon, PanRolled
+from back.src.interactor.bingo import Bingo
 from back.src.interactor.cheese_strike import EVENT_TYPE as CHEESE_STRIKE
 from back.src.interactor.cheese_strike import CheeseStrike
 from back.src.interactor.diet import Diet
@@ -157,6 +159,7 @@ class PanRoll:
         self._name_pan = name_pan or (lambda taken, language: unique_pan_name(taken, language, self._rng))
         self._achievements = achievements or Achievements()
         self._events = events or Events(rng=self._rng)
+        self._bingo = Bingo(self._rng, self._events)
         self._sessions = SessionRepository()
         self._pans = PanRepository()
         self._ingredient_of_the_hour = IngredientOfTheHour()
@@ -215,14 +218,15 @@ class PanRoll:
 
         rolled = PanRolled(pan=pan, user=user, session=session)
         events = self._events.record(rolled)
-        changes = self._achievements.record(rolled)
+        bingo = self._bingo.count(session, user, pan)
+        achievements = self._achievements.record(rolled).unlocked_for(user.id)
+        if bingo is not None:
+            events = [*events, bingo.event]
+            for winner in bingo.winners:
+                changes = self._achievements.record(BingoWon(winner=winner, session=session))
+                achievements += changes.unlocked_for(user.id)
 
-        return RollOutcome(
-            pan=pan,
-            reward=reward,
-            achievements=changes.unlocked_for(user.id),
-            events=events,
-        )
+        return RollOutcome(pan=pan, reward=reward, achievements=achievements, events=events)
 
     def _cheese_on_strike(self, session: RaclottoSession) -> bool:
         return self._cheese_strike.on(session) and self._events.enabled(session, CHEESE_STRIKE)

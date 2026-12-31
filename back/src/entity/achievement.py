@@ -43,6 +43,7 @@ class AchievementKey(StrEnum):
     marzi_pan = "marzi_pan"
     firewall = "firewall"
     cheese_not_found = "cheese_not_found"
+    bingo = "bingo"
 
 
 class Achievement(Base):

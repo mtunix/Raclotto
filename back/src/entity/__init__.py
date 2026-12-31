@@ -1,4 +1,6 @@
 from .achievement import Achievement
+from .bingo_card import BingoCard
+from .bingo_game import BingoGame
 from .event import Event
 from .event_config import EventConfig
 from .ingredient import Ingredient, IngredientTrait, IngredientType
@@ -16,6 +18,8 @@ from .user_achievement_progress import UserAchievementProgress
 
 __all__ = [
     "Achievement",
+    "BingoCard",
+    "BingoGame",
     "Event",
     "EventConfig",
     "Ingredient",

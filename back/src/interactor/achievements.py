@@ -23,6 +23,7 @@ from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audi
 from back.src.interactor.achievement_registry import EVALUATORS
 from back.src.interactor.drawable import Drawable
 from back.src.interactor.facts import (
+    BingoWon,
     CatalogChanged,
     Fact,
     IngredientAdded,
@@ -34,6 +35,7 @@ from back.src.interactor.facts import (
     SessionOpened,
 )
 from back.src.repository.achievement_repository import AchievementRepository
+from back.src.repository.bingo_card_repository import BingoCardRepository
 from back.src.repository.pan_repository import PanRepository
 from back.src.repository.rating_repository import RatingRepository
 from back.src.repository.session_repository import SessionRepository
@@ -46,6 +48,7 @@ __all__ = [
     "AchievementChanges",
     "AchievementStatus",
     "Achievements",
+    "BingoWon",
     "CatalogChanged",
     "IngredientAdded",
     "PanDeleted",
@@ -88,6 +91,7 @@ class _Table:
     pans: list[Pan]
     drawable_fills: frozenset[int]
     drawable_sauces: frozenset[int]
+    bingo_winners: frozenset[int]
 
 
 class Achievements:
@@ -95,7 +99,7 @@ class Achievements:
         """``evaluators`` maps achievement key to evaluator; defaults to the app's.
 
         ``one_transaction``: every fact comes in one transaction in which only pans are rolled (a round). What the
-        first one loads then serves the others, with their pans added.
+        first one loads then serves the others, with their pans and what those won added.
         """
         # ``user.level`` stays the level from before the round in memory, since nothing is expired; read ``level_id``.
         self._keeps_loaded = one_transaction
@@ -105,6 +109,7 @@ class Achievements:
         self._achievements = AchievementRepository()
         self._users = UserRepository()
         self._pans = PanRepository()
+        self._bingo_cards = BingoCardRepository()
         self._ratings = RatingRepository()
         self._sessions = SessionRepository()
         self._progress = UserAchievementProgressRepository()
@@ -114,6 +119,8 @@ class Achievements:
         db.session.flush()
         if self._tables and isinstance(fact, PanRolled):
             self._add(fact.pan)
+        elif self._tables and isinstance(fact, BingoWon):
+            self._add_win(fact)
         else:
             # Relationship collections loaded earlier in the request (pan.ratings,
             # user.achievements, ...) may predate the fact; reload them.
@@ -162,6 +169,13 @@ class Achievements:
         author = self._histories.get(pan.user_id)
         if author is not None:
             self._histories[pan.user_id] = replace(author, own_pans=[*author.own_pans, pan])
+
+    def _add_win(self, fact: BingoWon) -> None:
+        winner, table = fact.winner.id, self._tables.get(fact.session.id)
+        if table is not None:
+            self._tables[fact.session.id] = replace(table, bingo_winners=table.bingo_winners | {winner})
+        if winner in self._histories:
+            self._histories[winner] = replace(self._histories[winner], won_bingo=True)
 
     def statuses(self, user: User) -> list[AchievementStatus]:
         """The achievements that can be earned or that the user holds, with unlocked flag and progress. Read-only."""
@@ -225,6 +239,7 @@ class Achievements:
             pans=self._pans.of_session(session.id),
             drawable_fills=frozenset(i.id for i in pool.of_type(IngredientType.FILL)),
             drawable_sauces=frozenset(i.id for i in pool.of_type(IngredientType.SAUCE)),
+            bingo_winners=self._bingo_cards.winners_in(session.id),
         )
 
     def _history(self, user: User, table: _Table, own_pans: list[Pan] | None = None) -> History:
@@ -238,6 +253,7 @@ class Achievements:
             sessions_created=len(self._sessions.by_creator(user.id)),
             drawable_fills=table.drawable_fills,
             drawable_sauces=table.drawable_sauces,
+            won_bingo=user.id in table.bingo_winners,
         )
 
     def _latest_session(self, user: User) -> RaclottoSession | None:

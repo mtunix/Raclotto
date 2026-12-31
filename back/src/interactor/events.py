@@ -66,8 +66,9 @@ _LASTS = {
     **dict.fromkeys(TRADES, WINDOW),
     CheeseStrikeEvaluator.event_type: STRIKE_LASTS,
     TwinPanEvaluator.event_type: _NEWS,
-    # `rounds.py`, which imports this module, announces it.
+    # `rounds.py` and `bingo.py`, which import this module, announce them.
     "round": _NEWS,
+    "bingo": _NEWS,
 }
 
 

@@ -63,6 +63,8 @@ class ApiErrorCode(StrEnum):
     round_unchecked = "api_error_code.round_unchecked"
     round_already_rolled = "api_error_code.round_already_rolled"
     guest_known = "api_error_code.guest_known"
+    bingo_too_few_labels = "api_error_code.bingo_too_few_labels"
+    bingo_already_started = "api_error_code.bingo_already_started"
     party_conflict = "api_error_code.party_conflict"
     frame_locked = "api_error_code.frame_locked"
     too_many_requests = "api_error_code.too_many_requests"

@@ -32,6 +32,8 @@ class History:
     # Ids of the session's drawable fills and sauces (``Drawable``), whatever the subject's diet.
     drawable_fills: frozenset[int] = frozenset()
     drawable_sauces: frozenset[int] = frozenset()
+    # Whether the subject's card in the session's bingo game has won.
+    won_bingo: bool = False
 
     @property
     def pans(self) -> list[Pan]:
