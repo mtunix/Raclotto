@@ -1,6 +1,7 @@
 from .achievement import Achievement
 from .bingo_card import BingoCard
 from .bingo_game import BingoGame
+from .display import Display
 from .event import Event
 from .event_config import EventConfig
 from .ingredient import Ingredient, IngredientTrait, IngredientType
@@ -20,6 +21,7 @@ __all__ = [
     "Achievement",
     "BingoCard",
     "BingoGame",
+    "Display",
     "Event",
     "EventConfig",
     "Ingredient",
