@@ -31,7 +31,7 @@ export function KeepAccountSection() {
     return (
         <Card
             title={<span className="settings-section-title">{t("guest.keepAccount")}</span>}
-            className="settings-card mt-24"
+            className="settings-card mb-24"
         >
             <Typography.Paragraph type="secondary">{t("guest.keepAccountExplanation")}</Typography.Paragraph>
             {error && (

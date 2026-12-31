@@ -19,6 +19,8 @@ export function UserSettingsSection() {
 
     return (
         <div className="settings-user-tab">
+            {/* First, as the notice on every page sends guests here for it. */}
+            {me?.is_guest && <KeepAccountSection />}
             {loading || !profile ? (
                 <Card className="settings-card">
                     <LoadingBlock rows={6} />
@@ -64,7 +66,7 @@ export function UserSettingsSection() {
                     <SaveBar dirty={dirty} saving={saving} onSave={save} />
                 </Card>
             )}
-            {me?.is_guest ? <KeepAccountSection /> : <ChangePasswordSection />}
+            {!me?.is_guest && <ChangePasswordSection />}
         </div>
     );
 }

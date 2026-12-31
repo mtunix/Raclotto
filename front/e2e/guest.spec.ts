@@ -28,6 +28,7 @@ test("a guest joins by the session's link, rolls, and keeps the account", async 
 
   await guest.getByRole("button", { name: t("guest.keepAccountButton") }).first().click();
   await expect(guest).toHaveURL(new RegExp(`/${session.id}/settings$`));
+  await expect(guest.getByLabel(t("auth.password"), { exact: true })).toBeInViewport();
   await guest.getByLabel(t("auth.password"), { exact: true }).fill("guest-password-1");
   await guest.getByLabel(t("auth.confirmPassword")).fill("guest-password-1");
   await guest.getByRole("button", { name: t("guest.keepAccountButton") }).click();

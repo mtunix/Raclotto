@@ -42,6 +42,14 @@ it('shows a loading state until the user is loaded, with the password form alrea
     await waitFor(() => expect(nameInput()).toHaveValue(me.name));
 });
 
+it("puts keeping the account before everything else for a guest, whom the notice sends here for it", async () => {
+    await renderSection({ ...me, is_guest: true });
+
+    const keep = screen.getByRole('button', { name: 'guest.keepAccountButton' });
+    expect(keep.compareDocumentPosition(nameInput())).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.queryByLabelText('settings.currentPassword')).not.toBeInTheDocument();
+});
+
 it('says so when the user cannot be loaded', async () => {
     useAuthStore.setState({ user: null, userLoadFailed: true });
     renderRoute(<UserSettingsSection />);
