@@ -67,6 +67,15 @@
     hyphens: manual;
   }
 
+  /* As many whole lines as fit: a longer name loses its end, not its beginning. */
+  .bingo-print-cell > span {
+    max-height: calc(6 * 1.1em);
+
+    /* The dots of a first Ä reach out of its line. */
+    padding-top: 1px;
+    overflow: hidden;
+  }
+
   .bingo-print-free {
     font-weight: 700;
     text-decoration: line-through;
