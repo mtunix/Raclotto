@@ -27,6 +27,9 @@
   --rc-font-size-celebration-name: clamp(28px, min(4vw, 7vh), 72px);
   --rc-font-size-celebration-text: clamp(17px, min(1.7vw, 3vh), 32px);
 
+  /* The code that pairs a TV: six characters and a gap, as large as they fit. */
+  --rc-font-size-pairing-code: clamp(48px, min(15vw, 32vh), 260px);
+
   --rc-radius-pill: 999px;
 
   --rc-shadow-1: 0 1px 2px rgb(42 31 20 / 5%), 0 2px 10px rgb(42 31 20 / 6%);

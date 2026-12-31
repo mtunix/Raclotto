@@ -1,0 +1,67 @@
+.tv {
+    min-height: 100vh;
+}
+
+.tv-waiting {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(12px, 3vh, 32px);
+    box-sizing: border-box;
+    padding: 24px 16px;
+    text-align: center;
+}
+
+.tv-waiting .tv-title {
+    margin: 0;
+    font-size: var(--rc-font-size-celebration-name);
+}
+
+.tv-code-place {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(var(--rc-font-size-pairing-code) * 1.5);
+}
+
+/* A strip of cardboard, as the countdown to New Year: the text on it stays dark by night. */
+.tv-code {
+    margin: 0;
+    padding: 0.1em 0.3em;
+    background: var(--rc-color-scrap-card);
+    box-shadow: 3px 6px 8px var(--rc-color-paper-shade);
+    color: var(--rc-color-ink);
+    font-family: var(--rc-font-display);
+    font-size: var(--rc-font-size-pairing-code);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    white-space: nowrap;
+    transform: rotate(-0.8deg);
+}
+
+.tv-text {
+    max-width: 32em;
+    margin: 0;
+    color: var(--ant-color-text);
+    font-size: var(--rc-font-size-celebration-text);
+    line-height: 1.4;
+}
+
+.tv-leave {
+    font-size: var(--rc-font-size-md);
+}
+
+.tv-ended {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 16px;
+    padding: 12px 16px;
+    background: var(--ant-color-warning-bg);
+    color: var(--ant-color-text);
+    font-size: var(--rc-font-size-lg);
+    text-align: center;
+}

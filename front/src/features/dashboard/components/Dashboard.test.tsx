@@ -6,6 +6,7 @@ import { useAuthStore } from "../../../AuthSlice";
 import {
   bingo,
   ingredientOfTheHour,
+  me,
   partySession,
   partyStats,
   roundEvent,
@@ -692,5 +693,86 @@ describe("the countdown to midnight", () => {
 
     expect(document.querySelector(".pan-celebration-card")).toHaveTextContent("Fresh");
     expect(countdown()).toHaveTextContent("newYear.untilMidnight1:30");
+  });
+});
+
+describe("on a paired screen", () => {
+  const user = { ...me, id: stats.standings[0].user.id };
+
+  function renderOnDisplay(session: SessionDto) {
+    swrCache.clear();
+    // Outside a router: nothing on it may be a link.
+    return render(
+      <SWRConfig value={{ provider: () => swrCache, dedupingInterval: 0 }}>
+        <CurrentSessionProvider session={session}>
+          <BingoContext value={bingo.game}><Dashboard onDisplay /></BingoContext>
+        </CurrentSessionProvider>
+      </SWRConfig>,
+    );
+  }
+
+  it("shows the session without links, anything to close or copy, or whoever is signed in to the browser", async () => {
+    useAuthStore.setState({ user });
+    renderOnDisplay({ ...session, created_by_user_id: user.id });
+
+    expect(await screen.findByText(`${stats.standings[0].xp} XP`)).toBeInTheDocument();
+    expect(screen.getByText("bingo.title")).toBeInTheDocument();
+    expect(screen.getByText(`${window.location.origin}/join/${session.join_code}`)).toBeInTheDocument();
+    expect(screen.queryByText("dashboard.you")).toBeNull();
+    expect(document.querySelector(".dashboard-standing-me")).toBeNull();
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(screen.queryAllByRole("button")).toEqual([]);
+  });
+
+  it("names the one session it shows, or lets somebody choose the party, but never all time", async () => {
+    const { unmount } = renderOnDisplay(session);
+    expect(await screen.findByRole("heading", { name: session.name })).toBeInTheDocument();
+    expect(screen.queryByText("dashboard.session")).toBeNull();
+    unmount();
+
+    renderOnDisplay(partySession);
+    fireEvent.click(await screen.findByText("dashboard.party"));
+    await waitFor(() => expect(statsQueries()).toContainEqual({ party_id: partySession.party?.id }));
+    expect(screen.queryByText("dashboard.allTime")).toBeNull();
+    expect(statsQueries()).not.toContainEqual(undefined);
+  });
+
+  it("celebrates also on a small one, without a button, and leaves Escape alone", async () => {
+    setViewportWidth(390);
+    vi.useFakeTimers();
+    try {
+      renderOnDisplay(session);
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      const [newest, ...rest] = stats.pans;
+      const fresh = { ...newest, id: 5000, name: "Fresh", timestamp: new Date(new Date(newest.timestamp).getTime() + 1000).toISOString() };
+      fake.on("GET", "/stats", { ...stats, pans: [fresh, newest, ...rest] });
+      await act(() => vi.advanceTimersByTimeAsync(10_100));
+      const celebrated = () => document.querySelector(".pan-celebration-card");
+      expect(celebrated()).toHaveTextContent("Fresh");
+
+      fireEvent.keyDown(document.body, { key: "Escape" });
+
+      expect(celebrated()).not.toBeNull();
+      expect(screen.queryAllByRole("button")).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("the way onto a TV", () => {
+  const offer = () => screen.queryByRole("button", { name: "display.onTv" });
+
+  it.each([
+    ["is offered to whoever manages the session", { created_by_user_id: me.id }, true],
+    ["is not offered to others", { created_by_user_id: me.id + 1 }, false],
+    ["is not offered for a closed session, which pairs none", { created_by_user_id: me.id, active: false }, false],
+  ])("%s", async (_, change, offered) => {
+    useAuthStore.setState({ user: { ...me, is_admin: false } });
+    current = { ...session, ...change };
+    render(<MemoryRouter>{inSession(current)}</MemoryRouter>);
+    await screen.findByText("dashboard.tonight");
+
+    expect(offer() !== null).toBe(offered);
   });
 });

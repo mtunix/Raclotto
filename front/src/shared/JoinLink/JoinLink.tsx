@@ -14,8 +14,8 @@ interface Joinable {
 
 export const joinLink = (joinCode: string) => `${window.location.origin}/join/${encodeURIComponent(joinCode)}`;
 
-/** The session's join link as a QR code to scan at the table, and as text to copy. */
-export function JoinQr({ joinCode, active, size = 240 }: Joinable & { size?: number }) {
+/** The session's join link as a QR code to scan at the table, and as text, to copy where somebody `canCopy`. */
+export function JoinQr({ joinCode, active, size = 240, canCopy = true }: Joinable & { size?: number; canCopy?: boolean }) {
     const { t } = useTranslation();
     const link = joinLink(joinCode);
 
@@ -37,15 +37,17 @@ export function JoinQr({ joinCode, active, size = 240 }: Joinable & { size?: num
                 className="join-qr-code"
             />
             <Flex align="center" gap={4} className="join-qr-link">
-                <Typography.Text code ellipsis className="join-qr-link-text">
+                <Typography.Text code ellipsis={canCopy} className={canCopy ? "join-qr-link-text" : "join-qr-link-whole"}>
                     {link}
                 </Typography.Text>
-                <Button
-                    type="text"
-                    icon={<CopyOutlined />}
-                    aria-label={t("settings.copyToClipboard")}
-                    onClick={() => void copyToClipboard(link, t)}
-                />
+                {canCopy && (
+                    <Button
+                        type="text"
+                        icon={<CopyOutlined />}
+                        aria-label={t("settings.copyToClipboard")}
+                        onClick={() => void copyToClipboard(link, t)}
+                    />
+                )}
             </Flex>
         </Flex>
     );

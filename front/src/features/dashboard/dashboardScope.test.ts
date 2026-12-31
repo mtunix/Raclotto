@@ -8,6 +8,12 @@ it("offers the party only to a session in one", () => {
     expect(scopesOf(partySession)).toEqual(["session", "party", "allTime"]);
 });
 
+it("offers a paired screen its own session and party alone", () => {
+    expect(scopesOf(alone, true)).toEqual(["session"]);
+    expect(scopesOf(partySession, true)).toEqual(["session", "party"]);
+    expect(effectiveScope("allTime", partySession, true)).toBe("session");
+});
+
 it("falls back to the session once it leaves its party", () => {
     expect(effectiveScope("party", partySession)).toBe("party");
     expect(effectiveScope("party", alone)).toBe("session");

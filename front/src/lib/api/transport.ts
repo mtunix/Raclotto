@@ -64,6 +64,20 @@ export function setAuthHooks(hooks: AuthHooks): void {
   auth = hooks;
 }
 
+/**
+ * Makes the requests `ask` begins with `hooks` in place of the signed-in user's: a paired screen asks with its own token,
+ * whoever is signed in to the same browser. A request takes its hooks when it begins and keeps them.
+ */
+export function askWith<Answer>(hooks: AuthHooks, ask: () => Answer): Answer {
+  const usual = auth;
+  auth = hooks;
+  try {
+    return ask();
+  } finally {
+    auth = usual;
+  }
+}
+
 /** The id of the user requests are made for; null while nobody is signed in. */
 export function signedInUser(): number | null {
   return auth.userId();
@@ -112,7 +126,8 @@ function dropEmpty(
 /** Production adapter: axios, JSON headers, bearer token, 401 for that token → logout. */
 export const axiosTransport: Transport = {
   async request(method, path, options = {}) {
-    const token = auth.token();
+    const asking = auth;
+    const token = asking.token();
     try {
       const response = await axios.request<unknown>({
         method,
@@ -131,7 +146,7 @@ export const axiosTransport: Transport = {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
         // A wrong password signs nobody out, nor does a late answer whoever signed in since.
         // Clear auth state; the redirect is handled by ProtectedRoute
-        if (token !== null && token === auth.token()) auth.onUnauthorized();
+        if (token !== null && token === asking.token()) asking.onUnauthorized();
         throw new UnauthorizedError();
       }
       console.error("Error:", error);
