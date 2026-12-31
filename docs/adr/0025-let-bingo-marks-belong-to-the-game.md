@@ -44,7 +44,8 @@ Rejected:
 
 - A roll writes one row for the game and one for each winner, however many people play. `test_budgets.py` holds that.
 - Who has won is stored with the card and announced as the event `bingo`, which like a round isn't an `EventType`: it
-  can't be switched off and is no surprise (ADR 0024).
+  can't be switched off and is no surprise (ADR 0024). The event names its game: once that is replaced, only the feed
+  still tells of the win.
 - Whoever joins after the start brings no labels of their own diet along: until the next game, the names only they could
   get are missing.
 - With fewer than 24 names to put on a card, no game starts.

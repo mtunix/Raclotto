@@ -543,6 +543,10 @@
       },
       "BingoData": {
         "properties": {
+          "game": {
+            "title": "Game",
+            "type": "string"
+          },
           "pans": {
             "title": "Pans",
             "type": "integer"
@@ -557,7 +561,8 @@
         },
         "required": [
           "winners",
-          "pans"
+          "pans",
+          "game"
         ],
         "title": "BingoData",
         "type": "object"

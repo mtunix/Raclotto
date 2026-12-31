@@ -22,7 +22,8 @@ bring a label any more: it asks only the shelf, never a diet, or a card would te
 Whoever has no card when they roll gets one first. Nothing deals a card while reading (ADR 0012).
 
 A session has one game: a new one replaces it and has to name the one it replaces, so two people can't start two at
-once. A win is announced as the event ``bingo``, which can't be switched off and is no surprise (ADR 0024).
+once. A win is announced as the event ``bingo``, which can't be switched off and is no surprise (ADR 0024). Once its
+game is replaced, only the feed tells of it (``Events.pending``).
 Who may start is ``Permissions.run_bingo``; nothing here checks. Changes are flushed; the endpoint commits the
 request's transaction (ADR 0008).
 """
@@ -163,7 +164,7 @@ class Bingo:
         if not won:
             return None
         winners = self._by_name(card.user_id for card in won)
-        return Won(winners, self._announce(session, winners, game.turn))
+        return Won(winners, self._announce(session, winners, game))
 
     def card(self, game: BingoGame, user: User) -> Card | None:
         card = next((card for card in game.cards if card.user_id == user.id), None)
@@ -193,13 +194,17 @@ class Bingo:
     def _by_name(self, user_ids: Iterable[int]) -> list[User]:
         return sorted(self._users.by_ids(user_ids).values(), key=lambda user: (user.name.casefold(), user.id))
 
-    def _announce(self, session: RaclottoSession, winners: Sequence[User], pans: int) -> Event:
+    def _announce(self, session: RaclottoSession, winners: Sequence[User], game: BingoGame) -> Event:
         names = " and ".join(user.name for user in winners)
         return self._events.announce(
             session,
             EVENT_TYPE,
-            f"Bingo for {names} with pan {pans} of the game.",
-            BingoData(winners=[BingoWinner(user_id=user.id, user_name=user.name) for user in winners], pans=pans),
+            f"Bingo for {names} with pan {game.turn} of the game.",
+            BingoData(
+                winners=[BingoWinner(user_id=user.id, user_name=user.name) for user in winners],
+                pans=game.turn,
+                game=game.key,
+            ),
         )
 
     @staticmethod

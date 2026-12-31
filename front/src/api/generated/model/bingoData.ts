@@ -7,6 +7,7 @@
 import type { BingoWinner } from './bingoWinner';
 
 export interface BingoData {
+  game: string;
   pans: number;
   winners: BingoWinner[];
 }

@@ -9,7 +9,7 @@ const promised = sessionEvent("golden_pan", { user_id: 1, user_name: "Ada" });
 const claimed = sessionEvent("golden_pan", { user_id: 1, user_name: "Ada", claimed_by_user_name: "Ben" });
 const strike = sessionEvent("cheese_strike", { minutes: 15 });
 const round = sessionEvent("round", { round_id: "round", user_name: "Ada", count: 2, pans: [{ user_id: 7, pan_id: 70 }, { user_id: 8, pan_id: 80 }] });
-const bingo = sessionEvent("bingo", { winners: [{ user_id: 1, user_name: "Ada" }, { user_id: 2, user_name: "Ben" }], pans: 9 });
+const bingo = sessionEvent("bingo", { winners: [{ user_id: 1, user_name: "Ada" }, { user_id: 2, user_name: "Ben" }], pans: 9, game: "game" });
 const twins = sessionEvent("twin_pan", {
     pan1_id: 1, pan1_user_name: "Ada", pan1_session_name: "Kitchen", pan2_id: 2, pan2_user_name: "Ben", pan2_session_name: "Garden",
     time_window_minutes: 15,
@@ -143,7 +143,7 @@ describe("the notice", () => {
         expect(said(bingo)).toEqual([
             'events.yours.bingoShared {"pan":9,"names":["Ben"]}', 'events.yours.bingoShared {"pan":9,"names":["Ada"]}', eventMessage(bingo, t),
         ]);
-        const alone = sessionEvent("bingo", { winners: [{ user_id: 1, user_name: "Ada" }], pans: 9 });
+        const alone = sessionEvent("bingo", { winners: [{ user_id: 1, user_name: "Ada" }], pans: 9, game: "game" });
         expect(noticeMessage(alone, t, 1)).toBe('events.yours.bingo {"pan":9}');
         expect(said(promised)).toEqual(["events.yours.golden_pan", eventMessage(promised, t), eventMessage(promised, t)]);
         expect(said(rolled)).toEqual(["events.yours.round", 'events.round.ready {"name":"Ada"}', 'events.round.ready {"name":"Ada"}']);

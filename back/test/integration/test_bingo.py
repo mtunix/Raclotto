@@ -319,7 +319,8 @@ class WonTest(BingoTest):
 
         (event,) = self.announced()
         self.assertEqual(self.outcome.events, [event])
-        self.assertEqual(event.data, {"winners": [{"user_id": self.ana.id, "user_name": "Ana"}], "pans": 2})
+        winners = [{"user_id": self.ana.id, "user_name": "Ana"}]
+        self.assertEqual(event.data, {"winners": winners, "pans": 2, "game": self.game.key})
 
     def test_all_who_get_there_with_the_same_pan_win_together(self):
         self.roll(self.ana, *self.shelf)
@@ -523,8 +524,26 @@ class BingoApiTest(BingoTest):
         ]
 
         self.assertEqual([event for event in rolled["events"] if event["event_type"] == "bingo"], told)
-        self.assertEqual(told[0]["data"], {"winners": [{"user_id": self.ana.id, "user_name": "Ana"}], "pans": 1})
+        winners = [{"user_id": self.ana.id, "user_name": "Ana"}]
+        self.assertEqual(told[0]["data"], {"winners": winners, "pans": 1, "game": self.game.key})
         self.assertIsNotNone(told[0]["ends_at"])
+
+    def test_a_win_is_no_news_any_more_once_its_game_is_replaced_but_the_feed_keeps_it(self):
+        def told(path: str) -> list[int]:
+            answer = self.call("GET", path, self.ana, query=self.query).json
+            events = answer["events"] if path == "/stats" else answer
+            return [event["data"]["pans"] for event in events if event["event_type"] == "bingo"]
+
+        key = self.begin(self.host).json["key"]
+        self.roll(self.host, *self.shelf)
+        self.assertEqual((told("/events"), told("/stats")), ([1], [1]))
+
+        self.begin(self.host, replaces=key)
+        self.assertEqual((told("/events"), told("/stats")), ([], [1]))
+
+        self.roll(self.host, *self.shelf[:1])
+        self.roll(self.host, *self.shelf)
+        self.assertEqual((told("/events"), told("/stats")), ([2], [2, 1]))
 
 
 class RoundTest(BingoTest):
@@ -564,7 +583,10 @@ class RoundTest(BingoTest):
                 for user in users
             ]
             told = [
-                (sorted(a.key or "" for a in outcome.achievements), [event.data for event in outcome.events])
+                (
+                    sorted(a.key or "" for a in outcome.achievements),
+                    [(event.data or {})["winners"] for event in outcome.events],
+                )
                 for outcome in outcomes
             ]
             db.session.expire_all()

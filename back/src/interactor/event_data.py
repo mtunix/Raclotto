@@ -102,6 +102,8 @@ class BingoData(TypedDict):
     winners: list[BingoWinner]
     # How many had counted in the game by then, that one included.
     pans: int
+    # Its key: a win is no news any more once another game has replaced it.
+    game: str
 
 
 class AllergenAddedData(TypedDict):

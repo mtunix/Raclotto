@@ -308,6 +308,18 @@ class ReadBudgetTest(BudgetTest):
                 self.assert_no_growth(few, many)
                 self.assert_at_most(14, many)
 
+    def test_a_win_adds_one_statement_to_the_poll_of_the_events(self):
+        self.switch_events_off()
+        evening = self.evening(LONGER)
+        self.start_bingo(evening, everybody_wins_next=True)
+        before = self.read("/events", evening).statements
+        self.roll(evening)
+
+        won = self.read("/events", evening)
+
+        self.assertIn("bingo", [event["event_type"] for event in won.answer])
+        self.assert_no_growth(before, won.statements, allowed=1)
+
     def test_the_dashboard_of_all_time_takes_no_more_statements_for_more_evenings(self):
         # It shows ten pans, so fewer to begin with.
         small = self.asked("GET", "/stats", self.evening(replace(SMALL, evenings_before=0)).host)
