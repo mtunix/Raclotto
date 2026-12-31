@@ -233,6 +233,9 @@
 .heapRow + .heapRow { margin-top: -7%; }
 .heapRow > span { width: min(var(--size), calc(var(--size) / 100% * 52cqh)); flex: none; margin-inline: -1.5%; }
 
+/* Three texts below the heap, the last of two lines, above the counter. */
+.card > .largest { gap: 0.8cqh; }
+
 .card > .extras { padding-top: 29cqh; }
 
 .card > .favorite { padding-top: max(72px, 11cqh); gap: 1cqh; }
