@@ -31,3 +31,15 @@ body:has(.new-year-big) .ant-message {
         --notification-top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 224px) !important;
     }
 }
+
+/* A dialog has its title and close button at the top, so the countdown goes to the bottom while one is open. */
+body:has(.ant-modal-wrap:not([style*="display: none"])) .new-year:not(.new-year-big) {
+    --new-year-top: calc(100dvh - 72px - env(safe-area-inset-bottom));
+}
+
+/* On a phone it lies over the dialog there, whose last button can be scrolled out from under it. */
+@media (width <= 991px) {
+    body:has(.new-year:not(.new-year-big)) .ant-modal-wrap {
+        padding-bottom: calc(76px + env(safe-area-inset-bottom));
+    }
+}

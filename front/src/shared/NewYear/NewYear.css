@@ -1,4 +1,4 @@
-/* The page may say where it goes (Dashboard.css); below the app bar otherwise. */
+/* The dashboard and an open dialog say where it goes (Dashboard.css, antd.css); below the app bar otherwise. */
 .new-year {
     --top: var(--new-year-top, calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 4px));
 
