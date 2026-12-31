@@ -55,7 +55,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 0;
-  aspect-ratio: 5 / 7;
+  aspect-ratio: 5 / 7.1;
   margin: 0;
   padding: 2px;
   border: 0;
@@ -63,15 +63,16 @@
   box-shadow: inset 0 0 0 1px var(--rc-color-reel-seam);
   font: inherit;
   font-size: var(--rc-font-size-xs);
-  line-height: 1.15;
+  line-height: 1.2;
   color: inherit;
   cursor: pointer;
   user-select: none;
 }
 
-/* Room for the tick above a name of as many lines as fit. */
+/* Room for the tick above a name of as many lines as fit, and for the frame of a full line below it. */
 .cell[data-marked] {
   padding-top: 11px;
+  padding-bottom: 3px;
 }
 
 .cell:focus-visible {
@@ -101,7 +102,7 @@
 .name {
   position: relative;
   max-width: 100%;
-  max-height: calc(4 * 1.15em);
+  max-height: calc(4 * 1.2em);
   overflow: hidden;
   text-align: center;
   overflow-wrap: anywhere;
@@ -125,8 +126,8 @@
 
 .tick {
   position: absolute;
-  top: 1px;
-  right: 2px;
+  top: 2.5px;
+  right: 3.5px;
   width: 10px;
   height: 10px;
   fill: none;
@@ -149,13 +150,13 @@
   overflow-wrap: anywhere;
 }
 
-@container (width >= 320px) {
+@container (width >= 315px) {
   .name {
-    max-height: calc(5 * 1.15em);
+    max-height: calc(5 * 1.2em);
   }
 }
 
-@container (width >= 480px) {
+@container (width >= 530px) {
   .cell {
     padding: 6px;
     aspect-ratio: 1;
@@ -164,10 +165,11 @@
 
   .cell[data-marked] {
     padding-top: 20px;
+    padding-bottom: 6px;
   }
 
   .name {
-    max-height: calc(4 * 1.15em);
+    max-height: calc(4 * 1.2em);
   }
 
   .heading span {
@@ -175,6 +177,8 @@
   }
 
   .tick {
+    top: 3px;
+    right: 4px;
     width: 19px;
     height: 19px;
   }
