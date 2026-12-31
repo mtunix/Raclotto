@@ -141,6 +141,7 @@ class _Recorder(AppTest):
         dashboard = self.ok(self.call("GET", "/stats", ana, query=query))
         ingredient_of_the_hour = self.ok(self.call("GET", "/events/ingredient-of-the-hour", ana, query=query))
         recap = self.ok(self.call("GET", "/sessions/recap", ben, query=query))
+        my_recap = self.ok(self.call("GET", "/sessions/recap/me", ana, query=query))
         # After the lists above, so the copy shows up in none of them.
         ingredient_ids = [i["id"] for i in roll["pan"]["ingredients"]]
         clone = self.ok(
@@ -239,6 +240,7 @@ class _Recorder(AppTest):
         assert [p["session"]["active"] for p in party_dashboard["places"]] == [True, False], party_dashboard
         assert {p["session_id"] for p in party_dashboard["pans"]} == {session.id, garden["id"]}, party_dashboard
         assert recap["best_pan"] and recap["boldest_pan"] and len(recap["participants"]) == 2, recap
+        assert my_recap["first_pan"] and my_recap["place"] and my_recap["favorite_pan"] is None, my_recap
         assert image_generation["available"] and not image_generation_unavailable["available"]
         assert picture_history[0]["id"] == generated["id"] and len(picture_history) == 2, picture_history
         assert page["has_more"] and page["items"][0]["ratings"], page
@@ -299,6 +301,7 @@ class _Recorder(AppTest):
             "joinResult": ("JoinResultDto", joined),
             "claimedMe": ("MeDto", claimed_me),
             "sessionRecap": ("SessionRecapDto", recap),
+            "personalRecap": ("PersonalRecapDto", my_recap),
             "imageGeneration": ("ImageGenerationDto", image_generation),
             "imageGenerationUnavailable": ("ImageGenerationDto", image_generation_unavailable),
             "generatedPicture": ("GeneratedPictureDto", generated),

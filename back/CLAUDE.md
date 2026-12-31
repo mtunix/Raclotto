@@ -135,7 +135,7 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | `accounts.py`, `permissions.py` | Who gets in, and how? Who may change what? |
 | `displays.py` | How does a screen without a user get a code, and a session to show? |
 | `sessions.py`, `parties.py` | A session's life. Which sessions belong together? |
-| `session_recap.py`, `stats.py`, `user_stats.py` | What did the evening, the party or the user come to? |
+| `session_recap.py`, `personal_recap.py`, `stats.py`, `user_stats.py` | What did the evening come to, for all or for one? The party, the user? |
 | `names.py` | What is left of a name somebody typed? Compare a stored one only after `clean_name` |
 | `ingredient_catalog.py`, `ingredient_names.py`, `ingredient_category.py`, `preparation_types.py` | Change and import a session's catalog; when are two ingredients the same? |
 | `clean_picture.py`, `colour_profile.py`, `profile_pictures.py` | Strip an upload of its metadata; store or generate a profile picture |

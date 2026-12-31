@@ -100,14 +100,15 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 | `main.ts`, `index.tsx`, `App.tsx`, `Router.tsx` | Start, frame and routes |
 | `lib/api/` | The seam to the backend, reported changes, SWR's retries, failures, the server's clock |
 | `lib/language.ts`, `i18n.ts`, `AntdLocale.tsx` | The language shown, and everything formatted in it |
-| `model/` | Diet and allergens, traits, permissions, levels, card frames, limits |
+| `model/` | Diet and allergens, traits, when names are the same, permissions, levels, card frames, limits |
 | `features/generation/` | Classic, bandit and hand-picked rolls, rounds, the pan a round served |
 | `features/generation/stage/`, `features/generation/bandit/` | The scenes that cover a roll and who chooses them (ADR 0023); the slot machine |
 | `shared/ingredientArt/` | An ingredient's picture by its name, never against its flags; the painter of cut paper |
 | `features/bingo/`, `shared/bingo/` | The card, its list and print; the game, held back while a pan is played |
 | `features/history/`, `features/rating/` | Lists of pans, their photos, deleting and rating them |
-| `features/ingredients/` | The catalog, allergen review, preparation types |
+| `features/ingredients/` | The catalog, the starter list and adding several, allergen review, preparation types |
 | `features/dashboard/`, `features/recap/` | The big screen; the recap and its image |
+| `features/recap/story/` | Somebody's own recap: the chapters, the story of paper cards, the text, their image |
 | `features/display/` | `/tv`: a screen that asks with its own token, whoever is signed in, and shows the dashboard (ADR 0026) |
 | `features/settings/` | Import, event configs, parties, paired screens, admins |
 | `features/auth/`, `features/profile/`, `features/achievements/` | Signing in and joining, a profile, the list of achievements |

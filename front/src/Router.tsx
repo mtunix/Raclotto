@@ -51,6 +51,14 @@ export const RaclottoRouter = createBrowserRouter([
                 errorElement: <ErrorPage/>,
             },
             {
+                path: "recap/:sessionKey/me",
+                lazy: lazyPage(async () => {
+                    const {PersonalRecapView} = await import("./features/recap/story/PersonalRecapView");
+                    return () => <ProtectedRoute><PersonalRecapView/></ProtectedRoute>;
+                }),
+                errorElement: <ErrorPage/>,
+            },
+            {
                 path: "",
                 element: (
                     <ProtectedRoute>

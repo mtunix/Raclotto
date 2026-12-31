@@ -29,6 +29,11 @@
 
   /* The code that pairs a TV: six characters and a gap, as large as they fit. */
   --rc-font-size-pairing-code: clamp(48px, min(15vw, 32vh), 260px);
+  /* A card of somebody's evening as a story: by the card's size, which is its container. */
+  --rc-font-size-story-figure: clamp(72px, min(42cqw, 24cqh), 230px);
+  --rc-font-size-story-title: clamp(25px, min(9.4cqw, 6.6cqh), 46px);
+  --rc-font-size-story-name: clamp(19px, min(6.4cqw, 4.6cqh), 31px);
+  --rc-font-size-story-text: clamp(16px, min(4.8cqw, 3.4cqh), 22px);
 
   --rc-radius-pill: 999px;
 
@@ -101,6 +106,8 @@
   --rc-color-scrap-card: #ead9b4;
   --rc-color-scrap-red: #9c3417;
   --rc-color-scrap-blue: #7fa3ac;
+  --rc-color-scrap-pink: #eba596;
+  --rc-color-scrap-night: #2f3e55;
 
   /* The ingredient of the hour, on a ground of its own: a flame on either scheme. */
   --rc-color-hour: #ea580c;
@@ -175,5 +182,7 @@
     --rc-color-scrap-orange: #e7893b;
     --rc-color-scrap-sage: #b6a973;
     --rc-color-scrap-card: #dfb577;
+    --rc-color-scrap-pink: #e08a63;
+    --rc-color-scrap-night: #2d3438;
   }
 }

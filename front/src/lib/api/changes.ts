@@ -18,13 +18,15 @@ import { getGetPanFilterOptionsKey, getListPansKey } from "../../api/generated/e
 import { getListPreparationTypesKey } from "../../api/generated/endpoints/preparation-type/preparation-type";
 import {
     getGetSessionByKeyKey,
+    getGetMyRecapKey,
     getGetSessionRecapKey,
     getListSeatedGuestsKey,
     getListSessionsKey,
 } from "../../api/generated/endpoints/sessions/sessions";
 import { getGetStatsKey } from "../../api/generated/endpoints/stats/stats";
 import { getGetUserProfileKey, getGetUserStatsKey } from "../../api/generated/endpoints/users/users";
-import { EventType, type PanDto, type RollOutcomeDto, type RoundDto } from "../../api/generated/model";
+import { EventType, type IngredientForUserDto, type PanDto, type RollOutcomeDto, type RoundDto } from "../../api/generated/model";
+import { orvalMutator } from "./orvalMutator";
 
 /**
  * Something the signed-in user changed. Callers report what happened; `report` knows which cached
@@ -85,6 +87,54 @@ export function onChange(listener: Listener): () => void {
 export async function report(change: Change): Promise<void> {
     listeners.forEach((listener) => listener(change));
     await Promise.all(refetches(change));
+}
+
+/** How long an answer may take before it counts as none; the transport itself waits as long as the browser does. */
+export const ANSWER_MS = 10_000;
+
+/** No answer came within `ANSWER_MS`. */
+export class NoAnswer extends Error {}
+
+/** Gives up on `send` by its signal, so that no hanging request keeps one of the browser's few connections. */
+function answered<T>(send: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ANSWER_MS);
+    return send(controller.signal)
+        .catch((error: unknown) => {
+            throw controller.signal.aborted ? new NoAnswer(`No answer within ${ANSWER_MS} ms`, { cause: error }) : error;
+        })
+        .finally(() => clearTimeout(timer));
+}
+
+// Which request of a session's ingredients its cached list goes by, counted in the order they were made: answers can
+// overtake each other, and SWR takes whatever is put into its cache for newer than a refetch still under way.
+let asked = 0;
+const shown = new Map<string, number>();
+let everyShown = 0;
+
+/**
+ * A session's ingredients as they are now, which its cached list then shows unless it has newer ones; unlike `report`,
+ * rejects when no answer comes, with `NoAnswer` after `ANSWER_MS`.
+ */
+export async function latestIngredients(sessionKey: string): Promise<IngredientForUserDto[]> {
+    asked += 1;
+    const request = asked;
+    const key = getListIngredientsKey({ session_key: sessionKey });
+    const [url, params] = key;
+    // Not `listIngredients`: orval's functions take no signal.
+    const ingredients = await answered((signal) => orvalMutator<IngredientForUserDto[]>({ url, method: "GET", params, signal }));
+    if (request > Math.max(shown.get(sessionKey) ?? 0, everyShown)) {
+        shown.set(sessionKey, request);
+        await mutate(key, ingredients, { revalidate: false });
+    }
+    return ingredients;
+}
+
+/** Empties the cache for whoever signs in next, which no answer still under way fills again. */
+export function forgetResponses(): void {
+    asked += 1;
+    everyShown = asked;
+    void mutate(() => true, undefined, { revalidate: false });
 }
 
 function refetches(change: Change): Promise<unknown>[] {
@@ -149,6 +199,8 @@ function refetches(change: Change): Promise<unknown>[] {
                 swr(getGetProfilePictureHistoryKey(change.userId)),
             ];
         case "dietChanged":
+            asked += 1;
+            everyShown = asked;
             return [
                 byPath(
                     getListIngredientsKey()[0],
@@ -159,9 +211,13 @@ function refetches(change: Change): Promise<unknown>[] {
         case "candidatePictureChosen":
             return [swr(getGetProfilePictureHistoryKey(change.userId))];
         case "catalogChanged":
+            asked += 1;
+            shown.set(change.sessionKey, asked);
             return [
                 swr(getListIngredientsKey({ session_key: change.sessionKey })),
                 swr(getGetAvailableCountsKey({ session_key: change.sessionKey })),
+                // A card shows what ran out.
+                swr(getGetBingoKey({ session_key: change.sessionKey })),
             ];
         case "preparationTypesChanged":
             return [swr(getListPreparationTypesKey({ session_key: change.sessionKey }))];
@@ -228,5 +284,5 @@ function theSession(sessionKey: string): Promise<unknown>[] {
 
 /** The dashboard's statistics and every session's recap. */
 function sessionFigures(): Promise<unknown> {
-    return byPath(getGetStatsKey()[0], getGetSessionRecapKey({ session_key: "" })[0]);
+    return byPath(getGetStatsKey()[0], getGetSessionRecapKey({ session_key: "" })[0], getGetMyRecapKey({ session_key: "" })[0]);
 }

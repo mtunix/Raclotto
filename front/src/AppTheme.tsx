@@ -5,6 +5,7 @@ import { melt, type Palette } from "./palette";
 
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const TOUCH_QUERY = "(pointer: coarse)";
+const STILL_QUERY = "(prefers-reduced-motion: reduce)";
 
 /** Whether `query` matches, following it when it changes. */
 function useMediaQuery(query: string): boolean {
@@ -22,6 +23,11 @@ function useMediaQuery(query: string): boolean {
 /** Whether the system asks for a dark theme, following it when it changes. */
 export function usePrefersDark(): boolean {
   return useMediaQuery(DARK_QUERY);
+}
+
+/** Whether the system asks for less motion, following it when it changes. */
+export function usePrefersReducedMotion(): boolean {
+  return useMediaQuery(STILL_QUERY);
 }
 
 /**

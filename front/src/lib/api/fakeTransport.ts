@@ -48,7 +48,7 @@ export class FakeTransport implements Transport {
       return Promise.reject(new Error(`FakeTransport: no response registered for ${method} ${path}`));
     }
     try {
-      return Promise.resolve(responder(recorded));
+      return unlessAborted(Promise.resolve(responder(recorded)), options.signal);
     } catch (error: unknown) {
       return Promise.reject(error instanceof Error ? error : new Error(String(error)));
     }
@@ -60,6 +60,14 @@ export class FakeTransport implements Transport {
       .reverse()
       .find((r) => r.method === method && r.path === path);
   }
+}
+
+function unlessAborted(answer: Promise<unknown>, signal: AbortSignal | undefined): Promise<unknown> {
+  if (!signal) return answer;
+  return new Promise((resolve, reject) => {
+    answer.then(resolve, reject);
+    signal.addEventListener("abort", () => reject(new Error("canceled")));
+  });
 }
 
 function structuredCloneSafe<T>(value: T): T {

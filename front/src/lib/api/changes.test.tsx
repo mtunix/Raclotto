@@ -16,6 +16,7 @@ import { useGetAvailableCounts, useListIngredients } from "../../api/generated/e
 import { useGetPanFilterOptions, useListPans } from "../../api/generated/endpoints/pans/pans";
 import { useListPreparationTypes } from "../../api/generated/endpoints/preparation-type/preparation-type";
 import {
+    useGetMyRecap,
     useGetSessionByKey,
     useGetSessionRecap,
     useListSeatedGuests,
@@ -40,6 +41,7 @@ import {
     displays,
     prepTypes,
     rollOutcome,
+    personalRecap,
     seatedGuest,
     session,
     sessionRecap,
@@ -49,7 +51,7 @@ import {
     userStats,
 } from "./__fixtures__/backendResponses";
 import { sessionEvent } from "./__fixtures__/sessionEvents";
-import { type Change, onChange, report } from "./changes";
+import { ANSWER_MS, type Change, latestIngredients, NoAnswer, onChange, report } from "./changes";
 import { FakeTransport } from "./fakeTransport";
 import { setTransport, type Transport } from "./transport";
 
@@ -68,6 +70,7 @@ const cached = {
     filters: probe(() => useGetPanFilterOptions({ session_key: key }), "/pans/filters", panFilterOptions),
     stats: probe(() => useGetStats({ session_key: key }), "/stats", stats),
     recap: probe(() => useGetSessionRecap({ session_key: key }), "/sessions/recap", sessionRecap),
+    myRecap: probe(() => useGetMyRecap({ session_key: key }), "/sessions/recap/me", personalRecap),
     achievements: probe(() => useListAchievements(), "/achievements", achievementStatuses),
     frames: probe(() => useListCardFrames(), "/auth/me/frames", cardFrames),
     authorProfile: probe(() => useGetUserProfile(author), `/users/${author}`, userProfile),
@@ -106,7 +109,7 @@ const table: [string, Change, Cached[]][] = [
     [
         "a roll without events",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo", "session", "sessions"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions"],
     ],
     [
         "a roll that picked the ingredient of the hour",
@@ -116,65 +119,65 @@ const table: [string, Change, Cached[]][] = [
             outcome: { ...rolled, events: [sessionEvent("ingredient_of_the_hour", null)] },
         },
         [
-            "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo", "session", "sessions",
+            "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions",
             "events", "ingredientOfTheHour",
         ],
     ],
     [
         "a roll with another event",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [sessionEvent("pan_swap", null)] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo", "session", "sessions", "events"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions", "events"],
     ],
     [
         "a round for the author",
         { type: "roundRolled", sessionKey: key, round: { pans: [rolled.pan], skipped: [] } },
         [
-            "pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo",
+            "pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo",
             "events", "ingredientOfTheHour",
         ],
     ],
     [
         "the author's own pan of a round",
         { type: "panServed", sessionKey: key, pan },
-        ["pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo"],
+        ["pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo"],
     ],
     ["a bingo started, or a card taken", { type: "bingoChanged", sessionKey: key }, ["bingo"]],
     ["a win at bingo one poll heard of", { type: "bingoWon", sessionKey: key }, ["bingo", "events", "stats"]],
-    ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "seatedGuests"]],
-    ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap"]],
+    ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "myRecap", "seatedGuests"]],
+    ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap", "myRecap"]],
     [
         "a roll that got the golden pan an earlier event promised",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, pan: { ...rolled.pan, highlights: ["golden_pan"] }, events: [] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "bingo", "session", "sessions", "events"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions", "events"],
     ],
     [
         "a rating",
         { type: "panRated", pan, raterId: rater },
         [
-            "pans", "filters", "achievements", "frames", "stats", "recap", "authorProfile", "authorStats", "raterProfile",
+            "pans", "filters", "achievements", "frames", "stats", "recap", "myRecap", "authorProfile", "authorStats", "raterProfile",
             "raterStats",
         ],
     ],
     [
         "a deleted pan",
         { type: "panDeleted", pan },
-        ["filters", "achievements", "stats", "recap", "authorProfile", "authorStats"],
+        ["filters", "achievements", "stats", "recap", "myRecap", "authorProfile", "authorStats"],
     ],
     ["a profile change", { type: "profileChanged", userId: author }, ["pans", "filters", "authorProfile", "authorPictures"]],
     ["a diet change", { type: "dietChanged" }, ["ingredients", "counts", "ingredientOfTheHour"]],
     ["a chosen candidate picture", { type: "candidatePictureChosen", userId: author }, ["authorPictures"]],
-    ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts"]],
+    ["a catalog change", { type: "catalogChanged", sessionKey: key }, ["ingredients", "counts", "bingo"]],
     ["a preparation type change", { type: "preparationTypesChanged", sessionKey: key }, ["prepTypes"]],
     ["an event config change", { type: "eventConfigsChanged", sessionKey: key }, ["eventConfigs", "events"]],
     ["a party's event config change", { type: "partyEventConfigsChanged" }, ["eventConfigs", "partyEventConfigs"]],
     ["a dismissed event", { type: "eventDismissed", sessionKey: key }, ["events"]],
     ["a created or reactivated session", { type: "sessionOpened" }, ["sessions"]],
     ["a renamed session", { type: "sessionRenamed", sessionKey: key }, ["session", "sessions"]],
-    ["a closed session", { type: "sessionClosed", sessionKey: key }, ["session", "sessions", "stats", "recap"]],
+    ["a closed session", { type: "sessionClosed", sessionKey: key }, ["session", "sessions", "stats", "recap", "myRecap"]],
     [
         "a party change",
         { type: "partyChanged", sessionKeys: [key, "elsewhere"] },
-        ["session", "sessions", "stats", "recap"],
+        ["session", "sessions", "stats", "recap", "myRecap"],
     ],
     ["a paired or unpaired screen", { type: "displaysChanged", sessionKey: key }, ["displays"]],
     ["a kept account", { type: "accountClaimed" }, ["imageGeneration"]],
@@ -229,4 +232,82 @@ it("tells every listener about each change until it unsubscribes", async () => {
     await report(deleted);
 
     expect(heard).toEqual([deleted]);
+});
+
+it("puts a session's latest ingredients into its cached list, and rejects when there is no answer", async () => {
+    await loadAll();
+    const [hook, path] = cached.ingredients;
+    const { result } = renderHook(hook, { wrapper });
+    fake.on("GET", path, []);
+
+    await act(() => latestIngredients(key));
+    expect(result.current.data).toEqual([]);
+    fake.on("GET", path, () => { throw new Error("offline"); });
+    await expect(latestIngredients(key)).rejects.toThrow("offline");
+    expect(result.current.data).toEqual([]);
+});
+
+it("gives up on a session's latest ingredients when no answer comes for too long, and aborts the request", async () => {
+    vi.useFakeTimers();
+    try {
+        const send = vi.spyOn(fake.on("GET", cached.ingredients[1], () => new Promise(() => {})), "request");
+        const failed = vi.fn();
+        latestIngredients(key).catch(failed);
+        const signal = send.mock.lastCall?.[2]?.signal;
+        await vi.advanceTimersByTimeAsync(ANSWER_MS - 1);
+        expect(failed).not.toHaveBeenCalled();
+        expect(signal?.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(failed).toHaveBeenCalledExactlyOnceWith(expect.any(NoAnswer));
+        expect(signal?.aborted).toBe(true);
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+describe("answers to a session's latest ingredients that come out of order", () => {
+    const [hook, path] = cached.ingredients;
+    const [older, newer] = [[], ingredientsForUser];
+
+    /** Requests of the ingredients from now on wait for `answer`, in the order they were made. */
+    function holdAnswers() {
+        const answers: ((ingredients: unknown) => void)[] = [];
+        fake.on("GET", path, () => new Promise((resolve) => answers.push(resolve)));
+        return (index: number, ingredients: unknown) =>
+            act(async () => {
+                answers[index](ingredients);
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+    }
+
+    it("leave the newer one in the cached list", async () => {
+        await loadAll();
+        const { result } = renderHook(hook, { wrapper });
+        const answer = holdAnswers();
+        const asked = [latestIngredients(key), latestIngredients(key)];
+
+        await answer(1, newer);
+        await answer(0, older);
+
+        expect(await Promise.all(asked)).toEqual([older, newer]);
+        expect(result.current.data).toEqual(newer);
+    });
+
+    it.each<[string, Change]>([
+        ["the catalog changed", { type: "catalogChanged", sessionKey: key }],
+        ["the diet changed", { type: "dietChanged" }],
+    ])("leave what was refetched since %s", async (_, change) => {
+        await loadAll();
+        const { result } = renderHook(hook, { wrapper });
+        const answer = holdAnswers();
+        const asked = latestIngredients(key);
+        let reported: Promise<void> | undefined;
+        act(() => { reported = report(change); });
+
+        await answer(0, older);
+        await answer(1, newer);
+
+        await Promise.all([asked, reported]);
+        expect(result.current.data).toEqual(newer);
+    });
 });

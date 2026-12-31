@@ -64,12 +64,12 @@
 @media (width <= 575px) and (height >= 500px) {
     /* Keeps what gets the focus clear of the footer. */
     .ingredient-modal-scroll {
-        scroll-padding-bottom: 80px;
+        scroll-padding-bottom: calc(80px + var(--new-year-room, 0px));
     }
 
     .ingredient-modal-footer {
         position: sticky;
-        bottom: 0;
+        bottom: var(--new-year-room, 0);
         z-index: 1;
         padding-block: 12px;
         background-color: var(--ant-color-bg-elevated);

@@ -8,6 +8,8 @@ export interface OrvalRequest {
   params?: Record<string, QueryParam>;
   data?: unknown;
   headers?: Record<string, string>;
+  /** Not from orval: `latestIngredients` gives up by it. */
+  signal?: AbortSignal;
 }
 
 /** What a failed generated request rejects with: the axios error, or a plain Error (401, tests). */
@@ -23,5 +25,6 @@ export function orvalMutator<T>(config: OrvalRequest): Promise<T> {
   return transport().request(config.method, config.url, {
     query: config.params,
     body: config.data,
+    signal: config.signal,
   }) as Promise<T>;
 }

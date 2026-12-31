@@ -22,7 +22,7 @@ test("a dashboard poll that finds nothing new is a 304, and a new pan still appe
     answers.filter(({ requestId }) => paths.get(requestId) === "/api/stats").map(({ statusCode }) => statusCode);
   await network.send("Network.enable");
 
-  // Other tests' changes make full answers too: polls in quick succession find a moment without one.
+  // It runs alone (playwright.config.ts), as other tests' changes would make full answers too.
   await page.clock.install();
   const runFor = clockThatWaits(page);
   const untilPolled = (found: () => Promise<boolean>) =>
