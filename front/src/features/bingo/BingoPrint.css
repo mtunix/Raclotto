@@ -46,12 +46,12 @@
 
   /* Whatever its size, a card is a quarter of a page of A4 or Letter. */
   .bingo-print-card[data-size="6"] {
-    --cell-height: 17.4mm;
+    --cell-height: 16.8mm;
     --cell-lines: 5;
   }
 
   .bingo-print-card[data-size="7"] {
-    --cell-height: 15.3mm;
+    --cell-height: 14.2mm;
     --cell-lines: 5;
     --cell-font-size: var(--rc-font-size-print-label-small);
   }
