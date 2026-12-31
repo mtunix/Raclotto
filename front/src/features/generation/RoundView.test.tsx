@@ -563,7 +563,7 @@ describe("seating someone without a phone", () => {
     save();
     // Taken back isn't "none".
     await waitFor(() => expect(screen.queryByText("round.eatsFirst")).not.toBeInTheDocument());
-    expect(screen.getByText("round.avoidsFirst")).toBeInTheDocument();
+    expect(await screen.findByText("round.avoidsFirst")).toBeInTheDocument();
     expect(seatings()).toEqual([]);
 
     pick("round.avoidsNone", "tags.egg");
