@@ -177,6 +177,22 @@ describe('ingredients and sauces', () => {
             await waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: !byKeyboard }));
         });
 
+        it('takes a key that is held down for one press, on a row and on the group it leads to', async () => {
+            await renderFills();
+            // What the browser does with it unless prevented: a click.
+            expect(fireEvent.keyDown(tasteOf('Mais'), { key: 'Enter' })).toBe(true);
+            expect(fireEvent.keyDown(tasteOf('Mais'), { key: 'Enter', repeat: true })).toBe(false);
+            // Space clicks once, when it is let go, so its repeats need no stopping.
+            expect(fireEvent.keyDown(tasteOf('Mais'), { key: ' ', repeat: true })).toBe(true);
+
+            fireEvent.click(tasteOf('Mais'));
+            const group = await screen.findByRole('button', { name: /ingredient\.leftOut / });
+            fireEvent.keyDown(group, { key: 'Enter', repeat: true });
+            expect(group).toHaveAttribute('aria-expanded', 'false');
+            fireEvent.keyDown(group, { key: 'Enter' });
+            expect(group).toHaveAttribute('aria-expanded', 'true');
+        });
+
         it('stays with whoever has gone on to something else meanwhile', async () => {
             await renderFills();
             press(tasteOf('Birnen'));

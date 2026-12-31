@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import {Collapse, Space, Badge} from "antd";
 import {IngredientType} from "../../../api/generated/model";
 import type {IngredientForUserDto} from "../../../api/generated/model";
@@ -70,6 +70,13 @@ export function IngredientListView(props: IngredientListViewProps) {
         if (target) target.focus({ preventScroll: !moving.byKeyboard });
         else onFocusLost();
     });
+
+    // The focus goes on to the next row, or to a group: a key still held down would press that too, and so on down the list.
+    const ignoreHeldEnter = (event: KeyboardEvent) => {
+        if (event.key !== "Enter" || !event.repeat) return;
+        event.preventDefault();
+        event.stopPropagation();
+    };
 
     const renderIngredients = () => {
         const filteredIngredients = ingredients.filter(ingredient => ingredient.type === type);
@@ -193,6 +200,6 @@ export function IngredientListView(props: IngredientListViewProps) {
         );
     };
 
-    return <div ref={listRef}>{renderIngredients()}</div>;
+    return <div ref={listRef} onKeyDownCapture={ignoreHeldEnter}>{renderIngredients()}</div>;
 }
 
