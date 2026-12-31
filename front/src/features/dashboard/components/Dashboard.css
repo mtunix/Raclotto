@@ -48,6 +48,15 @@
     font-size: var(--rc-font-size-xxl);
 }
 
+.dashboard-ended {
+    padding: 12px 16px;
+    border-radius: var(--ant-border-radius-lg);
+    background: var(--ant-color-warning-bg);
+    color: var(--ant-color-text);
+    font-size: var(--rc-font-size-lg);
+    text-align: center;
+}
+
 .dashboard-tv-hint {
     max-width: 300px;
 }

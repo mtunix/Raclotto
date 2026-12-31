@@ -196,3 +196,10 @@ it("keeps the screen on while it shows a session", async () => {
         Reflect.deleteProperty(navigator, "wakeLock");
     }
 });
+
+it("says inside what fills the screen in fullscreen that the session is over", async () => {
+    await open();
+    await pair(pairedWith({ active: false }));
+
+    expect(document.querySelector(".dashboard")).toContainElement(screen.getByText("display.ended"));
+});

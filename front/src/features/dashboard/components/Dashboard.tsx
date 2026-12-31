@@ -75,6 +75,7 @@ export function Dashboard({ onDisplay = false }: { onDisplay?: boolean }) {
                 onDismiss={onDisplay ? undefined : dismiss}
             />
             {session.active && <NewYear bigScreen={bigScreen} dismissable={!onDisplay} />}
+            {onDisplay && !session.active && <div className="dashboard-ended">{t("display.ended")}</div>}
             <ConnectionLost since={lostSince} />
             <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="dashboard-toolbar">
                 {scopes.length > 1 ? (

@@ -38,7 +38,6 @@ function PairedScreen({ session, onStartAnew }: { session: SessionDto; onStartAn
 
     return (
         <main className="tv">
-            {!session.active && <div className="tv-ended">{t("display.ended")}</div>}
             <BingoContext value={game}><Dashboard onDisplay /></BingoContext>
             {/* Out of the way: whoever stands here may not manage the session, and a closed one's settings open to nobody. */}
             <div className="tv-foot">
