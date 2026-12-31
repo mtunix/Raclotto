@@ -291,10 +291,13 @@ it('says so when nothing is left to draw because the user left it out, and leads
 });
 
 it.each([
-    ['something is left to draw', availableCounts, true],
-    ['the diet alone rules it all out', { ...availableCounts, fill_count: 0, sauce_count: 0 }, false],
-])('says nothing about what they left out while %s', async (_, counts, leftOut) => {
-    fake.on('GET', '/ingredients', ingredientsForUser.map((i) => ({ ...i, applicable: false, left_out: leftOut })));
+    ['a fill is left to draw', { fill_count: 1, sauce_count: 0 }, { left_out: true }],
+    ['a sauce is left to draw', { fill_count: 0, sauce_count: 1 }, { left_out: true }],
+    ['the diet alone rules it all out', { fill_count: 0, sauce_count: 0 }, { left_out: false }],
+    ['what they left out has run out anyway', { fill_count: 0, sauce_count: 0 }, { left_out: true, available: false }],
+])('says nothing about what they left out while %s', async (_, left, theirs) => {
+    const counts = { ...availableCounts, ...left };
+    fake.on('GET', '/ingredients', ingredientsForUser.map((i) => ({ ...i, applicable: false, ...theirs })));
     fake.on('GET', '/ingredients/available-counts', counts);
     renderInSession(session, <GenerateView />);
     await screen.findByText(`generate.available: ${counts.fill_count} / ${counts.total_fill_count}`);
