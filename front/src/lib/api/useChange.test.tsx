@@ -59,6 +59,28 @@ it("replaces the last toast of the same name, but not one that says what failed"
   expect(screen.getByText("tapping failed")).toBeInTheDocument();
 });
 
+it("shows a toast that replaces another for its whole time", async () => {
+  vi.useFakeTimers();
+  try {
+    const { result } = renderHook(() => useChange());
+    const tap = (succeeded: string) =>
+      act(() => result.current.run(() => Promise.resolve(), { failed: "failed", succeeded, replaces: "timed" }));
+    const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+    await tap("early");
+    await wait(2_500);
+    await tap("late");
+    // The time of the first is over.
+    await wait(2_000);
+    expect(screen.queryByText("early")).not.toBeInTheDocument();
+    expect(screen.getByText("late")).toBeInTheDocument();
+    await wait(2_500);
+    expect(screen.queryByText("late")).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("sends the change at once", async () => {
   const { result } = renderHook(() => useChange());
   const change = vi.fn(() => Promise.resolve());

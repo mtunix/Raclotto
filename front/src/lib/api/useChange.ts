@@ -27,6 +27,22 @@ export interface ChangeRunner {
   run: (change: () => Promise<unknown>, texts: ChangeTexts) => Promise<boolean>;
 }
 
+const lastToasts = new Map<string, string>();
+let toasts = 0;
+
+function succeed(content: string, replaces?: string) {
+  if (replaces === undefined) {
+    void message.success(content);
+    return;
+  }
+  // A key of its own: one that takes the place of another by its key has only what is left of that one's time.
+  const key = `${replaces}-${(toasts += 1)}`;
+  const last = lastToasts.get(replaces);
+  lastToasts.set(replaces, key);
+  if (last !== undefined) message.destroy(last);
+  void message.success({ content, key });
+}
+
 /** Changes the user makes from a view, told the same way everywhere. */
 export function useChange(): ChangeRunner {
   const { t } = useTranslation();
@@ -38,7 +54,7 @@ export function useChange(): ChangeRunner {
     return new Promise((resolve) => resolve(change()))
       .then(
         () => {
-          if (texts.succeeded) void message.success({ content: texts.succeeded, key: texts.replaces });
+          if (texts.succeeded) succeed(texts.succeeded, texts.replaces);
           return true;
         },
         (error: unknown) => {
