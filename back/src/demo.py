@@ -60,7 +60,7 @@ PASSWORD = "raclotto-demo"
 # SQLite's field for whose file it is; "demo" in ASCII.
 MARK = 0x64656D6F
 # Chosen so that the evening has a twin pan, a golden pan and a cheese strike.
-_SEED = 9
+_SEED = 29
 
 _Ingredients = tuple[tuple[str, str, str, str, dict[str, Any]], ...]
 # Name, category, allergens, traits, and what else is set; an unchecked one is left to the table.
