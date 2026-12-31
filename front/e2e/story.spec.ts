@@ -81,7 +81,9 @@ test.describe("on a phone on its side", () => {
     await page.clock.install();
     await page.goto(`/recap/${session.key}/me`);
     await expect(card(page)).toHaveAttribute("data-kind", "opening");
-    await page.clock.runFor(4000);
+    // An installed clock runs on by itself until it is paused, and a slow machine would use up the card's time.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500));
+    await page.clock.runFor(3500);
 
     // The browser's own touches: only they become a scroll, which takes the pointer from the page.
     const cdp = await page.context().newCDPSession(page);
