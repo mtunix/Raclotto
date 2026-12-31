@@ -19,6 +19,8 @@ import { report } from "../../lib/api/changes";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport, UnauthorizedError } from "../../lib/api/transport";
 import { renderRoute } from "../../testUtils";
+import { learnBuild } from "../../lib/api/appBuild";
+import { page } from "../../shared/update/update";
 import { TvView } from "./TvView";
 
 let previous: Transport;
@@ -277,4 +279,20 @@ it("asks for nothing but what a display may, also where somebody is signed in", 
         new Set(["/displays", "/displays/me", "/stats", "/bingo", "/events/ingredient-of-the-hour"]),
     );
     act(() => useAuthStore.getState().logout());
+});
+
+it("loads an update by itself, as nobody may stand near", async () => {
+    const reload = vi.spyOn(page, "reload").mockImplementation(() => {});
+    const script = document.createElement("script");
+    script.type = "module";
+    script.setAttribute("src", "/assets/index-own.js");
+    document.head.append(script);
+    fake.on("GET", "/health", { status: "ok", version: "2026.03" });
+    renderRoute(<TvView />);
+    act(() => learnBuild("/assets/index-new.js"));
+    await pass(1);
+
+    expect(reload).toHaveBeenCalledTimes(1);
+    script.remove();
+    reload.mockRestore();
 });

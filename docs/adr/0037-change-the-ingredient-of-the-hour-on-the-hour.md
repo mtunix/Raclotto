@@ -20,3 +20,5 @@ right after another surprise. It starts a pause for the others, as it did before
 - It is told in the pause after another surprise now and then, about once an hour at most.
 - Without the ingredient in the lot, the other types come a little more often.
 - It still takes a roll: while nobody rolls, the old one stays.
+- Where its frequency is set to 8 minutes or less, its picks take up the pause every time, and hardly any other surprise
+  comes. From 15 minutes on it makes little difference.

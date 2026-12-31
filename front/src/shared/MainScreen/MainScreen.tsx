@@ -62,7 +62,6 @@ export function MainScreen() {
             {/* The dashboard has its own, inside what it fills the screen with. */}
             {session.active && !onDashboard && <NewYear />}
             <main className="main-screen-page">
-                <UpdateNotice />
                 {/* Both notices lead to the settings, which have their own. */}
                 {!inSettings && <AllergenNotice settingsPath={`/${session.id}/settings`} />}
                 {isGuest && !guestNoticeClosed && !inSettings && (
@@ -85,6 +84,7 @@ export function MainScreen() {
                     onShowPan={(panId) => void navigate(`/${session.id}/generate?pan=${panId}`, { preventScrollReset: onGenerate })}
                     onShowPrivately={onDashboard ? () => void navigate(`/${session.id}/history`) : undefined}
                 />
+                <UpdateNotice />
                 {title !== undefined && <PageHeader title={title} />}
                 <BingoContext value={game}><Outlet/></BingoContext>
             </main>

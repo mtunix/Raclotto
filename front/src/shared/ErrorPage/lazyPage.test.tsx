@@ -17,25 +17,66 @@ it('shows a page once its code has loaded', async () => {
     expect(screen.getByText('pans')).toBeInTheDocument();
 });
 
-it('loads the app anew at the new address when an update has replaced the files, and shows no failure meanwhile', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    const reload = vi.spyOn(page, 'reload').mockImplementation(() => {});
-    const script = document.createElement('script');
-    script.type = 'module';
-    script.setAttribute('src', '/assets/index-own.js');
-    document.head.append(script);
-    // The transport learns the build from the answer's headers.
-    setTransport(new FakeTransport().on('GET', '/health', () => {
-        learnBuild('/assets/index-new.js');
-        return { status: 'ok', version: '2026.03' };
-    }));
+describe('after an update', () => {
+    let script: HTMLScriptElement;
+    let answers: boolean;
+    const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const gone = () => Promise.reject(new TypeError('Failed to fetch dynamically imported module'));
 
-    await open(() => Promise.reject(new TypeError('Failed to fetch dynamically imported module')));
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        window.sessionStorage.clear();
+        script = document.createElement('script');
+        script.type = 'module';
+        script.setAttribute('src', '/assets/index-own.js');
+        document.head.append(script);
+        learnBuild('/assets/index-own.js');
+        answers = true;
+        // The transport learns the build from the answer's headers.
+        setTransport(new FakeTransport().on('GET', '/health', () => {
+            if (!answers) throw new Error('Network Error');
+            learnBuild('/assets/index-new.js');
+            return { status: 'ok', version: '2026.03' };
+        }));
+    });
+    afterEach(() => {
+        script.remove();
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+    });
 
-    expect(reload).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText('error.page_not_loaded.title')).not.toBeInTheDocument();
-    script.remove();
-    vi.restoreAllMocks();
+    it('loads the app anew at the new address, and shows no failure meanwhile', async () => {
+        const reload = vi.spyOn(page, 'reload').mockImplementation(() => {});
+        await open(gone);
+        await pass(100);
+
+        expect(reload).toHaveBeenCalledTimes(1);
+        expect(screen.queryByText('error.page_not_loaded.title')).not.toBeInTheDocument();
+    });
+
+    it('asks a server that restarts until it answers', async () => {
+        const reload = vi.spyOn(page, 'reload').mockImplementation(() => {});
+        answers = false;
+        await open(gone);
+        expect(screen.getByText('error.page_not_loaded.title')).toBeInTheDocument();
+        await pass(15_000);
+        expect(reload).not.toHaveBeenCalled();
+
+        answers = true;
+        await pass(15_000);
+        expect(reload).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not load for ever if something keeps the update from being loaded', async () => {
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+            throw new Error('QuotaExceededError');
+        });
+        await open(gone);
+        await pass(5_100);
+
+        expect(screen.getByText('error.page_not_loaded.title')).toBeInTheDocument();
+    });
 });
 
 it('says that a page did not load, and offers to load the app anew', async () => {

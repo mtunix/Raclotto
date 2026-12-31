@@ -21,17 +21,17 @@ type EventDisplayProps = {
     onShowPrivately?: () => void;
 };
 
-type NoticeProps = { icon: ReactNode; text: string; warns?: boolean; onShow?: () => void; showLabel?: string; onDismiss?: () => void };
+type NoticeProps = { icon: ReactNode; text: string; warns?: boolean; onShow?: () => void; showLabel?: string; showing?: boolean; onDismiss?: () => void };
 
 /** One line at the top of a page, with a way to what it is about. */
-export function Notice({ icon, text, warns = false, onShow, showLabel, onDismiss }: NoticeProps) {
+export function Notice({ icon, text, warns = false, onShow, showLabel, showing, onDismiss }: NoticeProps) {
     const { t } = useTranslation();
     return (
         <div className={warns ? "event-notice event-notice-warning" : "event-notice"} role={warns ? "alert" : "status"}>
             <span className="event-notice-icon" aria-hidden>{icon}</span>
             <div className="event-notice-body">
                 <span className="event-notice-message">{text}</span>
-                {onShow && <Button type="primary" onClick={onShow}>{showLabel ?? t("events.round.show")}</Button>}
+                {onShow && <Button type="primary" loading={showing} onClick={onShow}>{showLabel ?? t("events.round.show")}</Button>}
             </div>
             {onDismiss && (
                 <Button type="text" size="small" icon={<CloseOutlined />} onClick={onDismiss} className="event-notice-dismiss">

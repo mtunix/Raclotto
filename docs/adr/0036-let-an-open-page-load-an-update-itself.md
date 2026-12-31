@@ -16,9 +16,10 @@ load the app anew by hand. Who did not turn to another page went on with the old
   was started by (`lib/api/appBuild.ts`). The polls that run anyway bring the news, and an update of the server alone
   asks nobody to load anything. The release's version would, and a page doesn't know its own.
 - **The next page somebody opens loads the new build,** at the address they went to: what was typed on the last page is
-  given up by then. An open page is never taken away from under somebody; it says that there is a new version, with a button.
+  given up by then. If the answer takes longer than two seconds, the page after it does. An open page is never taken away from under somebody; it says that there is a new version, with a button.
 - **A page that failed loads it at once,** and asks for it while the server is down. So does a paired screen, where nobody
   may stand near to tap.
+- **Only while the server answers:** it is asked right before, or the browser's own error page would take the app's place.
 - **It waits** for a change that has no answer yet, for XP being told, and on a paired screen for the end of fullscreen,
   which a page can't enter by itself.
 - **Once for each build and tab** (`sessionStorage`): should a cache give out the old page again, it isn't loaded for ever.
