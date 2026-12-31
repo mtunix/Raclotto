@@ -311,6 +311,9 @@ describe('nothing arrives twice', () => {
             fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
             await act(() => vi.advanceTimersByTimeAsync(2 * ANSWER_MS));
             expect(dialog.getByText('kitchen.reloading kitchen.reloadNoAnswer')).toBeInTheDocument();
+            // The dialog says it already.
+            expect(screen.queryByText('kitchen.addFailed')).not.toBeInTheDocument();
+            expect(console.error).not.toHaveBeenCalled();
             fake.on('GET', '/ingredients', () => stock);
             await act(() => vi.advanceTimersByTimeAsync(ANSWER_MS + RETRY_MS));
             await waitFor(() => expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeEnabled());

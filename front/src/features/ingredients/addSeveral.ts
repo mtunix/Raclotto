@@ -12,7 +12,7 @@ import { message } from "antd";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ImportedIngredient, IngredientForUserDto } from "../../api/generated/model";
-import { latestIngredients, report } from "../../lib/api/changes";
+import { latestIngredients, NoAnswer, report } from "../../lib/api/changes";
 import { failedStatus } from "../../lib/api/failedRequest";
 import { useChange } from "../../lib/api/useChange";
 import { importUnderway, ingredientCatalog } from "./ingredientCatalog";
@@ -147,7 +147,8 @@ export function useAddSeveral(
         (error: unknown) => {
           if (!openRef.current) return;
           setBlock(whyNotFetched(error));
-          throw error;
+          // Given up on here, which the block says; the failures of others are logged and told.
+          if (!(error instanceof NoAnswer)) throw error;
         },
       );
 

@@ -45,7 +45,7 @@ import {
     userStats,
 } from "./__fixtures__/backendResponses";
 import { sessionEvent } from "./__fixtures__/sessionEvents";
-import { ANSWER_MS, type Change, latestIngredients, onChange, report } from "./changes";
+import { ANSWER_MS, type Change, latestIngredients, NoAnswer, onChange, report } from "./changes";
 import { FakeTransport } from "./fakeTransport";
 import { setTransport, type Transport } from "./transport";
 
@@ -235,16 +235,19 @@ it("puts a session's latest ingredients into its cached list, and rejects when t
     expect(result.current.data).toEqual([]);
 });
 
-it("gives up on a session's latest ingredients when no answer comes for too long", async () => {
+it("gives up on a session's latest ingredients when no answer comes for too long, and aborts the request", async () => {
     vi.useFakeTimers();
     try {
-        fake.on("GET", cached.ingredients[1], () => new Promise(() => {}));
+        const send = vi.spyOn(fake.on("GET", cached.ingredients[1], () => new Promise(() => {})), "request");
         const failed = vi.fn();
         latestIngredients(key).catch(failed);
+        const signal = send.mock.lastCall?.[2]?.signal;
         await vi.advanceTimersByTimeAsync(ANSWER_MS - 1);
         expect(failed).not.toHaveBeenCalled();
+        expect(signal?.aborted).toBe(false);
         await vi.advanceTimersByTimeAsync(1);
-        expect(failed).toHaveBeenCalledOnce();
+        expect(failed).toHaveBeenCalledExactlyOnceWith(expect.any(NoAnswer));
+        expect(signal?.aborted).toBe(true);
     } finally {
         vi.useRealTimers();
     }

@@ -11,7 +11,7 @@ import {
     getGetImageGenerationKey,
     getGetProfilePictureHistoryKey,
 } from "../../api/generated/endpoints/images/images";
-import { getGetAvailableCountsKey, getListIngredientsKey, listIngredients } from "../../api/generated/endpoints/ingredients/ingredients";
+import { getGetAvailableCountsKey, getListIngredientsKey } from "../../api/generated/endpoints/ingredients/ingredients";
 import { getGetPanFilterOptionsKey, getListPansKey } from "../../api/generated/endpoints/pans/pans";
 import { getListPreparationTypesKey } from "../../api/generated/endpoints/preparation-type/preparation-type";
 import {
@@ -23,6 +23,7 @@ import {
 import { getGetStatsKey } from "../../api/generated/endpoints/stats/stats";
 import { getGetUserProfileKey, getGetUserStatsKey } from "../../api/generated/endpoints/users/users";
 import { EventType, type IngredientForUserDto, type PanDto, type RollOutcomeDto, type RoundDto } from "../../api/generated/model";
+import { orvalMutator } from "./orvalMutator";
 
 /**
  * Something the signed-in user changed. Callers report what happened; `report` knows which cached
@@ -82,11 +83,18 @@ export async function report(change: Change): Promise<void> {
 /** How long an answer may take before it counts as none; the transport itself waits as long as the browser does. */
 export const ANSWER_MS = 10_000;
 
-function answered<T>(request: Promise<T>): Promise<T> {
-    return new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error(`No answer within ${ANSWER_MS} ms`)), ANSWER_MS);
-        request.then(resolve, reject).finally(() => clearTimeout(timer));
-    });
+/** No answer came within `ANSWER_MS`. */
+export class NoAnswer extends Error {}
+
+/** Gives up on `send` by its signal, so that no hanging request keeps one of the browser's few connections. */
+function answered<T>(send: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ANSWER_MS);
+    return send(controller.signal)
+        .catch((error: unknown) => {
+            throw controller.signal.aborted ? new NoAnswer(`No answer within ${ANSWER_MS} ms`, { cause: error }) : error;
+        })
+        .finally(() => clearTimeout(timer));
 }
 
 // Which request of a session's ingredients its cached list goes by, counted in the order they were made: answers can
@@ -97,19 +105,20 @@ let everyShown = 0;
 
 /**
  * A session's ingredients as they are now, which its cached list then shows unless it has newer ones; unlike `report`,
- * rejects when no answer comes within `ANSWER_MS`.
+ * rejects when no answer comes, with `NoAnswer` after `ANSWER_MS`.
  */
-export function latestIngredients(sessionKey: string): Promise<IngredientForUserDto[]> {
+export async function latestIngredients(sessionKey: string): Promise<IngredientForUserDto[]> {
     asked += 1;
     const request = asked;
-    const fetched = listIngredients({ session_key: sessionKey }).then(async (ingredients) => {
-        if (request > Math.max(shown.get(sessionKey) ?? 0, everyShown)) {
-            shown.set(sessionKey, request);
-            await mutate(getListIngredientsKey({ session_key: sessionKey }), ingredients, { revalidate: false });
-        }
-        return ingredients;
-    });
-    return answered(fetched);
+    const key = getListIngredientsKey({ session_key: sessionKey });
+    const [url, params] = key;
+    // Not `listIngredients`: orval's functions take no signal.
+    const ingredients = await answered((signal) => orvalMutator<IngredientForUserDto[]>({ url, method: "GET", params, signal }));
+    if (request > Math.max(shown.get(sessionKey) ?? 0, everyShown)) {
+        shown.set(sessionKey, request);
+        await mutate(key, ingredients, { revalidate: false });
+    }
+    return ingredients;
 }
 
 /** Empties the cache for whoever signs in next, which no answer still under way fills again. */
