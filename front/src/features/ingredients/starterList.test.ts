@@ -41,7 +41,8 @@ describe("what is sent for one", () => {
   // People rely on these: nobody may drop one by tidying up the list. Adding more is fine.
   it.each<[Allergen, StarterKey[]]>([
     ["lactose", [
-      "racletteCheese", "mozzarella", "feta", "goatCheese", "blueCheese", "herbQuark", "sourCream", "herbButter", "cookedHam", "salami", "chorizo",
+      "racletteCheese", "mozzarella", "feta", "goatCheese", "blueCheese", "herbQuark", "sourCream", "herbButter", "bacon", "cookedHam", "salami", "chorizo",
+      "aioli",
     ]],
     ["gluten", ["pizzaDough", "barbecueSauce", "smokedTofu"]],
     ["nuts", ["walnuts"]],
@@ -53,8 +54,8 @@ describe("what is sent for one", () => {
       "ketchup", "mustard", "mayonnaise", "aioli", "sweetChiliSauce", "hotSauce", "salsa", "barbecueSauce", "mangoChutney",
     ]],
     ["fructose", [
-      "peppers", "corn", "cherryTomatoes", "onions", "springOnions", "gherkins", "pineapple", "pears",
-      "ketchup", "aioli", "herbQuark", "herbButter", "sweetChiliSauce", "salsa", "barbecueSauce", "cranberries", "mangoChutney",
+      "peppers", "corn", "cherryTomatoes", "zucchini", "onions", "springOnions", "gherkins", "jalapenos", "pineapple", "pears",
+      "ketchup", "mustard", "mayonnaise", "aioli", "herbQuark", "herbButter", "sweetChiliSauce", "hotSauce", "salsa", "barbecueSauce", "cranberries", "mangoChutney",
     ]],
   ])("names %s in each that contains or often contains it", (allergen, keys) => {
     const naming = STARTERS.filter((starter) => sent(starter)[allergen]).map(({ key }) => key);
