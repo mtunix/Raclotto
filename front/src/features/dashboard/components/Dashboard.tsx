@@ -57,7 +57,8 @@ export function Dashboard({ onDisplay = false }: { onDisplay?: boolean }) {
     const tonight = scope !== "allTime";
     const params = statsParams(scope, session);
     // Not on a phone, unless it fills the screen: there the card would cover the page someone is reading.
-    const wide = Grid.useBreakpoint().lg ?? false;
+    const breakpoints = Grid.useBreakpoint();
+    const wide = breakpoints.lg ?? false;
     const bigScreen = tonight && (filled || wide);
     const { lostSince, heard } = useConnection();
     const connected = lostSince === null;
@@ -96,7 +97,8 @@ export function Dashboard({ onDisplay = false }: { onDisplay?: boolean }) {
                             </span>
                         </Button>
                     )}
-                    {!filled && (
+                    {/* A phone has no width to cap, and no room for a third button in this row. */}
+                    {!filled && breakpoints.sm && (
                         <Button
                             icon={removeWidthCap ? <CompressOutlined /> : <ExpandOutlined />}
                             onClick={() => setRemoveWidthCap(!removeWidthCap)}

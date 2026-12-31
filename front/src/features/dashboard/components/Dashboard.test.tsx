@@ -760,6 +760,18 @@ describe("on a paired screen", () => {
   });
 });
 
+it("offers its width only where there is some to cap, so that a phone's buttons stay in one row", async () => {
+  setViewportWidth(575);
+  const { unmount } = renderDashboard();
+  await screen.findByText("dashboard.tonight");
+  expect(screen.queryByRole("button", { name: /dashboard\.removeWidthCap/ })).toBeNull();
+  unmount();
+
+  setViewportWidth(576);
+  renderDashboard();
+  expect(await screen.findByRole("button", { name: /dashboard\.removeWidthCap/ })).toBeInTheDocument();
+});
+
 describe("the way onto a TV", () => {
   const offer = () => screen.queryByRole("button", { name: "display.onTv" });
 
