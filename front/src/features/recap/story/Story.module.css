@@ -291,7 +291,8 @@
     .largest .title { font-size: var(--rc-font-size-story-name); }
 
     /* Or the last line gets below the counter, and the fifth ingredient off its paper. */
-    .favorite .name { -webkit-line-clamp: 2; }
+    .favorite .name,
+    .first .names { -webkit-line-clamp: 2; }
     .topList { gap: 0.4cqh; }
     .topPicture { --size: min(10cqh, 22cqw); }
 }
