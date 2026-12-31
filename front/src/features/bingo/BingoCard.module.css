@@ -55,7 +55,7 @@
   box-sizing: border-box;
   width: 100%;
   min-height: 0;
-  aspect-ratio: 5 / 6;
+  aspect-ratio: 5 / 7;
   margin: 0;
   padding: 2px;
   border: 0;
@@ -67,6 +67,11 @@
   color: inherit;
   cursor: pointer;
   user-select: none;
+}
+
+/* Room for the tick above a name of as many lines as fit. */
+.cell[data-marked] {
+  padding-top: 11px;
 }
 
 .cell:focus-visible {
@@ -122,8 +127,8 @@
   position: absolute;
   top: 1px;
   right: 2px;
-  width: 15px;
-  height: 15px;
+  width: 10px;
+  height: 10px;
   fill: none;
   stroke: var(--rc-color-stop);
   stroke-width: 2.6px;
@@ -144,7 +149,7 @@
   overflow-wrap: anywhere;
 }
 
-@container (width >= 310px) {
+@container (width >= 320px) {
   .name {
     max-height: calc(5 * 1.15em);
   }
@@ -157,13 +162,21 @@
     font-size: var(--rc-font-size-md);
   }
 
+  .cell[data-marked] {
+    padding-top: 20px;
+  }
+
+  .name {
+    max-height: calc(4 * 1.15em);
+  }
+
   .heading span {
     width: 44px;
   }
 
   .tick {
-    width: 22px;
-    height: 22px;
+    width: 19px;
+    height: 19px;
   }
 }
 
