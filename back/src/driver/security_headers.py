@@ -1,4 +1,5 @@
-"""What a browser may do with the app's answers, said in the headers of every one of them.
+"""What a browser may do with the app's answers, said in the headers of every one Flask gives. Only waitress's own, to
+a request it refuses before Flask sees it (a malformed one, or one far too large), go without.
 
 The app loads everything from its own server: a script, font or address of another host needs its place in
 ``CONTENT_SECURITY_POLICY`` first. Only the backend sends them, so Vite's development server doesn't; the
