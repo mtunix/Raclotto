@@ -44,6 +44,21 @@ it("is pending until every change run here has settled, and says it worked", asy
   expect(await screen.findByText("saved")).toBeInTheDocument();
 });
 
+it("replaces the last toast of the same name, but not one that says what failed", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const { result } = renderHook(() => useChange());
+  const texts = { failed: "tapping failed", replaces: "taps" };
+
+  await act(() => result.current.run(() => Promise.resolve(), { ...texts, succeeded: "first tap" }));
+  await act(() => result.current.run(() => Promise.reject(new Error("no answer")), texts));
+  expect(await screen.findByText("first tap")).toBeInTheDocument();
+  await act(() => result.current.run(() => Promise.resolve(), { ...texts, succeeded: "second tap" }));
+
+  expect(await screen.findByText("second tap")).toBeInTheDocument();
+  expect(screen.queryByText("first tap")).not.toBeInTheDocument();
+  expect(screen.getByText("tapping failed")).toBeInTheDocument();
+});
+
 it("sends the change at once", async () => {
   const { result } = renderHook(() => useChange());
   const change = vi.fn(() => Promise.resolve());

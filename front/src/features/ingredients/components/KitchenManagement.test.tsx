@@ -185,6 +185,15 @@ describe('ingredients and sauces', () => {
             await waitFor(() => expect(screen.getByRole('button', { name: /ingredient\.leftOut / })).toHaveFocus());
             expect(tasteOf('Birnen', 'ingredient.takeBack')).toBeInTheDocument();
         });
+
+        it('says only the last of many quick taps', async () => {
+            await renderFills();
+
+            for (const name of names) fireEvent.click(tasteOf(name));
+
+            await waitFor(() => expect(screen.queryByRole('button', { name: 'ingredient.leaveOut' })).not.toBeInTheDocument());
+            await waitFor(() => expect(screen.getAllByText('ingredient.nowLeftOut')).toHaveLength(1));
+        });
     });
 
     it('takes back what was left out, which is in no other group', async () => {

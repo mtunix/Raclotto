@@ -104,6 +104,7 @@ export function KitchenManagement() {
         run(() => leaveOut ? leftOut.add(sessionKey, ingredient.id) : leftOut.remove(sessionKey, ingredient.id), {
             failed: t("ingredient.updateFailed"),
             succeeded: t(leaveOut ? "ingredient.nowLeftOut" : "ingredient.nowBack", { name: displayName(ingredient.name, t) }),
+            replaces: "left-out",
         });
 
     const onEdit = (ingredient: IngredientForUserDto) => {

@@ -9,6 +9,8 @@ export interface ChangeTexts {
   failed: string;
   /** A toast once it worked; left out where the view shows the result itself. */
   succeeded?: string;
+  /** Names the toast of a success, which then replaces the last one of that name; for what is tapped many times in a row. */
+  replaces?: string;
   /** Texts that say more than the code's for this change, by status: a wrong current password's 400. */
   byStatus?: Readonly<Partial<Record<number, string>>>;
   /** Where the failure text goes instead of a toast, such as a form's error line. */
@@ -36,7 +38,7 @@ export function useChange(): ChangeRunner {
     return new Promise((resolve) => resolve(change()))
       .then(
         () => {
-          if (texts.succeeded) void message.success(texts.succeeded);
+          if (texts.succeeded) void message.success({ content: texts.succeeded, key: texts.replaces });
           return true;
         },
         (error: unknown) => {
