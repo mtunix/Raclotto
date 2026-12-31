@@ -40,6 +40,9 @@
     flex-direction: column;
     gap: 16px;
     grid-area: standings;
+
+    /* Or a long name, which doesn't break, widens the column past the page. */
+    min-width: 0;
 }
 
 .dashboard-area-ingredients { grid-area: ingredients; }

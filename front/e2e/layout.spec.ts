@@ -69,6 +69,25 @@ test("a long name on a printed bingo card starts with its first word and ends wi
   expect(cells.filter(({ above, halved }) => above > 1 || halved)).toEqual([]);
 });
 
+test.describe("on a big screen", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("a name as wide as allowed keeps the dashboard inside it", async ({ page }) => {
+    const winner = "W".repeat(100);
+    const session = await createSession(page);
+    await addIngredients(page, session, Array.from({ length: 24 }, (_, index) => ({ name: `Potato ${index}`, type: 1 as const })));
+    const backend = await api(page);
+    const diet = { meat: true, vegetarian: true, vegan: true, fish: true, histamine: true, fructose: true, lactose: true, gluten: true, nuts: true, egg: true, shellfish: true };
+    await backend.post(`/sessions/${session.id}/guests`, { name: winner, ...diet });
+    await backend.post("/bingo", { session_key: session.key, replaces: null });
+    await backend.post("/pans/generate", { num_fill: 24, num_sauce: 0 }, { session_key: session.key });
+
+    await page.goto(`/${session.id}/dashboard`);
+    await expect(page.getByRole("list", { name: t("bingo.winners") })).toContainText(winner);
+    expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(1440);
+  });
+});
+
 test.describe("on the narrowest phone", () => {
   test.use({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
 
