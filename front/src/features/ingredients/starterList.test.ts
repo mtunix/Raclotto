@@ -42,20 +42,21 @@ describe("what is sent for one", () => {
   it.each<[Allergen, StarterKey[]]>([
     ["lactose", [
       "racletteCheese", "mozzarella", "feta", "goatCheese", "blueCheese", "herbQuark", "sourCream", "herbButter", "bacon", "cookedHam", "salami", "chorizo",
-      "aioli",
+      "chickenBreast", "mayonnaise", "aioli",
     ]],
-    ["gluten", ["pizzaDough", "barbecueSauce", "smokedTofu"]],
-    ["nuts", ["walnuts"]],
+    ["gluten", ["pizzaDough", "barbecueSauce", "smokedTofu", "mustard"]],
+    ["nuts", ["walnuts", "smokedTofu"]],
     ["egg", ["boiledEggs", "mayonnaise", "aioli"]],
     ["shellfish", ["prawns"]],
     ["histamine", [
-      "racletteCheese", "blueCheese", "feta", "goatCheese", "bacon", "cookedHam", "salami", "chorizo", "beefSteak", "smokedSalmon", "tuna", "prawns",
-      "mushrooms", "cherryTomatoes", "gherkins", "olives", "jalapenos", "pineapple", "walnuts", "smokedTofu",
-      "ketchup", "mustard", "mayonnaise", "aioli", "sweetChiliSauce", "hotSauce", "salsa", "barbecueSauce", "mangoChutney",
+      "racletteCheese", "blueCheese", "feta", "goatCheese", "bacon", "cookedHam", "salami", "chorizo", "chickenBreast", "beefSteak",
+      "smokedSalmon", "tuna", "prawns", "mushrooms", "cherryTomatoes", "gherkins", "olives", "jalapenos", "pineapple", "walnuts", "smokedTofu",
+      "ketchup", "mustard", "mayonnaise", "aioli", "sourCream", "sweetChiliSauce", "hotSauce", "salsa", "barbecueSauce", "mangoChutney",
     ]],
     ["fructose", [
-      "peppers", "corn", "cherryTomatoes", "zucchini", "onions", "springOnions", "gherkins", "jalapenos", "pineapple", "pears",
-      "ketchup", "mustard", "mayonnaise", "aioli", "herbQuark", "herbButter", "sweetChiliSauce", "hotSauce", "salsa", "barbecueSauce", "cranberries", "mangoChutney",
+      "peppers", "corn", "cherryTomatoes", "zucchini", "onions", "springOnions", "gherkins", "jalapenos", "pineapple", "pears", "salami", "chorizo",
+      "ketchup", "mustard", "mayonnaise", "aioli", "herbQuark", "herbButter", "sweetChiliSauce", "hotSauce", "salsa", "barbecueSauce", "cranberries",
+      "mangoChutney",
     ]],
   ])("names %s in each that contains or often contains it", (allergen, keys) => {
     const naming = STARTERS.filter((starter) => sent(starter)[allergen]).map(({ key }) => key);

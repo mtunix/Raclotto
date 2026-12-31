@@ -56,7 +56,7 @@ export const STARTERS: readonly Starter[] = [
   fill("vegan", "pineapple", { contains: ["histamine", "fructose"], sweet: true }),
   fill("vegan", "pears", { contains: ["fructose"], sweet: true }),
   fill("vegan", "walnuts", { contains: ["nuts", "histamine"] }),
-  fill("vegan", "smokedTofu", { contains: ["gluten", "histamine"] }),
+  fill("vegan", "smokedTofu", { contains: ["gluten", "nuts", "histamine"] }),
   fill("vegan", "pizzaDough", { traits: [DOUGH], contains: ["gluten"] }),
 
   fill("vegetarian", "racletteCheese", { traits: [CHEESE], contains: ["lactose", "histamine"] }),
@@ -68,10 +68,10 @@ export const STARTERS: readonly Starter[] = [
 
   fill("meat", "bacon", { contains: ["lactose", "histamine"] }),
   fill("meat", "cookedHam", { contains: ["lactose", "histamine"] }),
-  fill("meat", "salami", { contains: ["lactose", "histamine"] }),
+  fill("meat", "salami", { contains: ["lactose", "histamine", "fructose"] }),
   // Mostly made with sweet paprika, some with hot: named in doubt too.
-  fill("meat", "chorizo", { traits: [CHILI], contains: ["lactose", "histamine"], spicy: 1 }),
-  fill("meat", "chickenBreast"),
+  fill("meat", "chorizo", { traits: [CHILI], contains: ["lactose", "histamine", "fructose"], spicy: 1 }),
+  fill("meat", "chickenBreast", { contains: ["lactose", "histamine"] }),
   fill("meat", "beefSteak", { contains: ["histamine"] }),
 
   fill("fish", "smokedSalmon", { contains: ["histamine"] }),
@@ -79,11 +79,11 @@ export const STARTERS: readonly Starter[] = [
   fill("fish", "prawns", { contains: ["shellfish", "histamine"] }),
 
   sauce("vegan", "ketchup", { contains: ["histamine", "fructose"], sweet: true }),
-  sauce("vegan", "mustard", { contains: ["histamine", "fructose"] }),
-  sauce("vegetarian", "mayonnaise", { contains: ["egg", "histamine", "fructose"] }),
+  sauce("vegan", "mustard", { contains: ["gluten", "histamine", "fructose"] }),
+  sauce("vegetarian", "mayonnaise", { contains: ["lactose", "egg", "histamine", "fructose"] }),
   sauce("vegetarian", "aioli", { contains: ["lactose", "egg", "histamine", "fructose"] }),
   sauce("vegetarian", "herbQuark", { contains: ["lactose", "fructose"] }),
-  sauce("vegetarian", "sourCream", { contains: ["lactose"] }),
+  sauce("vegetarian", "sourCream", { contains: ["lactose", "histamine"] }),
   sauce("vegetarian", "herbButter", { traits: [BUTTER], contains: ["lactose", "fructose"] }),
   sauce("vegan", "sweetChiliSauce", { traits: [CHILI], contains: ["histamine", "fructose"], spicy: 1, sweet: true }),
   sauce("vegan", "hotSauce", { traits: [CHILI], contains: ["histamine", "fructose"], spicy: 3 }),
