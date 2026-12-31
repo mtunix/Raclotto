@@ -39,7 +39,7 @@
     "sauceCount": "Number of Sauces",
     "nonApplicable": "Not applicable for your diet",
     "leaveOut": "Not for me (taste)",
-    "takeBack": "Draw it for me again",
+    "takeBack": "Stop leaving it out",
     "leftOut": "Not for me",
     "leftOutHint": "Only for taste, only in this session. Allergies belong in the settings, where they apply to every session.",
     "nowLeftOut": "\"{{name}}\" is no longer drawn for you. This is only for taste: allergies belong in the settings.",
