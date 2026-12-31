@@ -15,10 +15,12 @@ services:
       RACLOTTO_DATABASE_URL: sqlite:////app/instance/raclotto.db
       # The app port isn't published, so every peer is Caddy.
       RACLOTTO_TRUSTED_PROXY: "*"
+      # Rebuilding the database takes a temporary file of its size, too much for /tmp.
+      SQLITE_TMPDIR: /app/instance
     volumes:
       - data:/app/instance
-    # Only the volume can be written. /tmp is memory, for SQLite's temporary files and what waitress
-    # can't pass on at once: request bodies above 512 KB (10 MB at most) and answers above 1 MB.
+    # Only the volume can be written. /tmp is memory, for what waitress can't pass on
+    # at once: request bodies above 512 KB (10 MB at most) and answers above 1 MB.
     read_only: true
     tmpfs:
       - /tmp:size=256m

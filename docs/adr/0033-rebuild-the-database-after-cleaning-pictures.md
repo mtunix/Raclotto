@@ -16,14 +16,18 @@ SQLite 3.45 and 3.53 alike. The test for it failed on one machine and passed on 
   before.
 - **Each cleaned picture marks the rebuild as due in its own transaction,** in SQLite's `user_version`, and the rebuild
   takes the mark away. So a start that is stopped in between, or finds the disk full, leaves it to the next one.
-- **The WAL file is emptied after that, at every start,** as before.
+- **The WAL file is emptied after that, at every start,** as before, also when the rebuild failed.
+- **`secure_delete` stays on for the cleaning,** so that little is left if the rebuild never succeeds.
+- **In the container SQLite's temporary files go to the volume** (`SQLITE_TMPDIR`): `/tmp` is memory there, and too small
+  for a large database.
 
 Rejected: a rebuild at every start, which writes the whole file for nothing; overwriting a picture with as many other
 bytes first, which rests on how SQLite happens to store a value of the same length.
 
 ## Consequences
 
-- The start that cleans pictures writes the database once more, and needs up to twice its size as free
-  space meanwhile.
+- The start that cleans pictures writes the database once more. Meanwhile it needs up to its size as free space in
+  SQLite's temporary folder, and as much again beside the database.
 - Nothing else may use `user_version`.
-- What is deleted later, such as a pan's photo, isn't covered: its bytes stay until SQLite uses the page again.
+- What is deleted later, such as a pan's photo, isn't covered: its bytes stay as 0017 says.
+- A database that a development version cleaned before this isn't marked, so it isn't rebuilt. No release did that.

@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 BUSY_TIMEOUT_SECONDS = 30
 # At the start, when nothing else should have the database open; not worth waiting longer for.
-_CHECKPOINT_SECONDS = 5
+_WIPE_SECONDS = 5
 # SQLite's `user_version`, which nothing else here uses: 1 while the file holds what a rebuild has yet to drop.
 _REBUILD_DUE = 1
 # The execution option that marks a connection's transaction as one that only reads.
@@ -119,6 +119,8 @@ def leave_no_trace() -> None:
 
     Takes the write lock, like any other write.
     """
+    # Overwrites most of it at once, should the rebuild fail; the odd page of a long value stays.
+    db.session.execute(text("PRAGMA secure_delete = ON"))
     db.session.execute(text(f"PRAGMA user_version = {_REBUILD_DUE}"))
 
 
@@ -131,13 +133,23 @@ def wipe_traces() -> bool:
     if not is_sqlite_file(url) or url.database is None:
         return True
     try:
-        with closing(sqlite3.connect(url.database, timeout=_CHECKPOINT_SECONDS)) as connection:
-            if connection.execute("PRAGMA user_version").fetchone()[0] == _REBUILD_DUE:
-                # `secure_delete` isn't enough: it leaves the odd page of a long value that a shorter one replaces.
-                connection.execute("VACUUM")
-                connection.execute("PRAGMA user_version = 0")
+        with closing(sqlite3.connect(url.database, timeout=_WIPE_SECONDS)) as connection:
+            rebuilt = _rebuild_if_due(connection)
+            # Also after a rebuild that failed: what it wrote to the WAL can fill the disk.
             busy, *_ = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
     except sqlite3.Error as error:
-        logger.warning("Can't rebuild the database or empty its WAL file: %s", error)
+        logger.warning("Can't empty the WAL file: %s", error)
         return False
-    return not busy
+    return rebuilt and not busy
+
+
+def _rebuild_if_due(connection: sqlite3.Connection) -> bool:
+    if connection.execute("PRAGMA user_version").fetchone()[0] != _REBUILD_DUE:
+        return True
+    try:
+        connection.execute("VACUUM")
+        connection.execute("PRAGMA user_version = 0")
+    except sqlite3.Error as error:
+        logger.warning("Can't rebuild the database: %s", error)
+        return False
+    return True

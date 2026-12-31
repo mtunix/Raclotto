@@ -8,7 +8,9 @@ from collections.abc import Callable
 from contextlib import closing
 from dataclasses import replace
 from datetime import datetime, timedelta
+from functools import partial
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from flask import Flask
@@ -519,9 +521,43 @@ class CleanStoredOnFileTest(unittest.TestCase):
         self.assertEqual(self.files_with_the_secret(), [])
         self.assertEqual(self.execute("PRAGMA user_version"), [(0,)])
 
+    def test_a_rebuild_without_room_still_empties_the_wal_and_is_tried_again(self):
+        class NoRoom(sqlite3.Connection):
+            def execute(self, sql: str, *parameters: Any) -> sqlite3.Cursor:
+                if sql == "VACUUM":
+                    raise sqlite3.OperationalError("database or disk is full")
+                return super().execute(sql, *parameters)
+
+        self.store(self.photo())
+        with patch("back.src.driver.database.sqlite3.connect", partial(sqlite3.connect, factory=NoRoom)):
+            _, reason, consequence = self.clean()
+        self.assertEqual(reason, "Can't rebuild the database: database or disk is full")
+        self.assertIn("The database files may still hold pictures", consequence)
+        self.assertEqual(self.path.with_name("raclotto.db-wal").stat().st_size, 0)
+        self.assertEqual(self.execute("PRAGMA user_version"), [(1,)])
+
+        self.assertEqual(self.clean(), [])
+
+        self.assertEqual(self.execute("PRAGMA user_version"), [(0,)])
+
+    def test_a_start_that_cleans_nothing_rebuilds_nothing(self):
+        self.store(data_url(b"GIF89a", "image/gif"))
+        statements: list[str] = []
+
+        class Listening(sqlite3.Connection):
+            def execute(self, sql: str, *parameters: Any) -> sqlite3.Cursor:
+                statements.append(sql)
+                return super().execute(sql, *parameters)
+
+        with patch("back.src.driver.database.sqlite3.connect", partial(sqlite3.connect, factory=Listening)):
+            self.clean()
+
+        self.assertIn("PRAGMA wal_checkpoint(TRUNCATE)", statements)
+        self.assertNotIn("VACUUM", statements)
+
     def test_a_wal_that_cannot_be_emptied_is_said_and_tried_again_with_nothing_left_to_clean(self):
         self.killed_while_storing(self.photo())
-        with closing(sqlite3.connect(self.path)) as reader, patch("back.src.driver.database._CHECKPOINT_SECONDS", 0):
+        with closing(sqlite3.connect(self.path)) as reader, patch("back.src.driver.database._WIPE_SECONDS", 0):
             reader.execute("BEGIN")
             reader.execute("SELECT COUNT(*) FROM user").fetchone()
             messages = self.clean()
@@ -588,7 +624,7 @@ class CleanStoredOnFileTest(unittest.TestCase):
         )
         self.addCleanup(event.remove, db_engine(self.app), "connect", busy)
         self.dispose()
-        with closing(sqlite3.connect(self.path)) as writer, patch("back.src.driver.database._CHECKPOINT_SECONDS", 0):
+        with closing(sqlite3.connect(self.path)) as writer, patch("back.src.driver.database._WIPE_SECONDS", 0):
             writer.execute("BEGIN IMMEDIATE")
             messages = self.clean()
 
