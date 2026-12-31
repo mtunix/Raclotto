@@ -488,6 +488,15 @@ class CleanStoredOnFileTest(unittest.TestCase):
         needle = self.photo()[-3000:-2000].encode()
         return [file.name for file in self.path.parent.iterdir() if needle in file.read_bytes()]
 
+    def leave_a_trace(self) -> None:
+        """A picture in the file's free pages; whether an overwritten one leaves any is up to the SQLite build."""
+        with closing(sqlite3.connect(self.path)) as connection:
+            connection.execute("PRAGMA secure_delete = OFF")
+            with connection:
+                connection.execute("CREATE TABLE trace AS SELECT ? AS picture", [self.photo()])
+            with connection:
+                connection.execute("DROP TABLE trace")
+
     def killed_while_storing(self, *pictures: str) -> None:
         """A process that ends without closing the database, as the server does on SIGTERM."""
         self.dispose()
@@ -514,6 +523,7 @@ class CleanStoredOnFileTest(unittest.TestCase):
         with patch("back.src.interactor.profile_pictures.wipe_traces", return_value=False):
             self.clean()
         self.dispose()
+        self.leave_a_trace()
         self.assertEqual(self.files_with_the_secret(), ["raclotto.db"])
 
         self.assertEqual(self.clean(), [])
