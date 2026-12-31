@@ -440,3 +440,29 @@ describe('admins', () => {
         expect(adminSwitch(dora.name)).toBeChecked();
     });
 });
+
+describe('the way from the dashboard to the code of a screen', () => {
+    beforeEach(() => {
+        fake.on('GET', '/displays', []);
+        Element.prototype.scrollIntoView = vi.fn();
+    });
+    afterEach(() => void Reflect.deleteProperty(Element.prototype, 'scrollIntoView'));
+
+    const open = () =>
+        renderSessionRoutes([{ path: 'settings', element: <SettingsView /> }], `/${session.id}/settings#screens`, { sharedCache: true });
+
+    it('ends in the field to type it in', async () => {
+        open();
+
+        expect(await screen.findByRole('textbox', { name: 'display.code' })).toHaveFocus();
+    });
+
+    it('shows no screens to somebody who does not manage the session', async () => {
+        useAuthStore.setState({ user: { ...me, is_admin: false, id: me.id + 1 } });
+        open();
+
+        expect(await screen.findByText('settings.onlyCreatorManages')).toBeInTheDocument();
+        expect(screen.queryByText('display.screens')).not.toBeInTheDocument();
+        expect(fake.last('GET', '/displays')).toBeUndefined();
+    });
+});

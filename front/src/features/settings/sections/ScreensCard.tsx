@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Flex, Input, Typography } from "antd";
+import { Button, Card, Flex, Input, Typography, type InputRef } from "antd";
 import { DesktopOutlined, DisconnectOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "react-router";
@@ -17,7 +17,7 @@ export function ScreensCard({ session }: { session: SessionDto }) {
     const { t } = useTranslation();
     const language = useLanguage();
     const { hash } = useLocation();
-    const cardRef = useRef<HTMLDivElement>(null);
+    const fieldRef = useRef<InputRef>(null);
     const { data: displays = [], isLoading, error } = useListDisplays({ session_key: session.key }, { swr: { onErrorRetry } });
     const [code, setCode] = useState("");
     const [refused, setRefused] = useState<string | null>(null);
@@ -25,7 +25,9 @@ export function ScreensCard({ session }: { session: SessionDto }) {
     const unpairing = useChange();
 
     useEffect(() => {
-        if (hash === `#${SCREENS}`) cardRef.current?.scrollIntoView({ block: "center" });
+        if (hash !== `#${SCREENS}`) return;
+        fieldRef.current?.focus({ preventScroll: true });
+        fieldRef.current?.input?.scrollIntoView({ block: "center" });
     }, [hash]);
 
     function pair() {
@@ -46,9 +48,32 @@ export function ScreensCard({ session }: { session: SessionDto }) {
     }
 
     return (
-        <Card ref={cardRef} title={t("display.screens")} className="settings-card mb-24">
+        <Card title={t("display.screens")} className="settings-card mb-24">
             <div className="settings-description">{t("display.description", { address: tvAddress() })}</div>
 
+            <Flex gap={8} wrap="wrap">
+                <Input
+                    ref={fieldRef}
+                    size="large"
+                    className="settings-pairing-code"
+                    value={code}
+                    onChange={(event) => setCode(event.target.value.toUpperCase())}
+                    onPressEnter={pair}
+                    placeholder={t("display.code")}
+                    aria-label={t("display.code")}
+                    status={refused ? "error" : undefined}
+                    maxLength={MAX_TYPED}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                />
+                <Button type="primary" size="large" onClick={pair} loading={pairing.pending} disabled={!code.trim()}>
+                    {t("display.pair")}
+                </Button>
+            </Flex>
+            <div role="alert" className="mb-16">
+                {refused && <Typography.Text type="danger" className="settings-pairing-refused">{refused}</Typography.Text>}
+            </div>
             <ItemList
                 loading={isLoading}
                 items={displays}
@@ -74,29 +99,6 @@ export function ScreensCard({ session }: { session: SessionDto }) {
                     );
                 }}
             />
-
-            <Flex gap={8} wrap="wrap" className="mt-16">
-                <Input
-                    size="large"
-                    className="settings-pairing-code"
-                    value={code}
-                    onChange={(event) => setCode(event.target.value.toUpperCase())}
-                    onPressEnter={pair}
-                    placeholder={t("display.code")}
-                    aria-label={t("display.code")}
-                    status={refused ? "error" : undefined}
-                    maxLength={MAX_TYPED}
-                    autoComplete="off"
-                    autoCapitalize="characters"
-                    spellCheck={false}
-                />
-                <Button type="primary" size="large" onClick={pair} loading={pairing.pending} disabled={!code.trim()}>
-                    {t("display.pair")}
-                </Button>
-            </Flex>
-            <div role="alert">
-                {refused && <Typography.Text type="danger" className="settings-pairing-refused">{refused}</Typography.Text>}
-            </div>
         </Card>
     );
 }
