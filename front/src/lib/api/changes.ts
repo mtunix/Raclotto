@@ -89,13 +89,24 @@ function answered<T>(request: Promise<T>): Promise<T> {
     });
 }
 
+// Which request of a session's ingredients its cached list goes by, counted in the order they were made: answers can
+// overtake each other, and SWR takes whatever is put into its cache for newer than a refetch still under way.
+let asked = 0;
+const shown = new Map<string, number>();
+let everyShown = 0;
+
 /**
- * A session's ingredients as they are now, which its cached list then shows; unlike `report`, rejects when no answer
- * comes within `ANSWER_MS`.
+ * A session's ingredients as they are now, which its cached list then shows unless it has newer ones; unlike `report`,
+ * rejects when no answer comes within `ANSWER_MS`.
  */
 export function latestIngredients(sessionKey: string): Promise<IngredientForUserDto[]> {
+    asked += 1;
+    const request = asked;
     const fetched = listIngredients({ session_key: sessionKey }).then(async (ingredients) => {
-        await mutate(getListIngredientsKey({ session_key: sessionKey }), ingredients, { revalidate: false });
+        if (request > Math.max(shown.get(sessionKey) ?? 0, everyShown)) {
+            shown.set(sessionKey, request);
+            await mutate(getListIngredientsKey({ session_key: sessionKey }), ingredients, { revalidate: false });
+        }
         return ingredients;
     });
     return answered(fetched);
@@ -155,6 +166,8 @@ function refetches(change: Change): Promise<unknown>[] {
                 swr(getGetProfilePictureHistoryKey(change.userId)),
             ];
         case "dietChanged":
+            asked += 1;
+            everyShown = asked;
             return [
                 byPath(
                     getListIngredientsKey()[0],
@@ -165,6 +178,8 @@ function refetches(change: Change): Promise<unknown>[] {
         case "candidatePictureChosen":
             return [swr(getGetProfilePictureHistoryKey(change.userId))];
         case "catalogChanged":
+            asked += 1;
+            shown.set(change.sessionKey, asked);
             return [
                 swr(getListIngredientsKey({ session_key: change.sessionKey })),
                 swr(getGetAvailableCountsKey({ session_key: change.sessionKey })),

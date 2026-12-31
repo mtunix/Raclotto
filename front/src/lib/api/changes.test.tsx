@@ -249,3 +249,50 @@ it("gives up on a session's latest ingredients when no answer comes for too long
         vi.useRealTimers();
     }
 });
+
+describe("answers to a session's latest ingredients that come out of order", () => {
+    const [hook, path] = cached.ingredients;
+    const [older, newer] = [[], ingredientsForUser];
+
+    /** Requests of the ingredients from now on wait for `answer`, in the order they were made. */
+    function holdAnswers() {
+        const answers: ((ingredients: unknown) => void)[] = [];
+        fake.on("GET", path, () => new Promise((resolve) => answers.push(resolve)));
+        return (index: number, ingredients: unknown) =>
+            act(async () => {
+                answers[index](ingredients);
+                await new Promise((resolve) => setTimeout(resolve, 0));
+            });
+    }
+
+    it("leave the newer one in the cached list", async () => {
+        await loadAll();
+        const { result } = renderHook(hook, { wrapper });
+        const answer = holdAnswers();
+        const asked = [latestIngredients(key), latestIngredients(key)];
+
+        await answer(1, newer);
+        await answer(0, older);
+
+        expect(await Promise.all(asked)).toEqual([older, newer]);
+        expect(result.current.data).toEqual(newer);
+    });
+
+    it.each<[string, Change]>([
+        ["the catalog changed", { type: "catalogChanged", sessionKey: key }],
+        ["the diet changed", { type: "dietChanged" }],
+    ])("leave what was refetched since %s", async (_, change) => {
+        await loadAll();
+        const { result } = renderHook(hook, { wrapper });
+        const answer = holdAnswers();
+        const asked = latestIngredients(key);
+        let reported: Promise<void> | undefined;
+        act(() => { reported = report(change); });
+
+        await answer(0, older);
+        await answer(1, newer);
+
+        await Promise.all([asked, reported]);
+        expect(result.current.data).toEqual(newer);
+    });
+});
