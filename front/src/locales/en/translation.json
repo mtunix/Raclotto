@@ -1066,5 +1066,11 @@
     "correctWarning": "The old entry is replaced as a whole",
     "earlierRolled": "Your earlier round was rolled, with pans for {{names}}",
     "earlierRolledHint": "Only the answer got lost. What you wanted now isn't rolled yet: tap once more if you still want it."
+  },
+  "newYear": {
+    "untilMidnight": "Until midnight",
+    "greeting": "Happy New Year!",
+    "announced": "Happy New Year {{year}}!",
+    "hide": "Hide for this New Year"
   }
 }

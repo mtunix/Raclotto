@@ -497,20 +497,6 @@
     pointer-events: none;
 }
 
-.bandit-bit {
-    position: absolute;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--rc-color-cheese);
-    box-shadow: 0.7px 1.2px 1px var(--rc-color-paper-shade);
-}
-
-.bandit-bit:nth-child(5n) { background: var(--rc-color-stop); }
-.bandit-bit:nth-child(5n + 1) { background: var(--rc-color-scrap-sage); }
-.bandit-bit:nth-child(5n + 2) { background: var(--rc-color-scrap-orange); }
-.bandit-bit:nth-child(5n + 3) { background: var(--rc-color-scrap-blue); }
-
 @media (prefers-color-scheme: dark) {
     /* What shines, shines in the dusk too; the cat has its colours from there. */
     .bandit-lights { z-index: 9; }
@@ -552,8 +538,6 @@
     .bandit[data-phase="won"] .bandit-lights { animation: bandit-all-lit 0.33s steps(1) 3; }
 
     .bandit-frame[data-shown] { animation: bandit-glue 0.17s steps(1); }
-
-    .bandit-bit { animation: bandit-pay 1s backwards; }
 }
 
 @keyframes bandit-rattle {
@@ -597,24 +581,4 @@
 @keyframes bandit-glue {
     0% { transform: rotate(1.6deg) translateY(-4px); }
     50% { transform: rotate(-0.4deg) translateY(1px); }
-}
-
-/* Up from behind the lid, and down beside the slip. */
-@keyframes bandit-pay {
-    0% {
-        transform: translate(var(--from-x), var(--from-y));
-        animation-timing-function: steps(4);
-    }
-
-    35% {
-        transform: translate(calc(var(--from-x) * 0.72), calc(var(--from-y) - var(--high)));
-        animation-timing-function: steps(5);
-    }
-
-    80% {
-        transform: translate(0, -8px);
-        animation-timing-function: steps(2);
-    }
-
-    100% { transform: none; }
 }

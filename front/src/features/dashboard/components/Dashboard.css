@@ -15,6 +15,27 @@
     font-size: var(--rc-font-size-lg);
 }
 
+/* The last minutes of the year (shared/NewYear) lie over the top of the page, which leaves them room. */
+.main-screen:has(.new-year-big) {
+    --new-year-top: calc(var(--rc-app-bar-height) + 12px);
+    --new-year-height: 72px;
+}
+
+/* Its last seconds may cover something for once, so that nothing moves. */
+.main-screen:has(.new-year-big:not([data-phase="minutes"])) {
+    --new-year-height: clamp(84px, 17vh, 168px);
+}
+
+.main-screen:has(.new-year-big) .main-screen-page {
+    padding-top: calc(72px + var(--rc-page-top));
+}
+
+.main-screen .dashboard-fullscreen:has(.new-year-big) {
+    --new-year-top: 12px;
+
+    padding-top: 96px;
+}
+
 .dashboard-toolbar-label {
     display: inline;
 }

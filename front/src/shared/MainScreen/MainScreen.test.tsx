@@ -310,3 +310,39 @@ it("puts older rounds away with the one dismissed, so the notice changes", async
     await waitFor(() => expect(screen.queryByText('events.round.ready')).not.toBeInTheDocument());
     expect(pendingEvents).toEqual([]);
 });
+
+describe("the last seconds of the year", () => {
+    const newYear = () => document.querySelector(".new-year");
+    const at = async (path: string, current: SessionDto) => {
+        renderRoutes(routes, `/${current.id}${path}`, { sharedCache: true });
+        await act(() => vi.advanceTimersByTimeAsync(10));
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers({ now: new Date(2027, 0, 1).getTime() - 8_000 });
+        localStorage.clear();
+        pendingEvents = [];
+    });
+    afterEach(() => void vi.useRealTimers());
+
+    it("are counted on the pages of an active session", async () => {
+        await at("/history", inSession());
+
+        expect(newYear()).toHaveTextContent("newYear.untilMidnight8");
+    });
+
+    it("are left to the dashboard's own countdown there", async () => {
+        await at("/dashboard", inSession());
+
+        expect(screen.getByText("big screen")).toBeInTheDocument();
+        expect(newYear()).toBeNull();
+    });
+
+    it("pass by a closed session", async () => {
+        const current = inSession();
+        routes[0].element = <CurrentSessionProvider session={{ ...current, active: false }}><MainScreen /></CurrentSessionProvider>;
+        await at("/history", current);
+
+        expect(newYear()).toBeNull();
+    });
+});

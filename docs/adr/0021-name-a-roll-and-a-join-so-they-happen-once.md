@@ -1,6 +1,6 @@
 # Name a roll and a join, so they happen once
 
-- Status: accepted
+- Status: accepted; where the ids are kept superseded by [0028](0028-keep-an-unanswered-roll-across-a-reload.md)
 - Date: 2026-12-24
 
 ## Context
