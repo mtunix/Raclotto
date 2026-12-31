@@ -144,7 +144,11 @@ test.describe("on a phone", () => {
   test("a pan in the history keeps its name, and its stars and button, on one line", async ({ page }) => {
     const session = await createSession(page);
     await addIngredients(page, session, PANTRY);
-    await (await api(page)).post("/pans/generate", { num_fill: 2, num_sauce: 1 }, { session_key: session.key });
+    const client = await api(page);
+    const pantry = await client.get<{ id: number }[]>("/ingredients", { session_key: session.key });
+    const ingredients = pantry.slice(0, 3).map(({ id }) => id);
+    // A random name may be long enough for a second line.
+    await client.post("/pans", { ingredients, name: "Goldene Kartoffel" }, { session_key: session.key });
     await page.goto(`/${session.id}/history`);
 
     const stars = page.getByRole("list", { name: t("history.yourRating") });
