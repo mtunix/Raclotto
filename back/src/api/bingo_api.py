@@ -57,7 +57,8 @@ class BingoApi(BaseApi):
     @require_auth
     def start_bingo(self, body: StartBingoBody) -> BingoGameDto:
         """Start a bingo game and deal every member a card; the running one is over."""
-        return BingoGameDto.of(Bingo().start(self._run(body.session_key), body.replaces), get_current_user())
+        game = Bingo().start(self._run(body.session_key), body.replaces, body.size)
+        return BingoGameDto.of(game, get_current_user())
 
     @BaseApi.endpoint(
         "/card",

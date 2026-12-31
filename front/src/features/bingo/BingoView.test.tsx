@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { useAppStore } from "../../AppSlice";
 import { useAuthStore } from "../../AuthSlice";
-import type { BingoDto, BingoGameDto, SessionDto } from "../../api/generated/model";
+import type { BingoDto, BingoGameDto, BingoSize, NamedBingoCardDto, SessionDto } from "../../api/generated/model";
 import { report } from "../../lib/api/changes";
 import { bingo, bingoCards, me, session } from "../../lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "../../lib/api/fakeTransport";
@@ -18,6 +18,13 @@ import { BingoView } from "./BingoView";
 const game = bingo.game!;
 const card = game.card!;
 const none: BingoDto = { game: null };
+
+/** A game of that size, with a card whose first name is marked, before any pan that would be held back. */
+function sized(size: BingoSize, key = `game of ${size}`): BingoDto & { game: BingoGameDto } {
+    const free = size % 2 === 1 ? (size * size - 1) / 2 : undefined;
+    const cells = Array.from({ length: size * size }, (_, cell) => ({ label: cell === free ? null : `Name ${cell}`, marked: cell === 0 || cell === free, ran_out: false }));
+    return { game: { ...game, key, size, turn: 0, winners: [], card: { size, cells, lines: [], won_turn: null } } };
+}
 
 /** The game as `MainScreen` gives it to the views. */
 function BingoProvider({ children }: { children: ReactNode }) {
@@ -64,6 +71,35 @@ describe("the card", () => {
             expect(text.includes("bingo.inLine")).toBe(inLines.has(index));
         }
         expect(screen.getByText(`bingo.won`)).toBeInTheDocument();
+    });
+
+    it.each([[6, 36, 21], [7, 48, 24]] as const)("is one of %i by as many for a game of that size, with %i names", async (size, names, middle) => {
+        answer = sized(size);
+        open();
+
+        const rows = within(await screen.findByRole("grid")).getAllByRole("row");
+        expect(rows.map((row) => within(row).getAllByRole("gridcell").length)).toEqual(Array<number>(size).fill(size));
+        expect(cells()[middle].tabIndex).toBe(0);
+        cells()[middle].focus();
+        fireEvent.keyDown(cells()[middle], { key: "ArrowDown" });
+        expect(cells()[middle + size]).toHaveFocus();
+        fireEvent.click(screen.getByText("bingo.asList"));
+        expect(screen.getAllByRole("listitem")).toHaveLength(names);
+    });
+
+    it("forgets the cell that was read once a game with smaller cards replaces it", async () => {
+        answer = sized(7);
+        open();
+        await screen.findByRole("grid");
+        fireEvent.click(cells()[48]);
+        expect(screen.getByText("Name 48, bingo.open")).toBeInTheDocument();
+
+        answer = sized(5);
+        await act(() => report({ type: "bingoChanged", sessionKey: current.key }));
+
+        expect(cells()).toHaveLength(25);
+        expect(screen.getByText("bingo.tapForName")).toBeInTheDocument();
+        expect(cells()[12].tabIndex).toBe(0);
     });
 
     it("reads a cell's whole name out below, which its square may cut", async () => {
@@ -131,7 +167,37 @@ describe("the game", () => {
 
         fireEvent.click(await screen.findByRole("button", { name: /bingo\.start$/ }));
         expect(await screen.findByRole("grid")).toBeInTheDocument();
-        expect(fake.last("POST", "/bingo")?.body).toEqual({ session_key: current.key, replaces: null });
+        expect(fake.last("POST", "/bingo")?.body).toEqual({ session_key: current.key, replaces: null, size: 5 });
+    });
+
+    it("is started in the size that was picked", async () => {
+        answer = none;
+        fake.on("POST", "/bingo", () => { answer = sized(7); return answer.game; });
+        open();
+
+        const sizes = await screen.findByRole("radiogroup", { name: "bingo.size" });
+        expect(within(sizes).getAllByRole("radio").map((size) => (size as HTMLInputElement).checked)).toEqual([true, false, false]);
+        fireEvent.click(within(sizes).getByText("7×7"));
+        fireEvent.click(screen.getByRole("button", { name: /bingo\.start$/ }));
+
+        await screen.findByRole("grid");
+        expect(cells()).toHaveLength(49);
+        expect(fake.last("POST", "/bingo")?.body).toEqual({ session_key: current.key, replaces: null, size: 7 });
+    });
+
+    it.each([["nothing", 6], ["5×5", 5]] as const)("replaces one of six by six, with %s picked, by one of %i", async (picked, size) => {
+        answer = sized(6);
+        fake.on("POST", "/bingo", () => answer.game);
+        open();
+
+        fireEvent.click(await screen.findByRole("button", { name: /bingo\.startAgain/ }));
+        const confirm = within(await screen.findByRole("tooltip"));
+        expect(confirm.getAllByRole("radio").map((option) => (option as HTMLInputElement).checked)).toEqual([false, true, false]);
+        if (picked !== "nothing") fireEvent.click(confirm.getByText(picked));
+        fireEvent.click(confirm.getByRole("button", { name: "bingo.confirmStart" }));
+
+        await waitFor(() => expect(fake.last("POST", "/bingo")?.body).toEqual({ session_key: current.key, replaces: "game of 6", size }));
+        await settle();
     });
 
     it("is replaced only once that was confirmed, by its key", async () => {
@@ -142,8 +208,8 @@ describe("the game", () => {
         await screen.findByText("bingo.startAgainText");
         expect(fake.last("POST", "/bingo")).toBeUndefined();
 
-        fireEvent.click(within(screen.getByRole("tooltip")).getByRole("button", { name: "bingo.startAgain" }));
-        await waitFor(() => expect(fake.last("POST", "/bingo")?.body).toEqual({ session_key: current.key, replaces: game.key }));
+        fireEvent.click(within(screen.getByRole("tooltip")).getByRole("button", { name: "bingo.confirmStart" }));
+        await waitFor(() => expect(fake.last("POST", "/bingo")?.body).toEqual({ session_key: current.key, replaces: game.key, size: 5 }));
         await settle();
     });
 
@@ -192,6 +258,16 @@ it("prints everybody's card by name, without the marks", async () => {
     expect(document.querySelector(".bingo-print")).toBeNull();
 });
 
+it("prints a card in its own size", async () => {
+    vi.spyOn(window, "print").mockImplementation(() => undefined);
+    fake.on("GET", "/bingo/cards", [{ user: bingoCards[0].user, card: sized(6).game.card! }] satisfies NamedBingoCardDto[]);
+    open();
+
+    fireEvent.click(await screen.findByRole("button", { name: /bingo\.print/ }));
+    await waitFor(() => expect(document.querySelectorAll(".bingo-print-cell")).toHaveLength(36));
+    expect(document.querySelectorAll(".bingo-print-free")).toHaveLength(0);
+});
+
 it("prints again though the browser never said that it was done", async () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
     fake.on("GET", "/bingo/cards", bingoCards);
@@ -210,7 +286,7 @@ describe("a pan that is still being played", () => {
     const before: BingoDto = {
         game: {
             ...game, turn: 3, winners: [],
-            card: { cells: card.cells.map((cell) => ({ ...cell, marked: cell.label === null, ran_out: false })), lines: [], won_turn: null },
+            card: { ...card, cells: card.cells.map((cell) => ({ ...cell, marked: cell.label === null, ran_out: false })), lines: [], won_turn: null },
         },
     };
     const after: BingoDto = { game: { ...game, turn: 4 } };

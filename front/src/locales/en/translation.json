@@ -764,7 +764,7 @@
     "eventsTitle": "Chaos",
     "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Draw. Once the evening gets going, a golden pan may promise the next one double XP, the rolled cheese may go on strike, and in sauce roulette two of you swap only your sauces. Whoever manages the session can tame the chaos or switch it off.",
     "bingoTitle": "Bingo",
-    "bingoBody": "Whoever manages the session can start a bingo. Everybody then gets a card with 24 ingredients, and every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally. Pans you put together yourself don't count.",
+    "bingoBody": "Whoever manages the session can start a bingo and picks how large the cards are: 5×5, 6×6 or 7×7. Everybody then gets a card with ingredients, and every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have a full line wins: across, down or diagonally. Pans you put together yourself don't count.",
     "endTitle": "Closing time",
     "endBody": "Whoever manages the session can end it under Settings: you, if you created it, and anyone you let manage it too. Then comes the big showdown: best, worst and boldest pan, the favorite ingredient, and who raked in how much."
   },
@@ -951,7 +951,7 @@
       "round_unchecked": "Nobody you ticked can get a pan yet: ingredients that might suit them still have to be checked for allergens. You can do that under \"Ingredients\".",
       "round_already_rolled": "This round was rolled already. The pans are in the history.",
       "guest_known": "There is somebody without a phone of this name already.",
-      "bingo_too_few_labels": "Bingo needs 24 different ingredients that somebody at the table can draw. Add a few more or refill what ran out.",
+      "bingo_too_few_labels": "Too few different ingredients can be drawn at the table: 5×5 needs 24, 6×6 needs 36, 7×7 needs 48. Take a smaller card or add a few more.",
       "bingo_already_started": "Somebody has just started a new bingo. It is running now.",
       "pairing_code_unknown": "This code isn't valid, or not any more. Enter the one that is on the screen now."
     }
@@ -1308,13 +1308,16 @@
   },
   "bingo": {
     "title": "Bingo",
-    "explanation": "Every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally.",
+    "explanation": "Every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have a full line wins: across, down or diagonally.",
+    "size": "Size of the cards",
+    "sizeHint": "The larger the cards, the longer it takes to a full line and the more different ingredients you need.",
     "none": "No bingo is running right now.",
     "noneForGuests": "Whoever manages the session can start one.",
     "start": "Start a bingo",
     "startFailed": "The bingo could not be started",
     "startAgain": "New bingo",
     "startAgainTitle": "Start a new bingo?",
+    "confirmStart": "Start",
     "startAgainText": "Everybody gets a new card. The stamps and winners of this game will be gone.",
     "noCard": "You have no card yet.",
     "noCardText": "Get one, or just roll a pan and it comes by itself. What is rolled from then on counts.",

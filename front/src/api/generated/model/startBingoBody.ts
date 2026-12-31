@@ -4,9 +4,11 @@
  * Raclotto API
  * OpenAPI spec version: 1.0.0
  */
+import type { BingoSize } from './bingoSize';
 
 export interface StartBingoBody {
   replaces: string | null;
   /** @minLength 1 */
   session_key: string;
+  size?: BingoSize;
 }

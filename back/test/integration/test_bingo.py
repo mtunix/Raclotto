@@ -6,13 +6,13 @@ from sqlalchemy import func, select
 
 from back.src.driver.database import db
 from back.src.entity.bingo_card import BingoCard
-from back.src.entity.bingo_game import BingoGame
+from back.src.entity.bingo_game import BingoGame, BingoSize
 from back.src.entity.event import Event
 from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.user import User
 from back.src.interactor.achievements import Achievements
-from back.src.interactor.bingo import CENTRE, LABELS, LINES, Bingo, BingoError, Card
+from back.src.interactor.bingo import Bingo, BingoError, Card, labels_on_a_card, lines
 from back.src.interactor.events import Events
 from back.src.interactor.pan_roll import PanRoll, RollOptions
 from back.src.interactor.pans import Pans
@@ -22,6 +22,8 @@ from back.test.support import AppTest
 
 FILL, SAUCE = IngredientType.FILL, IngredientType.SAUCE
 ONE_FILL = RollOptions(num_fill=1, num_sauce=0)
+CENTRE, LABELS, LINES = 12, labels_on_a_card(5), lines(5)
+SIZES: tuple[BingoSize, ...] = (5, 6, 7)
 
 
 class BingoTest(AppTest):
@@ -39,8 +41,8 @@ class BingoTest(AppTest):
         db.session.commit()
         return user
 
-    def start(self, seed: int = 1, replaces: str | None = None) -> BingoGame:
-        game = Bingo(random.Random(seed)).start(self.session, replaces)
+    def start(self, seed: int = 1, replaces: str | None = None, size: BingoSize = 5) -> BingoGame:
+        game = Bingo(random.Random(seed)).start(self.session, replaces, size)
         db.session.commit()
         return game
 
@@ -69,14 +71,14 @@ class BingoTest(AppTest):
         """The ingredients a pan needs to fill the line of the user's card."""
         cells = self.card(user).cells
         by_name = {ingredient.name: ingredient for ingredient in self.session.ingredients}
-        return [by_name[cells[cell].label] for cell in line if cell != CENTRE]
+        return [by_name[cells[cell].label] for cell in line if cells[cell].label is not None]
 
     def announced(self) -> list[Event]:
         return db.session.query(Event).filter_by(event_type="bingo").order_by(Event.id).all()
 
-    def assert_refused(self, kind: BingoError.Kind, replaces: str | None = None) -> None:
+    def assert_refused(self, kind: BingoError.Kind, replaces: str | None = None, size: BingoSize = 5) -> None:
         with self.recorded_writes() as writes, self.assertRaises(BingoError) as raised:
-            Bingo().start(self.session, replaces)
+            Bingo().start(self.session, replaces, size)
         self.assertEqual((raised.exception.kind, writes), (kind, []))
 
 
@@ -369,6 +371,101 @@ class WonTest(BingoTest):
         self.assertIn("bingo", {achievement.key for achievement in self.outcome.achievements})
 
 
+class SizeTest(BingoTest):
+    """The same table with as many names as the largest card has cells."""
+
+    def setUp(self):
+        super().setUp()
+        self.shelf += [self.make_ingredient(self.session, f"i{n}") for n in range(30, 49)]
+        self.ana = self.member("Ana")
+
+    def restart(self, size: BingoSize) -> None:
+        running = self.session.bingo_game
+        self.start(replaces=running.key if running is not None else None, size=size)
+
+    def test_a_card_has_a_free_centre_only_where_its_middle_is_a_cell(self):
+        layouts: tuple[tuple[BingoSize, int, list[int]], ...] = ((5, 24, [12]), (6, 36, []), (7, 48, [24]))
+        for size, labels, free in layouts:
+            with self.subTest(size):
+                self.restart(size)
+                card = self.card(self.ana)
+
+                names = {cell.label for cell in card.cells if cell.label is not None}
+                self.assertEqual((card.size, len(card.cells), len(names)), (size, size * size, labels))
+                self.assertEqual([n for n, cell in enumerate(card.cells) if cell.label is None], free)
+                self.assertEqual([n for n, cell in enumerate(card.cells) if cell.marked], free)
+
+    def test_every_line_from_edge_to_edge_wins_and_nothing_less(self):
+        for size in SIZES:
+            straight = [
+                *([row * size + n for n in range(size)] for row in range(size)),
+                *([n * size + column for n in range(size)] for column in range(size)),
+                [n * size + n for n in range(size)],
+                [n * size + size - 1 - n for n in range(size)],
+            ]
+            for line in straight:
+                with self.subTest(size=size, line=line):
+                    self.restart(size)
+                    *before, last = self.in_line(self.ana, line)
+                    self.roll(self.ana, *before)
+                    self.assertEqual((self.card(self.ana).lines, self.card(self.ana).won_turn), ([], None))
+                    self.roll(self.ana, last)
+                    self.assertEqual((self.card(self.ana).lines, self.card(self.ana).won_turn), ([tuple(line)], 2))
+
+    def test_a_game_needs_as_many_labels_as_its_cards_have(self):
+        sizes: tuple[tuple[BingoSize, int], ...] = ((6, 36), (7, 48))
+        for size, needed in sizes:
+            with self.subTest(size):
+                for n, ingredient in enumerate(self.shelf):
+                    ingredient.available = n < needed - 1
+                db.session.commit()
+                self.assert_refused(BingoError.Kind.TOO_FEW_LABELS, size=size)
+                self.shelf[needed - 1].available = True
+                db.session.commit()
+
+                self.assertEqual(len(self.start(size=size).labels), needed)
+                db.session.delete(self.game)
+                db.session.commit()
+                db.session.expire_all()
+
+    def test_a_refused_size_leaves_the_running_game_alone(self):
+        self.shelf[0].available = self.shelf[1].available = False
+        key = self.start().key
+
+        self.assert_refused(BingoError.Kind.TOO_FEW_LABELS, key, size=7)
+
+        self.assertEqual((self.game.key, self.game.size), (key, 5))
+
+    def test_a_card_dealt_later_has_the_size_of_the_game_and_none_of_its_marks(self):
+        for size in SIZES:
+            with self.subTest(size):
+                self.restart(size)
+                self.roll(self.ana, *self.shelf)
+                late = self.make_user(f"Late {size}")
+                Bingo().take(self.session, late)
+                self.assertEqual((len(self.card(late).cells), self.marked(late)), (size * size, []))
+
+                rolls = self.make_user(f"Rolls {size}")
+                self.roll(rolls, *self.shelf)
+
+                for user in (late, rolls):
+                    self.assertEqual(len(self.marked(user)), labels_on_a_card(size))
+                    self.assertEqual((len(self.card(user).lines), self.card(user).won_turn), (2 * size + 2, 2))
+
+    def test_what_has_run_out_shows_at_its_place(self):
+        gone = self.shelf[3]
+        for size in SIZES:
+            with self.subTest(size):
+                gone.available = True
+                db.session.commit()
+                self.restart(size)
+                gone.available = False
+                db.session.commit()
+
+                cells = self.card(self.ana).cells
+                self.assertEqual([cell.ran_out for cell in cells], [cell.label == gone.name for cell in cells])
+
+
 class ReplacedTest(BingoTest):
     def test_a_new_game_replaces_the_old_one_and_has_to_name_it(self):
         ana = self.member("Ana")
@@ -421,8 +518,8 @@ class BingoApiTest(BingoTest):
         self.ana = self.member("Ana")
         self.query = {"session_key": self.session.key}
 
-    def begin(self, user: User, replaces: str | None = None):
-        return self.call("POST", "/bingo", user, {**self.query, "replaces": replaces})
+    def begin(self, user: User, replaces: str | None = None, **body):
+        return self.call("POST", "/bingo", user, {**self.query, "replaces": replaces, **body})
 
     def seen(self, user: User) -> dict:
         response = self.call("GET", "/bingo", user, query=self.query)
@@ -443,6 +540,22 @@ class BingoApiTest(BingoTest):
         self.assertEqual(
             (len(game["card"]["cells"]), len(game["card"]["lines"]), game["card"]["won_turn"]), (25, 12, 1)
         )
+
+    def test_a_game_has_the_size_asked_for_and_five_by_five_from_a_page_that_asks_for_none(self):
+        for n in range(30, 48):
+            self.make_ingredient(self.session, f"i{n}")
+        key = self.begin(self.host).json["key"]
+        self.assertEqual((self.seen(self.ana)["size"], self.seen(self.ana)["card"]["size"]), (5, 5))
+
+        for size in SIZES[1:]:
+            key = self.begin(self.host, key, size=size).json["key"]
+            game = self.seen(self.ana)
+            (printed,) = self.call("GET", "/bingo/cards", self.host, query=self.query).json
+            self.assertEqual((game["size"], game["card"]["size"], printed["card"]["size"]), (size, size, size))
+            self.assertEqual(len(game["card"]["cells"]), size * size)
+
+        for other in (4, 8, None):
+            self.assertEqual(self.begin(self.host, key, size=other).status_code, 400)
 
     def test_a_card_says_nothing_of_a_diet(self):
         self.member("Ben", nuts=False, meat=False, vegetarian=False)

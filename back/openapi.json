@@ -497,6 +497,9 @@
             "title": "Lines",
             "type": "array"
           },
+          "size": {
+            "$ref": "#/components/schemas/BingoSize"
+          },
           "won_turn": {
             "anyOf": [
               {
@@ -510,6 +513,7 @@
           }
         },
         "required": [
+          "size",
           "cells",
           "lines",
           "won_turn"
@@ -667,6 +671,9 @@
             "title": "Players",
             "type": "integer"
           },
+          "size": {
+            "$ref": "#/components/schemas/BingoSize"
+          },
           "turn": {
             "title": "Turn",
             "type": "integer"
@@ -681,6 +688,7 @@
         },
         "required": [
           "key",
+          "size",
           "turn",
           "players",
           "winners",
@@ -688,6 +696,14 @@
         ],
         "title": "BingoGameDto",
         "type": "object"
+      },
+      "BingoSize": {
+        "enum": [
+          5,
+          6,
+          7
+        ],
+        "type": "integer"
       },
       "BingoWinner": {
         "properties": {
@@ -5006,6 +5022,10 @@
             "minLength": 1,
             "title": "Session Key",
             "type": "string"
+          },
+          "size": {
+            "$ref": "#/components/schemas/BingoSize",
+            "default": 5
           }
         },
         "required": [

@@ -2,13 +2,13 @@ from pydantic import Field
 
 from back.src.dto.base import RequestDto, ResponseDto
 from back.src.dto.user import UserSummaryDto
-from back.src.entity.bingo_game import BingoGame
+from back.src.entity.bingo_game import BingoGame, BingoSize
 from back.src.entity.user import User
 from back.src.interactor.bingo import Bingo, Card
 
 
 class BingoCellDto(ResponseDto):
-    # The ingredient's name; null in the free centre, which is always marked.
+    # The ingredient's name; null in the free centre, which is always marked and which only odd sizes have.
     label: str | None
     marked: bool
     # No roll can bring it any more; it stays marked if it was.
@@ -16,9 +16,11 @@ class BingoCellDto(ResponseDto):
 
 
 class BingoCardDto(ResponseDto):
-    # 25, row by row.
+    # The cells in a row, and the rows.
+    size: BingoSize
+    # Row by row.
     cells: list[BingoCellDto]
-    # The full lines, each as five indexes into the cells.
+    # The full lines, each as `size` indexes into the cells.
     lines: list[list[int]]
     # Which pan of the game brought the first line; null: none yet.
     won_turn: int | None
@@ -26,6 +28,7 @@ class BingoCardDto(ResponseDto):
     @classmethod
     def of(cls, card: Card) -> BingoCardDto:
         return cls(
+            size=card.size,
             cells=[BingoCellDto.model_validate(cell) for cell in card.cells],
             lines=[list(line) for line in card.lines],
             won_turn=card.won_turn,
@@ -52,6 +55,8 @@ class BingoWinnerDto(ResponseDto):
 class BingoGameDto(ResponseDto):
     # Names the game when a new one replaces it.
     key: str
+    # That of its cards.
+    size: BingoSize
     # How many pans have counted so far.
     turn: int
     # How many people have a card.
@@ -68,6 +73,7 @@ class BingoGameDto(ResponseDto):
         card = bingo.card(game, viewer) if viewer is not None else None
         return cls(
             key=game.key,
+            size=game.size,
             turn=game.turn,
             players=len(game.cards),
             winners=[BingoWinnerDto(user=UserSummaryDto.of(user), turn=turn) for user, turn in bingo.winners(game)],
@@ -84,6 +90,8 @@ class StartBingoBody(RequestDto):
     session_key: str = Field(min_length=1)
     # The key of the running game, which is over with this; null if none is running.
     replaces: str | None
+    # Pages from before there was a choice leave it out.
+    size: BingoSize = 5
 
 
 class TakeBingoCardBody(RequestDto):

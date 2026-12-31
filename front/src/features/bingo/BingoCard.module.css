@@ -40,7 +40,7 @@
 }
 
 .row {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--size), minmax(0, 1fr));
 }
 
 .place {
@@ -154,6 +154,34 @@
   .name {
     max-height: calc(5 * 1.2em);
   }
+}
+
+/* Narrower cells: names of four lines at most, for which a marked cell has room on the smallest phone too. */
+@container (width < 530px) {
+  .sheet:not([data-size="5"]) .cell {
+    min-height: calc(4 * 1.2em + 14px);
+    padding-inline: 1px;
+  }
+
+  .sheet:not([data-size="5"]) .cell[data-in-line] {
+    box-shadow: inset 0 0 0 2px var(--rc-color-stop);
+  }
+
+  .sheet:not([data-size="5"]) .name {
+    max-height: calc(4 * 1.2em);
+  }
+}
+
+.sheet[data-size="6"] .cell {
+  font-size: var(--rc-font-size-bingo-six);
+}
+
+.sheet[data-size="7"] .cell {
+  font-size: var(--rc-font-size-bingo-seven);
+}
+
+.sheet[data-size="7"] :is(.grid, .row) {
+  gap: 2px;
 }
 
 @container (width >= 530px) {

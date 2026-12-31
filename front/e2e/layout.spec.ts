@@ -105,26 +105,34 @@ test("a long name on a printed bingo card starts with its first word and ends wi
   await page.setViewportSize({ width: 718, height: 1000 });
   await page.addInitScript(() => { window.print = () => undefined; });
   const session = await createSession(page);
-  await addIngredients(page, session, Array.from({ length: 24 }, (_, index) => ({ name: long(`Potato ${index} mit`), type: 1 as const })));
-  await (await api(page)).post("/bingo", { session_key: session.key, replaces: null });
-  await page.goto(`/${session.id}/bingo`);
-  await page.getByRole("button", { name: t("bingo.print") }).click();
-  await page.locator(".bingo-print").waitFor({ state: "attached" });
-  await page.emulateMedia({ media: "print" });
+  await addIngredients(page, session, Array.from({ length: 48 }, (_, index) => ({ name: long(`Potato ${index} mit`), type: 1 as const })));
+  const backend = await api(page);
+  let replaces: string | null = null;
+  for (const size of [5, 6, 7]) {
+    ({ key: replaces } = await backend.post<{ key: string }>("/bingo", { session_key: session.key, replaces, size }));
+    await page.emulateMedia({ media: "screen" });
+    await page.goto(`/${session.id}/bingo`);
+    await page.getByRole("button", { name: t("bingo.print") }).click();
+    await page.locator(".bingo-print").waitFor({ state: "attached" });
+    await page.emulateMedia({ media: "print" });
 
-  const cells = await page.locator(".bingo-print-cell").evaluateAll((all) =>
-    all.map((cell) => {
-      const { top, bottom } = cell.getBoundingClientRect();
-      const text = document.createRange();
-      text.selectNodeContents(cell);
-      const lines = [...text.getClientRects()].filter(({ width }) => width > 0);
-      // What shows of them: each box around them may cut.
-      const clip = Math.min(bottom, cell.firstElementChild!.getBoundingClientRect().bottom);
-      return { above: top - lines[0].top, halved: lines.some((line) => line.top + 3 < clip && line.bottom - 3 > clip) };
-    }),
-  );
-  expect(cells).toHaveLength(25);
-  expect(cells.filter(({ above, halved }) => above > 1 || halved)).toEqual([]);
+    const cells = await page.locator(".bingo-print-cell").evaluateAll((all) =>
+      all.map((cell) => {
+        const { top, bottom } = cell.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(cell);
+        const lines = [...text.getClientRects()].filter(({ width }) => width > 0);
+        // What shows of them: each box around them may cut.
+        const clip = Math.min(bottom, cell.firstElementChild!.getBoundingClientRect().bottom);
+        return { above: top - lines[0].top, halved: lines.some((line) => line.top + 3 < clip && line.bottom - 3 > clip) };
+      }),
+    );
+    expect(cells).toHaveLength(size * size);
+    expect(cells.filter(({ above, halved }) => above > 1 || halved)).toEqual([]);
+    // Four cards to a page: half of a Letter's height within margins of half an inch, less the gap.
+    const height = await page.locator(".bingo-print-card").first().evaluate((card) => card.getBoundingClientRect().height);
+    expect(height * (25.4 / 96), `${size} by ${size}`).toBeLessThanOrEqual((279.4 - 25.4 - 8) / 2);
+  }
 });
 
 test.describe("on a phone", () => {

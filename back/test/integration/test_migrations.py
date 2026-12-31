@@ -418,6 +418,54 @@ class MigrateTest(unittest.TestCase):
             },
         )
 
+    def test_a_running_bingo_goes_on_five_by_five_and_only_larger_games_go_with_a_downgrade(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(
+            path,
+            """
+            INSERT INTO user (id, name, password, meat, vegetarian, vegan, fish, histamine, fructose, lactose,
+                gluten, language, is_admin, token_version, experience_points)
+                VALUES (1, 'ana', 'x', 0, 1, 1, 0, 1, 1, 1, 1, 'de', 0, 0, 500);
+            INSERT INTO session (id, key, name, timestamp, active)
+                VALUES (1, 's1', 's1', '2025-12-24', 1), (2, 's2', 's2', '2025-12-24', 1);
+            """,
+        )
+        upgrade(path, "5008285bb0df")
+        with closing(sqlite3.connect(path)) as connection, connection:
+            connection.executescript(
+                """
+                INSERT INTO bingo_game (id, session_id, key, turn, labels, marked)
+                    VALUES (1, 1, 'a', 3, '["x"]', '[2]');
+                INSERT INTO bingo_card (id, game_id, user_id, labels, dealt_turn, won_turn)
+                    VALUES (1, 1, 1, '[0]', 1, 2);
+                """
+            )
+
+        def stored() -> tuple[list[tuple[object, ...]], list[tuple[object, ...]]]:
+            with closing(sqlite3.connect(path)) as connection:
+                return (
+                    connection.execute("SELECT id, session_id, key, turn, labels, marked FROM bingo_game").fetchall(),
+                    connection.execute("SELECT * FROM bingo_card").fetchall(),
+                )
+
+        before = stored()
+        upgrade(path, "b7e31f5a9c84")
+
+        with closing(sqlite3.connect(path)) as connection, connection:
+            self.assertEqual(connection.execute("SELECT size FROM bingo_game").fetchall(), [(5,)])
+            self.assertEqual(stored(), before)
+            connection.executescript(
+                """
+                INSERT INTO bingo_game (id, session_id, key, labels, marked, size) VALUES (2, 2, 'b', '[]', '[]', 7);
+                INSERT INTO bingo_card (game_id, user_id, labels, dealt_turn) VALUES (2, 1, '[]', 0);
+                """
+            )
+
+        downgrade(path, "5008285bb0df")
+        self.assertEqual(stored(), before)
+        upgrade(path, "b7e31f5a9c84")
+        self.assertEqual(stored(), before)
+
     def test_a_user_leaves_out_an_ingredient_once(self):
         path = Path(self.dir.name) / "raclotto.db"
         old_database(path, "")
