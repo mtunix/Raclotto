@@ -20,6 +20,7 @@ from back.src.interactor.accounts import Accounts
 from back.src.interactor.diet import CATEGORIES, SUBSTANCES
 from back.src.interactor.levels import Levels
 from back.src.interactor.pan_roll import RollOptions
+from back.src.interactor.parties import Parties
 from back.src.interactor.permissions import Permissions
 from back.src.interactor.rounds import Rounds
 from back.src.interactor.sessions import Sessions
@@ -432,6 +433,18 @@ class TestCoHosts(SessionApiTest):
 
         self.assertEqual(self.seen_by(self.ben), (False, False))
         self.assertEqual(self.call("PATCH", self.path, self.ben, body={"name": "mine"}).status_code, 403)
+
+    def test_a_co_host_of_one_session_manages_no_other_of_its_party(self):
+        garden = Sessions().create(self.ana, "Garden")
+        Parties().link(self.session, garden)
+        db.session.commit()
+        self.assertEqual(self.change("PUT", self.ana, self.ben), 204)
+
+        for path in (self.path, f"/sessions/{garden.id}"):
+            places = self.call("GET", path, self.ben).json["party"]["sessions"]
+            self.assertEqual(
+                [(place["name"], place["may_manage"]) for place in places], [("Friday", True), ("Garden", False)]
+            )
 
     def test_only_the_creator_and_admins_choose_them(self):
         cleo = self.make_user("cleo")
