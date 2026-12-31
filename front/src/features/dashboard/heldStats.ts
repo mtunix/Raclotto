@@ -1,6 +1,8 @@
 import { useGetStats } from "../../api/generated/endpoints/stats/stats";
 import type { GetStatsParams, StatsDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
+import { useNewWin, winOf } from "../../shared/bingo/useHeldBingo";
+import { useCurrentSession } from "../../shared/currentSession";
 import { useHeldBack } from "../../shared/heldBack";
 
 const POLL = { onErrorRetry, refreshInterval: 5000, revalidateOnFocus: true, revalidateOnReconnect: true };
@@ -12,9 +14,17 @@ const newsIn = ({ pans, events }: StatsDto): string[] => [
     ...events.map((event) => `event-${event.id}-${event.created_at}`),
 ];
 
+/** The newest win at bingo the feed tells of in the session; null without one. */
+function lastWinIn({ events }: StatsDto, sessionId: number): string | null {
+    const won = events.find((event) => event.event_type === "bingo" && event.session_id === sessionId);
+    return won ? winOf(won) : null;
+}
+
 /** The polled stats, held back while the phones play a new roll. `onShown` takes every answer once it may be shown. */
 export function useHeldStats(params: GetStatsParams | undefined, onShown: (stats: StatsDto) => void): StatsDto | undefined {
     const { answered, held } = useHeldBack(JSON.stringify(params ?? null), newsIn, onShown);
     const { data } = useGetStats(params, { swr: { ...POLL, onSuccess: answered } });
+    const session = useCurrentSession();
+    useNewWin(session.key, data && lastWinIn(data, session.id));
     return held(data);
 }

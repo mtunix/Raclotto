@@ -92,6 +92,20 @@ class RoundData(TypedDict):
     round_id: str
 
 
+class BingoWinner(TypedDict):
+    user_id: int
+    user_name: str
+
+
+class BingoData(TypedDict):
+    # Everybody who won with the same pan, by name.
+    winners: list[BingoWinner]
+    # How many had counted in the game by then, that one included.
+    pans: int
+    # Its key: a win is no news any more once another game has replaced it.
+    game: str
+
+
 class AllergenAddedData(TypedDict):
     ingredient_name: str | None
     allergens: list[str]
@@ -108,6 +122,7 @@ EventData = (
     | GoldenPanData
     | CheeseStrikeData
     | RoundData
+    | BingoData
     | AllergenAddedData
 )
 

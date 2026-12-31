@@ -16,6 +16,10 @@
   --rc-font-size-xxl: 28px;
   --rc-font-size-display: 40px;
 
+  /* On paper (features/bingo/BingoPrint.css). */
+  --rc-font-size-print-name: 14pt;
+  --rc-font-size-print-label: 8pt;
+
   /* Emoji and letters that stand in for a picture. */
   --rc-font-size-glyph-xl: 120px;
 

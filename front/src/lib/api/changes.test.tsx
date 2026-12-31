@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { mutate, SWRConfig } from "swr";
 import { useListAchievements } from "../../api/generated/endpoints/achievements/achievements";
 import { useListCardFrames } from "../../api/generated/endpoints/auth/auth";
+import { useGetBingo } from "../../api/generated/endpoints/bingo/bingo";
 import {
     useGetIngredientOfTheHour,
     useListEventConfigs,
@@ -26,6 +27,7 @@ import type { PanDto } from "../../api/generated/model";
 import {
     achievementStatuses,
     availableCounts,
+    bingo,
     cardFrames,
     eventConfigs,
     events,
@@ -83,6 +85,7 @@ const cached = {
     prepTypes: probe(() => useListPreparationTypes({ session_key: key }), "/preparation_type", prepTypes),
     eventConfigs: probe(() => useListEventConfigs({ session_key: key }), "/events/configs", eventConfigs),
     partyEventConfigs: probe(() => useListPartyEventConfigs({ party_id: 1 }), "/events/party-configs", eventConfigs),
+    bingo: probe(() => useGetBingo({ session_key: key }), "/bingo", bingo),
     events: probe(() => useListEvents({ session_key: key }), "/events", events),
     ingredientOfTheHour: probe(
         () => useGetIngredientOfTheHour({ session_key: key }),
@@ -103,7 +106,7 @@ const table: [string, Change, Cached[]][] = [
     [
         "a roll without events",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "session", "sessions"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions"],
     ],
     [
         "a roll that picked the ingredient of the hour",
@@ -113,34 +116,36 @@ const table: [string, Change, Cached[]][] = [
             outcome: { ...rolled, events: [sessionEvent("ingredient_of_the_hour", null)] },
         },
         [
-            "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "session", "sessions",
+            "pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions",
             "events", "ingredientOfTheHour",
         ],
     ],
     [
         "a roll with another event",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, events: [sessionEvent("pan_swap", null)] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "session", "sessions", "events"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions", "events"],
     ],
     [
         "a round for the author",
         { type: "roundRolled", sessionKey: key, round: { pans: [rolled.pan], skipped: [] } },
         [
-            "pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap",
+            "pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo",
             "events", "ingredientOfTheHour",
         ],
     ],
     [
         "the author's own pan of a round",
         { type: "panServed", sessionKey: key, pan },
-        ["pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap"],
+        ["pans", "filters", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo"],
     ],
+    ["a bingo started, or a card taken", { type: "bingoChanged", sessionKey: key }, ["bingo"]],
+    ["a win at bingo one poll heard of", { type: "bingoWon", sessionKey: key }, ["bingo", "events", "stats"]],
     ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "myRecap", "seatedGuests"]],
     ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap", "myRecap"]],
     [
         "a roll that got the golden pan an earlier event promised",
         { type: "panRolled", sessionKey: key, outcome: { ...rolled, pan: { ...rolled.pan, highlights: ["golden_pan"] }, events: [] } },
-        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "session", "sessions", "events"],
+        ["pans", "filters", "counts", "authorProfile", "authorStats", "achievements", "frames", "stats", "recap", "myRecap", "bingo", "session", "sessions", "events"],
     ],
     [
         "a rating",

@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 
 from back.src.driver.clock import use_timezone
@@ -9,7 +9,7 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievements import AchievementChanges, Achievements
 from back.src.interactor.diet import SUBSTANCES, CheckRefused, Diet
-from back.src.interactor.facts import CatalogChanged, Fact, IngredientAdded
+from back.src.interactor.facts import BingoWon, CatalogChanged, Fact, IngredientAdded
 from back.src.interactor.ingredient_catalog import (
     AvailableCounts,
     CatalogError,
@@ -28,9 +28,9 @@ class Recording(Achievements):
         super().__init__()
         self.facts: list[Fact] = []
 
-    def record(self, fact: Fact) -> AchievementChanges:
+    def record(self, fact: Fact, wins: Sequence[BingoWon] = ()) -> AchievementChanges:
         self.facts.append(fact)
-        return super().record(fact)
+        return super().record(fact, wins)
 
 
 def held(user: User) -> set[str | None]:
@@ -101,6 +101,16 @@ class TestAdd(IngredientCatalogTest):
         self.assertNotIn("Connoisseur", held(self.ana))
         self.catalog.add(self.ana, self.session, fields("Truffle"))
         self.assertIn("Connoisseur", held(self.ana))
+
+    def test_another_spelling_of_a_known_ingredient_earns_no_connoisseur(self):
+        elsewhere = self.make_session("s2")
+        for name in ("Käse", "Ka\u0308se", " o\u200bnion"):
+            self.make_ingredient(elsewhere, name)
+
+        for name in ("KÄSE", "Onion", "\u200b"):
+            with self.subTest(name=ascii(name)):
+                self.catalog.add(self.ana, self.session, fields(name))
+                self.assertNotIn("Connoisseur", held(self.ana))
 
 
 class TestChange(IngredientCatalogTest):
@@ -401,6 +411,14 @@ class TestAllergenCheck(IngredientCatalogTest):
     def test_a_reimport_that_changes_nothing_read_keeps_it(self):
         self.assertTrue(self.reimport(spicy=1).allergens_checked)
         self.assertTrue(self.reimport(nuts=True, egg=False).allergens_checked)
+
+    def test_a_reimport_that_only_cleans_the_name_keeps_it(self):
+        self.pesto.name = " Pesto\u200b"
+        db.session.commit()
+
+        stored = self.reimport()
+
+        self.assertEqual((stored.name, stored.allergens_checked), ("Pesto", True))
 
     def test_a_reimport_takes_no_allergen_away(self):
         self.assertTrue(self.reimport().nuts)

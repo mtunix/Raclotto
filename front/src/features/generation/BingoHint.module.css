@@ -1,0 +1,27 @@
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+  background: var(--ant-color-bg-container);
+  color: var(--ant-color-text);
+}
+
+.hint:hover {
+  border-color: var(--ant-color-primary);
+  color: var(--ant-color-text);
+}
+
+.icon {
+  font-size: var(--rc-font-size-xl);
+  color: var(--ant-color-primary);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}

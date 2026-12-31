@@ -114,6 +114,8 @@ checks_for() {
     .github/* | check.sh | test.sh) echo "$backend" ;;
     # The frontend's import tests read these too.
     back/test/fixtures/*) echo "$backend vitest" ;;
+    # What the end-to-end tests run against.
+    back/test/e2e_server.py) echo "$backend e2e" ;;
     back/test/* | back/migrations/* | alembic.ini | requirements-dev.txt) echo "$backend" ;;
     back/*) echo "$backend contract" ;;
     # orval reads how the mutator is called.

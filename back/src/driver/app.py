@@ -11,6 +11,7 @@ from back.src.api.base_api import ApiError, ApiErrorCode, BaseApi, init_api_rule
 from back.src.api.registry import APIS
 from back.src.driver.clock import use_timezone
 from back.src.driver.migrations import migrate
+from back.src.driver.security_headers import send_security_headers
 from back.src.driver.seeding import seed_admin, seed_defaults
 from back.src.driver.slow_requests import log_slow_requests
 from back.src.dto.profile_picture import PICTURES_PATH
@@ -98,6 +99,7 @@ class App(Flask):
         self.add_url_rule(rule="/<path:path>", view_func=self.serve, methods=["GET"])
 
         self.init_logging()
+        send_security_headers(self)
 
         self.register_error_handler(ApiError, self.invalid_api_usage)
         self.register_error_handler(404, self.page_not_found)
@@ -129,7 +131,6 @@ class App(Flask):
         response = Response(picture.content, mimetype=picture.mime_type)
         # A changed picture gets a new address.
         response.headers["Cache-Control"] = f"private, {KEEP}"
-        response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
     def log_on_error(self, response: Response) -> Response:

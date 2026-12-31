@@ -1,4 +1,5 @@
 import random
+from collections.abc import Sequence
 
 from back.src.driver.database import db
 from back.src.entity.event import Event
@@ -7,7 +8,7 @@ from back.src.entity.pan import Pan
 from back.src.entity.user import User
 from back.src.interactor.achievements import AchievementChanges, Achievements
 from back.src.interactor.events import Events
-from back.src.interactor.facts import Fact, PanDeleted
+from back.src.interactor.facts import BingoWon, Fact, PanDeleted
 from back.src.interactor.pan_roll import PanRoll, RollOptions
 from back.src.interactor.pans import Pans
 from back.src.interactor.sessions import ClosedSessionError, Sessions
@@ -21,9 +22,9 @@ class Recording(Achievements):
         super().__init__()
         self.facts: list[Fact] = []
 
-    def record(self, fact: Fact) -> AchievementChanges:
+    def record(self, fact: Fact, wins: Sequence[BingoWon] = ()) -> AchievementChanges:
         self.facts.append(fact)
-        return super().record(fact)
+        return super().record(fact, wins)
 
 
 def held(user: User) -> set[str | None]:

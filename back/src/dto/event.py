@@ -11,6 +11,7 @@ from back.src.entity.event import Event
 from back.src.interactor.diet import Diet
 from back.src.interactor.event_data import (
     AllergenAddedData,
+    BingoData,
     CheeseStrikeData,
     GoldenPanData,
     IngredientOfTheHourData,
@@ -97,6 +98,13 @@ class RoundEventDto(_EventDto):
     data: RoundData | None
 
 
+class BingoEventDto(_EventDto):
+    """Who won the session's bingo game with one pan; no `EventType` either."""
+
+    event_type: Literal["bingo"]
+    data: BingoData | None
+
+
 class AllergenAddedEventDto(_EventDto):
     """A warning only its reader gets (ADR 0019); no `EventType` either."""
 
@@ -119,6 +127,7 @@ _AnyEventDto = (
     | CheeseStrikeEventDto
     | SauceRouletteEventDto
     | RoundEventDto
+    | BingoEventDto
     | AllergenAddedEventDto
     | UnknownEventDto
 )

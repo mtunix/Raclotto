@@ -1,15 +1,17 @@
 """Achievements: tell the module what happened, get back what changed.
 
     changes = Achievements().record(PanRolled(pan, user, session))
+    changes = Achievements().record(PanRolled(pan, user, session), [BingoWon(user, session)])
     changes.unlocked_for(user.id)  # -> [Achievement, ...]
 
 Which evaluators react to which fact, whom they judge, whether an
 achievement can be lost again, how progress is stored and the history each
-subject is judged by all live behind ``record``. ``record`` flushes; the endpoint
+subject is judged by all live behind ``record``. What a roll won at bingo comes along
+with it, and is judged by what was loaded for the roll. ``record`` flushes; the endpoint
 commits the request's transaction (ADR 0008).
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
@@ -23,6 +25,7 @@ from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audi
 from back.src.interactor.achievement_registry import EVALUATORS
 from back.src.interactor.drawable import Drawable
 from back.src.interactor.facts import (
+    BingoWon,
     CatalogChanged,
     Fact,
     IngredientAdded,
@@ -34,6 +37,7 @@ from back.src.interactor.facts import (
     SessionOpened,
 )
 from back.src.repository.achievement_repository import AchievementRepository
+from back.src.repository.bingo_card_repository import BingoCardRepository
 from back.src.repository.pan_repository import PanRepository
 from back.src.repository.rating_repository import RatingRepository
 from back.src.repository.session_repository import SessionRepository
@@ -46,6 +50,7 @@ __all__ = [
     "AchievementChanges",
     "AchievementStatus",
     "Achievements",
+    "BingoWon",
     "CatalogChanged",
     "IngredientAdded",
     "PanDeleted",
@@ -88,6 +93,7 @@ class _Table:
     pans: list[Pan]
     drawable_fills: frozenset[int]
     drawable_sauces: frozenset[int]
+    bingo_winners: frozenset[int]
 
 
 class Achievements:
@@ -95,7 +101,7 @@ class Achievements:
         """``evaluators`` maps achievement key to evaluator; defaults to the app's.
 
         ``one_transaction``: every fact comes in one transaction in which only pans are rolled (a round). What the
-        first one loads then serves the others, with their pans added.
+        first one loads then serves the others, with their pans and what those won added.
         """
         # ``user.level`` stays the level from before the round in memory, since nothing is expired; read ``level_id``.
         self._keeps_loaded = one_transaction
@@ -105,12 +111,13 @@ class Achievements:
         self._achievements = AchievementRepository()
         self._users = UserRepository()
         self._pans = PanRepository()
+        self._bingo_cards = BingoCardRepository()
         self._ratings = RatingRepository()
         self._sessions = SessionRepository()
         self._progress = UserAchievementProgressRepository()
 
-    def record(self, fact: Fact) -> AchievementChanges:
-        """Judge every achievement that reacts to ``fact``; unlock, revoke and store progress."""
+    def record(self, fact: Fact, wins: Sequence[BingoWon] = ()) -> AchievementChanges:
+        """Judge every achievement that reacts to ``fact`` or to a win it brought; unlock, revoke and store progress."""
         db.session.flush()
         if self._tables and isinstance(fact, PanRolled):
             self._add(fact.pan)
@@ -119,11 +126,21 @@ class Achievements:
             # user.achievements, ...) may predate the fact; reload them.
             db.session.expire_all()
             self._histories, self._tables = {}, {}
-        histories, tables = self._histories, self._tables
-
         changes = AchievementChanges()
         judged: dict[tuple[int, int], float] = {}
+        self._judge(fact, changes, judged)
+        for win in wins:
+            self._add_win(win)
+            self._judge(win, changes, judged)
 
+        if not self._keeps_loaded:
+            self._histories, self._tables = {}, {}
+        self._progress.store(judged)
+        db.session.flush()
+        return changes
+
+    def _judge(self, fact: Fact, changes: AchievementChanges, judged: dict[tuple[int, int], float]) -> None:
+        histories, tables = self._histories, self._tables
         for achievement in self._achievements.all():
             evaluator = self._evaluator(achievement)
             if evaluator is None or not isinstance(fact, evaluator.reacts_to):
@@ -149,12 +166,6 @@ class Achievements:
                     changes.revoked.append((subject.id, achievement))
                 judged[subject.id, achievement.id] = progress
 
-        if not self._keeps_loaded:
-            self._histories, self._tables = {}, {}
-        self._progress.store(judged)
-        db.session.flush()
-        return changes
-
     def _add(self, pan: Pan) -> None:
         """The newest pan, to what is loaded already."""
         if pan.session_id in self._tables:
@@ -162,6 +173,13 @@ class Achievements:
         author = self._histories.get(pan.user_id)
         if author is not None:
             self._histories[pan.user_id] = replace(author, own_pans=[*author.own_pans, pan])
+
+    def _add_win(self, fact: BingoWon) -> None:
+        winner, table = fact.winner.id, self._tables.get(fact.session.id)
+        if table is not None:
+            self._tables[fact.session.id] = replace(table, bingo_winners=table.bingo_winners | {winner})
+        if winner in self._histories:
+            self._histories[winner] = replace(self._histories[winner], won_bingo=True)
 
     def statuses(self, user: User) -> list[AchievementStatus]:
         """The achievements that can be earned or that the user holds, with unlocked flag and progress. Read-only."""
@@ -225,6 +243,7 @@ class Achievements:
             pans=self._pans.of_session(session.id),
             drawable_fills=frozenset(i.id for i in pool.of_type(IngredientType.FILL)),
             drawable_sauces=frozenset(i.id for i in pool.of_type(IngredientType.SAUCE)),
+            bingo_winners=self._bingo_cards.winners_in(session.id),
         )
 
     def _history(self, user: User, table: _Table, own_pans: list[Pan] | None = None) -> History:
@@ -238,6 +257,7 @@ class Achievements:
             sessions_created=len(self._sessions.by_creator(user.id)),
             drawable_fills=table.drawable_fills,
             drawable_sauces=table.drawable_sauces,
+            won_bingo=user.id in table.bingo_winners,
         )
 
     def _latest_session(self, user: User) -> RaclottoSession | None:

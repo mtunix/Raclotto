@@ -1,4 +1,5 @@
 import random
+from collections.abc import Sequence
 from datetime import datetime
 
 from back.src.driver.database import db
@@ -7,7 +8,7 @@ from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User, user_sessions
 from back.src.interactor.achievements import AchievementChanges, Achievements
-from back.src.interactor.facts import Fact, SessionClosed, SessionDeleted, SessionOpened
+from back.src.interactor.facts import BingoWon, Fact, SessionClosed, SessionDeleted, SessionOpened
 from back.src.interactor.pan_roll import PanRoll, RollOptions
 from back.src.interactor.sessions import ClosedSessionError, Sessions, refuse_if_closed
 from back.src.repository.user_achievement_progress_repository import UserAchievementProgressRepository
@@ -21,7 +22,7 @@ class Recording(Achievements):
         super().__init__()
         self.facts: list[Fact] = []
 
-    def record(self, fact: Fact) -> AchievementChanges:
+    def record(self, fact: Fact, wins: Sequence[BingoWon] = ()) -> AchievementChanges:
         self.facts.append(fact)
         return AchievementChanges()
 

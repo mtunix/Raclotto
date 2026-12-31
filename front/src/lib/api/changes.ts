@@ -1,6 +1,7 @@
 import { mutate } from "swr";
 import { getListAchievementsKey } from "../../api/generated/endpoints/achievements/achievements";
 import { getListCardFramesKey } from "../../api/generated/endpoints/auth/auth";
+import { getGetBingoKey } from "../../api/generated/endpoints/bingo/bingo";
 import {
     getGetIngredientOfTheHourKey,
     getListEventConfigsKey,
@@ -35,6 +36,10 @@ export type Change =
     | { type: "roundRolled"; sessionKey: string; round: RoundDto }
     /** The signed-in user saw the pan somebody's round got them. */
     | { type: "panServed"; sessionKey: string; pan: PanDto }
+    /** The signed-in user started a bingo game, or got a card in the running one. */
+    | { type: "bingoChanged"; sessionKey: string }
+    /** One of the polls told of somebody's win at bingo, which the others would only find out seconds later. */
+    | { type: "bingoWon"; sessionKey: string }
     /** Somebody without a phone was added, or their diet stated anew. */
     | { type: "guestSeated"; sessionId: number }
     /** `pan` as it is after the rating, with its new average. */
@@ -85,7 +90,7 @@ function refetches(change: Change): Promise<unknown>[] {
         case "panRolled": {
             const { sessionKey, outcome } = change;
             return [
-                ...newPans([outcome.pan]),
+                ...newPans([outcome.pan], sessionKey),
                 swr(getGetAvailableCountsKey({ session_key: sessionKey })),
                 // A first pan makes the roller a member, who sees the session's join code from then on.
                 ...theSession(sessionKey),
@@ -98,12 +103,20 @@ function refetches(change: Change): Promise<unknown>[] {
         }
         case "roundRolled":
             return [
-                ...newPans(change.round.pans),
+                ...newPans(change.round.pans, change.sessionKey),
                 swr(getListEventsKey({ session_key: change.sessionKey })),
                 swr(getGetIngredientOfTheHourKey({ session_key: change.sessionKey })),
             ];
         case "panServed":
-            return newPans([change.pan]);
+            return newPans([change.pan], change.sessionKey);
+        case "bingoChanged":
+            return [swr(getGetBingoKey({ session_key: change.sessionKey }))];
+        case "bingoWon":
+            return [
+                swr(getGetBingoKey({ session_key: change.sessionKey })),
+                swr(getListEventsKey({ session_key: change.sessionKey })),
+                byPath(getGetStatsKey()[0]),
+            ];
         case "guestSeated":
             return [sessionFigures(), swr(getListSeatedGuestsKey(change.sessionId))];
         case "panRated": {
@@ -191,8 +204,8 @@ function panLists(): Promise<unknown> {
     return byPath(getListPansKey()[0], getGetPanFilterOptionsKey({ session_key: "" })[0]);
 }
 
-/** What pans just rolled add to: the lists, the session's figures, and what their authors have earned. */
-function newPans(pans: PanDto[]): Promise<unknown>[] {
+/** What pans just rolled add to: the lists, the session's figures and bingo game, and what their authors have earned. */
+function newPans(pans: PanDto[], sessionKey: string): Promise<unknown>[] {
     return [
         panLists(),
         ...pans.flatMap(({ user_id }) => [swr(getGetUserProfileKey(user_id)), swr(getGetUserStatsKey(user_id))]),
@@ -200,6 +213,7 @@ function newPans(pans: PanDto[]): Promise<unknown>[] {
         // A level or an achievement unlocks frame options.
         swr(getListCardFramesKey()),
         sessionFigures(),
+        swr(getGetBingoKey({ session_key: sessionKey })),
     ];
 }
 

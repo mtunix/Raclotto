@@ -211,8 +211,10 @@ describe("useIngredientDraft", () => {
 
     act(() => result.current.change({ name: "C" }));
     expect(result.current.nameMissing).toBe(false);
-    act(() => result.current.change({ name: "" }));
-    expect(result.current.nameMissing).toBe(true);
+    for (const name of ["", "  "]) {
+      act(() => result.current.change({ name }));
+      expect(result.current.nameMissing).toBe(true);
+    }
   });
 
   it("can't be saved without a category", () => {

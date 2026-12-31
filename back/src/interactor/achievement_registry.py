@@ -2,6 +2,7 @@
 
 from back.src.entity.achievement import AchievementKey
 from back.src.interactor.achievement_evaluator import AchievementEvaluator
+from back.src.interactor.achievement_evaluators.bingo_evaluator import BingoEvaluator
 from back.src.interactor.achievement_evaluators.biotonne_evaluator import BiotonneEvaluator
 from back.src.interactor.achievement_evaluators.cheese_not_found_evaluator import CheeseNotFoundEvaluator
 from back.src.interactor.achievement_evaluators.cheesus_christ_evaluator import CheesusChristEvaluator
@@ -72,6 +73,7 @@ EVALUATORS: dict[str, AchievementEvaluator] = {
     AchievementKey.cheese_not_found: CheeseNotFoundEvaluator(),
     AchievementKey.cheesus_christ: CheesusChristEvaluator(),
     AchievementKey.raclotto_normalverbraucher: RaclottoNormalverbraucherEvaluator(),
+    AchievementKey.bingo: BingoEvaluator(),
 }
 
 # Without a rule yet, so only a holder sees them (`Achievements.statuses`).

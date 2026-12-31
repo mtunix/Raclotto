@@ -8,3 +8,11 @@
   white-space: nowrap;
   overflow: hidden;
 }
+
+/* The masked date of a recap, as wide as in the baselines on every day: "1.1.2027" would move the tag beside it. */
+.recap-page time {
+  display: inline-block;
+  width: 5.38em;
+  overflow: clip;
+  white-space: nowrap;
+}

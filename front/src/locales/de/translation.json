@@ -341,7 +341,9 @@
       "twin_pan_one": "Zwillingspfannen! Du und {{name}} ({{place}}) habt innerhalb von {{count}} Minute dieselben Füllungen gezogen.",
       "twin_pan_other": "Zwillingspfannen! Du und {{name}} ({{place}}) habt innerhalb von {{count}} Minuten dieselben Füllungen gezogen.",
       "golden_pan": "Goldene Pfanne! Wer nach dir als Nächstes zieht, bekommt doppelte XP.",
-      "round": "Du hast eine Runde gezogen. Deine Pfanne ist da!"
+      "round": "Du hast eine Runde gezogen. Deine Pfanne ist da!",
+      "bingo": "Bingo! Mit Pfanne {{pan}} hast du eine volle Reihe.",
+      "bingoShared": "Bingo! Mit Pfanne {{pan}} hast du eine volle Reihe, zusammen mit {{names, list}}."
     },
     "tradedPans": "Gemeint sind „{{first}}“ und „{{second}}“.",
     "goldenPanClaimed": "Goldene Pfanne! Nach {{finder}} zog {{name}} und bekam doppelte XP.",
@@ -352,6 +354,9 @@
       "message_other": "{{name}} hat eine Runde gezogen: {{count}} Pfannen.",
       "ready": "{{name}} hat eine Runde gezogen. Deine Pfanne ist da!",
       "show": "Ansehen"
+    },
+    "bingo": {
+      "message": "Bingo für {{names, list}}! Volle Reihe mit Pfanne {{pan}}."
     }
   },
   "history": {
@@ -740,6 +745,8 @@
     "achievementsBody": "Wer zieht, bewertet und Zutaten beisteuert, räumt Erfolge ab. Manche sind geheim, manche fallen erst, wenn der Abend vorbei ist. Spannung!",
     "eventsTitle": "Chaos",
     "eventsBody": "Ab und zu dreht Raclotto komplett durch. Ziehen zwei kurz nacheinander, heißt es vielleicht: Pfannen-Tausch! Und jede Stunde gibt's eine neue Zutat der Stunde, die du dir unter Ziehen in jede Pfanne schmuggeln lassen kannst. Läuft der Abend erst richtig, verspricht mal eine goldene Pfanne dem Nächsten doppelte XP, mal streikt der gewürfelte Käse, und beim Saucen-Roulette tauschen zwei nur ihre Saucen. Wer die Session erstellt hat, kann das Chaos zähmen oder abschalten.",
+    "bingoTitle": "Bingo",
+    "bingoBody": "Wer die Session erstellt hat, kann ein Bingo starten. Dann bekommt jeder eine Karte mit 24 Zutaten, und jede gezogene Pfanne stempelt ihre Zutaten auf allen Karten ab, egal wer sie zieht. Wer zuerst fünf in einer Reihe hat, gewinnt: waagerecht, senkrecht oder schräg. Selbst zusammengestellte Pfannen zählen nicht.",
     "endTitle": "Feierabend",
     "endBody": "Wer die Session erstellt hat (oder ein Admin), beendet sie unter Einstellungen. Dann kommt die große Abrechnung: beste, schlimmste und mutigste Pfanne, die Lieblingszutat und wer wie viel abgeräumt hat."
   },
@@ -887,6 +894,10 @@
     "retired": {
       "title": "Ehemaliger Erfolg",
       "description": "Diesen Erfolg gibt es nicht mehr."
+    },
+    "bingo": {
+      "title": "Fünf gewinnt",
+      "description": "Beim Bingo eine volle Reihe haben"
     }
   },
   "apiError": {
@@ -919,7 +930,9 @@
       "nobody_served": "Für niemanden, den du angehakt hast, gibt es etwas zu ziehen.",
       "round_unchecked": "Noch bekommt niemand, den du angehakt hast, eine Pfanne: Was passen könnte, muss erst auf Allergene geprüft werden. Das geht unter „Zutaten“.",
       "round_already_rolled": "Diese Runde war schon gezogen. Die Pfannen stehen im Verlauf.",
-      "guest_known": "Es gibt schon jemanden ohne Handy mit diesem Namen."
+      "guest_known": "Es gibt schon jemanden ohne Handy mit diesem Namen.",
+      "bingo_too_few_labels": "Für ein Bingo braucht es 24 verschiedene Zutaten, die am Tisch jemand ziehen kann. Trag noch ein paar ein oder füll auf, was leer ist.",
+      "bingo_already_started": "Gerade hat schon jemand ein neues Bingo gestartet. Es läuft jetzt."
     }
   },
   "join": {
@@ -1127,5 +1140,50 @@
     "correctWarning": "Der alte Eintrag wird ganz ersetzt",
     "earlierRolled": "Deine frühere Runde wurde schon gezogen, mit Pfannen für {{names}}",
     "earlierRolledHint": "Nur die Antwort kam nicht an. Was du jetzt wolltest, ist noch nicht gezogen: Tipp noch einmal, wenn du es noch willst."
+  },
+  "newYear": {
+    "untilMidnight": "Bis Mitternacht",
+    "greeting": "Frohes neues Jahr!",
+    "announced": "Frohes neues Jahr {{year}}!",
+    "hide": "Für dieses Neujahr ausblenden"
+  },
+  "bingo": {
+    "title": "Bingo",
+    "explanation": "Jede gezogene Pfanne stempelt ihre Zutaten auf allen Karten ab, egal wer sie zieht. Wer zuerst fünf in einer Reihe hat, gewinnt: waagerecht, senkrecht oder schräg.",
+    "none": "Gerade läuft kein Bingo.",
+    "noneForGuests": "Starten kann es, wer die Session erstellt hat.",
+    "start": "Bingo starten",
+    "startFailed": "Das Bingo ließ sich nicht starten",
+    "startAgain": "Neues Bingo",
+    "startAgainTitle": "Neues Bingo starten?",
+    "startAgainText": "Alle bekommen neue Karten. Die Stempel und Gewinner von diesem Spiel sind dann weg.",
+    "noCard": "Du hast noch keine Karte.",
+    "noCardText": "Hol dir eine, oder zieh einfach eine Pfanne: Dann bekommst du sie von selbst. Es zählt, was ab dann gezogen wird.",
+    "takeCard": "Karte holen",
+    "takeCardFailed": "Die Karte ließ sich nicht holen",
+    "print": "Karten drucken",
+    "printFailed": "Die Karten ließen sich nicht laden",
+    "yourCard": "Deine Bingokarte",
+    "asCard": "Karte",
+    "asList": "Liste",
+    "free": "Frei",
+    "marked": "abgestempelt",
+    "open": "offen",
+    "ranOut": "ausgegangen",
+    "inLine": "in voller Reihe",
+    "tapForName": "Tipp auf ein Feld, um den ganzen Namen zu lesen.",
+    "progress": "{{count}} von {{total}} abgestempelt",
+    "won": "Bingo! Volle Reihe mit Pfanne {{pan}}.",
+    "game": "Das Spiel",
+    "players_one": "{{count}} spielt mit",
+    "players_other": "{{count}} spielen mit",
+    "pans_zero": "Noch keine Pfanne gezogen",
+    "pans_one": "{{count}} Pfanne gezogen",
+    "pans_other": "{{count}} Pfannen gezogen",
+    "winners": "Gewonnen",
+    "noWinner": "Noch hat niemand eine volle Reihe.",
+    "withPan": "mit Pfanne {{pan}}",
+    "toGame": "Zum Bingo",
+    "hintNoCard": "Es läuft ein Bingo. Hol dir deine Karte!"
   }
 }

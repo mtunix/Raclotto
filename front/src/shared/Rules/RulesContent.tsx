@@ -9,7 +9,7 @@ import {
     ThunderboltOutlined,
     TrophyOutlined,
 } from "@ant-design/icons";
-import { IngredientIcon, PanIcon } from "../icons/DomainIcons";
+import { BingoIcon, IngredientIcon, PanIcon } from "../icons/DomainIcons";
 
 // Each step is rules.<key>Title and rules.<key>Body, and takes its colour from .rules-step-<key>.
 const STEPS: { key: string; icon: ReactNode }[] = [
@@ -20,6 +20,7 @@ const STEPS: { key: string; icon: ReactNode }[] = [
     { key: "levels", icon: <RiseOutlined /> },
     { key: "achievements", icon: <TrophyOutlined /> },
     { key: "events", icon: <FireOutlined /> },
+    { key: "bingo", icon: <BingoIcon /> },
     { key: "end", icon: <MoonOutlined /> },
 ];
 

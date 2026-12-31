@@ -213,6 +213,12 @@ ACHIEVEMENTS = [
         value=20,
         hidden=True,
     ),
+    Achievement(
+        key=AchievementKey.bingo,
+        title="Connect Five",
+        value=15,
+        hidden=False,
+    ),
 ]
 
 LEVELS = [

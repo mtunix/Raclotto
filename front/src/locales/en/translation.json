@@ -341,7 +341,9 @@
       "twin_pan_one": "Twin pans! You and {{name}} in {{place}} rolled the same fillings within {{count}} minute of each other.",
       "twin_pan_other": "Twin pans! You and {{name}} in {{place}} rolled the same fillings within {{count}} minutes of each other.",
       "golden_pan": "Golden pan! Whoever rolls next after you earns double XP.",
-      "round": "You rolled a round. Your pan is ready!"
+      "round": "You rolled a round. Your pan is ready!",
+      "bingo": "Bingo! Pan {{pan}} gave you a full line.",
+      "bingoShared": "Bingo! Pan {{pan}} gave you a full line, together with {{names, list}}."
     },
     "tradedPans": "That means “{{first}}” and “{{second}}”.",
     "goldenPanClaimed": "Golden pan! {{name}} rolled next after {{finder}} and earned double XP.",
@@ -352,6 +354,9 @@
       "message_other": "{{name}} rolled a round: {{count}} pans.",
       "ready": "{{name}} rolled a round. Your pan is ready!",
       "show": "Show me"
+    },
+    "bingo": {
+      "message": "Bingo for {{names, list}}! Full line with pan {{pan}}."
     }
   },
   "history": {
@@ -740,6 +745,8 @@
     "achievementsBody": "Roll, rate and bring ingredients, and achievements come raining down. Some are secret, some only land when the evening is over. Suspense!",
     "eventsTitle": "Chaos",
     "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Draw. Once the evening gets going, a golden pan may promise the next one double XP, the rolled cheese may go on strike, and in sauce roulette two of you swap only your sauces. The session's creator can tame the chaos or switch it off.",
+    "bingoTitle": "Bingo",
+    "bingoBody": "Whoever created the session can start a bingo. Everybody then gets a card with 24 ingredients, and every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally. Pans you put together yourself don't count.",
     "endTitle": "Closing time",
     "endBody": "The session's creator (or an admin) ends it under Settings. Then comes the big showdown: best, worst and boldest pan, the favorite ingredient, and who raked in how much."
   },
@@ -887,6 +894,10 @@
     "retired": {
       "title": "Retired achievement",
       "description": "This achievement no longer exists."
+    },
+    "bingo": {
+      "title": "Connect Five",
+      "description": "Have a full line at bingo"
     }
   },
   "apiError": {
@@ -919,7 +930,9 @@
       "nobody_served": "There is nothing to draw for anyone you ticked.",
       "round_unchecked": "Nobody you ticked can get a pan yet: ingredients that might suit them still have to be checked for allergens. You can do that under \"Ingredients\".",
       "round_already_rolled": "This round was rolled already. The pans are in the history.",
-      "guest_known": "There is somebody without a phone of this name already."
+      "guest_known": "There is somebody without a phone of this name already.",
+      "bingo_too_few_labels": "Bingo needs 24 different ingredients that somebody at the table can draw. Add a few more or refill what ran out.",
+      "bingo_already_started": "Somebody has just started a new bingo. It is running now."
     }
   },
   "join": {
@@ -1127,5 +1140,50 @@
     "correctWarning": "The old entry is replaced as a whole",
     "earlierRolled": "Your earlier round was rolled, with pans for {{names}}",
     "earlierRolledHint": "Only the answer got lost. What you wanted now isn't rolled yet: tap once more if you still want it."
+  },
+  "newYear": {
+    "untilMidnight": "Until midnight",
+    "greeting": "Happy New Year!",
+    "announced": "Happy New Year {{year}}!",
+    "hide": "Hide for this New Year"
+  },
+  "bingo": {
+    "title": "Bingo",
+    "explanation": "Every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally.",
+    "none": "No bingo is running right now.",
+    "noneForGuests": "Whoever created the session can start one.",
+    "start": "Start a bingo",
+    "startFailed": "The bingo could not be started",
+    "startAgain": "New bingo",
+    "startAgainTitle": "Start a new bingo?",
+    "startAgainText": "Everybody gets a new card. The stamps and winners of this game will be gone.",
+    "noCard": "You have no card yet.",
+    "noCardText": "Get one, or just roll a pan and it comes by itself. What is rolled from then on counts.",
+    "takeCard": "Get a card",
+    "takeCardFailed": "Could not get a card",
+    "print": "Print cards",
+    "printFailed": "The cards could not be loaded",
+    "yourCard": "Your bingo card",
+    "asCard": "Card",
+    "asList": "List",
+    "free": "Free",
+    "marked": "stamped",
+    "open": "open",
+    "ranOut": "ran out",
+    "inLine": "in a full line",
+    "tapForName": "Tap a square to read the whole name.",
+    "progress": "{{count}} of {{total}} stamped",
+    "won": "Bingo! Full line with pan {{pan}}.",
+    "game": "The game",
+    "players_one": "{{count}} person is playing",
+    "players_other": "{{count}} people are playing",
+    "pans_zero": "No pan rolled yet",
+    "pans_one": "{{count}} pan rolled",
+    "pans_other": "{{count}} pans rolled",
+    "winners": "Winners",
+    "noWinner": "Nobody has a full line yet.",
+    "withPan": "with pan {{pan}}",
+    "toGame": "To the bingo",
+    "hintNoCard": "A bingo is running. Get your card!"
   }
 }

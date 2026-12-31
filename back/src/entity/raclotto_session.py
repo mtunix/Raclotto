@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from back.src.driver.database import Base
 
 if TYPE_CHECKING:
+    from back.src.entity.bingo_game import BingoGame
     from back.src.entity.event import Event
     from back.src.entity.event_config import EventConfig
     from back.src.entity.ingredient import Ingredient
@@ -38,6 +39,7 @@ class RaclottoSession(Base):
     ratings: Mapped[list[Rating]] = relationship(back_populates="session", cascade="all")
     events: Mapped[list[Event]] = relationship(back_populates="session", cascade="all")
     event_configs: Mapped[list[EventConfig]] = relationship(back_populates="session", cascade="all")
+    bingo_game: Mapped[BingoGame | None] = relationship(back_populates="session", cascade="all")
     preparation_types: Mapped[list[PreparationType]] = relationship(cascade="all")
     members: Mapped[list[User]] = relationship(secondary="user_sessions", back_populates="sessions")
     # Deleting the session takes it out of its party; `Parties` dissolves what is left of one.

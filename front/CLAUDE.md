@@ -14,8 +14,8 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
   `pending`. Views never write their own `.catch` toast.
 - **A roll's outcome is applied, not refetched:** roll through `useRollSession`
   (`features/generation/rollSession.ts`), never by fetching the user again and comparing XP.
-- **What must not happen twice goes through `askOnce`** (`lib/api/askOnce.ts`, ADR 0021): rolls and joins, whose answer
-  may get lost.
+- **What must not happen twice goes through `askOnce`** (`lib/api/askOnce.ts`, ADR 0021, 0028): rolls and joins, whose
+  answer may get lost. What has none yet outlives a reload in `lib/api/unanswered.ts`, for the user who asked.
 - **The signed-in user lives only in `AuthSlice.ts`;** nothing caches `/auth/me`. **The current session is the one the
   URL names:** read it with `useCurrentSession()`, change its life through `sessionLifecycle`
   (`shared/currentSession.tsx`).
@@ -36,6 +36,8 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 ## Code
 
 - `shared/` never imports `features/`.
+- The page loads and calls nothing but its own server, and runs no inline script (`back/src/driver/security_headers.py`).
+  `npm start` doesn't send that policy; only the end-to-end tests notice a violation.
 - Domain rules live in modules without a view: `model/`, and beside their feature. Those the backend enforces too
   (`model/permissions.ts`, `model/diet.ts`) only hide what it would refuse; what an ingredient is to somebody the
   backend says.
@@ -102,11 +104,12 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 | `features/generation/` | Classic, bandit and hand-picked rolls, rounds, the pan a round served |
 | `features/generation/stage/`, `features/generation/bandit/` | The scenes that cover a roll and who chooses them (ADR 0023); the slot machine |
 | `shared/ingredientArt/` | An ingredient's picture by its name, never against its flags; the painter of cut paper |
+| `features/bingo/`, `shared/bingo/` | The card, its list and print; the game, held back while a pan is played |
 | `features/history/`, `features/rating/` | Lists of pans, their photos, deleting and rating them |
 | `features/ingredients/` | The catalog, allergen review, preparation types |
 | `features/dashboard/`, `features/recap/` | The big screen; the recap and its image |
 | `features/recap/story/` | Somebody's own recap: the chapters, the story of paper cards, the text, their image |
 | `features/settings/` | Import, event configs, parties, admins |
 | `features/auth/`, `features/profile/`, `features/achievements/` | Signing in and joining, a profile, the list of achievements |
-| `shared/` | Pan card, notices of events, XP notification, the current session, profile pictures |
+| `shared/` | Pan card, notices of events, XP notification, the New Year countdown, the current session, profile pictures |
 | `AuthSlice.ts`, `AppSlice.ts`, `tokenRefresh.ts` | The stores, and keeping the user signed in |

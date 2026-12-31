@@ -1,0 +1,89 @@
+from pydantic import Field
+
+from back.src.dto.base import RequestDto, ResponseDto
+from back.src.dto.user import UserSummaryDto
+from back.src.entity.bingo_game import BingoGame
+from back.src.entity.user import User
+from back.src.interactor.bingo import Bingo, Card
+
+
+class BingoCellDto(ResponseDto):
+    # The ingredient's name; null in the free centre, which is always marked.
+    label: str | None
+    marked: bool
+    # No roll can bring it any more; it stays marked if it was.
+    ran_out: bool
+
+
+class BingoCardDto(ResponseDto):
+    # 25, row by row.
+    cells: list[BingoCellDto]
+    # The full lines, each as five indexes into the cells.
+    lines: list[list[int]]
+    # Which pan of the game brought the first line; null: none yet.
+    won_turn: int | None
+
+    @classmethod
+    def of(cls, card: Card) -> BingoCardDto:
+        return cls(
+            cells=[BingoCellDto.model_validate(cell) for cell in card.cells],
+            lines=[list(line) for line in card.lines],
+            won_turn=card.won_turn,
+        )
+
+
+class NamedBingoCardDto(ResponseDto):
+    """A card among everybody's, as whoever runs the game prints them."""
+
+    user: UserSummaryDto
+    card: BingoCardDto
+
+    @classmethod
+    def of(cls, card: Card) -> NamedBingoCardDto:
+        return cls(user=UserSummaryDto.of(card.user), card=BingoCardDto.of(card))
+
+
+class BingoWinnerDto(ResponseDto):
+    user: UserSummaryDto
+    # Which pan of the game it was; the same one for those who won together.
+    turn: int
+
+
+class BingoGameDto(ResponseDto):
+    # Names the game when a new one replaces it.
+    key: str
+    # How many pans have counted so far.
+    turn: int
+    # How many people have a card.
+    players: int
+    # The first ones first.
+    winners: list[BingoWinnerDto]
+    # The viewer's; null: they have none until they ask for one or roll.
+    card: BingoCardDto | None
+
+    @classmethod
+    def of(cls, game: BingoGame, viewer: User) -> BingoGameDto:
+        bingo = Bingo()
+        card = bingo.card(game, viewer)
+        return cls(
+            key=game.key,
+            turn=game.turn,
+            players=len(game.cards),
+            winners=[BingoWinnerDto(user=UserSummaryDto.of(user), turn=turn) for user, turn in bingo.winners(game)],
+            card=BingoCardDto.of(card) if card is not None else None,
+        )
+
+
+class BingoDto(ResponseDto):
+    # Null: none was started in the session yet.
+    game: BingoGameDto | None
+
+
+class StartBingoBody(RequestDto):
+    session_key: str = Field(min_length=1)
+    # The key of the running game, which is over with this; null if none is running.
+    replaces: str | None
+
+
+class TakeBingoCardBody(RequestDto):
+    session_key: str = Field(min_length=1)

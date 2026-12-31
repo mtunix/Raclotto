@@ -6,12 +6,15 @@ import {dismissRounds, dismissSessionEvent, roundPanOf, useSessionEvents, useTol
 import {RulesIntroModal} from "../Rules/RulesIntroModal";
 import {useAppStore} from "../../AppSlice";
 import {useAuthStore} from "../../AuthSlice";
+import {BingoContext} from "../bingo/useBingo";
+import {useHeldBingo} from "../bingo/useHeldBingo";
 import {useNavigate, Outlet, useLocation} from "react-router";
 import {useTranslation} from "react-i18next";
 import type {TFunction} from "i18next";
 import type { EventDto } from "../../api/generated/model";
 import {PageHeader} from "../PageHeader/PageHeader";
 import { useCurrentSession } from "../currentSession";
+import { NewYear } from "../NewYear/NewYear";
 import { AllergenNotice } from "./AllergenNotice";
 import "./MainScreen.css";
 
@@ -27,7 +30,9 @@ export function MainScreen() {
     const userId = useAuthStore((state) => state.user?.id);
     const [guestNoticeClosed, setGuestNoticeClosed] = useState(false);
     
-    const events = useEventsOnceDrawn(sessionKey);
+    const { data = NONE } = useSessionEvents(sessionKey);
+    const { game, tells } = useHeldBingo(sessionKey, data);
+    const events = useEventsOnceDrawn(data).filter(tells);
     const onDashboard = location.pathname.endsWith("/dashboard");
     const told = useToldEvents(events, onDashboard);
     useEventToasts(sessionKey, told);
@@ -52,6 +57,8 @@ export function MainScreen() {
         <div className={pageClass}>
             <RulesIntroModal/>
             <Toolbar/>
+            {/* The dashboard has its own, inside what it fills the screen with. */}
+            {session.active && !onDashboard && <NewYear />}
             <main className="main-screen-page">
                 {/* Both notices lead to the settings, which have their own. */}
                 {!inSettings && <AllergenNotice settingsPath={`/${session.id}/settings`} />}
@@ -76,7 +83,7 @@ export function MainScreen() {
                     onShowPrivately={onDashboard ? () => void navigate(`/${session.id}/history`) : undefined}
                 />
                 {title !== undefined && <PageHeader title={title} />}
-                <Outlet/>
+                <BingoContext value={game}><Outlet/></BingoContext>
             </main>
             <TabBar/>
         </div>
@@ -86,8 +93,7 @@ export function MainScreen() {
 const NONE: EventDto[] = [];
 
 /** The session's events, new ones only once no pan is being drawn here, which they may be about; an allergen warning doesn't wait. */
-function useEventsOnceDrawn(sessionKey: string): EventDto[] {
-    const { data = NONE } = useSessionEvents(sessionKey);
+function useEventsOnceDrawn(data: EventDto[]): EventDto[] {
     const drawing = useAppStore((state) => state.roll === "drawing");
     const [known, setKnown] = useState(data);
     if (!drawing && known !== data) setKnown(data);
@@ -103,6 +109,7 @@ const PAGE_TITLES: [string, string][] = [
     ["/achievements", "toolbar.achievementsTitle"],
     ["/dashboard", "toolbar.dashboardTitle"],
     ["/profile", "profile.title"],
+    ["/bingo", "bingo.title"],
 ];
 
 /** The title of the session's page at `path`; the address of the session alone has none, it leads on to rolling. */

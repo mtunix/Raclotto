@@ -157,7 +157,7 @@ export function RegisterView() {
           <Form.Item
             label={t("auth.name")}
             name="name"
-            rules={[{ required: true, message: t("auth.nameRequired") }]}
+            rules={[{ required: true, whitespace: true, message: t("auth.nameRequired") }]}
             className="mb-24"
           >
             <Input size="large" placeholder={t("auth.namePlaceholder")} maxLength={MAX_NAME_LENGTH} />

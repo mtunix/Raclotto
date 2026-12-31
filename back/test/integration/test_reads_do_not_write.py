@@ -56,6 +56,8 @@ class EveryGetTest(AppTest):
             f"/auth/join/{s1.join_code}",
             "/auth/me",
             "/auth/me/frames",
+            "/bingo?session_key=s1",
+            "/bingo/cards?session_key=s1",
             "/events?session_key=s1",
             "/events/configs",
             "/events/configs?session_key=s1",

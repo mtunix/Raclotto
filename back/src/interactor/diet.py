@@ -32,6 +32,7 @@ from sqlalchemy import ColumnElement, and_, false, not_, true
 
 from back.src.driver.clock import utc_now
 from back.src.entity.ingredient import IngredientTrait
+from back.src.interactor.names import clean_name
 
 CATEGORIES = ("meat", "vegetarian", "vegan", "fish")
 # Adding one voids every check anyone made: nobody looked for it.
@@ -172,13 +173,19 @@ def settle_check(
     if checks and read_version != ingredient.label_version:
         raise CheckRefused(CheckRefused.Kind.INGREDIENT_CHANGED, "Someone changed or checked the ingredient meanwhile")
 
-    another_label = any(field in settled and settled[field] != getattr(ingredient, field) for field in LABEL)
+    another_label = any(field in settled and settled[field] != _stated(ingredient, field) for field in LABEL)
     refilled = bool(settled.get("available")) and not ingredient.available
     withdrawn = settled.get("allergens_checked") is False and ingredient.allergens_checked
     if another_label or refilled or withdrawn:
         settled["label_since"] = utc_now()
         settled.setdefault("allergens_checked", False)
     return settled
+
+
+def _stated(ingredient: Any, field: str) -> Any:
+    """What the stored label says; a name from before names were cleaned is the same one cleaned."""
+    stored = getattr(ingredient, field)
+    return clean_name(stored) if field == "name" and stored is not None else stored
 
 
 def added_allergens(settled: Mapping[str, Any], ingredient: Any) -> tuple[str, ...]:

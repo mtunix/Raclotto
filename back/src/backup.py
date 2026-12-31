@@ -6,6 +6,7 @@ through SQLite's backup API, so they are consistent even mid-write and include w
 WAL file, unlike copying `raclotto.db`.
 """
 
+import errno
 import logging
 import os
 import re
@@ -44,8 +45,7 @@ def database_path(environ: Mapping[str, str]) -> Path:
 
 
 def back_up(source: Path, destination: Path) -> None:
-    if not source.is_file():
-        raise BackupError(f"There is no database at {source}")
+    _refuse_missing(source)
     destination.parent.mkdir(parents=True, exist_ok=True)
     try:
         # Private: it holds password hashes.
@@ -53,15 +53,55 @@ def back_up(source: Path, destination: Path) -> None:
     except FileExistsError as error:
         raise BackupError(f"{destination} already exists") from error
     try:
-        # Read-only, so a mistyped URL can't create an empty database instead.
-        with (
-            closing(sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro", uri=True)) as live,
-            closing(sqlite3.connect(destination)) as copy,
-        ):
-            live.backup(copy)
+        with closing(sqlite3.connect(destination)) as copy:
+            _fill(copy, source)
     except BaseException:
         destination.unlink(missing_ok=True)
         raise
+
+
+def stream(source: Path, stdout: BinaryIO) -> None:
+    """Write a copy to ``stdout``, by way of a file on the database's disk: `/tmp` may be memory. Somebody who may
+    only read the database's folder gets the file in the temporary one.
+
+    The file loses its name before anything is in it, so nobody else can open it or take it for a backup, and the
+    system frees it however this process ends.
+    """
+    _refuse_missing(source)
+    handle, name = _unfinished(source)
+    with open(handle, "rb") as file:
+        try:
+            copy = sqlite3.connect(name)
+        finally:
+            os.unlink(name)
+        with closing(copy):
+            # A journal would need the name; a copy that fails is thrown away.
+            copy.execute("PRAGMA journal_mode = OFF")
+            _fill(copy, source)
+        shutil.copyfileobj(file, stdout)
+    stdout.flush()
+
+
+def _unfinished(source: Path) -> tuple[int, str]:
+    """A new, empty file, open, and its path; mkstemp makes it private."""
+    prefix, suffix = f"{source.name}.", ".unfinished"
+    try:
+        return tempfile.mkstemp(suffix, prefix, dir=source.parent)
+    except OSError as error:
+        if error.errno not in (errno.EACCES, errno.EPERM, errno.EROFS):
+            raise
+        return tempfile.mkstemp(suffix, prefix)
+
+
+def _refuse_missing(source: Path) -> None:
+    if not source.is_file():
+        raise BackupError(f"There is no database at {source}")
+
+
+def _fill(copy: sqlite3.Connection, source: Path) -> None:
+    # Read-only, so a mistyped URL can't create an empty database instead.
+    with closing(sqlite3.connect(f"{source.resolve().as_uri()}?mode=ro", uri=True)) as live:
+        live.backup(copy)
 
 
 class MigrationCopy:
@@ -147,12 +187,7 @@ def main(argv: Sequence[str], environ: Mapping[str, str], stdout: BinaryIO) -> i
             return 0
         if stdout.isatty():
             raise BackupError("Refusing to write a database to a terminal; redirect stdout to a file")
-        with tempfile.TemporaryDirectory() as directory:
-            copy = Path(directory) / "raclotto.db"
-            back_up(source, copy)
-            with copy.open("rb") as file:
-                shutil.copyfileobj(file, stdout)
-            stdout.flush()
+        stream(source, stdout)
         return 0
     except (BackupError, OSError, sqlite3.Error) as error:
         print(f"Backup failed: {error}", file=sys.stderr)
