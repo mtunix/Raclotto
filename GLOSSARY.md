@@ -404,6 +404,14 @@ is closed, and to anyone opening a closed session they cannot reactivate. Its be
 worst pans can be saved or shared as an image, with their photos.
 Code: `SessionRecaps().of`, `Recap`, `SessionRecapDto`.
 
+**Personal recap**:
+What a session came to for one person, shown to them alone, as it tells what they eat: their pans, XP and place, their
+first, largest and favorite pan (by their own stars), the ingredients they got most often and the two that kept each
+other company, their golden pans and those with rolled cheese. It is there once they have a pan in the session, open or closed, as
+a story of paper cards or as text. Its image names and shows ingredients only if they switch that on.
+Code: `PersonalRecaps().of`, `PersonalRecap`, `PersonalRecapDto`, `getMyRecap`; `chaptersOf`, `Story`. UI: "Your evening".
+_Avoid_: wrapped, poster
+
 ## Profile pictures
 
 **Profile picture**:

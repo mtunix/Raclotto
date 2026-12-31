@@ -55,7 +55,6 @@ class SessionRecaps:
     def __init__(self, levels: Levels | None = None):
         self._levels = levels or Levels()
         self._pans = PanRepository()
-        self._users = UserRepository()
 
     def of(self, session: RaclottoSession) -> Recap:
         pans = sorted(self._pans.by_session(session.key), key=lambda pan: (pan.timestamp, pan.id))
@@ -76,7 +75,7 @@ class SessionRecaps:
         ingredients = {ingredient.id: ingredient for pan in pans for ingredient in pan.ingredients}
         favorite_id, favorite_pans = uses.most_common(1)[0] if uses else (None, 0)
 
-        users = self._users.by_ids(self._users.get_users_in_session(session.id) | {pan.user_id for pan in pans})
+        users = people_in(session, pans)
         participants = rank_participants(users.values(), pans, xp)
 
         return Recap(
@@ -93,6 +92,12 @@ class SessionRecaps:
             participants=participants,
             authors=users,
         )
+
+
+def people_in(session: RaclottoSession, pans: Iterable[Pan]) -> dict[int, User]:
+    """The session's members and whoever rolled one of its ``pans``, by id: its participants."""
+    users = UserRepository()
+    return users.by_ids(users.get_users_in_session(session.id) | {pan.user_id for pan in pans})
 
 
 def rank_participants(users: Iterable[User], pans: Sequence[Pan], xp: Mapping[int, int]) -> list[Participant]:

@@ -91,6 +91,7 @@ class EveryGetTest(AppTest):
             f"/sessions/{s1.id}/guests",
             "/sessions/by-key?session_key=s1",
             "/sessions/recap?session_key=s1",
+            "/sessions/recap/me?session_key=s1",
             "/stats",
             "/stats?session_key=s1",
             f"/stats?party_id={party.id}",
