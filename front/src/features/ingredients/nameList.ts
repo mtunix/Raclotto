@@ -29,8 +29,8 @@ export interface ListedName {
 /** What the user ticked or unticked, by the names' keys, with the problem they saw while doing so. */
 export type Choices = ReadonlyMap<string, { on: boolean; problem: NameProblem | null }>;
 
-// "- Mais", "• Mais", "[x] Mais", "3. Mais" and "3) Mais", but neither "3 Käse" nor "1.5 % Milch".
-const MARKERS = /^(?:(?:[-*+•‣▪●◦·–—]|\[[ xX]?\]|\d{1,3}[.)](?=\s|\p{L}|$))\s*)+/u;
+// "- Mais", "• Mais", "[x] Mais", "☑ Mais", "→ Mais", "3. Mais" and "3) Mais", but neither "3 Käse" nor "1.5 % Milch".
+const MARKERS = /^(?:(?:[-*+•‣▪●◦·–—☐☑✓✔→]\uFE0F?|\[[ xX]?\]|\d{1,3}[.)](?=\s|\p{L}|$))\s*)+/u;
 const TRAILING = /[\s,;]+$/;
 
 /** The names of a text with one per line, without bullets, numbers and commas around them. */

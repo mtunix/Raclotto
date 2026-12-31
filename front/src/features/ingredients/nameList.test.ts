@@ -16,6 +16,11 @@ describe("the names in a text", () => {
     ["– Mais", "Mais"],
     ["- [ ] Mais", "Mais"],
     ["- [x] Mais", "Mais"],
+    ["\u2610 Mais", "Mais"],
+    ["\u2611\uFE0F Mais", "Mais"],
+    ["- \u2713 Mais", "Mais"],
+    ["\u2714\uFE0FMais", "Mais"],
+    ["\u2192 Mais", "Mais"],
     ["1. Mais", "Mais"],
     ["12) Mais", "Mais"],
     ["3.Mais", "Mais"],
@@ -32,7 +37,7 @@ describe("the names in a text", () => {
   });
 
   it("finds none in what is only bullets and commas", () => {
-    expect(namesIn("-\n ,\n1.\n•")).toEqual([]);
+    expect(namesIn("-\n ,\n1.\n•\n\u2610\n\u2714\uFE0F")).toEqual([]);
   });
 });
 
