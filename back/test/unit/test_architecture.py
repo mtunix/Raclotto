@@ -176,6 +176,7 @@ class LayerTest(RuleTest):
         "driver.clock": (),
         "driver.config": ("driver.clock",),
         "driver.database": ("driver.revision",),
+        "driver.frontend_build": (),
         "driver.revision": (),
         "driver.security_headers": (),
         "driver.slow_requests": (),
