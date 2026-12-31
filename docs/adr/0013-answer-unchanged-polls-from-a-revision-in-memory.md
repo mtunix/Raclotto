@@ -1,6 +1,6 @@
 # Answer unchanged polls from a revision in memory
 
-- Status: accepted
+- Status: accepted; whom a tag names extended by [0026](0026-pair-a-screen-by-a-short-code.md)
 - Date: 2026-12-23
 
 ## Context

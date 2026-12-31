@@ -66,7 +66,10 @@ writes the spec. **To add or change one, follow the skill `change-endpoint`.** W
 - `raises=` turns a module's errors into answers. Catch one yourself only for a side effect (the login
   throttle), and raise it again.
 - A GET marked `revalidated=True` answers polls with a 304 without running its handler (ADR 0013). Its answer
-  may depend on nothing but the address, the database, the signed-in user and the date.
+  may depend on nothing but the address, the database, whoever asks (a user or a display) and the date.
+- **A display reads its dashboard and nothing else** (ADR 0026). `@require_auth` refuses its token. Before you put
+  `@require_auth_or_display` on a GET, make sure its answer may stand on a screen the whole table reads; it then has no
+  `get_current_user()`. `back/test/integration/test_display_api.py` lists those endpoints.
 
 ## Schema
 
@@ -130,6 +133,7 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | `event_evaluators/trades.py` | May these two hand each other food? May they still? |
 | `label_warnings.py` | Who has to hear of an allergen somebody added? |
 | `accounts.py`, `permissions.py` | Who gets in, and how? Who may change what? |
+| `displays.py` | How does a screen without a user get a code, and a session to show? |
 | `sessions.py`, `parties.py` | A session's life. Which sessions belong together? |
 | `session_recap.py`, `stats.py`, `user_stats.py` | What did the evening, the party or the user come to? |
 | `names.py` | What is left of a name somebody typed? Compare a stored one only after `clean_name` |
@@ -139,7 +143,7 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | Elsewhere | |
 |---|---|
 | `api/base_api.py`, `api/registry.py`, `api/openapi.py` | The endpoint machinery, the list of APIs, the spec |
-| `auth/` | The token, `@require_auth`, and the limits on logins, links, generated pictures and photos (`auth/throttle.py`, ADR 0005, 0020, 0032) |
+| `auth/` | The tokens of users and displays, `@require_auth` and its like, and the limits on logins, links, generated pictures, photos, new displays and pairing codes (`auth/throttle.py`, ADR 0005, 0020, 0026, 0032) |
 | `driver/app.py` | Startup, the error handlers, the frontend's files, and pictures at `/api/pictures/<key>`, which need no token |
 | `driver/seeding.py`, `driver/seed_data.py` | What every start puts into the database |
 | `driver/security_headers.py` | What a page may load and use: the Content-Security-Policy and its like, on every answer of Flask's |

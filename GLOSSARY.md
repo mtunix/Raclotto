@@ -78,6 +78,21 @@ Whoever manages one of their sessions may state their diet anew, saying that it 
 again elsewhere. They are deleted with the last session they are in.
 Code: `User.seated`, `Accounts.seat`, `SeatGuestBody`, `Permissions.may_change_guest`, `SeatGuestForm`. UI: "Someone without a phone".
 
+**Display**:
+A screen at the table, such as a TV, that shows a session's dashboard without anybody signed in. It is no user: it is
+in no session and no standings, and reads nothing but that dashboard, for its session or the party. Whoever manages
+the session pairs it and can unpair it.
+Code: `Display`, `Displays` (`open`, `pair`, `unpair`), `Permissions.manage_displays`, `@require_auth_or_display`,
+`/tv`.
+UI: "Screens", "Pair", "Unpair screen".
+_Avoid_: device, TV (it can be anything with a browser), guest
+
+**Pairing code**:
+Six characters a display shows until it is paired, for five minutes; then it shows another. Whoever manages a session
+types it in the session's settings, and the display shows that session.
+Code: `Display.code`, `PairingCodeDto`, `pairDisplay`. UI: "Code on the screen".
+_Avoid_: join code (that lets a person into the session), PIN
+
 ## Ingredients
 
 **Ingredient**:

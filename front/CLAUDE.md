@@ -108,7 +108,8 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 | `features/history/`, `features/rating/` | Lists of pans, their photos, deleting and rating them |
 | `features/ingredients/` | The catalog, allergen review, preparation types |
 | `features/dashboard/`, `features/recap/` | The big screen; the recap and its image |
-| `features/settings/` | Import, event configs, parties, admins |
+| `features/display/` | `/tv`: a screen that asks with its own token, whoever is signed in, and shows the dashboard (ADR 0026) |
+| `features/settings/` | Import, event configs, parties, paired screens, admins |
 | `features/auth/`, `features/profile/`, `features/achievements/` | Signing in and joining, a profile, the list of achievements |
 | `shared/` | Pan card, notices of events, XP notification, the New Year countdown, the current session, profile pictures |
 | `AuthSlice.ts`, `AppSlice.ts`, `tokenRefresh.ts` | The stores, and keeping the user signed in |
