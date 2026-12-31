@@ -24,13 +24,15 @@ import { type ImportOutcome, importsUnderway, ingredientCatalog, outcomeOf } fro
 export type AddNotice = "changed" | "unclear" | "earlier";
 
 /**
- * Why nothing can be sent yet. `sending`: an import sent before the dialog was opened is under way. `reloading`: the kitchen is
- * fetched again; that goes on by itself when no answer comes (`noAnswer`) or the server fails (`failing`), but not when it
- * refuses (`refused`).
+ * Why nothing can be sent yet. `sending`: an import sent before the dialog was opened is under way, `sendingLong` for more
+ * than `SLOW_MS`; only its end lifts that, however long it takes, or the list may arrive twice. `reloading`: the kitchen
+ * is fetched again; that goes on by itself when no answer comes (`noAnswer`) or the server fails (`failing`), but not
+ * when it refuses (`refused`).
  */
-export type AddBlock = "sending" | "reloading" | "noAnswer" | "failing" | "refused";
+export type AddBlock = "sending" | "sendingLong" | "reloading" | "noAnswer" | "failing" | "refused";
 
 export const RETRY_MS = 3000;
+export const SLOW_MS = 30_000;
 
 const namesOf = (ingredients: ImportedIngredient[]) => JSON.stringify(ingredients.map(({ name }) => name));
 
@@ -71,19 +73,23 @@ export function useAddSeveral(
   }, [sessionKey, earlier]);
 
   useEffect(() => {
+    if (!earlier) return;
     let over = false;
-    void earlier?.then((outcome) => {
+    const timer = setTimeout(() => setBlock("sendingLong"), SLOW_MS);
+    void earlier.then((outcome) => {
       if (over) return;
+      clearTimeout(timer);
       setNotice(NOTICE_OF[outcome]);
       if (outcome !== "refused") heardUnclear();
       setBlock("reloading");
     });
     return () => {
       over = true;
+      clearTimeout(timer);
     };
   }, [earlier]);
 
-  const stale = block !== null && block !== "sending";
+  const stale = block !== null && block !== "sending" && block !== "sendingLong";
   useEffect(() => {
     if (!stale) return;
     let over = false;

@@ -30,6 +30,7 @@ const NOTICES = {
 
 const BLOCKS = {
     sending: ["kitchen.stillAdding"],
+    sendingLong: ["kitchen.stillAdding", "kitchen.stillAddingLong"],
     reloading: ["kitchen.reloading"],
     noAnswer: ["kitchen.reloading", "kitchen.reloadNoAnswer"],
     failing: ["kitchen.reloading", "kitchen.reloadFailing"],

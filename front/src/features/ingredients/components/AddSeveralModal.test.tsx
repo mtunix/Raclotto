@@ -6,7 +6,7 @@ import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransp
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import de from '../../../locales/de/translation.json';
 import { renderInSession } from '../../../testUtils';
-import { RETRY_MS } from '../addSeveral';
+import { RETRY_MS, SLOW_MS } from '../addSeveral';
 import { KitchenManagement } from './KitchenManagement';
 import { MAX_LISTED } from '../nameList';
 
@@ -452,6 +452,27 @@ describe('nothing arrives twice', () => {
             fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
             await dialog.findByText('kitchen.added');
             expect(sent().map(({ name }) => name)).toEqual(['starter.mushrooms']);
+        });
+
+        it('says that reloading helps when it takes too long, but never goes on by itself', async () => {
+            vi.useFakeTimers({ shouldAdvanceTime: true });
+            try {
+                const { dialog, settle } = await closeWhileSending(false);
+                await act(() => vi.advanceTimersByTimeAsync(SLOW_MS / 2));
+                expect(dialog.getByText('kitchen.stillAdding')).toBeInTheDocument();
+                await act(() => vi.advanceTimersByTimeAsync(SLOW_MS));
+                expect(dialog.getByText('kitchen.stillAdding kitchen.stillAddingLong')).toBeInTheDocument();
+                await act(() => vi.advanceTimersByTimeAsync(20 * SLOW_MS));
+                expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeDisabled();
+                expect(imports()).toBe(1);
+
+                await act(() => { settle.arrive(); return Promise.resolve(); });
+                expect(await dialog.findByText('kitchen.earlierArrived kitchen.notTwice')).toBeInTheDocument();
+                await act(() => vi.advanceTimersByTimeAsync(SLOW_MS));
+                expect(dialog.queryByText(/stillAdding/)).not.toBeInTheDocument();
+            } finally {
+                vi.useRealTimers();
+            }
         });
 
         it('says that it may have arrived when no answer comes', async () => {
