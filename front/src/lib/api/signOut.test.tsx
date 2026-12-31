@@ -2,7 +2,8 @@ import { mutate } from "swr";
 import { getMe } from "../../api/generated/endpoints/auth/auth";
 import { getListIngredientsKey } from "../../api/generated/endpoints/ingredients/ingredients";
 import { useAuthStore } from "../../AuthSlice";
-import { ingredientsForUser, loginResult } from "./__fixtures__/backendResponses";
+import { importsUnderway, ingredientCatalog } from "../../features/ingredients/ingredientCatalog";
+import { ingredientImport, ingredientsForUser, loginResult } from "./__fixtures__/backendResponses";
 import { latestIngredients } from "./changes";
 import { axiosTransport, setTransport, type Transport } from "./transport";
 
@@ -52,4 +53,18 @@ it.each([
   await late;
 
   expect(await cachedIngredients()).toBeUndefined();
+});
+
+it("the next user still waits for an import of the last one, but learns only what came of it", async () => {
+  let answer: (response: unknown) => void = () => {};
+  request.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+  const sent = ingredientCatalog.import(key, [{ name: "Corn", type: 1, vegan: true }]);
+  useAuthStore.getState().logout();
+  useAuthStore.getState().login("someone-elses-token", { ...user, id: user.id + 1 });
+
+  const underway = importsUnderway(key);
+  expect(underway).toBeDefined();
+  answer({ data: ingredientImport, headers: {} });
+  await sent;
+  expect(await underway).toBe("arrived");
 });
