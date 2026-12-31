@@ -14,6 +14,7 @@ import { RoundView } from "../RoundView";
 import { useTableRound } from "../round";
 import { useServedPan } from "../servedPan";
 import { UncheckedNotice } from "../UncheckedNotice";
+import { AllLeftOutNotice } from "../AllLeftOutNotice";
 import { BingoHint } from "../BingoHint";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { useClassicRollCounts } from "./useClassicRollCounts";
@@ -85,6 +86,7 @@ export function GenerateView() {
           </aside>
           <div className={styles.main}>
             <UncheckedNotice />
+            <AllLeftOutNotice ingredients={ingredients} />
             <Tabs
               // Somebody may no longer manage the session while they are at a round.
               activeKey={mode === "round" && !managesSession ? "classic" : mode}

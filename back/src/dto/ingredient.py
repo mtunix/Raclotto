@@ -44,11 +44,13 @@ class IngredientDto(ResponseDto):
 
 
 class IngredientForUserDto(IngredientDto):
-    """An ingredient and whether the signed-in user's diet allows it."""
+    """An ingredient and whether the signed-in user's diet allows it. Only ever for that user."""
 
     applicable: bool
     # Only the missing allergen check keeps it from the diet.
     awaits_check: bool
+    # The user doesn't like it and leaves it out, so neither of the two above is true. Says nothing about allergens.
+    left_out: bool
     # Opaque; a check sends it back. Changes with the name, an allergen, a refill or a check.
     label_version: str
 
@@ -58,6 +60,7 @@ class IngredientForUserDto(IngredientDto):
             **IngredientDto.model_validate(ingredient).model_dump(),
             applicable=diet.allows(ingredient),
             awaits_check=diet.awaits_check(ingredient),
+            left_out=diet.leaves_out(ingredient),
             label_version=ingredient.label_version,
         )
 

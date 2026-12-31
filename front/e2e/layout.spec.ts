@@ -42,6 +42,43 @@ for (const width of [320, 390]) {
   });
 }
 
+test("a row of the kitchen cuts off no name and no allergen, however wide the screen is", async ({ page }) => {
+  const session = await createSession(page);
+  const client = await api(page);
+  const allergens = { histamine: true, gluten: true, nuts: true, shellfish: true };
+  for (const [name, flags] of [["Getrocknete Tomaten in Öl", {}], [long("Potato"), {}], ["Prawn", { egg: true, lactose: true, fructose: true }]] as const) {
+    await client.post("/ingredients", { name, type: 1, vegan: true, ...allergens, ...flags }, { session_key: session.key });
+  }
+  await page.goto(`/${session.id}/add`);
+  // The group of those left out is the narrowest place for a row.
+  for (const left of [2, 1, 0]) {
+    await page.getByRole("button", { name: t("ingredient.leaveOut") }).first().click();
+    await expect(page.getByRole("button", { name: t("ingredient.leaveOut") })).toHaveCount(left);
+  }
+  await page.getByRole("button", { name: t("ingredient.leftOut") }).click();
+  await expect(page.locator(".ingredient-list-item")).toHaveCount(3);
+
+  // A phone, a tablet either way up, one column at its widest, and three of them at their narrowest.
+  for (const width of [360, 767, 768, 820, 1100, 1199, 1200, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Three columns are another list, folded again.
+    if ((await page.locator(".ingredient-list-item").count()) === 0) await page.getByRole("button", { name: t("ingredient.leftOut") }).click();
+    await expect(page.locator(".ingredient-list-item").first()).toBeVisible();
+    const cut = await page.locator(".ingredient-list-item").evaluateAll((rows) =>
+      rows.flatMap((row) => {
+        const room = row.querySelector(".ingredient-list-item-main")!.getBoundingClientRect();
+        return [...row.querySelectorAll(".ingredient-name-compact, .ingredient-tag")]
+          .filter((part) => part.getClientRects().length > 0)
+          .filter((part) => part.getBoundingClientRect().right > room.right + 1 || part.scrollWidth > part.clientWidth + 1)
+          .map((part) => part.textContent.slice(0, 30));
+      }),
+    );
+    expect.soft(cut, `${width}px`).toEqual([]);
+    const shown = page.locator(".ingredient-list-item").getByText(t("ingredient.unchecked")).filter({ visible: true });
+    await expect.soft(shown, `${width}px`).toHaveCount(3);
+  }
+});
+
 test("a long name on a printed bingo card starts with its first word and ends with a whole line", async ({ page }) => {
   // As wide as the text on A4. Printing answers nothing, so the sheet stays.
   await page.setViewportSize({ width: 718, height: 1000 });

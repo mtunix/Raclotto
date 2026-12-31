@@ -53,6 +53,8 @@ export type Change =
     | { type: "profileChanged"; userId: number }
     /** What they eat or tolerate, which every session's ingredients are marked and counted by. */
     | { type: "dietChanged" }
+    /** What they leave out of their pans in the session, which its ingredients are marked and counted by for them. */
+    | { type: "leftOutChanged"; sessionKey: string }
     | { type: "candidatePictureChosen"; userId: number }
     | { type: "catalogChanged"; sessionKey: string }
     | { type: "preparationTypesChanged"; sessionKey: string }
@@ -211,6 +213,12 @@ function refetches(change: Change): Promise<unknown>[] {
                     getGetAvailableCountsKey({ session_key: "" })[0],
                     getGetIngredientOfTheHourKey({ session_key: "" })[0],
                 ),
+            ];
+        case "leftOutChanged":
+            return [
+                swr(getListIngredientsKey({ session_key: change.sessionKey })),
+                swr(getGetAvailableCountsKey({ session_key: change.sessionKey })),
+                swr(getGetIngredientOfTheHourKey({ session_key: change.sessionKey })),
             ];
         case "candidatePictureChosen":
             return [swr(getGetProfilePictureHistoryKey(change.userId))];

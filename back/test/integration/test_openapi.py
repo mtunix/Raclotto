@@ -140,6 +140,7 @@ class LevelsSpecTest(unittest.TestCase):
                 "/sessions/recap/me",
                 "/ingredients",
                 "/ingredients/{ingredient_id}",
+                "/ingredients/{ingredient_id}/left-out",
                 "/ingredients/refill",
                 "/ingredients/available-counts",
                 "/ingredients/export",
@@ -372,6 +373,8 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
                 ("/ingredients/{ingredient_id}", "get"): "getIngredient",
                 ("/ingredients/{ingredient_id}", "patch"): "updateIngredient",
                 ("/ingredients/{ingredient_id}", "delete"): "deleteIngredient",
+                ("/ingredients/{ingredient_id}/left-out", "put"): "leaveOutIngredient",
+                ("/ingredients/{ingredient_id}/left-out", "delete"): "takeIngredientBack",
                 ("/ingredients/refill", "post"): "refillIngredient",
                 ("/ingredients/available-counts", "get"): "getAvailableCounts",
                 ("/ingredients/export", "get"): "exportIngredients",
@@ -388,7 +391,8 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
         plain = self.schemas["IngredientDto"]
 
         self.assertEqual(
-            set(listed["properties"]) - set(plain["properties"]), {"applicable", "awaits_check", "label_version"}
+            set(listed["properties"]) - set(plain["properties"]),
+            {"applicable", "awaits_check", "left_out", "label_version"},
         )
         self.assertEqual(set(listed["required"]), set(listed["properties"]))
 

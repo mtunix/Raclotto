@@ -30,19 +30,19 @@ export const rollOutcome: RollOutcomeDto = {
   ],
   "events": [
     {
-      "created_at": "2026-12-31T16:51:28.224337+01:00",
+      "created_at": "2026-12-31T17:12:56.664137+01:00",
       "data": {
         "pan1_id": 2,
-        "pan1_name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+        "pan1_name": "Kunterbunte Raclotto-Pfanne",
         "pan1_user_id": 1,
         "pan1_user_name": "Ada",
         "pan2_id": 1,
-        "pan2_name": "K\u00f6nigliche Raclotto-Pfanne",
+        "pan2_name": "Stolze Raclotto-Pfanne",
         "pan2_user_id": 2,
         "pan2_user_name": "Ben",
         "time_window_minutes": 10
       },
-      "ends_at": "2026-12-31T17:01:28.224337+01:00",
+      "ends_at": "2026-12-31T17:22:56.664137+01:00",
       "event_type": "pan_swap",
       "id": 2,
       "session_id": 1
@@ -56,9 +56,9 @@ export const rollOutcome: RollOutcomeDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+      "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
     },
-    "cheese_level": 3,
+    "cheese_level": 2,
     "cheese_on_strike": false,
     "highlights": [
       "ingredient_of_the_hour",
@@ -138,7 +138,7 @@ export const rollOutcome: RollOutcomeDto = {
       }
     ],
     "may_remove_photo": true,
-    "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+    "name": "Kunterbunte Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -160,7 +160,7 @@ export const rollOutcome: RollOutcomeDto = {
     "session_active": true,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-31T16:51:28.213636+01:00",
+    "timestamp": "2026-12-31T17:12:56.659621+01:00",
     "user_id": 1
   },
   "reward": {
@@ -210,7 +210,7 @@ export const handPickedOutcome: RollOutcomeDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+      "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
     },
     "cheese_level": 0,
     "cheese_on_strike": false,
@@ -289,7 +289,7 @@ export const handPickedOutcome: RollOutcomeDto = {
       }
     ],
     "may_remove_photo": true,
-    "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+    "name": "Kunterbunte Raclotto-Pfanne",
     "photo": null,
     "preparation_type": null,
     "preparation_type_id": null,
@@ -301,7 +301,7 @@ export const handPickedOutcome: RollOutcomeDto = {
     "session_active": true,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-31T16:51:28.965358+01:00",
+    "timestamp": "2026-12-31T17:12:56.956312+01:00",
     "user_id": 1
   },
   "reward": {
@@ -352,9 +352,9 @@ export const panPage: PanPageDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+        "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
       },
-      "cheese_level": 3,
+      "cheese_level": 2,
       "cheese_on_strike": false,
       "highlights": [
         "ingredient_of_the_hour",
@@ -434,7 +434,7 @@ export const panPage: PanPageDto = {
         }
       ],
       "may_remove_photo": true,
-      "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+      "name": "Kunterbunte Raclotto-Pfanne",
       "photo": null,
       "preparation_type": {
         "id": 1,
@@ -464,7 +464,7 @@ export const panPage: PanPageDto = {
       "session_active": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-31T16:51:28.213636+01:00",
+      "timestamp": "2026-12-31T17:12:56.659621+01:00",
       "user_id": 1
     }
   ],
@@ -488,7 +488,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+      "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
     },
     {
       "border_effect": "none",
@@ -503,7 +503,7 @@ export const panFilterOptions: PanFilterOptionsDto = {
 };
 
 export const loginResult: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5OTMzNzA4OCwiaWF0IjoxNzk4NzMyMjg4fQ.6FpE6krcnlKIAnk-kUNrBFVVTBQlv4eioROO9VXE1AE",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJ2ZXIiOjAsImV4cCI6MTc5OTMzODM3NiwiaWF0IjoxNzk4NzMzNTc2fQ.sVp22v0WNi6inV75NdM4DrawvcCyZLezPROgsqcH1qE",
   "user": {
     "add_ingredient_of_the_hour": false,
     "allergen_notice_due": false,
@@ -540,7 +540,7 @@ export const loginResult: AuthResultDto = {
       "required_experience": 250
     },
     "nuts": true,
-    "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw",
+    "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg",
     "shellfish": true,
     "vegan": true,
     "vegetarian": true
@@ -583,7 +583,7 @@ export const me: MeDto = {
     "required_experience": 250
   },
   "nuts": true,
-  "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw",
+  "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg",
   "shellfish": true,
   "vegan": true,
   "vegetarian": true
@@ -894,7 +894,7 @@ export const userProfile: UserProfileDto = {
     "name": "level.kartoffelPionier",
     "required_experience": 250
   },
-  "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+  "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
 };
 
 export const userStats: UserStatsDto = {
@@ -957,9 +957,9 @@ export const userStats: UserStatsDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+      "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
     },
-    "cheese_level": 3,
+    "cheese_level": 2,
     "cheese_on_strike": false,
     "highlights": [
       "ingredient_of_the_hour",
@@ -1039,7 +1039,7 @@ export const userStats: UserStatsDto = {
       }
     ],
     "may_remove_photo": false,
-    "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+    "name": "Kunterbunte Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -1069,7 +1069,7 @@ export const userStats: UserStatsDto = {
     "session_active": true,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-31T16:51:28.213636+01:00",
+    "timestamp": "2026-12-31T17:12:56.659621+01:00",
     "user_id": 1
   },
   "most_pans_session": {
@@ -1084,20 +1084,20 @@ export const userStats: UserStatsDto = {
 };
 
 export const invite: InviteDto = {
-  "created_at": "2026-12-31T16:51:28.594188+01:00",
-  "expires_at": "2027-01-07T16:51:28.591754+01:00",
+  "created_at": "2026-12-31T17:12:56.814355+01:00",
+  "expires_at": "2027-01-07T17:12:56.813875+01:00",
   "id": 1,
   "is_used": false,
-  "token": "FXw_X3Ocg5a1X_eGdO_HiDpLV_RUoPmTDkxhyT1ho7s",
+  "token": "itH7qrtfzbKH-9AdhvOVMj5htGOCOk-qJQiEALRhSvI",
   "used_at": null
 };
 
 export const inviteLookup: InviteLookupDto = {
-  "expires_at": "2027-01-07T16:51:28.591754+01:00"
+  "expires_at": "2027-01-07T17:12:56.813875+01:00"
 };
 
 export const registration: AuthResultDto = {
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5OTMzNzA4OSwiaWF0IjoxNzk4NzMyMjg5fQ.H_Z8JN0MVmGfccsAHm5LjC5yCIP476JHoKuSz0V-ThM",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo1LCJ2ZXIiOjAsImV4cCI6MTc5OTMzODM3NywiaWF0IjoxNzk4NzMzNTc3fQ.dclMEuoThYhQlg-l7PzilnkMmMmAjeUILI89Nm5UsPs",
   "user": {
     "add_ingredient_of_the_hour": false,
     "allergen_notice_due": false,
@@ -1144,20 +1144,20 @@ export const registration: AuthResultDto = {
 export const session: SessionDto = {
   "active": true,
   "id": 1,
-  "join_code": "RlpZYTc3WxY-",
+  "join_code": "vuFt5hXPlyJ_",
   "key": "s1",
   "may_cheer": true,
   "may_delete": true,
   "may_manage": true,
   "name": "s1",
   "party": null,
-  "timestamp": "2026-12-31T16:51:28.046993+01:00"
+  "timestamp": "2026-12-31T17:12:56.601473+01:00"
 };
 
 export const partySession: SessionDto = {
   "active": true,
   "id": 1,
-  "join_code": "RlpZYTc3WxY-",
+  "join_code": "vuFt5hXPlyJ_",
   "key": "s1",
   "may_cheer": true,
   "may_delete": true,
@@ -1176,27 +1176,27 @@ export const partySession: SessionDto = {
       {
         "active": false,
         "id": 2,
-        "key": "325d747e-9755-4374-90b7-c3de5eb46131",
+        "key": "461f6123-3b26-4286-8ccb-5abd1ea4b3ce",
         "may_manage": true,
         "name": "Garden"
       }
     ]
   },
-  "timestamp": "2026-12-31T16:51:28.046993+01:00"
+  "timestamp": "2026-12-31T17:12:56.601473+01:00"
 };
 
 export const sessions: SessionDto[] = [
   {
     "active": true,
     "id": 1,
-    "join_code": "RlpZYTc3WxY-",
+    "join_code": "vuFt5hXPlyJ_",
     "key": "s1",
     "may_cheer": true,
     "may_delete": true,
     "may_manage": true,
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-31T16:51:28.046993+01:00"
+    "timestamp": "2026-12-31T17:12:56.601473+01:00"
   }
 ];
 
@@ -1252,6 +1252,7 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "id": 1,
     "label_version": "2025-12-01T00:00:00",
     "lactose": false,
+    "left_out": false,
     "meat": false,
     "name": "Potato",
     "nuts": false,
@@ -1278,6 +1279,7 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "id": 2,
     "label_version": "2025-12-01T00:00:00",
     "lactose": false,
+    "left_out": false,
     "meat": true,
     "name": "Pork",
     "nuts": false,
@@ -1304,6 +1306,7 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "id": 3,
     "label_version": "2025-12-01T00:00:00",
     "lactose": true,
+    "left_out": false,
     "meat": false,
     "name": "Aioli",
     "nuts": false,
@@ -1328,8 +1331,9 @@ export const ingredientsForUser: IngredientForUserDto[] = [
     "gluten": false,
     "histamine": false,
     "id": 4,
-    "label_version": "2026-12-31T15:51:28.635201",
+    "label_version": "2026-12-31T16:12:56.829907",
     "lactose": false,
+    "left_out": false,
     "meat": false,
     "name": "Leek",
     "nuts": false,
@@ -1929,28 +1933,28 @@ export const leaderboard: LeaderboardEntryDto[] = [
 
 export const events: EventDto[] = [
   {
-    "created_at": "2026-12-31T16:51:28.224337+01:00",
+    "created_at": "2026-12-31T17:12:56.664137+01:00",
     "data": {
       "pan1_id": 2,
-      "pan1_name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+      "pan1_name": "Kunterbunte Raclotto-Pfanne",
       "pan1_user_id": 1,
       "pan1_user_name": "Ada",
       "pan2_id": 1,
-      "pan2_name": "K\u00f6nigliche Raclotto-Pfanne",
+      "pan2_name": "Stolze Raclotto-Pfanne",
       "pan2_user_id": 2,
       "pan2_user_name": "Ben",
       "time_window_minutes": 10
     },
-    "ends_at": "2026-12-31T17:01:28.224337+01:00",
+    "ends_at": "2026-12-31T17:22:56.664137+01:00",
     "event_type": "pan_swap",
     "id": 2,
     "session_id": 1
   },
   {
-    "created_at": "2026-12-31T16:51:28.115858+01:00",
+    "created_at": "2026-12-31T17:12:56.623908+01:00",
     "data": {
-      "ingredient_id": 2,
-      "ingredient_name": "Pork"
+      "ingredient_id": 1,
+      "ingredient_name": "Potato"
     },
     "ends_at": null,
     "event_type": "ingredient_of_the_hour",
@@ -2014,28 +2018,28 @@ export const stats: StatsDto = {
   },
   "events": [
     {
-      "created_at": "2026-12-31T16:51:28.224337+01:00",
+      "created_at": "2026-12-31T17:12:56.664137+01:00",
       "data": {
         "pan1_id": 2,
-        "pan1_name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+        "pan1_name": "Kunterbunte Raclotto-Pfanne",
         "pan1_user_id": 1,
         "pan1_user_name": "Ada",
         "pan2_id": 1,
-        "pan2_name": "K\u00f6nigliche Raclotto-Pfanne",
+        "pan2_name": "Stolze Raclotto-Pfanne",
         "pan2_user_id": 2,
         "pan2_user_name": "Ben",
         "time_window_minutes": 10
       },
-      "ends_at": "2026-12-31T17:01:28.224337+01:00",
+      "ends_at": "2026-12-31T17:22:56.664137+01:00",
       "event_type": "pan_swap",
       "id": 2,
       "session_id": 1
     },
     {
-      "created_at": "2026-12-31T16:51:28.115858+01:00",
+      "created_at": "2026-12-31T17:12:56.623908+01:00",
       "data": {
-        "ingredient_id": 2,
-        "ingredient_name": "Pork"
+        "ingredient_id": 1,
+        "ingredient_name": "Potato"
       },
       "ends_at": null,
       "event_type": "ingredient_of_the_hour",
@@ -2053,14 +2057,14 @@ export const stats: StatsDto = {
     },
     {
       "ingredient": {
-        "name": "Pork",
+        "name": "Potato",
         "type": 1
       },
       "pan_count": 2
     },
     {
       "ingredient": {
-        "name": "Potato",
+        "name": "Pork",
         "type": 1
       },
       "pan_count": 1
@@ -2121,9 +2125,9 @@ export const stats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+        "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
       },
-      "cheese_level": 3,
+      "cheese_level": 2,
       "cheese_on_strike": false,
       "highlights": [
         "ingredient_of_the_hour",
@@ -2203,7 +2207,7 @@ export const stats: StatsDto = {
         }
       ],
       "may_remove_photo": true,
-      "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+      "name": "Kunterbunte Raclotto-Pfanne",
       "photo": null,
       "preparation_type": {
         "id": 1,
@@ -2233,7 +2237,7 @@ export const stats: StatsDto = {
       "session_active": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-31T16:51:28.213636+01:00",
+      "timestamp": "2026-12-31T17:12:56.659621+01:00",
       "user_id": 1
     },
     {
@@ -2262,18 +2266,18 @@ export const stats: StatsDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 2,
+          "id": 1,
           "lactose": false,
-          "meat": true,
-          "name": "Pork",
+          "meat": false,
+          "name": "Potato",
           "nuts": false,
           "session_id": 1,
           "shellfish": false,
-          "spicy": 2,
+          "spicy": 0,
           "sweet": false,
           "traits": [],
           "type": 1,
-          "vegan": false,
+          "vegan": true,
           "vegetarian": false,
           "wildcard": false
         },
@@ -2302,7 +2306,7 @@ export const stats: StatsDto = {
         }
       ],
       "may_remove_photo": true,
-      "name": "K\u00f6nigliche Raclotto-Pfanne",
+      "name": "Stolze Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2314,7 +2318,7 @@ export const stats: StatsDto = {
       "session_active": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-31T16:51:28.105239+01:00",
+      "timestamp": "2026-12-31T17:12:56.621059+01:00",
       "user_id": 2
     }
   ],
@@ -2329,18 +2333,18 @@ export const stats: StatsDto = {
         "fructose": false,
         "gluten": false,
         "histamine": false,
-        "id": 2,
+        "id": 1,
         "lactose": false,
-        "meat": true,
-        "name": "Pork",
+        "meat": false,
+        "name": "Potato",
         "nuts": false,
         "session_id": 1,
         "shellfish": false,
-        "spicy": 2,
+        "spicy": 0,
         "sweet": false,
         "traits": [],
         "type": 1,
-        "vegan": false,
+        "vegan": true,
         "vegetarian": false,
         "wildcard": false
       },
@@ -2368,7 +2372,7 @@ export const stats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+        "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
       },
       "xp": 48
     },
@@ -2398,7 +2402,7 @@ export const partyStats: StatsDto = {
   },
   "events": [
     {
-      "created_at": "2026-12-31T16:51:29.094634+01:00",
+      "created_at": "2026-12-31T17:12:57.008339+01:00",
       "data": {
         "ingredient_id": 7,
         "ingredient_name": "potato "
@@ -2409,28 +2413,28 @@ export const partyStats: StatsDto = {
       "session_id": 2
     },
     {
-      "created_at": "2026-12-31T16:51:28.224337+01:00",
+      "created_at": "2026-12-31T17:12:56.664137+01:00",
       "data": {
         "pan1_id": 2,
-        "pan1_name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+        "pan1_name": "Kunterbunte Raclotto-Pfanne",
         "pan1_user_id": 1,
         "pan1_user_name": "Ada",
         "pan2_id": 1,
-        "pan2_name": "K\u00f6nigliche Raclotto-Pfanne",
+        "pan2_name": "Stolze Raclotto-Pfanne",
         "pan2_user_id": 2,
         "pan2_user_name": "Ben",
         "time_window_minutes": 10
       },
-      "ends_at": "2026-12-31T17:01:28.224337+01:00",
+      "ends_at": "2026-12-31T17:22:56.664137+01:00",
       "event_type": "pan_swap",
       "id": 2,
       "session_id": 1
     },
     {
-      "created_at": "2026-12-31T16:51:28.115858+01:00",
+      "created_at": "2026-12-31T17:12:56.623908+01:00",
       "data": {
-        "ingredient_id": 2,
-        "ingredient_name": "Pork"
+        "ingredient_id": 1,
+        "ingredient_name": "Potato"
       },
       "ends_at": null,
       "event_type": "ingredient_of_the_hour",
@@ -2439,6 +2443,13 @@ export const partyStats: StatsDto = {
     }
   ],
   "ingredients_most_used": [
+    {
+      "ingredient": {
+        "name": "Potato",
+        "type": 1
+      },
+      "pan_count": 4
+    },
     {
       "ingredient": {
         "name": "Aioli",
@@ -2451,14 +2462,7 @@ export const partyStats: StatsDto = {
         "name": "Pork",
         "type": 1
       },
-      "pan_count": 3
-    },
-    {
-      "ingredient": {
-        "name": "Potato",
-        "type": 1
-      },
-      "pan_count": 3
+      "pan_count": 2
     }
   ],
   "ingredients_top_rated": [
@@ -2549,7 +2553,7 @@ export const partyStats: StatsDto = {
         }
       ],
       "may_remove_photo": true,
-      "name": "Pr\u00e4chtige Raclotto-Pfanne",
+      "name": "Freche Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2561,7 +2565,7 @@ export const partyStats: StatsDto = {
       "session_active": false,
       "session_id": 2,
       "session_name": "Garden",
-      "timestamp": "2026-12-31T16:51:29.087251+01:00",
+      "timestamp": "2026-12-31T17:12:57.005897+01:00",
       "user_id": 2
     },
     {
@@ -2572,7 +2576,7 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/6BCwyZctmvkGY2hU4kDY2A"
+        "profile_picture": "/api/pictures/KfURk5qDQFMDi_Ww_Ii9Dg"
       },
       "cheese_level": 0,
       "cheese_on_strike": false,
@@ -2651,7 +2655,7 @@ export const partyStats: StatsDto = {
         }
       ],
       "may_remove_photo": true,
-      "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+      "name": "Kunterbunte Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2663,7 +2667,7 @@ export const partyStats: StatsDto = {
       "session_active": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-31T16:51:28.965358+01:00",
+      "timestamp": "2026-12-31T17:12:56.956312+01:00",
       "user_id": 1
     },
     {
@@ -2674,9 +2678,9 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/6BCwyZctmvkGY2hU4kDY2A"
+        "profile_picture": "/api/pictures/KfURk5qDQFMDi_Ww_Ii9Dg"
       },
-      "cheese_level": 3,
+      "cheese_level": 2,
       "cheese_on_strike": false,
       "highlights": [
         "ingredient_of_the_hour",
@@ -2756,7 +2760,7 @@ export const partyStats: StatsDto = {
         }
       ],
       "may_remove_photo": true,
-      "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+      "name": "Kunterbunte Raclotto-Pfanne",
       "photo": null,
       "preparation_type": {
         "id": 1,
@@ -2786,7 +2790,7 @@ export const partyStats: StatsDto = {
       "session_active": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-31T16:51:28.213636+01:00",
+      "timestamp": "2026-12-31T17:12:56.659621+01:00",
       "user_id": 1
     },
     {
@@ -2815,18 +2819,18 @@ export const partyStats: StatsDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 2,
+          "id": 1,
           "lactose": false,
-          "meat": true,
-          "name": "Pork",
+          "meat": false,
+          "name": "Potato",
           "nuts": false,
           "session_id": 1,
           "shellfish": false,
-          "spicy": 2,
+          "spicy": 0,
           "sweet": false,
           "traits": [],
           "type": 1,
-          "vegan": false,
+          "vegan": true,
           "vegetarian": false,
           "wildcard": false
         },
@@ -2855,7 +2859,7 @@ export const partyStats: StatsDto = {
         }
       ],
       "may_remove_photo": true,
-      "name": "K\u00f6nigliche Raclotto-Pfanne",
+      "name": "Stolze Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -2867,7 +2871,7 @@ export const partyStats: StatsDto = {
       "session_active": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-31T16:51:28.105239+01:00",
+      "timestamp": "2026-12-31T17:12:56.621059+01:00",
       "user_id": 2
     }
   ],
@@ -2882,18 +2886,18 @@ export const partyStats: StatsDto = {
         "fructose": false,
         "gluten": false,
         "histamine": false,
-        "id": 2,
+        "id": 1,
         "lactose": false,
-        "meat": true,
-        "name": "Pork",
+        "meat": false,
+        "name": "Potato",
         "nuts": false,
         "session_id": 1,
         "shellfish": false,
-        "spicy": 2,
+        "spicy": 0,
         "sweet": false,
         "traits": [],
         "type": 1,
-        "vegan": false,
+        "vegan": true,
         "vegetarian": false,
         "wildcard": false
       },
@@ -2938,7 +2942,7 @@ export const partyStats: StatsDto = {
       "session": {
         "active": false,
         "id": 2,
-        "key": "325d747e-9755-4374-90b7-c3de5eb46131",
+        "key": "461f6123-3b26-4286-8ccb-5abd1ea4b3ce",
         "may_manage": true,
         "name": "Garden"
       },
@@ -2957,7 +2961,7 @@ export const partyStats: StatsDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/6BCwyZctmvkGY2hU4kDY2A"
+        "profile_picture": "/api/pictures/KfURk5qDQFMDi_Ww_Ii9Dg"
       },
       "xp": 48
     },
@@ -2981,7 +2985,7 @@ export const partyStats: StatsDto = {
 
 export const ingredientOfTheHour: IngredientOfTheHourDto = {
   "bonus_xp": 15,
-  "chosen_at": "2026-12-31T16:51:28.115858+01:00",
+  "chosen_at": "2026-12-31T17:12:56.623908+01:00",
   "ingredient": {
     "allergens_checked": false,
     "applicable": true,
@@ -2992,19 +2996,20 @@ export const ingredientOfTheHour: IngredientOfTheHourDto = {
     "fructose": false,
     "gluten": false,
     "histamine": false,
-    "id": 2,
+    "id": 1,
     "label_version": "2025-12-01T00:00:00",
     "lactose": false,
-    "meat": true,
-    "name": "Pork",
+    "left_out": false,
+    "meat": false,
+    "name": "Potato",
     "nuts": false,
     "session_id": 1,
     "shellfish": false,
-    "spicy": 2,
+    "spicy": 0,
     "sweet": false,
     "traits": [],
     "type": 1,
-    "vegan": false,
+    "vegan": true,
     "vegetarian": false,
     "wildcard": false
   }
@@ -3020,7 +3025,7 @@ export const joinResult: JoinResultDto = {
   "session": {
     "active": true,
     "id": 1,
-    "join_code": "RlpZYTc3WxY-",
+    "join_code": "vuFt5hXPlyJ_",
     "key": "s1",
     "may_cheer": true,
     "may_delete": false,
@@ -3039,15 +3044,15 @@ export const joinResult: JoinResultDto = {
         {
           "active": false,
           "id": 2,
-          "key": "325d747e-9755-4374-90b7-c3de5eb46131",
+          "key": "461f6123-3b26-4286-8ccb-5abd1ea4b3ce",
           "may_manage": false,
           "name": "Garden"
         }
       ]
     },
-    "timestamp": "2026-12-31T16:51:28.046993+01:00"
+    "timestamp": "2026-12-31T17:12:56.601473+01:00"
   },
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5OTMzNzA4OSwiaWF0IjoxNzk4NzMyMjg5fQ.MytJswdd64UQl7Xpu2GRRcnhjEgxpwuoFzwO2grThjc",
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo2LCJ2ZXIiOjAsImV4cCI6MTc5OTMzODM3NywiaWF0IjoxNzk4NzMzNTc3fQ.ZsoxMvC1J_ajbxhxv7g-ZzX3mHqk432Roi04kQ_0w9s",
   "user": {
     "add_ingredient_of_the_hour": false,
     "allergen_notice_due": false,
@@ -3142,9 +3147,9 @@ export const sessionRecap: SessionRecapDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+      "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
     },
-    "cheese_level": 3,
+    "cheese_level": 2,
     "cheese_on_strike": false,
     "highlights": [
       "ingredient_of_the_hour",
@@ -3224,7 +3229,7 @@ export const sessionRecap: SessionRecapDto = {
       }
     ],
     "may_remove_photo": false,
-    "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+    "name": "Kunterbunte Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -3254,7 +3259,7 @@ export const sessionRecap: SessionRecapDto = {
     "session_active": true,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-31T16:51:28.213636+01:00",
+    "timestamp": "2026-12-31T17:12:56.659621+01:00",
     "user_id": 1
   },
   "boldest_pan": {
@@ -3284,18 +3289,18 @@ export const sessionRecap: SessionRecapDto = {
           "fructose": false,
           "gluten": false,
           "histamine": false,
-          "id": 2,
+          "id": 1,
           "lactose": false,
-          "meat": true,
-          "name": "Pork",
+          "meat": false,
+          "name": "Potato",
           "nuts": false,
           "session_id": 1,
           "shellfish": false,
-          "spicy": 2,
+          "spicy": 0,
           "sweet": false,
           "traits": [],
           "type": 1,
-          "vegan": false,
+          "vegan": true,
           "vegetarian": false,
           "wildcard": false
         },
@@ -3324,7 +3329,7 @@ export const sessionRecap: SessionRecapDto = {
         }
       ],
       "may_remove_photo": true,
-      "name": "K\u00f6nigliche Raclotto-Pfanne",
+      "name": "Stolze Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -3336,7 +3341,7 @@ export const sessionRecap: SessionRecapDto = {
       "session_active": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-31T16:51:28.105239+01:00",
+      "timestamp": "2026-12-31T17:12:56.621059+01:00",
       "user_id": 2
     },
     "xp": 20
@@ -3350,24 +3355,24 @@ export const sessionRecap: SessionRecapDto = {
       "fructose": false,
       "gluten": false,
       "histamine": false,
-      "id": 2,
+      "id": 1,
       "lactose": false,
-      "meat": true,
-      "name": "Pork",
+      "meat": false,
+      "name": "Potato",
       "nuts": false,
       "session_id": 1,
       "shellfish": false,
-      "spicy": 2,
+      "spicy": 0,
       "sweet": false,
       "traits": [],
       "type": 1,
-      "vegan": false,
+      "vegan": true,
       "vegetarian": false,
       "wildcard": false
     },
     "pan_count": 2
   },
-  "last_pan_at": "2026-12-31T16:51:28.213636+01:00",
+  "last_pan_at": "2026-12-31T17:12:56.659621+01:00",
   "pan_count": 2,
   "participants": [
     {
@@ -3381,7 +3386,7 @@ export const sessionRecap: SessionRecapDto = {
         "color": "#ff8800",
         "id": 1,
         "name": "Ada",
-        "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+        "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
       },
       "xp": 48
     },
@@ -3405,14 +3410,14 @@ export const sessionRecap: SessionRecapDto = {
   "session": {
     "active": true,
     "id": 1,
-    "join_code": "RlpZYTc3WxY-",
+    "join_code": "vuFt5hXPlyJ_",
     "key": "s1",
     "may_cheer": true,
     "may_delete": false,
     "may_manage": false,
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-31T16:51:28.046993+01:00"
+    "timestamp": "2026-12-31T17:12:56.601473+01:00"
   },
   "worst_pan": null
 };
@@ -3428,9 +3433,9 @@ export const personalRecap: PersonalRecapDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+      "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
     },
-    "cheese_level": 3,
+    "cheese_level": 2,
     "cheese_on_strike": false,
     "highlights": [
       "ingredient_of_the_hour",
@@ -3510,7 +3515,7 @@ export const personalRecap: PersonalRecapDto = {
       }
     ],
     "may_remove_photo": true,
-    "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+    "name": "Kunterbunte Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -3540,7 +3545,7 @@ export const personalRecap: PersonalRecapDto = {
     "session_active": true,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-31T16:51:28.213636+01:00",
+    "timestamp": "2026-12-31T17:12:56.659621+01:00",
     "user_id": 1
   },
   "golden_pan_count": 0,
@@ -3553,9 +3558,9 @@ export const personalRecap: PersonalRecapDto = {
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+      "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
     },
-    "cheese_level": 3,
+    "cheese_level": 2,
     "cheese_on_strike": false,
     "highlights": [
       "ingredient_of_the_hour",
@@ -3635,7 +3640,7 @@ export const personalRecap: PersonalRecapDto = {
       }
     ],
     "may_remove_photo": true,
-    "name": "Au\u00dfergew\u00f6hnliche Raclotto-Pfanne",
+    "name": "Kunterbunte Raclotto-Pfanne",
     "photo": null,
     "preparation_type": {
       "id": 1,
@@ -3665,7 +3670,7 @@ export const personalRecap: PersonalRecapDto = {
     "session_active": true,
     "session_id": 1,
     "session_name": "s1",
-    "timestamp": "2026-12-31T16:51:28.213636+01:00",
+    "timestamp": "2026-12-31T17:12:56.659621+01:00",
     "user_id": 1
   },
   "pair": null,
@@ -3676,14 +3681,14 @@ export const personalRecap: PersonalRecapDto = {
   "session": {
     "active": true,
     "id": 1,
-    "join_code": "RlpZYTc3WxY-",
+    "join_code": "vuFt5hXPlyJ_",
     "key": "s1",
     "may_cheer": true,
     "may_delete": true,
     "may_manage": true,
     "name": "s1",
     "party": null,
-    "timestamp": "2026-12-31T16:51:28.046993+01:00"
+    "timestamp": "2026-12-31T17:12:56.601473+01:00"
   },
   "top_ingredients": [
     {
@@ -3777,7 +3782,7 @@ export const imageGenerationUnavailable: ImageGenerationDto = {
 };
 
 export const generatedPicture: GeneratedPictureDto = {
-  "created_at": "2026-12-31T16:51:29.029403+01:00",
+  "created_at": "2026-12-31T17:12:56.985421+01:00",
   "id": 2,
   "image_base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGM4AQAAygDJmcpdfgAAAABJRU5ErkJggg==",
   "level_id": 2,
@@ -3786,7 +3791,7 @@ export const generatedPicture: GeneratedPictureDto = {
 
 export const pictureHistory: ProfilePictureDto[] = [
   {
-    "created_at": "2026-12-31T16:51:29.029403+01:00",
+    "created_at": "2026-12-31T17:12:56.985421+01:00",
     "id": 2,
     "is_candidate": true,
     "level": {
@@ -3797,15 +3802,15 @@ export const pictureHistory: ProfilePictureDto[] = [
       "required_experience": 100
     },
     "level_id": 2,
-    "profile_picture": "/api/pictures/6BCwyZctmvkGY2hU4kDY2A"
+    "profile_picture": "/api/pictures/KfURk5qDQFMDi_Ww_Ii9Dg"
   },
   {
-    "created_at": "2026-12-31T16:51:28.051492+01:00",
+    "created_at": "2026-12-31T17:12:56.603136+01:00",
     "id": 1,
     "is_candidate": false,
     "level": null,
     "level_id": null,
-    "profile_picture": "/api/pictures/CzOUMwrhkurPQiPzit4PTw"
+    "profile_picture": "/api/pictures/sJxYZMswGhunyRp8u047Vg"
   }
 ];
 
@@ -3818,7 +3823,7 @@ export const users: UserAccountDto[] = [
     "id": 1,
     "is_admin": false,
     "name": "Ada",
-    "profile_picture": "/api/pictures/6BCwyZctmvkGY2hU4kDY2A"
+    "profile_picture": "/api/pictures/KfURk5qDQFMDi_Ww_Ii9Dg"
   },
   {
     "border_effect": "none",
@@ -3976,7 +3981,7 @@ export const tableRound: RoundDto = {
         }
       ],
       "may_remove_photo": true,
-      "name": "M\u00e4chtige Raclotto-Pfanne",
+      "name": "Verwegene Raclotto-Pfanne",
       "photo": null,
       "preparation_type": null,
       "preparation_type_id": null,
@@ -3988,7 +3993,7 @@ export const tableRound: RoundDto = {
       "session_active": true,
       "session_id": 1,
       "session_name": "s1",
-      "timestamp": "2026-12-31T16:51:29.559801+01:00",
+      "timestamp": "2026-12-31T17:12:57.248413+01:00",
       "user_id": 2
     }
   ],
@@ -4009,7 +4014,7 @@ export const tableRound: RoundDto = {
 };
 
 export const roundEvent: EventDto = {
-  "created_at": "2026-12-31T16:51:29.606546+01:00",
+  "created_at": "2026-12-31T17:12:57.268374+01:00",
   "data": {
     "count": 1,
     "pans": [
@@ -4022,7 +4027,7 @@ export const roundEvent: EventDto = {
     "user_id": 1,
     "user_name": "Ada"
   },
-  "ends_at": "2026-12-31T17:06:29.606546+01:00",
+  "ends_at": "2026-12-31T17:27:57.268374+01:00",
   "event_type": "round",
   "id": 4,
   "session_id": 1
@@ -4038,7 +4043,7 @@ export const sessionMembers: SessionMemberDto[] = [
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/6BCwyZctmvkGY2hU4kDY2A"
+      "profile_picture": "/api/pictures/KfURk5qDQFMDi_Ww_Ii9Dg"
     }
   },
   {
@@ -4084,102 +4089,7 @@ export const bingo: BingoDto = {
     "card": {
       "cells": [
         {
-          "label": "Bingo 01",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 08",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 00",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 06",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 12",
-          "marked": true,
-          "ran_out": false
-        },
-        {
           "label": "Bingo 15",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 20",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 03",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 04",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 17",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 19",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 09",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": null,
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 11",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 23",
-          "marked": false,
-          "ran_out": true
-        },
-        {
-          "label": "Bingo 07",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 10",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 14",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 02",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 13",
           "marked": true,
           "ran_out": false
         },
@@ -4194,12 +4104,107 @@ export const bingo: BingoDto = {
           "ran_out": false
         },
         {
-          "label": "Bingo 05",
+          "label": "Bingo 04",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 08",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 06",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 02",
           "marked": true,
           "ran_out": false
         },
         {
           "label": "Bingo 21",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 00",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 09",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 03",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 10",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": null,
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 20",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 07",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 19",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 23",
+          "marked": false,
+          "ran_out": true
+        },
+        {
+          "label": "Bingo 12",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 13",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 01",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 14",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 11",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 17",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 05",
           "marked": true,
           "ran_out": false
         },
@@ -4225,11 +4230,11 @@ export const bingo: BingoDto = {
           9
         ],
         [
-          15,
-          16,
-          17,
-          18,
-          19
+          10,
+          11,
+          12,
+          13,
+          14
         ],
         [
           20,
@@ -4246,13 +4251,6 @@ export const bingo: BingoDto = {
           20
         ],
         [
-          1,
-          6,
-          11,
-          16,
-          21
-        ],
-        [
           2,
           7,
           12,
@@ -4267,23 +4265,23 @@ export const bingo: BingoDto = {
           23
         ],
         [
+          4,
+          9,
+          14,
+          19,
+          24
+        ],
+        [
           0,
           6,
           12,
           18,
           24
-        ],
-        [
-          4,
-          8,
-          12,
-          16,
-          20
         ]
       ],
       "won_turn": 1
     },
-    "key": "j_rTEc1Lqd8O",
+    "key": "UAY1vGv5hgFd",
     "players": 2,
     "turn": 1,
     "winners": [
@@ -4296,7 +4294,7 @@ export const bingo: BingoDto = {
           "color": "#ff8800",
           "id": 1,
           "name": "Ada",
-          "profile_picture": "/api/pictures/6BCwyZctmvkGY2hU4kDY2A"
+          "profile_picture": "/api/pictures/KfURk5qDQFMDi_Ww_Ii9Dg"
         }
       }
     ]
@@ -4308,102 +4306,7 @@ export const bingoCards: NamedBingoCardDto[] = [
     "card": {
       "cells": [
         {
-          "label": "Bingo 01",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 08",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 00",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 06",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 12",
-          "marked": true,
-          "ran_out": false
-        },
-        {
           "label": "Bingo 15",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 20",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 03",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 04",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 17",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 19",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 09",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": null,
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 11",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 23",
-          "marked": false,
-          "ran_out": true
-        },
-        {
-          "label": "Bingo 07",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 10",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 14",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 02",
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 13",
           "marked": true,
           "ran_out": false
         },
@@ -4418,12 +4321,107 @@ export const bingoCards: NamedBingoCardDto[] = [
           "ran_out": false
         },
         {
-          "label": "Bingo 05",
+          "label": "Bingo 04",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 08",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 06",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 02",
           "marked": true,
           "ran_out": false
         },
         {
           "label": "Bingo 21",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 00",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 09",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 03",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 10",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": null,
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 20",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 07",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 19",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 23",
+          "marked": false,
+          "ran_out": true
+        },
+        {
+          "label": "Bingo 12",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 13",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 01",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 14",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 11",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 17",
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 05",
           "marked": true,
           "ran_out": false
         },
@@ -4449,11 +4447,11 @@ export const bingoCards: NamedBingoCardDto[] = [
           9
         ],
         [
-          15,
-          16,
-          17,
-          18,
-          19
+          10,
+          11,
+          12,
+          13,
+          14
         ],
         [
           20,
@@ -4470,13 +4468,6 @@ export const bingoCards: NamedBingoCardDto[] = [
           20
         ],
         [
-          1,
-          6,
-          11,
-          16,
-          21
-        ],
-        [
           2,
           7,
           12,
@@ -4491,18 +4482,18 @@ export const bingoCards: NamedBingoCardDto[] = [
           23
         ],
         [
+          4,
+          9,
+          14,
+          19,
+          24
+        ],
+        [
           0,
           6,
           12,
           18,
           24
-        ],
-        [
-          4,
-          8,
-          12,
-          16,
-          20
         ]
       ],
       "won_turn": 1
@@ -4514,29 +4505,24 @@ export const bingoCards: NamedBingoCardDto[] = [
       "color": "#ff8800",
       "id": 1,
       "name": "Ada",
-      "profile_picture": "/api/pictures/6BCwyZctmvkGY2hU4kDY2A"
+      "profile_picture": "/api/pictures/KfURk5qDQFMDi_Ww_Ii9Dg"
     }
   },
   {
     "card": {
       "cells": [
         {
-          "label": "Bingo 08",
+          "label": "Bingo 20",
           "marked": false,
           "ran_out": false
         },
         {
-          "label": "Bingo 09",
+          "label": "Bingo 23",
           "marked": false,
-          "ran_out": false
+          "ran_out": true
         },
         {
-          "label": "Bingo 14",
-          "marked": false,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 07",
+          "label": "Bingo 21",
           "marked": false,
           "ran_out": false
         },
@@ -4551,57 +4537,17 @@ export const bingoCards: NamedBingoCardDto[] = [
           "ran_out": false
         },
         {
-          "label": "Bingo 02",
+          "label": "Bingo 10",
           "marked": false,
           "ran_out": false
         },
         {
-          "label": "Bingo 11",
+          "label": "Bingo 07",
           "marked": false,
           "ran_out": false
         },
         {
-          "label": "Bingo 19",
-          "marked": false,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 13",
-          "marked": false,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 01",
-          "marked": false,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 15",
-          "marked": false,
-          "ran_out": false
-        },
-        {
-          "label": null,
-          "marked": true,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 05",
-          "marked": false,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 23",
-          "marked": false,
-          "ran_out": true
-        },
-        {
-          "label": "Bingo 18",
-          "marked": false,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 22",
+          "label": "Bingo 16",
           "marked": false,
           "ran_out": false
         },
@@ -4611,17 +4557,7 @@ export const bingoCards: NamedBingoCardDto[] = [
           "ran_out": false
         },
         {
-          "label": "Bingo 10",
-          "marked": false,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 21",
-          "marked": false,
-          "ran_out": false
-        },
-        {
-          "label": "Bingo 03",
+          "label": "Bingo 01",
           "marked": false,
           "ran_out": false
         },
@@ -4631,7 +4567,62 @@ export const bingoCards: NamedBingoCardDto[] = [
           "ran_out": false
         },
         {
-          "label": "Bingo 20",
+          "label": "Bingo 22",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": null,
+          "marked": true,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 15",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 08",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 19",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 03",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 05",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 13",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 18",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 09",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 14",
+          "marked": false,
+          "ran_out": false
+        },
+        {
+          "label": "Bingo 02",
           "marked": false,
           "ran_out": false
         },
@@ -4641,7 +4632,7 @@ export const bingoCards: NamedBingoCardDto[] = [
           "ran_out": false
         },
         {
-          "label": "Bingo 16",
+          "label": "Bingo 11",
           "marked": false,
           "ran_out": false
         }
@@ -4662,9 +4653,9 @@ export const bingoCards: NamedBingoCardDto[] = [
 ];
 
 export const bingoEvent: EventDto = {
-  "created_at": "2026-12-31T16:51:29.731800+01:00",
+  "created_at": "2026-12-31T17:12:57.332225+01:00",
   "data": {
-    "game": "j_rTEc1Lqd8O",
+    "game": "UAY1vGv5hgFd",
     "pans": 1,
     "winners": [
       {
@@ -4673,7 +4664,7 @@ export const bingoEvent: EventDto = {
       }
     ]
   },
-  "ends_at": "2026-12-31T17:06:29.731800+01:00",
+  "ends_at": "2026-12-31T17:27:57.332225+01:00",
   "event_type": "bingo",
   "id": 6,
   "session_id": 3

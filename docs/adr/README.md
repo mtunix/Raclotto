@@ -32,6 +32,7 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0023](0023-play-a-roll-on-a-small-webgl-stage-of-our-own.md) | Play a roll on a small WebGL stage of our own | accepted | 2026-12-29 |
 | [0024](0024-give-surprises-a-rhythm.md) | Give surprises a rhythm | accepted | 2026-12-29 |
 | [0025](0025-let-bingo-marks-belong-to-the-game.md) | Let bingo marks belong to the game | accepted | 2026-12-31 |
+| [0027](0027-let-everybody-leave-out-single-ingredients.md) | Let everybody leave out single ingredients | accepted | 2026-12-31 |
 | [0028](0028-keep-an-unanswered-roll-across-a-reload.md) | Keep an unanswered roll across a reload | accepted | 2026-12-31 |
 | [0029](0029-let-members-manage-a-session-too.md) | Let members manage a session too | accepted | 2026-12-31 |
 | [0030](0030-greet-another-table-with-a-few-fixed-words.md) | Greet another table with a few fixed words | accepted | 2026-12-31 |

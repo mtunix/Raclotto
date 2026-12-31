@@ -10,6 +10,7 @@ from back.src.driver.database import Base
 from back.src.entity.mixin import DomainMixin
 
 if TYPE_CHECKING:
+    from back.src.entity.left_out_ingredient import LeftOutIngredient
     from back.src.entity.pan import Pan
 
 
@@ -77,6 +78,10 @@ class Ingredient(DomainMixin, Base):
 
     # A deleted ingredient leaves the pans it was in.
     pans: Mapped[list[Pan]] = relationship(secondary="pan_ingredients", back_populates="ingredients")
+
+    left_out_by: Mapped[list[LeftOutIngredient]] = relationship(
+        back_populates="ingredient", cascade="all, delete-orphan"
+    )
 
     def counts_as(self, trait: IngredientTrait) -> bool:
         return trait in self.traits

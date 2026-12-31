@@ -117,6 +117,7 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | `interactor/` | What it answers |
 |---|---|
 | `diet.py` | May this person eat this? What does a change do to an ingredient's allergen check? |
+| `left_out.py` | How does somebody say that they don't like an ingredient? |
 | `drawable.py` | Which ingredients of a session can a roll draw, and how many? |
 | `pan_roll.py`, `pan_names.py` | What happens when somebody rolls a pan? What is it called? |
 | `rounds.py` | How does one person roll for the whole table, at most once? |

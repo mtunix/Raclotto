@@ -50,7 +50,7 @@ class LabelWarnings:
             for user_id in {pan.user_id} | told_to_take_from(pan):
                 for ingredient in affected:
                     newest.setdefault((ingredient, user_id), pan)
-        eaters = self._users.by_ids(user_id for _, user_id in newest)
+        eaters = self._users.eaters(user_id for _, user_id in newest)
         for (ingredient, user_id), pan in newest.items():
             if user_id in eaters:
                 self._warn(session, eaters[user_id], ingredient, added[ingredient], pan)
