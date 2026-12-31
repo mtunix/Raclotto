@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Alert, Button, Modal, Segmented } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ImportedIngredient, IngredientForUserDto, IngredientType } from "../../../api/generated/model";
@@ -75,6 +75,16 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
     const pick = (keys: StarterKey[], on: boolean) =>
         setPicked((before) => new Set(on ? [...before, ...keys] : [...before].filter((key) => !keys.includes(key))));
 
+    // The list keeps what gets the focus clear of the footer, whose height goes with the notice and the language.
+    const [footerHeight, setFooterHeight] = useState<number>();
+    const measureFooter = useCallback((status: HTMLDivElement) => {
+        const footer = status.parentElement;
+        if (!footer) return;
+        const observer = new ResizeObserver(() => setFooterHeight(footer.offsetHeight));
+        observer.observe(footer);
+        return () => observer.disconnect();
+    }, []);
+
     // The review goes by the kitchen's list, which is fetched again after the import.
     const arrived = added !== null && ingredients.some(({ id }) => added.includes(id));
     const footer = added ? (
@@ -87,7 +97,7 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
     ) : (
         <>
             {/* Beside the button it is about, and so in view however far the list is scrolled. */}
-            <div role="status" id={statusId} className="add-several-status">
+            <div ref={measureFooter} role="status" id={statusId} className="add-several-status">
                 {(notice ?? block) && (
                     <Alert type="warning" showIcon role="presentation" title={said(notice, block).map((key) => t(key)).join(" ")} />
                 )}
@@ -107,6 +117,7 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
             mask={{ closable: added !== null || untouched }}
             keyboard={added !== null || untouched}
             width={760}
+            styles={{ wrapper: { "--add-several-footer": `${footerHeight ?? 0}px` } as CSSProperties }}
             classNames={{ wrapper: "add-several-scroll", footer: "add-several-footer" }}
             footer={footer}
         >

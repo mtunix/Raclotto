@@ -112,7 +112,7 @@
 @media (height >= 500px) {
     /* Keeps what gets the focus clear of the footer. */
     .add-several-scroll {
-        scroll-padding-bottom: 80px;
+        scroll-padding-bottom: calc(var(--add-several-footer) + 8px);
     }
 
     .add-several-footer {
