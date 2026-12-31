@@ -59,7 +59,9 @@ Rejected:
 ## Consequences
 
 - A co-host can close and reopen the session, take it out of its party and link it with one they manage themselves.
-  They can also remove anybody's photo. Everything of that can be undone but the photo.
+  They can also remove anybody's photo. Two of these can't be undone: a removed photo, and taking a session out of a
+  party of two. That dissolves the party and deletes the event settings it shared, so the app asks first and says so;
+  linking the sessions again makes a new party without them.
 - Dismissing somebody takes nothing back that they did. A guest they seated in a session of their own as well stays
   theirs to correct, as with any two managers of one guest (0018), and warnings they were given stay with them. Nobody
   appointed later gets the earlier warnings.
