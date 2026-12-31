@@ -21,7 +21,14 @@ for (const width of [320, 390]) {
       const { id } = await backend.post<{ id: number }>("/preparation_type", { name: long("Smoked") }, { session_key: session.key });
       const roll = { num_fill: 2, num_sauce: 1, preparation_type_id: id };
       await backend.post("/pans/generate", roll, { session_key: session.key });
+      // Somebody whose name doesn't break, and who wins as every ingredient is rolled.
+      const winner = `Benjamin-Maximilian von Hohenstein ${width}`;
+      const diet = { meat: true, vegetarian: true, vegan: true, fish: true, histamine: true, fructose: true, lactose: true, gluten: true, nuts: true, egg: true, shellfish: true };
+      await backend.post(`/sessions/${session.id}/guests`, { name: winner, ...diet });
       await backend.post("/bingo", { session_key: session.key, replaces: null });
+      await backend.post("/pans/generate", { num_fill: 23, num_sauce: 1 }, { session_key: session.key });
+      const { game } = await backend.get<{ game: { winners: { user: { name: string } }[] } }>("/bingo", { session_key: session.key });
+      expect(game.winners.map(({ user }) => user.name)).toContain(winner);
 
       const views = ["", "dashboard", "generate", "history", "add", "bingo", "achievements", "settings", "profile"];
       for (const view of ["/", ...views.map((name) => `/${session.id}/${name}`)]) {
