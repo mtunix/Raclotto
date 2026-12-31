@@ -9,7 +9,7 @@ ingredients from the session's catalog, filtered by their diet, then rates what 
 avoids an allergen gets only what someone at the table has checked for allergens; the app knows no
 more than what the table entered. Rolling
 earns XP and levels, rolling and rating earn achievements, and session events such as a pan swap
-keep the table moving. When the session's creator ends it, everyone gets a recap of the evening;
+keep the table moving. Beside the rolls the table can play bingo with its ingredients, on the phone or on paper. When the session's creator ends it, everyone gets a recap of the evening;
 the rules are in the app under Rules. Guests join a session by its link or QR code with just a name and can keep the account later;
 full accounts are created by invite link. Ingredient catalogs can
 be exported and imported, and profile pictures can be generated with Google's image model.

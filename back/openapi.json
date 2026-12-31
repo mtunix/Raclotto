@@ -72,7 +72,8 @@
           "cheesus_christ",
           "marzi_pan",
           "firewall",
-          "cheese_not_found"
+          "cheese_not_found",
+          "bingo"
         ],
         "title": "AchievementKey",
         "type": "string",
@@ -111,7 +112,8 @@
           "cheesus_christ",
           "marzi_pan",
           "firewall",
-          "cheese_not_found"
+          "cheese_not_found",
+          "bingo"
         ]
       },
       "AchievementStatusDto": {
@@ -288,6 +290,8 @@
           "api_error_code.round_unchecked",
           "api_error_code.round_already_rolled",
           "api_error_code.guest_known",
+          "api_error_code.bingo_too_few_labels",
+          "api_error_code.bingo_already_started",
           "api_error_code.party_conflict",
           "api_error_code.frame_locked",
           "api_error_code.too_many_requests",
@@ -320,6 +324,8 @@
           "round_unchecked",
           "round_already_rolled",
           "guest_known",
+          "bingo_too_few_labels",
+          "bingo_already_started",
           "party_conflict",
           "frame_locked",
           "too_many_requests",
@@ -464,6 +470,252 @@
           "unchecked_sauce_count"
         ],
         "title": "AvailableCountsDto",
+        "type": "object"
+      },
+      "BingoCardDto": {
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/BingoCellDto"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "lines": {
+            "items": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "won_turn": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Won Turn"
+          }
+        },
+        "required": [
+          "cells",
+          "lines",
+          "won_turn"
+        ],
+        "title": "BingoCardDto",
+        "type": "object"
+      },
+      "BingoCellDto": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "marked": {
+            "title": "Marked",
+            "type": "boolean"
+          },
+          "ran_out": {
+            "title": "Ran Out",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "marked",
+          "ran_out"
+        ],
+        "title": "BingoCellDto",
+        "type": "object"
+      },
+      "BingoData": {
+        "properties": {
+          "game": {
+            "title": "Game",
+            "type": "string"
+          },
+          "pans": {
+            "title": "Pans",
+            "type": "integer"
+          },
+          "winners": {
+            "items": {
+              "$ref": "#/components/schemas/BingoWinner"
+            },
+            "title": "Winners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "winners",
+          "pans",
+          "game"
+        ],
+        "title": "BingoData",
+        "type": "object"
+      },
+      "BingoDto": {
+        "properties": {
+          "game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BingoGameDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "game"
+        ],
+        "title": "BingoDto",
+        "type": "object"
+      },
+      "BingoEventDto": {
+        "description": "Who won the session's bingo game with one pan; no `EventType` either.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BingoData"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "event_type": {
+            "const": "bingo",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "session_id",
+          "created_at",
+          "ends_at",
+          "event_type",
+          "data"
+        ],
+        "title": "BingoEventDto",
+        "type": "object"
+      },
+      "BingoGameDto": {
+        "properties": {
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BingoCardDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "players": {
+            "title": "Players",
+            "type": "integer"
+          },
+          "turn": {
+            "title": "Turn",
+            "type": "integer"
+          },
+          "winners": {
+            "items": {
+              "$ref": "#/components/schemas/BingoWinnerDto"
+            },
+            "title": "Winners",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "turn",
+          "players",
+          "winners",
+          "card"
+        ],
+        "title": "BingoGameDto",
+        "type": "object"
+      },
+      "BingoWinner": {
+        "properties": {
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "user_name": {
+            "title": "User Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "user_name"
+        ],
+        "title": "BingoWinner",
+        "type": "object"
+      },
+      "BingoWinnerDto": {
+        "properties": {
+          "turn": {
+            "title": "Turn",
+            "type": "integer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto"
+          }
+        },
+        "required": [
+          "user",
+          "turn"
+        ],
+        "title": "BingoWinnerDto",
         "type": "object"
       },
       "BoldestPanDto": {
@@ -907,6 +1159,7 @@
         "discriminator": {
           "mapping": {
             "allergen_added": "#/components/schemas/AllergenAddedEventDto",
+            "bingo": "#/components/schemas/BingoEventDto",
             "cheese_strike": "#/components/schemas/CheeseStrikeEventDto",
             "golden_pan": "#/components/schemas/GoldenPanEventDto",
             "ingredient_of_the_hour": "#/components/schemas/IngredientOfTheHourEventDto",
@@ -939,6 +1192,9 @@
           },
           {
             "$ref": "#/components/schemas/RoundEventDto"
+          },
+          {
+            "$ref": "#/components/schemas/BingoEventDto"
           },
           {
             "$ref": "#/components/schemas/AllergenAddedEventDto"
@@ -2475,6 +2731,23 @@
           "next_level"
         ],
         "title": "MeDto",
+        "type": "object"
+      },
+      "NamedBingoCardDto": {
+        "description": "A card among everybody's, as whoever runs the game prints them.",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/BingoCardDto"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto"
+          }
+        },
+        "required": [
+          "user",
+          "card"
+        ],
+        "title": "NamedBingoCardDto",
         "type": "object"
       },
       "NamedIngredientDto": {
@@ -4247,6 +4520,33 @@
         "title": "SkippedDto",
         "type": "object"
       },
+      "StartBingoBody": {
+        "additionalProperties": false,
+        "properties": {
+          "replaces": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces"
+          },
+          "session_key": {
+            "minLength": 1,
+            "title": "Session Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_key",
+          "replaces"
+        ],
+        "title": "StartBingoBody",
+        "type": "object"
+      },
       "StatsCountersDto": {
         "properties": {
           "pan_count": {
@@ -4337,6 +4637,21 @@
           "leaderboard"
         ],
         "title": "StatsDto",
+        "type": "object"
+      },
+      "TakeBingoCardBody": {
+        "additionalProperties": false,
+        "properties": {
+          "session_key": {
+            "minLength": 1,
+            "title": "Session Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_key"
+        ],
+        "title": "TakeBingoCardBody",
         "type": "object"
       },
       "TokenDto": {
@@ -5979,6 +6294,315 @@
         "summary": "Register a new user with an invite token and sign them in; too many wrong tokens pause the address.",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/bingo": {
+      "get": {
+        "operationId": "getBingo",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Session Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BingoDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get the session's bingo game with its winners and the signed-in user's card.",
+        "tags": [
+          "bingo"
+        ]
+      },
+      "post": {
+        "operationId": "startBingo",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartBingoBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BingoGameDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Start a bingo game and deal every member a card; the running one is over.",
+        "tags": [
+          "bingo"
+        ]
+      }
+    },
+    "/bingo/card": {
+      "post": {
+        "operationId": "takeBingoCard",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeBingoCardBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BingoGameDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Deal the signed-in user a card of the running game, unless they have one.",
+        "tags": [
+          "bingo"
+        ]
+      }
+    },
+    "/bingo/cards": {
+      "get": {
+        "operationId": "listBingoCards",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Session Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NamedBingoCardDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List everybody's card by name, for whoever runs the game; none without one.",
+        "tags": [
+          "bingo"
         ]
       }
     },

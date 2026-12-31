@@ -103,6 +103,11 @@ export const RaclottoRouter = createBrowserRouter([
                                 errorElement: <ErrorPage/>,
                             },
                             {
+                                path: "bingo",
+                                lazy: lazyPage(async () => (await import("./features/bingo/BingoView")).BingoView),
+                                errorElement: <ErrorPage/>,
+                            },
+                            {
                                 path: "profile/:userId?",
                                 lazy: lazyPage(async () => (await import("./features/profile/ProfileView")).ProfileView),
                                 errorElement: <ErrorPage/>,

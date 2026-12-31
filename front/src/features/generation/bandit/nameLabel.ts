@@ -1,8 +1,5 @@
-/**
- * How an ingredient's name goes on its label in a reel. Names are typed by the table, in any language and none that a
- * hyphenation dictionary could be told, so where a word may break is decided here: between syllables as they are spelled,
- * and never with fewer than three letters on either line.
- */
+/** How an ingredient's name goes on its label in a reel: where it breaks (`softHyphens.ts`), and how large it is. */
+import { FEWEST, SOFT_HYPHEN, syllablesOf } from "../../../shared/softHyphens";
 import type { BoxPlan } from "./boxPlan";
 
 type Plan = Pick<BoxPlan, "rows" | "cell" | "low" | "wide" | "art">;
@@ -28,18 +25,13 @@ const most = ({ low }: Plan) => (low ? 3 : 4);
 /** And in more than the smallest type, of which a very low cell holds one less. */
 const mostLarge = (plan: Plan) => (plan.cell < 46 ? 2 : most(plan));
 
-const SOFT_HYPHEN = "\u00ad";
 const HYPHEN = 0.45;
-const FEWEST = 3;
-
-/** The last consonant before a vowel begins a syllable, with those that spell one sound. */
-const ONSET = /(?:sch|ch|ck|ph|th|qu|[^\P{L}aeiouyäöüàáâãåæèéêëìíîïòóôõøœùúû])(?=[aeiouyäöüàáâãåæèéêëìíîïòóôõøœùúû])/giu;
 
 /** What `word` is broken into where it is wider than `room`, in em: as much as fits on each line. */
 function broken(word: string, room: number): string[] {
     if (emsOf(word) <= room) return [word];
     const fits = (at: number) => at >= FEWEST && word.length - at >= FEWEST && emsOf(word.slice(0, at)) + HYPHEN <= room;
-    const syllables = [...word.matchAll(ONSET)].map(({ index }) => index).filter(fits);
+    const syllables = syllablesOf(word).filter(fits);
     const letters = [...word.matchAll(/(?<=\p{L})(?=\p{L})/gu)].map(({ index }) => index).filter(fits);
     const at = syllables.at(-1) ?? letters.at(-1);
     return at === undefined ? [word] : [word.slice(0, at), ...broken(word.slice(at), room)];

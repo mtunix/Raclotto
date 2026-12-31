@@ -384,7 +384,7 @@ class TestPanRoll(AppTest):
 
     def test_failure_after_the_pan_is_built_leaves_nothing_behind(self):
         class Exploding(Achievements):
-            def record(self, fact):
+            def record(self, fact, wins=()):
                 raise RuntimeError("boom")
 
         roll = PanRoll(rng=random.Random(0), achievements=Exploding())

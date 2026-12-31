@@ -9,6 +9,7 @@ const promised = sessionEvent("golden_pan", { user_id: 1, user_name: "Ada" });
 const claimed = sessionEvent("golden_pan", { user_id: 1, user_name: "Ada", claimed_by_user_name: "Ben" });
 const strike = sessionEvent("cheese_strike", { minutes: 15 });
 const round = sessionEvent("round", { round_id: "round", user_name: "Ada", count: 2, pans: [{ user_id: 7, pan_id: 70 }, { user_id: 8, pan_id: 80 }] });
+const bingo = sessionEvent("bingo", { winners: [{ user_id: 1, user_name: "Ada" }, { user_id: 2, user_name: "Ben" }], pans: 9, game: "game" });
 const twins = sessionEvent("twin_pan", {
     pan1_id: 1, pan1_user_name: "Ada", pan1_session_name: "Kitchen", pan2_id: 2, pan2_user_name: "Ben", pan2_session_name: "Garden",
     time_window_minutes: 15,
@@ -26,6 +27,7 @@ describe("the announcement", () => {
         ["a golden pan", promised, 'events.types.golden_pan.message {"name":"Ada"}'],
         ["a cheese strike", strike, 'events.types.cheese_strike.message {"count":15}'],
         ["a round", round, 'events.round.message {"name":"Ada","count":2}'],
+        ["a bingo", bingo, 'events.bingo.message {"names":["Ada","Ben"],"pan":9}'],
     ])("of %s is in the UI's words", (_, event, message) => {
         expect(eventMessage(event, t)).toBe(message);
     });
@@ -45,6 +47,7 @@ describe("the announcement", () => {
     it("is a generic one for a type nobody knows any more and for data the backend couldn't read", () => {
         const unreadable = [
             sessionEvent("unknown", null), sessionEvent("pan_swap", null), sessionEvent("golden_pan", null), sessionEvent("round", null),
+            sessionEvent("bingo", null),
         ];
 
         for (const event of unreadable) {
@@ -61,6 +64,8 @@ describe("the announcement", () => {
         expect(eventMessage(sessionEvent("pan_swap", tradeData({ time_window_minutes: 1 })), i18n.getFixedT("en"))).toBe(
             "Swap your pans! Ada and Ben rolled pans within 1 minute of each other.",
         );
+        expect(eventMessage(bingo, i18n.getFixedT("de"))).toBe("Bingo für Ada und Ben! Volle Reihe mit Pfanne 9.");
+        expect(eventMessage(bingo, i18n.getFixedT("en"))).toBe("Bingo for Ada and Ben! Full line with pan 9.");
         expect(eventMessage(hour, i18n.getFixedT("de"))).toBe("Neue Zutat der Stunde: Leek. Bonus-XP für jede Pfanne damit!");
     });
 });
@@ -135,6 +140,11 @@ describe("the notice", () => {
             'events.yours.twin_pan {"name":"Ada","place":"Kitchen","count":15}',
             eventMessage(known, t),
         ]);
+        expect(said(bingo)).toEqual([
+            'events.yours.bingoShared {"pan":9,"names":["Ben"]}', 'events.yours.bingoShared {"pan":9,"names":["Ada"]}', eventMessage(bingo, t),
+        ]);
+        const alone = sessionEvent("bingo", { winners: [{ user_id: 1, user_name: "Ada" }], pans: 9, game: "game" });
+        expect(noticeMessage(alone, t, 1)).toBe('events.yours.bingo {"pan":9}');
         expect(said(promised)).toEqual(["events.yours.golden_pan", eventMessage(promised, t), eventMessage(promised, t)]);
         expect(said(rolled)).toEqual(["events.yours.round", 'events.round.ready {"name":"Ada"}', 'events.round.ready {"name":"Ada"}']);
     });
@@ -149,7 +159,7 @@ describe("the notice", () => {
     it("leaves out what a toast, a card or a notice of its own shows, and a golden pan somebody got", () => {
         const warning = sessionEvent("allergen_added", null);
 
-        expect([twins, promised, round, sessionEvent("unknown", null)].map(isNoticed)).toEqual(Array(4).fill(true));
+        expect([twins, promised, round, bingo, sessionEvent("unknown", null)].map(isNoticed)).toEqual(Array(5).fill(true));
         expect([hour, claimed, strike, warning].map(isNoticed)).toEqual(Array(4).fill(false));
         expect([hour, claimed, strike, warning].map(isAnnouncedOnce)).toEqual([true, false, false, false]);
     });

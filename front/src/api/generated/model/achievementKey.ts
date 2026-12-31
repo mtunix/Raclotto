@@ -47,4 +47,5 @@ export const AchievementKey = {
   marzi_pan: 'marzi_pan',
   firewall: 'firewall',
   cheese_not_found: 'cheese_not_found',
+  bingo: 'bingo',
 } as const;

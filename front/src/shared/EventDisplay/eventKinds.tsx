@@ -3,9 +3,10 @@ import {
     BellOutlined, CopyOutlined, CrownOutlined, FireOutlined, RetweetOutlined, StopOutlined, SwapOutlined, TeamOutlined, ThunderboltOutlined,
     WarningOutlined,
 } from "@ant-design/icons";
-import type { AllergenAddedData, EventDto, PanSwapData, SauceRouletteData } from "../../api/generated/model";
+import type { AllergenAddedData, BingoData, EventDto, PanSwapData, SauceRouletteData } from "../../api/generated/model";
 import { isAllergen } from "../../model/diet";
 import { displayName } from "../displayName";
+import { BingoIcon } from "../icons/DomainIcons";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -66,6 +67,13 @@ function allergenWarning({ ingredient_name: ingredient, allergens: added, pan_na
     if (ingredient === null || pan === null || allergens.length === 0) return t("events.allergenAdded.unknown");
     const values = { ingredient, allergens: allergens.map((allergen) => t(`tags.${allergen}`)).join(", "), pan };
     return name === undefined ? t("events.allergenAdded.yours", values) : t("events.allergenAdded.theirs", { ...values, name });
+}
+
+/** To one of the winners, with whom they share it. */
+function yourBingo({ winners, pans }: BingoData, t: Translate, userId: number): string | undefined {
+    if (!winners.some(({ user_id }) => user_id === userId)) return undefined;
+    const others = winners.filter(({ user_id }) => user_id !== userId).map(({ user_name }) => user_name);
+    return others.length === 0 ? t("events.yours.bingo", { pan: pans }) : t("events.yours.bingoShared", { pan: pans, names: others });
 }
 
 /** Everything the UI decides by an event's type: a type without an entry, or one that reads what its data lacks, doesn't compile. */
@@ -138,6 +146,13 @@ const KINDS: { [Type in EventType]: EventKind<NonNullable<EventOf<Type>["data"]>
         // Only whoever got a pan in it is shown the notice.
         notice: ({ user_name: name }, t) => t("events.round.ready", { name }),
         yours: ({ user_id: host }, t, userId) => (host === userId ? t("events.yours.round") : undefined),
+    },
+    bingo: {
+        icon: <BingoIcon />,
+        shown: "notice",
+        announcement: ({ winners, pans }, t) =>
+            t("events.bingo.message", { names: winners.map(({ user_name }) => user_name), pan: pans }),
+        yours: yourBingo,
     },
     allergen_added: {
         icon: <WarningOutlined />,
