@@ -22,8 +22,8 @@ diet is.
   `avoided_among`) never looks at it: a hand-picked pan may have a left out ingredient, and whoever has one with a newly
   added allergen on the plate is warned like everybody else. The kitchen says beside the list, and when something is
   left out, that this is for taste and that allergies belong in the settings.
-- **It belongs to the ingredient, so to one session.** Another session, also another place of the same party, has its own
-  catalog, and there it counts for nothing. It stays through a rename, a refill and a changed diet.
+- **It belongs to the ingredient, so to one session.** Another session, also another place of the same party, has its
+  own catalog, and there it counts for nothing. It stays through a rename, a refill and a changed diet.
 - **Nobody else is told.** No answer about another user has it, no event or fact is reported, and a screen the whole
   table looks at says nothing of what the one signed in there may or wants to eat. Whoever rolls a round hears that
   somebody got no pan, as with any diet, not why.
@@ -39,8 +39,8 @@ diet is.
 Rejected:
 
 - By name, for every session: `Diet` has to answer in SQL too, where names can't be compared as the app does it, and
-  names get edited and differ from table to table ("Olives", "Black olives"). A rename would silently put the olives back
-  or take something else away.
+  names get edited and differ from table to table ("Olives", "Black olives"). A rename would silently put the olives
+  back or take something else away.
 - As one more flag beside the allergens: it would look like one, to people and in code.
 - For seated guests, by whoever manages the session: they have no phone to say it, and the table would hear of it.
 
@@ -54,6 +54,6 @@ Rejected:
   - Everybody sees in the history what is never in somebody's pans.
 - A left out ingredient still has to be checked for the others: it stays in the review.
 - `Diet.of` reads the rows of its user. They are loaded only when asked for, since every request loads the signed-in
-  user. A bingo, a trade and a label warning get everybody's at once by `UserRepository.eaters`. A round asks once for each
-  eater, since `Achievements.record` expires everything loaded with its first pan. `test_left_out.py` holds the first,
-  `test_budgets.py` the second.
+  user. A bingo, a trade and a label warning get everybody's at once by `UserRepository.eaters`. A round asks once for
+  each eater, since `Achievements.record` expires everything loaded with its first pan. `test_left_out.py` holds the
+  first, `test_budgets.py` the second.
