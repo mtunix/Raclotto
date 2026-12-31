@@ -71,6 +71,7 @@ export function signedInUser(): number | null {
 
 export const API_BASE = "/api";
 const CONTENT_TYPE = "application/json";
+const LONGEST_READ_MS = 15_000;
 
 function headers(token: string | null): Record<string, string> {
   const result: Record<string, string> = {
@@ -121,6 +122,8 @@ export const axiosTransport: Transport = {
         paramsSerializer: { indexes: null },
         data: options.body,
         headers: headers(token),
+        // A connection that broke off unnoticed leaves an answer out for minutes, and a poll waits for it.
+        timeout: method === "GET" ? LONGEST_READ_MS : 0,
       });
       learnServerTime(response.headers.date);
       return response.data === "" ? undefined : response.data;

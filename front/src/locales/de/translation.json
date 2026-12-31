@@ -1125,5 +1125,8 @@
     "withPan": "mit Pfanne {{pan}}",
     "toGame": "Zum Bingo",
     "hintNoCard": "Es läuft ein Bingo. Hol dir deine Karte!"
+  },
+  "connection": {
+    "lostSince": "Keine Verbindung seit {{time}}"
   }
 }

@@ -4,6 +4,8 @@ import { CompressOutlined, ExpandOutlined, FullscreenExitOutlined, FullscreenOut
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../AuthSlice";
 import { useAppStore } from "../../../AppSlice";
+import { ConnectionLost } from "../../../shared/connection/ConnectionLost";
+import { useConnection } from "../../../shared/connection/useConnection";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { NewYear } from "../../../shared/NewYear/NewYear";
 import { effectiveScope, scopesOf, statsParams, type DashboardScope } from "../dashboardScope";
@@ -51,8 +53,10 @@ export function Dashboard() {
     // Not on a phone, unless it fills the screen: there the card would cover the page someone is reading.
     const wide = Grid.useBreakpoint().lg ?? false;
     const bigScreen = tonight && (fullscreen || wide);
-    const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), bigScreen);
-    const stats = useHeldStats(params, answered);
+    const { lostSince, heard } = useConnection();
+    const connected = lostSince === null;
+    const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), bigScreen && connected);
+    const stats = useHeldStats(params, answered, heard);
     const places = scope === "party" ? stats?.places.map((place) => place.session) : undefined;
     const joinCode = tonight ? session.join_code : undefined;
 
@@ -65,6 +69,7 @@ export function Dashboard() {
                 onDismiss={dismiss}
             />
             {session.active && <NewYear bigScreen={bigScreen} />}
+            <ConnectionLost since={lostSince} />
             <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="dashboard-toolbar">
                 <Segmented<DashboardScope>
                     value={scope}
@@ -108,7 +113,7 @@ export function Dashboard() {
                     </div>
                 )}
                 <div className="dashboard-area-feed">
-                    <FeedCard pans={stats?.pans} events={stats?.events ?? []} places={places} live={tonight} />
+                    <FeedCard pans={stats?.pans} events={stats?.events ?? []} places={places} live={tonight} connected={connected} />
                 </div>
                 <div className="dashboard-area-standings">
                     {tonight ? (

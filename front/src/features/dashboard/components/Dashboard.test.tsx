@@ -324,6 +324,10 @@ describe("celebrating a roll", () => {
   const now = (...pans: PanDto[]): StatsDto => ({ ...stats, pans: [...pans.reverse(), ...stats.pans], events: [] });
   const celebrated = () => document.querySelector<HTMLElement>(".dashboard .pan-celebration-card");
   const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
+  const lost = () => document.querySelector(".connection-status");
+  const unreachable = () => {
+    throw new Error("Network Error");
+  };
   /** One poll, and as long as the phones play the roll. */
   const HEARD_AND_HELD = 10;
 
@@ -523,7 +527,7 @@ describe("celebrating a roll", () => {
 
   it("says the level, which the feed doesn't, politely and without taking the focus", async () => {
     await open();
-    const status = screen.getByRole("status");
+    const status = document.querySelector(".pan-celebration-status");
     expect(status).toBeEmptyDOMElement();
 
     fake.on("GET", "/stats", now(rolled(1, { reached_level: newest.reached_level })));
@@ -532,6 +536,48 @@ describe("celebrating a roll", () => {
     expect(status).toHaveTextContent("dashboard.levelUp");
     expect(within(celebrated() as HTMLElement).getByText("dashboard.levelUp")).toBeInTheDocument();
     expect(document.body).toHaveFocus();
+  });
+
+  it("says when it no longer hears from the server, celebrates nothing meanwhile and recovers by itself", async () => {
+    await open();
+    await pass(10);
+    fake.on("GET", "/stats", now(rolled(1)));
+    await pass(5);
+    fake.on("GET", "/stats", unreachable);
+    const live = () => within(feed().closest(".dashboard-card") as HTMLElement).queryByLabelText("dashboard.live");
+
+    // The celebration was still being held back when the answers stopped.
+    await pass(6);
+    expect(celebrated()).not.toBeNull();
+    expect(lost()).toBeEmptyDOMElement();
+    expect(live()).not.toBeNull();
+    await pass(15);
+    expect(lost()).toHaveTextContent("connection.lostSince");
+    expect(live()).toBeNull();
+
+    fake.on("GET", "/stats", now(rolled(1), rolled(20)));
+    await pass(5.1);
+    expect(lost()).toBeEmptyDOMElement();
+    expect(live()).not.toBeNull();
+    await pass(5.1);
+    expect(feed()).toHaveTextContent("Fresh 20");
+    await pass(10);
+
+    fake.on("GET", "/stats", now(rolled(1), rolled(20), rolled(40)));
+    await pass(HEARD_AND_HELD);
+    expect(celebrated()).toHaveTextContent("Fresh 40");
+  });
+
+  it("takes a card down with the connection", async () => {
+    await open();
+    fake.on("GET", "/stats", now(...Array.from({ length: 10 }, (_, i) => rolled(i + 1))));
+    await pass(5.1);
+    fake.on("GET", "/stats", unreachable);
+
+    await pass(19);
+    expect(celebrated()).not.toBeNull();
+    await pass(1.5);
+    expect(celebrated()).toBeNull();
   });
 
   it.each([

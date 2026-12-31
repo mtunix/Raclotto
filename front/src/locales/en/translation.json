@@ -1125,5 +1125,8 @@
     "withPan": "with pan {{pan}}",
     "toGame": "To the bingo",
     "hintNoCard": "A bingo is running. Get your card!"
+  },
+  "connection": {
+    "lostSince": "No connection since {{time}}"
   }
 }
