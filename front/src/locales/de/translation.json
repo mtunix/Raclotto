@@ -73,7 +73,7 @@
     "review_one": "{{count}} Zutat auf Allergene prüfen",
     "review_other": "{{count}} Zutaten auf Allergene prüfen",
     "reviewTitle": "Auf Allergene prüfen",
-    "reviewIntro": "Lies die ganze Zutatenliste: Was schon angetippt ist, kann unvollständig sein oder nur ein Vorschlag der App. Ohne Packung zählt, was du über die Zutat weißt. Tippe alles an, was drin ist oder drin sein kann. Wenn du es nicht sagen kannst, überspring die Zutat.",
+    "reviewIntro": "Lies die ganze Zutatenliste und tippe alles an, was drin ist oder drin sein kann. Was schon angetippt ist, kann unvollständig sein. Ohne Packung zählt, was du weißt. Wenn du es nicht sagen kannst, überspring die Zutat.",
     "reviewLeft_one": "Noch {{count}} Zutat",
     "reviewLeft_other": "Noch {{count}} Zutaten",
     "reviewSkip": "Überspringen",

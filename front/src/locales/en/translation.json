@@ -73,7 +73,7 @@
     "review_one": "Check {{count}} ingredient for allergens",
     "review_other": "Check {{count}} ingredients for allergens",
     "reviewTitle": "Check for allergens",
-    "reviewIntro": "Read the whole list of ingredients: what is already ticked may be incomplete, or only a suggestion of the app. Without a package, go by what you know. Tap everything it contains or may contain. If you can't tell, skip the ingredient.",
+    "reviewIntro": "Read the whole list of ingredients and tap everything it contains or may contain. What is already ticked may be incomplete. Without a package, go by what you know. If you can't tell, skip the ingredient.",
     "reviewLeft_one": "{{count}} ingredient left",
     "reviewLeft_other": "{{count}} ingredients left",
     "reviewSkip": "Skip",
