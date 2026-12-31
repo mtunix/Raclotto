@@ -48,7 +48,7 @@ export function PanActionsMenu({ pan }: { pan: PanDto }) {
                 <Button
                     type="text"
                     size="small"
-                    className="pan-actions-button"
+                    className="pan-card-button"
                     icon={<EllipsisOutlined />}
                     aria-label={t("history.panActions")}
                     title={t("history.panActions")}

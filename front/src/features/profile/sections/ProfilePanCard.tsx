@@ -25,11 +25,11 @@ export function ProfilePanCard({ pan }: { pan: PanDto }) {
             <time dateTime={pan.timestamp} title={formatDateTime(pan.timestamp, language)}>
               {formatWhen(pan.timestamp, language)}
             </time>
+            <PanScore rating={pan.rating} count={pan.ratings.length} />
           </>
         }
         extra={
           <>
-            <PanScore rating={pan.rating} count={pan.ratings.length} />
             <PanPhotoButton pan={pan} />
             <PanActionsMenu pan={pan} />
           </>

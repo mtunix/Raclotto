@@ -79,6 +79,7 @@ export function PanPhotoButton({ pan }: { pan: PanDto }) {
             {contextHolder}
             <Button
                 type="text"
+                className="pan-card-button"
                 size="small"
                 icon={<CameraOutlined />}
                 loading={pending}

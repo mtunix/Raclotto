@@ -1,4 +1,4 @@
-import { addIngredients, api, createSession, expect, signInAsSomebodyNew, t, test } from "./support";
+import { PANTRY, addIngredients, api, createSession, expect, signInAsSomebodyNew, t, test } from "./support";
 
 // As long as a name may be, with a word wider than a phone.
 const long = (name: string) => `${name} Donaudampfschifffahrtsgesellschaftskapitänsmützenknopf mit extra viel Käse und Zwiebeln`.slice(0, 100);
@@ -132,6 +132,23 @@ test("a long name on a printed bingo card starts with its first word and ends wi
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+
+  test("a pan in the history keeps its name, and its stars and button, on one line", async ({ page }) => {
+    const session = await createSession(page);
+    await addIngredients(page, session, PANTRY);
+    await (await api(page)).post("/pans/generate", { num_fill: 2, num_sauce: 1 }, { session_key: session.key });
+    await page.goto(`/${session.id}/history`);
+
+    const stars = page.getByRole("list", { name: t("history.yourRating") });
+    const third = (await stars.getByRole("radio").nth(2).boundingBox())!;
+    const button = (await page.getByRole("button", { name: t("history.iWantThisToo") }).boundingBox())!;
+    expect(third.y).toBeGreaterThan(button.y);
+    expect(third.y).toBeLessThan(button.y + button.height);
+
+    // A finger's width above the star still gives it.
+    await page.touchscreen.tap(third.x + third.width * 0.75, third.y - 8);
+    await expect(page.locator(".pan-card-score")).toContainText("3");
+  });
 
   test("the New Year countdown leaves an allergen warning uncovered", async ({ page }) => {
     const session = await createSession(page);
