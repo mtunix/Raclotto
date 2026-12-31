@@ -377,6 +377,77 @@ describe('nothing arrives twice', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(imports()).toBe(0);
     });
+
+    describe('while the import of a dialog closed meanwhile is under way', () => {
+        type Settle = { arrive: () => void; fail: (error: Error) => void };
+
+        /** Sends potatoes and closes the dialog; `reopen` opens the next one, which has mushrooms ticked too. */
+        async function closeWhileSending(leavePage: boolean) {
+            let settle: Settle = { arrive: () => {}, fail: () => {} };
+            fake.on('POST', '/ingredients/import', () => new Promise((resolve, reject) => {
+                settle = {
+                    arrive: () => {
+                        const added = [inKitchen(de.starter.potatoes, 200)];
+                        stock = [...stock, ...added];
+                        resolve({ created: 1, ingredients: added });
+                    },
+                    fail: reject,
+                };
+            }));
+            sessions += 1;
+            const current = { ...session, key: `several-${sessions}` };
+            const page = renderInSession(current, <KitchenManagement />, { sharedCache: true });
+            fireEvent.click(await screen.findByRole('button', { name: 'kitchen.fromSuggestions' }));
+            const first = within(await screen.findByRole('dialog'));
+            tick(first, 'potatoes');
+            fireEvent.click(first.getByRole('button', { name: 'kitchen.addCount' }));
+            await waitFor(() => expect(imports()).toBe(1));
+            if (leavePage) page.unmount();
+            else fireEvent.click(first.getByRole('button', { name: 'common.cancel' }));
+
+            if (leavePage) renderInSession(current, <KitchenManagement />, { sharedCache: true });
+            fireEvent.click(await screen.findByRole('button', { name: 'kitchen.fromSuggestions' }));
+            const dialog = within(await screen.findByRole('dialog'));
+            tick(dialog, 'potatoes');
+            tick(dialog, 'mushrooms');
+            return { dialog, settle };
+        }
+
+        it.each([['closing and reopening', false], ['leaving the page and coming back', true]])('%s waits for it, then adds only what is missing', async (_, leavePage) => {
+            const { dialog, settle } = await closeWhileSending(leavePage);
+            const add = dialog.getByRole('button', { name: 'kitchen.addCount' });
+
+            expect(add).toBeDisabled();
+            expect(add).toHaveAccessibleDescription('kitchen.stillAdding');
+            fireEvent.click(add);
+            await act(() => { settle.arrive(); return Promise.resolve(); });
+
+            expect(await dialog.findByText('kitchen.earlierArrived kitchen.notTwice')).toBeInTheDocument();
+            expect(dialog.queryByRole('checkbox', { name: /^starter\.potatoes/ })).not.toBeInTheDocument();
+            expect(imports()).toBe(1);
+
+            fake.on('POST', '/ingredients/import', { created: 1, ingredients: [inKitchen('Champignons', 300)] });
+            fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+            await dialog.findByText('kitchen.added');
+            expect(sent().map(({ name }) => name)).toEqual(['starter.mushrooms']);
+        });
+
+        it('says that it may have arrived when no answer comes', async () => {
+            const { dialog, settle } = await closeWhileSending(false);
+            await act(() => { settle.fail(new Error('offline')); return Promise.resolve(); });
+
+            expect(await dialog.findByText('kitchen.maybeArrived kitchen.notTwice')).toBeInTheDocument();
+            expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeEnabled();
+        });
+
+        it('goes on without a word when it was refused', async () => {
+            const { dialog, settle } = await closeWhileSending(false);
+            await act(() => { settle.fail(Object.assign(new Error('refused'), { status: 422 })); return Promise.resolve(); });
+
+            await waitFor(() => expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeEnabled());
+            expect(dialog.queryByText(/maybeArrived|earlierArrived/)).not.toBeInTheDocument();
+        });
+    });
 });
 
 describe('a slip of the hand', () => {

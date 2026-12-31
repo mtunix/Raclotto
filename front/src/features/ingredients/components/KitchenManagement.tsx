@@ -213,6 +213,7 @@ export function KitchenManagement() {
             )}
             {dialog?.kind === "several" && (
                 <AddSeveralModal
+                    key={sessionKey}
                     ingredients={ingredients}
                     sessionKey={sessionKey}
                     source={dialog.source}

@@ -5,25 +5,30 @@
  *
  * The backend takes a second ingredient of the same name, so what is sent is always chosen against the kitchen as it is
  * at that moment: it is fetched when the dialog opens and right before sending. Someone else may have filled it, and an
- * import whose answer got lost may have arrived.
+ * import whose answer got lost may have arrived. An import still under way isn't in it yet, so a dialog opened
+ * meanwhile waits for it.
  */
 import { message } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ImportedIngredient, IngredientForUserDto } from "../../api/generated/model";
 import { latestIngredients, report } from "../../lib/api/changes";
 import { failedStatus } from "../../lib/api/failedRequest";
 import { useChange } from "../../lib/api/useChange";
-import { ingredientCatalog } from "./ingredientCatalog";
-
-/** `changed`: nothing was sent, since the kitchen has some of it by now; `unclear`: it may have arrived. */
-export type AddNotice = "changed" | "unclear";
+import { importUnderway, ingredientCatalog } from "./ingredientCatalog";
 
 /**
- * Why nothing can be sent yet. `reloading`: the kitchen is fetched again. That goes on by itself when no answer comes
- * (`noAnswer`) or the server fails (`failing`), but not when it refuses (`refused`).
+ * `changed`: nothing was sent, since the kitchen has some of it by now; `unclear`: it may have arrived; `earlier`: what a
+ * dialog closed meanwhile had sent has arrived.
  */
-export type AddBlock = "reloading" | "noAnswer" | "failing" | "refused";
+export type AddNotice = "changed" | "unclear" | "earlier";
+
+/**
+ * Why nothing can be sent yet. `sending`: an import of a dialog closed meanwhile is under way. `reloading`: the kitchen is
+ * fetched again; that goes on by itself when no answer comes (`noAnswer`) or the server fails (`failing`), but not when it
+ * refuses (`refused`).
+ */
+export type AddBlock = "sending" | "reloading" | "noAnswer" | "failing" | "refused";
 
 export const RETRY_MS = 3000;
 
@@ -40,7 +45,7 @@ const mayHaveArrived = (error: unknown) => whyNotFetched(error) !== "refused";
 
 /**
  * `choose` picks what to add to a given kitchen. `onUnclear` hears that the kitchen may have more than the user saw:
- * whatever they wanted although the kitchen has it must be asked for again.
+ * whatever they wanted although the kitchen has it must be asked for again. For one session: give the view its key.
  */
 export function useAddSeveral(
   sessionKey: string,
@@ -50,21 +55,40 @@ export function useAddSeveral(
 ) {
   const { t } = useTranslation();
   const { pending, run } = useChange();
+  const [earlier] = useState(() => importUnderway(sessionKey));
   const [added, setAdded] = useState<number[] | null>(null);
   const [notice, setNotice] = useState<AddNotice | null>(null);
-  const [block, setBlock] = useState<AddBlock | null>(null);
+  const [block, setBlock] = useState<AddBlock | null>(earlier ? "sending" : null);
   const openRef = useRef(false);
+  const heardUnclear = useEffectEvent(onUnclear);
 
   useEffect(() => {
     openRef.current = true;
     // Sending fetches it again and says when that fails.
-    latestIngredients(sessionKey).catch(() => undefined);
+    if (!earlier) latestIngredients(sessionKey).catch(() => undefined);
     return () => {
       openRef.current = false;
     };
-  }, [sessionKey]);
+  }, [sessionKey, earlier]);
 
-  const stale = block !== null;
+  useEffect(() => {
+    let over = false;
+    const settled = (outcome: AddNotice | null) => {
+      if (over) return;
+      setNotice(outcome);
+      if (outcome) heardUnclear();
+      setBlock("reloading");
+    };
+    earlier?.then(
+      () => settled("earlier"),
+      (error: unknown) => settled(mayHaveArrived(error) ? "unclear" : null),
+    );
+    return () => {
+      over = true;
+    };
+  }, [earlier]);
+
+  const stale = block !== null && block !== "sending";
   useEffect(() => {
     if (!stale) return;
     let over = false;

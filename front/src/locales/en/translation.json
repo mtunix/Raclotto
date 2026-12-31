@@ -1109,6 +1109,8 @@
     "reloadNoAnswer": "There is no answer right now. That needs a connection.",
     "reloadFailing": "The server reports an error right now, it will be tried again in a moment.",
     "reloadRefused": "The kitchen can't be loaded, so nothing is added. Check on the start page whether the session still exists.",
+    "stillAdding": "Your list from before is still being added. It goes on here once that is done, so that nothing arrives twice.",
+    "earlierArrived": "Your list from before has arrived.",
     "notTwice": "What is in the kitchen now won't be added again.",
     "changedMeanwhile": "Some of it is in the kitchen by now, so nothing was added yet. Have another look at the list.",
     "added_one": "{{count}} ingredient added",

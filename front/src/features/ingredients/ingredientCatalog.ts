@@ -72,6 +72,14 @@ async function addMarked(read: IngredientDto, marked: Marked): Promise<MarkedOut
   }
 }
 
+// By session. Kept here, since an import goes on when the view that sent it is gone.
+const importing = new Map<string, Promise<IngredientImportDto>>();
+
+/** The import of the session this tab still waits for: until it settles, the kitchen may lack what it adds. */
+export function importUnderway(sessionKey: string): Promise<IngredientImportDto> | undefined {
+  return importing.get(sessionKey);
+}
+
 /** Every change to a session's ingredients, each reported as a catalog change. */
 export const ingredientCatalog = {
   create(sessionKey: string, body: CreateIngredientBody): Promise<IngredientDto> {
@@ -105,7 +113,11 @@ export const ingredientCatalog = {
   },
 
   import(sessionKey: string, ingredients: ImportedIngredient[]): Promise<IngredientImportDto> {
-    return thenRefetch(sessionKey, importIngredients({ ingredients }, { session_key: sessionKey }));
+    const sent = thenRefetch(sessionKey, importIngredients({ ingredients }, { session_key: sessionKey })).finally(() => {
+      if (importing.get(sessionKey) === sent) importing.delete(sessionKey);
+    });
+    importing.set(sessionKey, sent);
+    return sent;
   },
 
   reimport(sessionKey: string, ingredients: ImportedIngredient[]): Promise<IngredientReimportDto> {

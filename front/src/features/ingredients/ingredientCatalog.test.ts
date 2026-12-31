@@ -3,7 +3,7 @@ import { type Change, onChange } from "../../lib/api/changes";
 import { FakeTransport, type RecordedRequest } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { ApiErrorCode, type IngredientForUserDto, type UpdateIngredientBody } from "../../api/generated/model";
-import { ingredientCatalog, StaleCheck } from "./ingredientCatalog";
+import { importUnderway, ingredientCatalog, StaleCheck } from "./ingredientCatalog";
 
 let fake: FakeTransport;
 let previous: Transport;
@@ -165,4 +165,20 @@ describe("a check that comes after someone else's change", () => {
 
     expect(patches()).toEqual([check]);
   });
+});
+
+it.each([
+  ["arrives", () => ingredientImport],
+  ["fails", () => { throw new Error("offline"); }],
+])("tells which session an import is under way for until it %s", async (_, answer) => {
+  let send: () => void = () => {};
+  const waiting = new Promise<void>((resolve) => { send = resolve; });
+  fake.on("POST", "/ingredients/import", () => waiting.then(answer));
+
+  const sent = ingredientCatalog.import("slow", []).catch(() => undefined);
+  expect(importUnderway("slow")).toBeDefined();
+  expect(importUnderway("another")).toBeUndefined();
+  send();
+  await sent;
+  expect(importUnderway("slow")).toBeUndefined();
 });

@@ -25,9 +25,11 @@ interface AddSeveralModalProps {
 const NOTICES = {
     changed: "kitchen.changedMeanwhile",
     unclear: "kitchen.maybeArrived",
+    earlier: "kitchen.earlierArrived",
 } as const satisfies Record<AddNotice, string>;
 
 const BLOCKS = {
+    sending: ["kitchen.stillAdding"],
     reloading: ["kitchen.reloading"],
     noAnswer: ["kitchen.reloading", "kitchen.reloadNoAnswer"],
     failing: ["kitchen.reloading", "kitchen.reloadFailing"],
