@@ -151,6 +151,22 @@ describe("refreshing a stale token", () => {
     expect(localStorage.getItem("auth_token")).toBe(stale);
   });
 
+  it.each([
+    ["they signed out", null, null],
+    ["somebody else signed in", "somebody-elses-token", "4711"],
+  ])("keeps this tab signed in, but leaves the next page what another tab stored when %s", async (_, token, userId) => {
+    useAuthStore.getState().login(tokenIssuedAt(NOW - 2 * DAY), loginResult.user);
+    localStorage.clear();
+    if (token !== null) localStorage.setItem("auth_token", token);
+    if (userId !== null) localStorage.setItem("auth_user_id", userId);
+
+    await refreshIfStale(NOW);
+
+    expect(useAuthStore.getState()).toMatchObject({ token: fresh.token, isAuthenticated: true, user: loginResult.user });
+    expect(localStorage.getItem("auth_token")).toBe(token);
+    expect(localStorage.getItem("auth_user_id")).toBe(userId);
+  });
+
   it("doesn't sign back in a user who signed out while it ran", async () => {
     let answer: (token: TokenDto) => void = () => {};
     fake.on("POST", "/auth/refresh", () => new Promise<TokenDto>((resolve) => (answer = resolve)));

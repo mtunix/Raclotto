@@ -31,7 +31,7 @@ interface AuthState {
 }
 
 // Load token from localStorage on init
-const loadTokenFromStorage = (): string | null => {
+export const loadTokenFromStorage = (): string | null => {
   try {
     const token = localStorage.getItem("auth_token");
     return token || null;
