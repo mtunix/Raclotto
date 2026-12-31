@@ -112,9 +112,9 @@ hold the latest changes: copy it only with the backup command below, never the f
   then `docker compose up -d`. A `-wal` file left from the old database would be applied to the restored one.
 
 **Disk space:** nearly all of it is photos of pans, up to 200 KB each: an evening of 80 pans with a photo each takes
-16 MB at most. The three copies made before migrations hold them too, so plan four times the size of the
-database. A photo someone removes is gone from the app at once, but stays in the backups and copies made before,
-and its bytes in the database file until others overwrite them.
+16 MB at most. The three copies made before migrations hold them too, and a backup needs room for one more while it runs,
+so plan five times the size of the database. A photo someone removes is gone from the app at once, but stays in the
+backups and copies made before, and its bytes in the database file until others overwrite them.
 
 Already running a reverse proxy? Leave Caddy out: publish the app on the loopback interface in a
 `compose.override.yaml`, start only the app with `docker compose up -d app`, and proxy to

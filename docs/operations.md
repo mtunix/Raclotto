@@ -39,8 +39,8 @@ Two routes; keep both working.
 - **Docker, the main one.** `Dockerfile` builds the frontend in a Node stage and copies it into `static/` of a
   Python image that runs `back.src.main`, with a healthcheck on `GET /api/health`. `compose.yaml` runs it
   behind Caddy (`deploy/Caddyfile`), with the `data` volume at `/app/instance`. The app's container may write only
-  that volume and an in-memory `/tmp`, without any capability, as strict as the systemd unit. `.dockerignore` is an
-  allowlist: a new top-level path the app needs at runtime has to be added there.
+  that volume and an in-memory `/tmp` of 256 MB, without any capability, as strict as the systemd unit.
+  `.dockerignore` is an allowlist: a new top-level path the app needs at runtime has to be added there.
 - **systemd.** `deploy/raclotto.service` runs `back.src.main` from a checkout. `deploy/update.sh` checks out the
   release, installs, builds the frontend into `static/` (`npm run build:static`) and restarts.
 

@@ -287,7 +287,9 @@ class TransactionTest(RuleTest):
                 "driver/app.py": "hands the engine to the slow-request log, which only listens",
                 "driver/migrations.py:migrate": "runs before the first request",
                 "driver/database.py:empty_wal": "empties the WAL file at startup, which changes no row",
-                "backup.py:back_up": "only reads the live database",
+                "backup.py:_fill": "only reads the live database",
+                "backup.py:back_up": "opens the copy",
+                "backup.py:stream": "opens the copy",
                 "demo.py:_make_room": "looks at the demo's own file before replacing it",
             },
         )
