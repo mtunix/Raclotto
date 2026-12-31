@@ -28,6 +28,11 @@ can't be meant for one person.
   not the handler: it runs before a 304 too, and nobody can forget it. A fourth, `GET /displays/me`, is about the
   display itself. `test_display_api.py` asks every registered endpoint with a display's token, so a new one is refused
   or the test fails.
+- **A display is a viewer who may do nothing.** Answers say what the viewer may (`may_manage`, `may_remove_photo`), so
+  they ask `Permissions(display)`, which has no user: every rule answers no, whoever paired the display and whoever has
+  its number, also where a session has no creator. It looks up no memberships.
+- **Greetings show, private events don't.** Another table's greeting (ADR 0030) is among the events of the stats. The
+  list of events stays closed to a display, since that is what a user hasn't dismissed. Nobody greets back from there.
 - **Not all time.** Its leaderboard names everybody who was ever at any table of this server, and the screen stands at
   one, where guests see it. The leaderboard is part of every `/stats` answer, so a display gets it empty.
 - **Nothing that tells of one person's diet.** The ingredient of the hour is marked for the person who asks. For a
@@ -38,7 +43,8 @@ can't be meant for one person.
 - **The tag of a poll names the kind of asker,** not only the number: display 7 and user 7 ask for the same address,
   and one browser may be both. On the page, `/tv` has its own storage key and its own cache for the same reason. A 401
   there signs nobody out.
-- **Whoever manages the session** lists its displays and unpairs them. A closed session takes no new ones and keeps
+- **Whoever manages the session** pairs, lists and unpairs its displays: its creator, a co-host until they are dismissed
+  (ADR 0029), an admin. A closed session takes no new ones and keeps
   those it has: the final standing stays on. The screen itself can always give up its session for a new code
   (`replaces`): nobody can open the settings of a closed session, and whoever stands before a screen that shows the
   wrong one may not manage that.

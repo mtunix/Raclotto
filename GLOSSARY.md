@@ -31,8 +31,8 @@ _Avoid_: "Mitgastgeber", moderator
 
 **Managing a session**:
 Renaming, closing and reactivating it, linking it into a party and taking it out, configuring its events, rolling rounds,
-seating guests and stating their diet anew, running its bingo and removing its pans' photos. Its creator, its co-hosts
-and admins may.
+seating guests and stating their diet anew, running its bingo, pairing its displays and removing its pans' photos. Its
+creator, its co-hosts and admins may.
 Code: `Permissions.manage_session`, `SessionDto.may_manage`.
 
 **Active / closed**:
