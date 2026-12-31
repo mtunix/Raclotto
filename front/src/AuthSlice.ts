@@ -26,6 +26,7 @@ interface AuthState {
   logout: () => void;
   /** The token no longer counts: as `logout`, but if the same user signs in again, they find what they asked. */
   expire: () => void;
+  /** Load the user, and go on trying after a failure: until they are known or signed out, they are missing in every view. */
   fetchUser: () => Promise<void>;
 }
 
@@ -61,6 +62,9 @@ const saveAuthToStorage = (token: string | null, userId: number | null) => {
     localStorage.removeItem("auth_user_id");
   }
 };
+
+const FIRST_PAUSE_MS = 5_000;
+const LONGEST_PAUSE_MS = 60_000;
 
 const initialToken = loadTokenFromStorage();
 const initialUserId = loadUserIdFromStorage();
@@ -102,30 +106,43 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     forgetResponses();
   },
 
-  fetchUser: async () => {
-    const { token, isLoadingUser } = get();
-    if (!token || isLoadingUser) {
+  fetchUser: () => loadUser(FIRST_PAUSE_MS),
+}));
+
+let nextTry: ReturnType<typeof setTimeout> | undefined;
+
+/** Loads the user; when that fails, again after `pause`, and then after pauses twice as long. */
+async function loadUser(pause: number): Promise<void> {
+  const { getState: get, setState: set } = useAuthStore;
+  const { token, isLoadingUser, user: before } = get();
+  if (!token || isLoadingUser) {
+    return;
+  }
+  clearTimeout(nextTry);
+
+  try {
+    set({ isLoadingUser: true });
+    const userData = await getMe();
+    // Signed out, or in as someone else, while the request ran; a refreshed token is still them.
+    const current = get();
+    if (!current.token || (current.user && current.user.id !== userData.id)) {
+      set({ isLoadingUser: false });
       return;
     }
-
-    try {
-      set({ isLoadingUser: true, userLoadFailed: false });
-      const userData = await getMe();
-      // Signed out, or in as someone else, while the request ran; a refreshed token is still them.
-      const current = get();
-      if (!current.token || (current.user && current.user.id !== userData.id)) {
-        set({ isLoadingUser: false });
-        return;
-      }
-      set({ user: userData, userId: userData.id, isLoadingUser: false });
-      saveAuthToStorage(current.token, userData.id);
-    } catch (error) {
-      console.error("Failed to fetch user data:", error);
-      // On auth error, logout is handled by the transport
-      set({ isLoadingUser: false, userLoadFailed: true });
-    }
-  },
-}));
+    set({ user: userData, userId: userData.id, isLoadingUser: false, userLoadFailed: false });
+    saveAuthToStorage(current.token, userData.id);
+  } catch (error) {
+    console.error("Failed to fetch user data:", error);
+    set({ isLoadingUser: false });
+    // Signed out, also by the transport on a 401, or known from another answer.
+    const stillWanted = () => get().token !== null && get().user === before;
+    if (!stillWanted()) return;
+    set({ userLoadFailed: true });
+    nextTry = setTimeout(() => {
+      if (stillWanted()) void loadUser(Math.min(pause * 2, LONGEST_PAUSE_MS));
+    }, pause);
+  }
+}
 
 setAuthHooks({
   token: () => useAuthStore.getState().token,

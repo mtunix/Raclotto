@@ -48,7 +48,7 @@ it('fetches someone signed in whose user id was never stored, and keeps the id',
     expect(localStorage.getItem('auth_user_id')).toBe(String(me.id));
 });
 
-it('asks for the user only once when they can\'t be loaded', async () => {
+it('asks for the user only once at first when they can\'t be loaded', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     fake.on('GET', '/auth/me', () => {
         throw new Error('offline');

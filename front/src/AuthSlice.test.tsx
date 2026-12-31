@@ -6,7 +6,7 @@ import type { AchievementStatusDto, MeDto } from "./api/generated/model";
 import { useAuthStore } from "./AuthSlice";
 import { achievementStatuses, loginResult } from "./lib/api/__fixtures__/backendResponses";
 import { FakeTransport } from "./lib/api/fakeTransport";
-import { setTransport, type Transport } from "./lib/api/transport";
+import { setTransport, type Transport, UnauthorizedError } from "./lib/api/transport";
 
 let fake: FakeTransport;
 let previous: Transport;
@@ -106,6 +106,99 @@ describe("loading the user", () => {
 
     expect(useAuthStore.getState()).toMatchObject({ token: "someone-elses-token", user: someoneElse, userId: someoneElse.id });
     expect(localStorage.getItem("auth_user_id")).toBe(String(someoneElse.id));
+  });
+});
+
+describe("a user who couldn't be loaded", () => {
+  const offline = () => {
+    throw new Error("timeout of 15000ms exceeded");
+  };
+  const asked = () => fake.requests.filter(({ path }) => path === "/auth/me").length;
+  const pass = (seconds: number) => vi.advanceTimersByTimeAsync(seconds * 1000);
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    fake.on("GET", "/auth/me", offline);
+    useAuthStore.setState({ token: loginResult.token, user: null, userId: loginResult.user.id, isAuthenticated: true });
+    await useAuthStore.getState().fetchUser();
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("is asked for again after a growing pause of at most a minute, until they are known", async () => {
+    const pauses = [5, 10, 20, 40, 60, 60];
+    for (const [tries, pause] of pauses.entries()) {
+      await pass(pause - 1);
+      expect(asked()).toBe(tries + 1);
+      await pass(1);
+      expect(asked()).toBe(tries + 2);
+    }
+
+    fake.on("GET", "/auth/me", loginResult.user);
+    await pass(60);
+    expect(useAuthStore.getState()).toMatchObject({ user: loginResult.user, userLoadFailed: false });
+
+    const known = asked();
+    await pass(300);
+    expect(asked()).toBe(known);
+  });
+
+  it("stays unknown to the views until an answer is there, so that none says it with every try", async () => {
+    const failed: boolean[] = [];
+    const stop = useAuthStore.subscribe(({ userLoadFailed }) => failed.push(userLoadFailed));
+
+    await pass(40);
+    stop();
+
+    expect(asked()).toBeGreaterThan(2);
+    expect(new Set(failed)).toEqual(new Set([true]));
+  });
+
+  it.each([
+    ["they sign out", () => useAuthStore.getState().logout()],
+    ["somebody signs in", () => useAuthStore.getState().login("another-token", loginResult.user)],
+    ["another answer brings them", () => useAuthStore.getState().setUser(loginResult.user)],
+  ])("is not asked for again once %s", async (_, end) => {
+    end();
+    await pass(300);
+
+    expect(asked()).toBe(1);
+    expect(useAuthStore.getState().userLoadFailed).toBe(false);
+  });
+
+  it("is not asked for again when the token is refused", async () => {
+    fake.on("GET", "/auth/me", () => {
+      useAuthStore.getState().expire();
+      throw new UnauthorizedError();
+    });
+
+    await pass(300);
+
+    expect(asked()).toBe(2);
+    expect(useAuthStore.getState()).toMatchObject({ isAuthenticated: false, userLoadFailed: false });
+  });
+
+  it("is asked for with a token that was refreshed meanwhile", async () => {
+    useAuthStore.getState().setToken("the-fresh-token");
+    fake.on("GET", "/auth/me", loginResult.user);
+
+    await pass(5);
+
+    expect(useAuthStore.getState()).toMatchObject({ token: "the-fresh-token", user: loginResult.user });
+  });
+
+  it("leaves whoever signed in meanwhile alone when the request for the last one fails late", async () => {
+    let fail: (error: Error) => void = () => {};
+    fake.on("GET", "/auth/me", () => new Promise((_, reject) => (fail = reject)));
+    await pass(5);
+    useAuthStore.getState().logout();
+    useAuthStore.getState().login("another-token", loginResult.user);
+
+    fail(new Error("offline"));
+    await pass(300);
+
+    expect(asked()).toBe(2);
+    expect(useAuthStore.getState()).toMatchObject({ user: loginResult.user, userLoadFailed: false, isLoadingUser: false });
   });
 });
 
