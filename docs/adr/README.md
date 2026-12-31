@@ -12,7 +12,7 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0003](0003-generate-the-api-client-from-typed-endpoints.md) | Generate the API client from typed endpoint declarations | accepted | 2026-11-18 |
 | [0004](0004-the-database-migrates-itself-at-startup.md) | The database migrates itself at startup | accepted | 2026-11-18 |
 | [0005](0005-keep-the-login-throttle-in-memory.md) | Keep the login throttle in memory | accepted; invite links superseded by 0020 | 2026-11-19 |
-| [0006](0006-build-the-frontend-with-vite-vitest-and-playwright.md) | Build the frontend with Vite, Vitest and Playwright | accepted | 2026-11-19 |
+| [0006](0006-build-the-frontend-with-vite-vitest-and-playwright.md) | Build the frontend with Vite, Vitest and Playwright | accepted; end-to-end tests start through `back/test/e2e_server.py` | 2026-11-19 |
 | [0007](0007-take-the-sqlite-write-lock-at-the-start-of-every-transaction.md) | Take SQLite's write lock at the start of every transaction | accepted; foreign keys superseded by 0009, GET and HEAD by 0012 | 2026-11-19 |
 | [0008](0008-one-transaction-per-request-committed-at-the-endpoint.md) | One transaction per request, committed at the endpoint | accepted; a GET's lock and writes superseded by 0012 | 2026-11-20 |
 | [0009](0009-sqlite-enforces-foreign-keys.md) | SQLite enforces foreign keys | accepted | 2026-11-20 |
