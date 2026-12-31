@@ -1,5 +1,6 @@
 import time
 from datetime import datetime, timedelta
+from unittest.mock import patch
 
 from sqlalchemy import text
 
@@ -8,7 +9,8 @@ from back.src.driver.database import db
 from back.src.entity.invite_token import InviteToken
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User, user_sessions
-from back.src.interactor.accounts import AccountError, Accounts
+from back.src.interactor import accounts
+from back.src.interactor.accounts import LONGEST_SIGN_IN_NAME, AccountError, Accounts
 from back.src.interactor.card_frames import FrameLocked
 from back.src.interactor.clean_picture import CleanPicture, clean_picture
 from back.src.interactor.diet import CATEGORIES, SUBSTANCES, Diet
@@ -58,6 +60,131 @@ class SignInTest(AccountsTest):
             return min(timings)
 
         self.assertGreater(fastest("nobody"), fastest("ana") / 2)
+
+
+class OldNamesTest(AccountsTest):
+    """Names stored before names were cleaned, beside those that come in cleaned."""
+
+    DIET = {**dict.fromkeys(CATEGORIES, False), **dict.fromkeys(SUBSTANCES, True), "vegan": True}
+
+    def setUp(self):
+        super().setUp()
+        self.session = self.make_session("s1", creator=self.ana)
+
+    def old(self, user: User, name: str) -> User:
+        user.name = name
+        db.session.commit()
+        return user
+
+    def test_their_owners_sign_in_with_what_they_always_typed(self):
+        for old, today in (("ben ", "ben"), ("ju\u0308rgen", "j\u00fcrgen"), ("c\u200bleo", "cleo"), ("  ", "dan")):
+            with self.subTest(name=ascii(old)):
+                user = self.old(self.accounts.create_user(today, None, "correct horse"), old)
+                self.assertEqual(self.accounts.sign_in(old, "correct horse"), user)
+
+    def test_whatever_else_is_typed_around_a_name_or_an_email_signs_in(self):
+        for typed in (" ana ", "ana\u200b", " ana@example.com"):
+            with self.subTest(typed=ascii(typed)):
+                self.assertEqual(self.accounts.sign_in(typed, "correct horse"), self.ana)
+        self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, " \u200b", "correct horse")
+
+    def test_nobody_else_gets_a_name_that_looks_the_same(self):
+        self.old(self.ana, "a\u200bna ")
+
+        self.refused(AccountError.Kind.TAKEN, self.accounts.create_user, "ana", None, "pw-12345")
+        self.refused(AccountError.Kind.TAKEN, self.accounts.join_as_guest, self.session.join_code, "ana", None)
+        self.refused(AccountError.Kind.TAKEN, self.accounts.seat, self.ana, self.session, "ana", self.DIET)
+        ben = self.accounts.create_user("ben", None, "pw-12345")
+        self.refused(AccountError.Kind.TAKEN, self.accounts.update_profile, ben, {"name": "ana", "nuts": False})
+        self.assertEqual((ben.name, ben.nuts), ("ben", True))
+
+    def test_nor_an_email_that_would_sign_in_as_them(self):
+        for email in ("ana ", "a\u200bna", "ana@example.com ", " ana@example.com"):
+            with self.subTest(email=ascii(email)):
+                self.refused(AccountError.Kind.TAKEN, self.accounts.create_user, "ben", email, "pw-12345")
+
+    def test_an_email_is_stored_cleaned(self):
+        ben = self.accounts.create_user("ben", " ben@example.com\u200b", "pw-12345")
+        guest, _ = self.accounts.join_as_guest(self.session.join_code, "cleo", None)
+        self.accounts.claim(guest, "pw-12345", "cleo@example.com ")
+        dan = self.accounts.create_user("dan", " \u200b", "pw-12345")
+
+        self.assertEqual((ben.email, guest.email, dan.email), ("ben@example.com", "cleo@example.com", None))
+
+    def test_one_stored_as_it_was_typed_is_taken(self):
+        self.ana.email = "ana@example.com "
+        db.session.commit()
+        guest, _ = self.accounts.join_as_guest(self.session.join_code, "cleo", None)
+
+        for email in ("ana@example.com", "ana@example.com ", " ana@example.com"):
+            with self.subTest(email):
+                self.refused(AccountError.Kind.TAKEN, self.accounts.create_user, "ben", email, "pw-12345")
+                self.refused(AccountError.Kind.TAKEN, self.accounts.claim, guest, "pw-12345", email)
+        self.assertEqual(self.accounts.sign_in("ana@example.com ", "correct horse"), self.ana)
+
+    def test_what_is_too_long_to_be_anybodys_is_not_cleaned(self):
+        endless = "ana" + " " * LONGEST_SIGN_IN_NAME
+        with patch.object(accounts, "clean_name", side_effect=AssertionError("cleaned")):
+            self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, endless, "correct horse")
+        self.ana.name = endless
+        db.session.commit()
+
+        self.assertEqual(self.accounts.sign_in(endless, "correct horse"), self.ana)
+        self.assertEqual(self.accounts.create_user("ben", "b" + endless, "pw-12345").email, "b" + endless)
+
+    def test_their_owner_may_clean_it(self):
+        self.old(self.ana, " ana")
+
+        self.accounts.update_profile(self.ana, {"name": "ana"})
+
+        self.assertEqual(self.ana.name, "ana")
+
+    def test_whose_namesake_took_the_clean_name_still_changes_everything_else(self):
+        self.old(self.ana, " ana")
+        self.old(self.accounts.create_user("ben", None, "pw-12345"), "ana")
+
+        self.accounts.update_profile(self.ana, {"name": " ana", "nuts": False})
+
+        self.assertFalse(self.ana.nuts)
+        self.refused(AccountError.Kind.TAKEN, self.accounts.update_profile, self.ana, {"name": "ana"})
+
+    def test_a_guest_who_joins_again_by_their_id_is_the_same(self):
+        code, join_id = self.session.join_code, "a-join-of-the-test"
+        guest, _ = self.accounts.join_as_guest(code, "ben", None, {}, join_id)
+        self.old(guest, "ben ")
+
+        again, _ = self.accounts.join_as_guest(code, "ben", None, {"nuts": False}, join_id)
+
+        self.assertEqual((again, guest.nuts), (guest, False))
+        self.refused(AccountError.Kind.TAKEN, self.accounts.join_as_guest, code, "ben", None, {}, "another-id-of-it")
+
+    def test_a_seated_guest_is_known_by_it(self):
+        oma = self.old(self.accounts.seat(self.ana, self.session, "oma", self.DIET), "oma ")
+
+        self.refused(AccountError.Kind.SEATED_BEFORE, self.accounts.seat, self.ana, self.session, "oma", self.DIET)
+        again = self.accounts.seat(self.ana, self.session, "oma", {**self.DIET, "nuts": False}, same_person=True)
+
+        self.assertEqual((again, oma.nuts), (oma, False))
+
+    def test_of_two_seated_guests_who_look_the_same_each_manager_knows_their_own(self):
+        ben, cleo = (self.accounts.create_user(name, None, "pw-12345") for name in ("ben", "cleo"))
+        bens = self.old(self.accounts.seat(ben, self.make_session("s2", creator=ben), "oma", self.DIET), "oma ")
+        anas = self.old(self.accounts.seat(self.ana, self.session, "opa", self.DIET), "oma\u200b")
+
+        self.refused(AccountError.Kind.SEATED_BEFORE, self.accounts.seat, self.ana, self.session, "oma", self.DIET)
+        again = self.accounts.seat(self.ana, self.session, "oma", {**self.DIET, "nuts": False}, True)
+
+        self.assertEqual((again, anas.nuts, bens.nuts), (anas, False, True))
+        cleos = self.make_session("s3", creator=cleo)
+        self.refused(AccountError.Kind.TAKEN, self.accounts.seat, cleo, cleos, "oma", self.DIET, True)
+
+    def test_of_two_of_ones_own_the_name_as_typed_goes_first(self):
+        older = self.old(self.accounts.seat(self.ana, self.session, "opa", self.DIET), "oma ")
+        exact = self.old(self.accounts.seat(self.ana, self.session, "omi", self.DIET), "oma")
+
+        again = self.accounts.seat(self.ana, self.session, "oma", {**self.DIET, "nuts": False}, True)
+
+        self.assertEqual((again, exact.nuts, older.nuts), (exact, False, True))
 
 
 class InviteTest(AccountsTest):

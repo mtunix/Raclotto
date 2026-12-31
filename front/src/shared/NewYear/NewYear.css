@@ -1,0 +1,109 @@
+/* The dashboard and an open dialog say where it goes (Dashboard.css, antd.css); below the app bar otherwise. */
+.new-year {
+    --top: var(--new-year-top, calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 4px));
+
+    position: fixed;
+    inset: 0;
+
+    /* Above the scene of a roll (9999), below the XP notification (10050). */
+    z-index: 10040;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: var(--top) 12px 0;
+    pointer-events: none;
+}
+
+.new-year-announced {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* A strip of cardboard laid on the page, by night under a lamp: the text on it stays dark. */
+.new-year-card {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    max-width: 100%;
+    height: var(--new-year-height, 60px);
+    padding: 0 6px 0 14px;
+    background: var(--rc-color-scrap-card);
+    box-shadow: 2px 4px 5px var(--rc-color-paper-shade);
+    color: var(--rc-color-ink);
+    font-weight: 650;
+    transform: rotate(-0.8deg);
+}
+
+.new-year-text {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: var(--rc-font-size-md);
+    line-height: 1.2;
+}
+
+/* A leaf of the calendar, with the red strip it was torn off at. */
+.new-year-leaf {
+    flex: none;
+    min-width: 1.5em;
+    padding: 7px 8px 3px;
+    border-top: 5px solid var(--rc-color-stop);
+    background: var(--rc-color-reel);
+    box-shadow: 1px 2px 2px var(--rc-color-paper-shade);
+    font-family: var(--rc-font-display);
+    font-size: var(--rc-font-size-xl);
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    line-height: 1;
+    text-align: center;
+    transform: rotate(2deg);
+}
+
+.new-year-card .new-year-hide {
+    flex: none;
+    color: var(--rc-color-ink);
+    pointer-events: auto;
+}
+
+.new-year-confetti {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+/* Read across the room on a TV. */
+.new-year-big .paper-confetti-bit {
+    width: clamp(8px, 1.4vh, 14px);
+    height: clamp(8px, 1.4vh, 14px);
+}
+.new-year-big .new-year-card { padding: 0 10px 0 20px; }
+.new-year-big .new-year-text { font-size: var(--rc-font-size-celebration-text); }
+.new-year-big .new-year-leaf { font-size: calc(var(--rc-font-size-celebration-text) * 1.4); }
+.new-year-big:not([data-phase="minutes"]) .new-year-leaf { font-size: calc(var(--rc-font-size-celebration-name) * 1.4); }
+
+/* The XP notification has the same place on a phone. */
+@media (width <= 991px) {
+    body:has(.new-year) .xp-notification {
+        top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 72px);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .new-year-card { animation: new-year-lay 0.35s steps(4); }
+    .new-year[data-phase="greeting"] .new-year-leaf { animation: new-year-turn 0.35s steps(4); }
+}
+
+/* Laid on the table from above. */
+@keyframes new-year-lay {
+    from { transform: translateY(calc(-100% - var(--top))) rotate(-6deg); }
+}
+
+@keyframes new-year-turn {
+    from { transform: translateY(-14px) rotate(-14deg); }
+}

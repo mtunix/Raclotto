@@ -21,14 +21,16 @@ class PermissionsTest(unittest.TestCase):
         self.assertFalse(Permissions(BEN).may_manage_session(orphan))
         self.assertTrue(Permissions(ANA).may_manage_session(orphan))
 
-    def test_only_whoever_manages_a_session_rolls_for_its_members_and_seats_guests(self):
+    def test_only_whoever_manages_a_session_rolls_for_its_members_seats_guests_and_runs_bingo(self):
         session = RaclottoSession(created_by_user_id=BEN.id)
         member = User(id=4, is_admin=False)
 
         for host in (BEN, ANA):
             Permissions(host).roll_round(session)
             Permissions(host).seat_guest(session)
-        for check in (Permissions(member).roll_round, Permissions(member).seat_guest):
+            Permissions(host).run_bingo(session)
+        permissions = Permissions(member)
+        for check in (permissions.roll_round, permissions.seat_guest, permissions.run_bingo):
             with self.assertRaises(Forbidden):
                 check(session)
 

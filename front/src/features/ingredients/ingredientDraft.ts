@@ -177,7 +177,7 @@ export function useIngredientDraft(open: boolean, ingredient: IngredientForUserD
     }
   }
 
-  const nameMissing = draft.name === "";
+  const nameMissing = draft.name.trim() === "";
   // One category at most, so the only problem left is none.
   const categoryMissing = categoryProblem(categoryFlags(draft.category)) !== null;
 

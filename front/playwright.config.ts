@@ -9,6 +9,9 @@ process.env.E2E_RUN_DIR ??= mkdtempSync(path.join(tmpdir(), "raclotto-e2e-"));
 process.env.E2E_ADMIN_PASSWORD ??= randomBytes(18).toString("base64url");
 const runDir = process.env.E2E_RUN_DIR;
 const port = Number(process.env.E2E_PORT ?? 8091);
+// Where it is noon now ("Etc/GMT+5" is five hours behind): New Year's countdown is never on whatever day this runs.
+const hoursPastNoon = new Date().getUTCHours() - 12;
+const noon = `Etc/GMT${hoursPastNoon < 0 ? "" : "+"}${hoursPastNoon}`;
 
 export default defineConfig({
   testDir: "e2e",
@@ -22,6 +25,7 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL: `http://127.0.0.1:${port}`,
+    timezoneId: noon,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     // E2E_CHANNEL=chrome runs the installed Google Chrome instead of Playwright's own Chromium.
@@ -35,9 +39,9 @@ export default defineConfig({
       dependencies: ["setup"],
     },
   ],
-  // The production server and build, as they ship; never a running dev server and its database.
+  // The production server and build, as they ship but for the achievements of single days; never a running dev server and its database.
   webServer: {
-    command: "npm run build:static && cd .. && venv/bin/python -m back.src.main",
+    command: "npm run build:static && cd .. && venv/bin/python -m back.test.e2e_server",
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: false,
     timeout: 180_000,

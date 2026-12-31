@@ -1,13 +1,12 @@
-from sqlalchemy import func
-
 from back.src.driver.database import db
 from back.src.entity.ingredient import Ingredient
 from back.src.interactor.achievement_evaluator import AchievementEvaluator, History
 from back.src.interactor.facts import Fact, IngredientAdded
+from back.src.interactor.ingredient_names import same_name
 
 
 class ConnoisseurEvaluator(AchievementEvaluator):
-    """ "Connoisseur": add an ingredient whose name (ignoring case and whitespace) no session has yet."""
+    """ "Connoisseur": add an ingredient whose name (``same_name``) no session has yet."""
 
     reacts_to = (IngredientAdded,)
 
@@ -21,13 +20,8 @@ class ConnoisseurEvaluator(AchievementEvaluator):
 
     @staticmethod
     def _is_name_new(ingredient: Ingredient) -> bool:
-        if not ingredient.name or not ingredient.name.strip():
+        name = same_name(ingredient.name)
+        if not name:
             return False
-        normalized = ingredient.name.lower().strip()
-        clash = (
-            db.session.query(Ingredient.id)
-            .filter(func.lower(func.trim(Ingredient.name)) == normalized)
-            .filter(Ingredient.id != ingredient.id)
-            .first()
-        )
-        return clash is None
+        others = db.session.query(Ingredient.name).filter(Ingredient.id != ingredient.id).distinct()
+        return all(same_name(other) != name for (other,) in others)

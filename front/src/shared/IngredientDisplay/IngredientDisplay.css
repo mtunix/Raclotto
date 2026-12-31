@@ -161,6 +161,11 @@
     align-items: center;
     gap: 10px;
     color: var(--ant-color-text);
+    overflow-wrap: anywhere;
+}
+
+.ingredient-card-header > span:last-child {
+    min-width: 0;
 }
 
 .ingredient-card-header-tagged {

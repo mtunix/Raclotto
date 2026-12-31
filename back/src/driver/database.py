@@ -22,7 +22,7 @@ from typing import Any
 
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
-from sqlalchemy import Connection, Engine, event
+from sqlalchemy import Connection, Engine, event, text
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase
 
@@ -31,8 +31,10 @@ from .revision import revision
 logger = logging.getLogger(__name__)
 
 BUSY_TIMEOUT_SECONDS = 30
-# At the start, when nothing else should have the database open; not worth waiting longer for.
-_CHECKPOINT_SECONDS = 5
+# For each step of the wipe at the start, when nothing else should have the database open; not worth waiting longer.
+_WIPE_SECONDS = 5
+# SQLite's `user_version`, which nothing else here uses: 1 while the file holds what a rebuild has yet to drop.
+_REBUILD_DUE = 1
 # The execution option that marks a connection's transaction as one that only reads.
 _READS_ONLY = "raclotto_reads_only"
 
@@ -112,18 +114,42 @@ def commit_before_slow_work() -> None:
     db.session.commit()
 
 
-def empty_wal() -> bool:
-    """Move what is in the WAL file into the database and empty it, outside a transaction; whether that worked.
+def leave_no_trace() -> None:
+    """Have `wipe_traces` drop what the session's transaction replaces or deletes, even if only at a later start.
 
-    Until then the file holds what was written before, also by a process that was killed.
+    Takes the write lock, like any other write.
+    """
+    # Overwrites most of it at once, should the rebuild fail; the odd page of a long value stays.
+    db.session.execute(text("PRAGMA secure_delete = ON"))
+    db.session.execute(text(f"PRAGMA user_version = {_REBUILD_DUE}"))
+
+
+def wipe_traces() -> bool:
+    """Rebuild the file if `leave_no_trace` asked for it and empty the WAL, outside a transaction; whether that worked.
+
+    Until then both can hold what was replaced, the WAL also what a process that was killed had written.
     """
     url = db.engine.url
     if not is_sqlite_file(url) or url.database is None:
         return True
     try:
-        with closing(sqlite3.connect(url.database, timeout=_CHECKPOINT_SECONDS)) as connection:
+        with closing(sqlite3.connect(url.database, timeout=_WIPE_SECONDS)) as connection:
+            rebuilt = _rebuild_if_due(connection)
+            # Also after a rebuild that failed: what it wrote to the WAL can fill the disk.
             busy, *_ = connection.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
     except sqlite3.Error as error:
         logger.warning("Can't empty the WAL file: %s", error)
         return False
-    return not busy
+    return rebuilt and not busy
+
+
+def _rebuild_if_due(connection: sqlite3.Connection) -> bool:
+    if connection.execute("PRAGMA user_version").fetchone()[0] != _REBUILD_DUE:
+        return True
+    try:
+        connection.execute("VACUUM")
+        connection.execute("PRAGMA user_version = 0")
+    except sqlite3.Error as error:
+        logger.warning("Can't rebuild the database: %s", error)
+        return False
+    return True

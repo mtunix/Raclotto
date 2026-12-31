@@ -240,6 +240,33 @@ Code: `PreparationType` (`session_id` null for defaults), `PrepTypeDto`, `rolled
 How much cheese goes on a pan, 0 to 9, set only when the roll rolls it; rolling it raises the XP.
 Code: `cheese_level`, `rolled_cheese`. UI: "Roll Cheese", "Cheese Level".
 
+## Bingo
+
+**Bingo game**:
+A game beside the rolls, at most one a session, started by whoever manages it. Everybody has a card, and every rolled pan
+marks its ingredients on all of them. The first full line wins, and the game goes on for the others. A new game replaces
+the old one, a closed session keeps its last, and its recap names who won it.
+Code: `Bingo`, `BingoGame`, `startBingo`, `getBingo`, `BingoDto`; `useHeldBingo`, `useBingo`. UI: "Bingo".
+_Avoid_: round (that is a roll for the table)
+
+**Bingo card**:
+One player's 24 labels around a free centre, five by five, dealt at the start, with the first roll or on request. It wins with its first
+full line of five: across, down or diagonally. All cards that get there with the same pan win together.
+Code: `BingoCard`, `BingoCardDto`, `takeBingoCard`, `listBingoCards`.
+
+**Label**:
+An ingredient name on bingo cards, frozen when the game starts: one that a member's diet allows and a roll could draw then. One no roll
+can draw any more is shown as run out.
+Code: `StoredLabel`, `Cell.ran_out`.
+
+**Mark**:
+What a rolled pan leaves on a label, on every card dealt before it. It belongs to the game and stays, whatever becomes of the pan.
+Code: `BingoGame.marked`, `BingoCellDto.marked`. UI: "stamped".
+
+**Turn**:
+A rolled pan of the bingo game, counted from its start.
+Code: `BingoGame.turn`, `BingoCard.dealt_turn`, `won_turn`. UI: "pan".
+
 ## Ratings and progress
 
 **Rating**:
@@ -284,6 +311,12 @@ Only on a wide screen or in fullscreen, and only for pans rolled while the dashb
 waits until the phones have played the roll.
 Code: `celebrations`, `usePanCelebration`, `PanCelebration`, `useHeldBack`.
 
+**New Year**:
+The countdown to midnight and the greeting after it, over the pages of an active session: the last ten seconds, and the last
+fifteen minutes on the big screen, which is the dashboard in fullscreen or on a wide screen unless it shows all time. Midnight
+is the one of the device's time zone, by the server's clock. Hidden once, it stays away on that device until the next one.
+Code: `newYearAt`, `NewYear`.
+
 **Reward**:
 What a roll earned its roller: XP before and after, the previous, current and next level, and
 whether they leveled up.
@@ -299,8 +332,8 @@ and description from the translations, by key; the stored `title` only names the
 
 **Fact**:
 Something that happened in a session, reported to achievements and events: a pan rolled, a pan
-rated, a pan deleted, an ingredient added, the catalog changed, the session opened, closed or deleted.
-Code: `PanRolled`, `PanRated`, `PanDeleted`, `IngredientAdded`, `CatalogChanged`, `SessionOpened`,
+rated, a pan deleted, a bingo won, an ingredient added, the catalog changed, the session opened, closed or deleted.
+Code: `PanRolled`, `PanRated`, `PanDeleted`, `BingoWon`, `IngredientAdded`, `CatalogChanged`, `SessionOpened`,
 `SessionClosed`, `SessionDeleted`
 (`facts.py`).
 _Avoid_: event (that is the session event below), trigger
@@ -319,7 +352,7 @@ An achievement its holder loses again when the evaluator no longer finds it earn
 An announcement to a session's table that fires on a fact; each user can dismiss it for themselves.
 Most only announce something; a golden pan and a cheese strike last (`LASTING_EVENT_TYPES`), until someone
 rolls the pan or the time is up, or until the type is switched off.
-A trade, a strike, a round and twin pans end by the clock (`ends_at`), the last two once they are no news any more.
+A trade, a strike, a round, a bingo and twin pans end by the clock (`ends_at`), the last three once they are no news any more.
 What it says beside its message depends on its type; one the app no longer knows is told as `unknown`.
 Code: `Event`, `EventDto`, `EventType`, `Events`, `event_data.py`, `eventKinds.tsx`.
 _Avoid_: notification
@@ -337,7 +370,7 @@ session's fifth pan on. Each stays in its place of a party.
 Code: `ChanceEvaluator`.
 
 **Surprise**:
-Any event of a type an evaluator fires, unlike what another module announces (a round, a label warning). After one the
+Any event of a type an evaluator fires, unlike what another module announces (a round, a bingo, a label warning). After one the
 table has a pause of 8 minutes; then the next comes with one of the following rolls, likelier the longer it has been
 quiet, and the lot says of which type. Two don't wait for it: a session's first ingredient of the hour and a twin pan.
 Code: `Events.record`, `PAUSE`, `EventEvaluator.waits`, `weight`.

@@ -64,6 +64,7 @@ class CheckScriptTest(unittest.TestCase):
             ("front/src/lib/api/orvalMutator.ts", {"contract", "tsc", "eslint", "vitest", "build"}),
             ("front/src/lib/api/transport.ts", {"tsc", "eslint", "vitest", "build"}),
             ("front/scripts/anything.sh", set()),
+            ("back/test/e2e_server.py", {"ruff", "format", "mypy", "backend", "e2e"}),
             (".gitignore", {"ruff", "format"}),
         ):
             with self.subTest(file=file):

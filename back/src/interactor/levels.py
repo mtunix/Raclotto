@@ -108,7 +108,7 @@ def _xp_for(pan: Pan) -> int:
     One combination multiplier applies, the highest: wildcard with spicy (spice ≥ 2) 1.7, wildcard
     1.5, spicy with sweet 1.25. A rolled preparation type adds ×1.1, rolled cheese ×1.2. The
     ingredient of the hour adds a flat bonus on top, and a golden pan doubles it all. A hand-picked
-    pan earns nothing.
+    pan earns nothing. Multipliers count in hundredths: as floats, 1.5 × 1.2 is less than 1.8.
     """
     count = len(pan.ingredients)
     if count == 0 or pan.hand_picked:
@@ -128,18 +128,16 @@ def _xp_for(pan: Pan) -> int:
     spicy = any(int(i.spicy) >= 2 for i in pan.ingredients)
     sweet = any(bool(i.sweet) for i in pan.ingredients)
     if spicy and wildcard:
-        multiplier = 1.7
+        multiplier = 170
     elif wildcard:
-        multiplier = 1.5
+        multiplier = 150
     elif spicy and sweet:
-        multiplier = 1.25
+        multiplier = 125
     else:
-        multiplier = 1.0
-    if pan.rolled_preparation_type:
-        multiplier *= 1.1
-    if pan.rolled_cheese:
-        multiplier *= 1.2
+        multiplier = 100
+    preparation = 110 if pan.rolled_preparation_type else 100
+    cheese = 120 if pan.rolled_cheese else 100
 
     bonus = INGREDIENT_OF_THE_HOUR_BONUS if pan.ingredient_of_the_hour else 0
-    xp = int((count * per_ingredient + 10) * multiplier) + bonus
+    xp = (count * per_ingredient + 10) * multiplier * preparation * cheese // 100**3 + bonus
     return xp * GOLDEN_PAN_FACTOR if pan.golden else xp

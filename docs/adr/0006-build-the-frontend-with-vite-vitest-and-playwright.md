@@ -1,6 +1,7 @@
 # Build the frontend with Vite, Vitest and Playwright
 
-- Status: accepted
+- Status: accepted; since 2026-12-31 the end-to-end tests start `back.src.main` through `back/test/e2e_server.py`, which
+  first takes out the achievements of single days
 - Date: 2026-11-19 (`d4c26e4` Move the frontend to Vite, Vitest and Playwright)
 
 ## Context

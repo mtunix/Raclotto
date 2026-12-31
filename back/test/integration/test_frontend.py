@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from flask import Response
 from flask.globals import app_ctx
 
 from back.src.driver.app import App
@@ -76,6 +77,70 @@ class FrontendTest(unittest.TestCase):
                 response = self.get(path)
                 self.assertEqual(response.status_code, 404)
                 self.assertEqual(response.json["errors"][0]["code"], "api_error_code.endpoint_not_found")
+
+    def test_a_page_loads_only_from_its_own_server_and_nobody_frames_it(self):
+        policy = dict(part.split(" ", 1) for part in self.get("/").headers["Content-Security-Policy"].split("; "))
+
+        self.assertEqual(
+            policy,
+            {
+                "default-src": "'self'",
+                "script-src": "'self'",
+                "style-src": "'self' 'unsafe-inline'",
+                "img-src": "'self' data: blob:",
+                "connect-src": "'self'",
+                "object-src": "'none'",
+                "base-uri": "'none'",
+                "form-action": "'self'",
+                "frame-ancestors": "'none'",
+            },
+        )
+
+    def test_every_answer_has_the_security_headers(self):
+        etag = self.get("/robots.txt").headers["ETag"]
+        client = self.app.test_client()
+        for path, sent, status in (
+            ("/", {}, 200),
+            ("/assets/index-1a2b3c4d.js", {}, 200),
+            ("/robots.txt", {"If-None-Match": etag}, 304),
+            ("/robots.txt", {"Range": "bytes=9999-"}, 416),
+            ("/assets/index-older.js", {}, 404),
+            ("/api/health", {}, 200),
+            ("/api/health", {"Accept": "text/html"}, 406),
+            ("/api/no-such-endpoint", {}, 404),
+            ("/api/auth/me", {}, 401),
+        ):
+            with self.subTest(path=path, status=status):
+                response = client.get(path, headers=sent)
+                self.addCleanup(response.close)
+                self.assertEqual(response.status_code, status)
+                self.assert_protected(response)
+        self.assert_protected(client.post("/"))
+
+    def test_an_answer_that_fails_on_its_way_out_has_them_too(self):
+        broken = App("raclotto-broken-test", db, ConfigTest, frontend_folder=Path(self.directory.name))
+        app_ctx.pop()
+
+        def fail(_: object) -> Response:
+            raise RuntimeError("on the way out")
+
+        # Before the last one, so it runs right after it: whichever other hook fails, the headers are set by then.
+        broken.after_request_funcs[None].insert(-1, fail)
+        broken.config["PROPAGATE_EXCEPTIONS"] = False
+
+        with self.assertLogs(broken.logger, "ERROR"):
+            response = broken.test_client().get("/")
+        self.addCleanup(response.close)
+
+        self.assertEqual(response.status_code, 500)
+        self.assert_protected(response)
+
+    def assert_protected(self, response) -> None:
+        self.assertIn("frame-ancestors 'none'", response.headers["Content-Security-Policy"])
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["Referrer-Policy"], "no-referrer")
+        # The profile picture is taken with the camera.
+        self.assertEqual(response.headers["Permissions-Policy"], "camera=(self), microphone=(), geolocation=()")
 
     def test_paths_outside_the_build_are_not_served(self):
         response = self.get("/../../etc/passwd")

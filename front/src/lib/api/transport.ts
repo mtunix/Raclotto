@@ -41,7 +41,7 @@ export interface Transport {
   ): Promise<unknown>;
 }
 
-/** What a request rejects with when the backend answers 401; the auth state is cleared by then. */
+/** What a request rejects with when the backend answers 401; the auth state is cleared by then, if its token was the reason. */
 export class UnauthorizedError extends Error {
   readonly status = 401;
 
@@ -51,24 +51,30 @@ export class UnauthorizedError extends Error {
   }
 }
 
-/** Where the transport gets the bearer token and what it does on a 401; AuthSlice registers these. */
+/** Where the transport gets the bearer token and what it does when that gets a 401; AuthSlice registers these. */
 export interface AuthHooks {
   token(): string | null;
+  /** The id of the signed-in user, once known. */
+  userId(): number | null;
   onUnauthorized(): void;
 }
 
-let auth: AuthHooks = { token: () => null, onUnauthorized: () => {} };
+let auth: AuthHooks = { token: () => null, userId: () => null, onUnauthorized: () => {} };
 
 /** Install the auth hooks; the transport can't import the auth store, which imports generated code. */
 export function setAuthHooks(hooks: AuthHooks): void {
   auth = hooks;
 }
 
+/** The id of the user requests are made for; null while nobody is signed in. */
+export function signedInUser(): number | null {
+  return auth.userId();
+}
+
 export const API_BASE = "/api";
 const CONTENT_TYPE = "application/json";
 
-function headers(): Record<string, string> {
-  const token = auth.token();
+function headers(token: string | null): Record<string, string> {
   const result: Record<string, string> = {
     "Content-Type": CONTENT_TYPE,
     Accept: CONTENT_TYPE,
@@ -104,9 +110,10 @@ function dropEmpty(
   return result;
 }
 
-/** Production adapter: axios, JSON headers, bearer token, 401 → logout. */
+/** Production adapter: axios, JSON headers, bearer token, 401 for that token → logout. */
 export const axiosTransport: Transport = {
   async request(method, path, options = {}) {
+    const token = auth.token();
     try {
       const response = await axios.request<unknown>({
         method,
@@ -116,14 +123,15 @@ export const axiosTransport: Transport = {
         // Repeat keys for arrays (`tags=a&tags=b`), which is what Flask's `getlist` reads.
         paramsSerializer: { indexes: null },
         data: options.body,
-        headers: headers(),
+        headers: headers(token),
       });
       learnServerTime(response.headers.date);
       return response.data === "" ? undefined : response.data;
     } catch (error: unknown) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
+        // A wrong password signs nobody out, nor does a late answer whoever signed in since.
         // Clear auth state; the redirect is handled by ProtectedRoute
-        auth.onUnauthorized();
+        if (token !== null && token === auth.token()) auth.onUnauthorized();
         throw new UnauthorizedError();
       }
       if (!options.signal?.aborted) console.error("Error:", error);

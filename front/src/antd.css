@@ -13,3 +13,37 @@
         --notification-top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 156px) !important;
     }
 }
+
+/* The last seconds of the year come first (shared/NewYear). */
+body:has(.new-year) .ant-message {
+    /* stylelint-disable-next-line declaration-no-important -- over antd's inline style */
+    --notification-top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 76px) !important;
+}
+
+body:has(.new-year-big) .ant-message {
+    /* stylelint-disable-next-line declaration-no-important -- over antd's inline style */
+    --notification-top: calc(var(--rc-app-bar-height) + clamp(84px, 17vh, 168px) + 24px) !important;
+}
+
+@media (width <= 991px) {
+    body:has(.new-year):has(.xp-notification) .ant-message {
+        /* stylelint-disable-next-line declaration-no-important -- over antd's inline style */
+        --notification-top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 224px) !important;
+    }
+}
+
+/* A dialog has its title and close button at the top, so the countdown goes to the bottom while one is open. */
+body:has(.ant-modal-wrap:not([style*="display: none"])) .new-year {
+    --new-year-top: calc(100dvh - var(--new-year-height, 60px) - 12px - env(safe-area-inset-bottom));
+}
+
+/* It lies over a tall dialog there, whose last button can be scrolled out from under it. The room is the dialog's own:
+   antd moves one that isn't centered down by `top`, over any padding of the wrap. */
+body:has(.new-year) .ant-modal {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+
+/* On the big screen enough for its last seconds from the start, so that the dialog doesn't move again for them. */
+body:has(.new-year-big) .ant-modal {
+    padding-bottom: calc(clamp(84px, 17vh, 168px) + 20px);
+}
