@@ -13,6 +13,10 @@ const port = Number(process.env.E2E_PORT ?? 8091);
 const hoursPastNoon = new Date().getUTCHours() - 12;
 const noon = `Etc/GMT${hoursPastNoon < 0 ? "" : "+"}${hoursPastNoon}`;
 
+const signedIn = { ...devices["Desktop Chrome"], storageState: path.join(runDir, "admin.json") };
+// Any test that writes makes every poll's answer new, and this one waits for a poll that finds nothing new (ADR 0013).
+const ALONE = /revalidation\.spec\.ts/;
+
 export default defineConfig({
   testDir: "e2e",
   outputDir: path.join(runDir, "results"),
@@ -32,12 +36,10 @@ export default defineConfig({
     channel: process.env.E2E_CHANNEL,
   },
   projects: [
-    { name: "setup", testMatch: /auth\.setup\.ts/ },
-    {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"], storageState: path.join(runDir, "admin.json") },
-      dependencies: ["setup"],
-    },
+    { name: "setup", testMatch: /auth\.setup\.ts/, teardown: "alone" },
+    { name: "chromium", testIgnore: ALONE, use: signedIn, dependencies: ["setup"] },
+    // As a teardown it runs after all others, also when one of them failed.
+    { name: "alone", testMatch: ALONE, use: signedIn },
   ],
   // The production server and build, as they ship but for the achievements of single days; never a running dev server and its database.
   webServer: {
