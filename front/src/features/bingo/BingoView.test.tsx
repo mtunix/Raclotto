@@ -192,6 +192,19 @@ it("prints everybody's card by name, without the marks", async () => {
     expect(document.querySelector(".bingo-print")).toBeNull();
 });
 
+it("prints again though the browser never said that it was done", async () => {
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
+    fake.on("GET", "/bingo/cards", bingoCards);
+    open();
+
+    const button = await screen.findByRole("button", { name: /bingo\.print/ });
+    fireEvent.click(button);
+    await waitFor(() => expect(print).toHaveBeenCalledOnce());
+    fireEvent.click(button);
+    await waitFor(() => expect(print).toHaveBeenCalledTimes(2));
+    expect(document.querySelectorAll(".bingo-print")).toHaveLength(1);
+});
+
 describe("a pan that is still being played", () => {
     // A game one pan old, in which the next one marks a name, completes a line and wins.
     const before: BingoDto = {

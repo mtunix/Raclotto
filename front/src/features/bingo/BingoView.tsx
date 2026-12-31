@@ -131,16 +131,23 @@ function NoCard({ sessionKey }: { sessionKey: string }) {
 function PrintButton({ sessionKey }: { sessionKey: string }) {
     const { t } = useTranslation();
     const { pending, run } = useChange();
-    const [cards, setCards] = useState<NamedBingoCardDto[]>();
+    const [sheet, setSheet] = useState<{ cards: NamedBingoCardDto[]; tap: number }>();
 
     function print() {
-        void run(() => listBingoCards({ session_key: sessionKey }).then(setCards), { failed: t("bingo.printFailed") });
+        void run(
+            () =>
+                listBingoCards({ session_key: sessionKey }).then((cards) =>
+                    setSheet((last) => ({ cards, tap: (last?.tap ?? 0) + 1 })),
+                ),
+            { failed: t("bingo.printFailed") },
+        );
     }
 
     return (
         <>
             <Button icon={<PrinterOutlined />} loading={pending} onClick={print}>{t("bingo.print")}</Button>
-            {cards && <BingoPrint cards={cards} onPrinted={() => setCards(undefined)} />}
+            {/* A new one for each tap: not every browser says that it is done with the last. */}
+            {sheet && <BingoPrint key={sheet.tap} cards={sheet.cards} onPrinted={() => setSheet(undefined)} />}
         </>
     );
 }
