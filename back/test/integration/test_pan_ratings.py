@@ -1,11 +1,11 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from back.src.driver.database import db
 from back.src.entity.pan import Pan
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.interactor.achievements import AchievementChanges, Achievements
-from back.src.interactor.facts import Fact, PanRated
+from back.src.interactor.facts import BingoWon, Fact, PanRated
 from back.src.interactor.pan_ratings import PanRatings, RatingNotFound
 from back.src.interactor.sessions import ClosedSessionError, Sessions
 from back.test.support import AppTest
@@ -16,13 +16,13 @@ class Recording(Achievements):
         super().__init__()
         self.facts: list[Fact] = []
 
-    def record(self, fact: Fact) -> AchievementChanges:
+    def record(self, fact: Fact, wins: Sequence[BingoWon] = ()) -> AchievementChanges:
         self.facts.append(fact)
-        return super().record(fact)
+        return super().record(fact, wins)
 
 
 class Exploding(Achievements):
-    def record(self, fact: Fact) -> AchievementChanges:
+    def record(self, fact: Fact, wins: Sequence[BingoWon] = ()) -> AchievementChanges:
         raise RuntimeError("boom")
 
 

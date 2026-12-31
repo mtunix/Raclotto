@@ -25,7 +25,6 @@ from back.src.dto.pan import (
 )
 from back.src.dto.session import SessionKeyQuery
 from back.src.entity.pan import Pan
-from back.src.interactor.achievements import Achievements
 from back.src.interactor.pan_history import PanFilter, PanHistory
 from back.src.interactor.pan_photos import PanPhotos, PhotoRefused
 from back.src.interactor.pan_roll import PanRoll, RollError, RollOptions
@@ -78,9 +77,7 @@ class PanApi(BaseApi):
 
     def _roll(self, query: RollQuery, body: RollOnceBody, options: RollOptions) -> RollOutcomeDto:
         user = get_current_user()
-        # Everybody may win at bingo with one pan: what judged the roll then serves the winners too.
-        pan_roll = PanRoll(achievements=Achievements(one_transaction=True))
-        return RollOutcomeDto.of(pan_roll.roll(user, query.session_key, options, body.roll_id), user)
+        return RollOutcomeDto.of(PanRoll().roll(user, query.session_key, options, body.roll_id), user)
 
     def _pan(self, pan_id: int) -> Pan:
         return found(self.repository.by_id(pan_id), "Pan")

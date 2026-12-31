@@ -219,14 +219,15 @@ class PanRoll:
         rolled = PanRolled(pan=pan, user=user, session=session)
         events = self._events.record(rolled)
         bingo = self._bingo.count(session, user, pan)
-        achievements = self._achievements.record(rolled).unlocked_for(user.id)
-        if bingo is not None:
-            events = [*events, bingo.event]
-            for winner in bingo.winners:
-                changes = self._achievements.record(BingoWon(winner=winner, session=session))
-                achievements += changes.unlocked_for(user.id)
+        wins = [BingoWon(winner=winner, session=session) for winner in bingo.winners] if bingo is not None else []
+        changes = self._achievements.record(rolled, wins)
 
-        return RollOutcome(pan=pan, reward=reward, achievements=achievements, events=events)
+        return RollOutcome(
+            pan=pan,
+            reward=reward,
+            achievements=changes.unlocked_for(user.id),
+            events=[*events, bingo.event] if bingo is not None else events,
+        )
 
     def _cheese_on_strike(self, session: RaclottoSession) -> bool:
         return self._cheese_strike.on(session) and self._events.enabled(session, CHEESE_STRIKE)

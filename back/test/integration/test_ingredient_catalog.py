@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime, timedelta
 
 from back.src.driver.clock import use_timezone
@@ -9,7 +9,7 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.achievements import AchievementChanges, Achievements
 from back.src.interactor.diet import SUBSTANCES, CheckRefused, Diet
-from back.src.interactor.facts import CatalogChanged, Fact, IngredientAdded
+from back.src.interactor.facts import BingoWon, CatalogChanged, Fact, IngredientAdded
 from back.src.interactor.ingredient_catalog import (
     AvailableCounts,
     CatalogError,
@@ -28,9 +28,9 @@ class Recording(Achievements):
         super().__init__()
         self.facts: list[Fact] = []
 
-    def record(self, fact: Fact) -> AchievementChanges:
+    def record(self, fact: Fact, wins: Sequence[BingoWon] = ()) -> AchievementChanges:
         self.facts.append(fact)
-        return super().record(fact)
+        return super().record(fact, wins)
 
 
 def held(user: User) -> set[str | None]:

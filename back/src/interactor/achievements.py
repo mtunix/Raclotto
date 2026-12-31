@@ -1,15 +1,17 @@
 """Achievements: tell the module what happened, get back what changed.
 
     changes = Achievements().record(PanRolled(pan, user, session))
+    changes = Achievements().record(PanRolled(pan, user, session), [BingoWon(user, session)])
     changes.unlocked_for(user.id)  # -> [Achievement, ...]
 
 Which evaluators react to which fact, whom they judge, whether an
 achievement can be lost again, how progress is stored and the history each
-subject is judged by all live behind ``record``. ``record`` flushes; the endpoint
+subject is judged by all live behind ``record``. What a roll won at bingo comes along
+with it, and is judged by what was loaded for the roll. ``record`` flushes; the endpoint
 commits the request's transaction (ADR 0008).
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
@@ -114,23 +116,31 @@ class Achievements:
         self._sessions = SessionRepository()
         self._progress = UserAchievementProgressRepository()
 
-    def record(self, fact: Fact) -> AchievementChanges:
-        """Judge every achievement that reacts to ``fact``; unlock, revoke and store progress."""
+    def record(self, fact: Fact, wins: Sequence[BingoWon] = ()) -> AchievementChanges:
+        """Judge every achievement that reacts to ``fact`` or to a win it brought; unlock, revoke and store progress."""
         db.session.flush()
         if self._tables and isinstance(fact, PanRolled):
             self._add(fact.pan)
-        elif self._tables and isinstance(fact, BingoWon):
-            self._add_win(fact)
         else:
             # Relationship collections loaded earlier in the request (pan.ratings,
             # user.achievements, ...) may predate the fact; reload them.
             db.session.expire_all()
             self._histories, self._tables = {}, {}
-        histories, tables = self._histories, self._tables
-
         changes = AchievementChanges()
         judged: dict[tuple[int, int], float] = {}
+        self._judge(fact, changes, judged)
+        for win in wins:
+            self._add_win(win)
+            self._judge(win, changes, judged)
 
+        if not self._keeps_loaded:
+            self._histories, self._tables = {}, {}
+        self._progress.store(judged)
+        db.session.flush()
+        return changes
+
+    def _judge(self, fact: Fact, changes: AchievementChanges, judged: dict[tuple[int, int], float]) -> None:
+        histories, tables = self._histories, self._tables
         for achievement in self._achievements.all():
             evaluator = self._evaluator(achievement)
             if evaluator is None or not isinstance(fact, evaluator.reacts_to):
@@ -155,12 +165,6 @@ class Achievements:
                     subject.achievements.remove(achievement)
                     changes.revoked.append((subject.id, achievement))
                 judged[subject.id, achievement.id] = progress
-
-        if not self._keeps_loaded:
-            self._histories, self._tables = {}, {}
-        self._progress.store(judged)
-        db.session.flush()
-        return changes
 
     def _add(self, pan: Pan) -> None:
         """The newest pan, to what is loaded already."""
