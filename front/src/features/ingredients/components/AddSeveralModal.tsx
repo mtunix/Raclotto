@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Alert, Button, Modal, Segmented } from "antd";
 import { useTranslation } from "react-i18next";
 import type { ImportedIngredient, IngredientForUserDto, IngredientType } from "../../../api/generated/model";
-import { useAddSeveral } from "../addSeveral";
+import { type AddBlock, type AddNotice, useAddSeveral } from "../addSeveral";
 import { ingredientsNamed, isChosen, MAX_LISTED, readNameList, withoutTicks } from "../nameList";
 import { starterGroups, starterIngredient, type StarterKey } from "../starterList";
 import { NameListForm, type NameListDraft } from "./NameListForm";
@@ -20,6 +20,24 @@ interface AddSeveralModalProps {
     type: IngredientType;
     onClose: () => void;
     onReview: () => void;
+}
+
+const NOTICES = {
+    changed: "kitchen.changedMeanwhile",
+    unclear: "kitchen.maybeArrived",
+} as const satisfies Record<AddNotice, string>;
+
+const BLOCKS = {
+    reloading: ["kitchen.reloading"],
+    noAnswer: ["kitchen.reloading", "kitchen.reloadNoAnswer"],
+    failing: ["kitchen.reloading", "kitchen.reloadFailing"],
+    refused: ["kitchen.reloadRefused"],
+} as const satisfies Record<AddBlock, readonly string[]>;
+
+/** What happened, then what the user waits for or what the kitchen fetched since means for their list. */
+function said(notice: AddNotice | null, block: AddBlock | null) {
+    const waiting = block ? BLOCKS[block] : notice && notice !== "changed" ? (["kitchen.notTwice"] as const) : [];
+    return notice ? [NOTICES[notice], ...waiting] : waiting;
 }
 
 /**
@@ -42,12 +60,12 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
         if (source === "suggestions") return startersFor(kitchen).map((starter) => starterIngredient(starter, t(`starter.${starter.key}`)));
         return draft.category === null ? [] : ingredientsNamed(namesFor(kitchen), draft.type, draft.category);
     };
-    const { add, added, notice, stale, pending } = useAddSeveral(sessionKey, ingredients, choose, () =>
+    const { add, added, notice, block, pending } = useAddSeveral(sessionKey, ingredients, choose, () =>
         setDraft((before) => ({ ...before, choices: withoutTicks(before.choices) })),
     );
 
     const count = source === "suggestions" ? startersFor(ingredients).length : namesFor(ingredients).length;
-    const ready = count > 0 && !stale && (source === "suggestions" || (draft.category !== null && listed.length <= MAX_LISTED));
+    const ready = count > 0 && !block && (source === "suggestions" || (draft.category !== null && listed.length <= MAX_LISTED));
     // What a tap beside the dialog or Escape would throw away.
     const untouched = picked.size === 0 && draft.text.trim() === "";
 
@@ -67,19 +85,8 @@ export function AddSeveralModal({ ingredients, sessionKey, source: initialSource
         <>
             {/* Beside the button it is about, and so in view however far the list is scrolled. */}
             <div role="status" id={statusId} className="add-several-status">
-                {(notice ?? stale) && (
-                    <Alert
-                        type="warning"
-                        showIcon
-                        role="presentation"
-                        title={
-                            <>
-                                {notice === "changed" && t("kitchen.changedMeanwhile")}
-                                {notice === "unclear" && t("kitchen.maybeArrived")} {stale && t("kitchen.reloading")}
-                                {notice === "unclear" && !stale && t("kitchen.notTwice")}
-                            </>
-                        }
-                    />
+                {(notice ?? block) && (
+                    <Alert type="warning" showIcon role="presentation" title={said(notice, block).map((key) => t(key)).join(" ")} />
                 )}
             </div>
             <Button onClick={onClose}>{t("common.cancel")}</Button>

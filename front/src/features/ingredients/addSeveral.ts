@@ -1,7 +1,7 @@
 /**
  * Sends many ingredients in one request, so that all of them arrive or none, and none twice.
  *
- *     const { add, added, notice, stale, pending } = useAddSeveral(sessionKey, kitchen, choose, onUnclear)
+ *     const { add, added, notice, block, pending } = useAddSeveral(sessionKey, kitchen, choose, onUnclear)
  *
  * The backend takes a second ingredient of the same name, so what is sent is always chosen against the kitchen as it is
  * at that moment: it is fetched when the dialog opens and right before sending. Someone else may have filled it, and an
@@ -19,13 +19,28 @@ import { ingredientCatalog } from "./ingredientCatalog";
 /** `changed`: nothing was sent, since the kitchen has some of it by now; `unclear`: it may have arrived. */
 export type AddNotice = "changed" | "unclear";
 
+/**
+ * Why nothing can be sent yet. `reloading`: the kitchen is fetched again. That goes on by itself when no answer comes
+ * (`noAnswer`) or the server fails (`failing`), but not when it refuses (`refused`).
+ */
+export type AddBlock = "reloading" | "noAnswer" | "failing" | "refused";
+
 export const RETRY_MS = 3000;
 
 const namesOf = (ingredients: ImportedIngredient[]) => JSON.stringify(ingredients.map(({ name }) => name));
 
+function whyNotFetched(error: unknown): AddBlock {
+  const status = failedStatus(error);
+  if (status === undefined) return "noAnswer";
+  return status >= 500 ? "failing" : "refused";
+}
+
+/** Whether what was sent may have arrived. A refusal is an answer; a proxy's error says as little about it as none at all. */
+const mayHaveArrived = (error: unknown) => whyNotFetched(error) !== "refused";
+
 /**
- * `choose` picks what to add to a given kitchen. `onUnclear` hears that an import may have arrived: whatever the user
- * wanted although the kitchen has it must be asked for again.
+ * `choose` picks what to add to a given kitchen. `onUnclear` hears that the kitchen may have more than the user saw:
+ * whatever they wanted although the kitchen has it must be asked for again.
  */
 export function useAddSeveral(
   sessionKey: string,
@@ -37,8 +52,7 @@ export function useAddSeveral(
   const { pending, run } = useChange();
   const [added, setAdded] = useState<number[] | null>(null);
   const [notice, setNotice] = useState<AddNotice | null>(null);
-  /** Something failed and the kitchen hasn't been fetched since. */
-  const [stale, setStale] = useState(false);
+  const [block, setBlock] = useState<AddBlock | null>(null);
   const openRef = useRef(false);
 
   useEffect(() => {
@@ -50,6 +64,7 @@ export function useAddSeveral(
     };
   }, [sessionKey]);
 
+  const stale = block !== null;
   useEffect(() => {
     if (!stale) return;
     let over = false;
@@ -58,11 +73,14 @@ export function useAddSeveral(
       clearTimeout(timer);
       latestIngredients(sessionKey).then(
         () => {
-          if (!over) setStale(false);
+          if (!over) setBlock(null);
         },
-        () => {
+        (error: unknown) => {
           clearTimeout(timer);
-          if (!over) timer = setTimeout(refetch, RETRY_MS);
+          if (over) return;
+          const why = whyNotFetched(error);
+          setBlock(why);
+          if (why !== "refused") timer = setTimeout(refetch, RETRY_MS);
         },
       );
     };
@@ -83,30 +101,31 @@ export function useAddSeveral(
       ingredientCatalog.import(sessionKey, ingredients).then(
         (result) => setAdded(result.ingredients.map(({ id }) => id)),
         (error: unknown) => {
-          const status = failedStatus(error);
-          // A refusal is an answer; a proxy's error says as little about the import as none at all.
-          unclear = status === undefined || status >= 500;
+          unclear = mayHaveArrived(error);
           if (unclear) {
             setNotice("unclear");
             onUnclear();
           }
+          setBlock("reloading");
+          if (!openRef.current) void report({ type: "catalogChanged", sessionKey });
           throw error;
         },
       );
     const checkThenSend = () =>
-      latestIngredients(sessionKey)
-        .then((now) => {
+      latestIngredients(sessionKey).then(
+        (now) => {
           // Closed meanwhile, which takes it back.
           if (!openRef.current) return;
           const chosen = choose(now);
           if (namesOf(chosen) === seen) return send(chosen);
           setNotice("changed");
-        })
-        .catch((error: unknown) => {
-          setStale(true);
-          if (!openRef.current) void report({ type: "catalogChanged", sessionKey });
+        },
+        (error: unknown) => {
+          if (!openRef.current) return;
+          setBlock(whyNotFetched(error));
           throw error;
-        });
+        },
+      );
 
     setNotice(null);
     void run(checkThenSend, {
@@ -115,5 +134,5 @@ export function useAddSeveral(
     });
   };
 
-  return { add, added, notice, stale, pending };
+  return { add, added, notice, block, pending };
 }

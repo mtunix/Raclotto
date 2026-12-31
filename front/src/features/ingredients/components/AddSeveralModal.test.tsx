@@ -239,10 +239,10 @@ describe('nothing arrives twice', () => {
         tick(dialog, 'mushrooms');
         fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
 
-        expect(await dialog.findByText('kitchen.maybeArrived kitchen.reloading')).toBeInTheDocument();
+        expect(await dialog.findByText('kitchen.maybeArrived kitchen.reloading kitchen.reloadNoAnswer')).toBeInTheDocument();
         const add = dialog.getByRole('button', { name: 'kitchen.addCount' });
         expect(add).toBeDisabled();
-        expect(add).toHaveAccessibleDescription('kitchen.maybeArrived kitchen.reloading');
+        expect(add).toHaveAccessibleDescription('kitchen.maybeArrived kitchen.reloading kitchen.reloadNoAnswer');
         expect(await screen.findByText('kitchen.addUnclear')).toBeInTheDocument();
         connection.back();
 
@@ -264,7 +264,7 @@ describe('nothing arrives twice', () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         try {
             fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
-            await dialog.findByText('kitchen.maybeArrived kitchen.reloading');
+            await dialog.findByText('kitchen.maybeArrived kitchen.reloading kitchen.reloadNoAnswer');
             fake.on('GET', '/ingredients', () => stock);
             await vi.advanceTimersByTimeAsync(RETRY_MS);
             await waitFor(() => expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeEnabled());
@@ -281,7 +281,7 @@ describe('nothing arrives twice', () => {
         fireEvent.click(await dialog.findByRole('checkbox', { name: /^Mais.*problem\.there/ }));
         fireEvent.click(dialog.getByRole('button', { name: 'tags.vegan' }));
         fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
-        await dialog.findByText('kitchen.maybeArrived kitchen.reloading');
+        await dialog.findByText('kitchen.maybeArrived kitchen.reloading kitchen.reloadNoAnswer');
         connection.back();
 
         expect(await dialog.findByText('kitchen.maybeArrived kitchen.notTwice')).toBeInTheDocument();
@@ -295,10 +295,35 @@ describe('nothing arrives twice', () => {
         fake.on('GET', '/ingredients', offline);
         fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
 
-        expect(await dialog.findByText('kitchen.reloading')).toBeInTheDocument();
+        expect(await dialog.findByText('kitchen.reloading kitchen.reloadNoAnswer')).toBeInTheDocument();
         expect(await screen.findByText('kitchen.addFailed')).toBeInTheDocument();
         expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeDisabled();
         expect(imports()).toBe(0);
+    });
+
+    it.each([
+        ['tries again while the server fails', 503, 'kitchen.reloading kitchen.reloadFailing', 3],
+        ['asks no more once the server refuses', 403, 'kitchen.reloadRefused', 0],
+    ])('%s', async (_, status, text, retries) => {
+        const dialog = await open('kitchen.fromSuggestions');
+        tick(dialog, 'potatoes');
+        fake.on('GET', '/ingredients', () => { throw Object.assign(new Error('no'), { status }); });
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        try {
+            fireEvent.click(dialog.getByRole('button', { name: 'kitchen.addCount' }));
+            expect(await dialog.findByText(text)).toBeInTheDocument();
+            await act(() => vi.advanceTimersByTimeAsync(RETRY_MS / 2));
+            const fetched = () => fake.requests.filter(({ method, path }) => method === 'GET' && path === '/ingredients').length;
+            const before = fetched();
+            await act(() => vi.advanceTimersByTimeAsync(3 * RETRY_MS));
+
+            expect(fetched() - before).toBe(retries);
+            expect(dialog.getByText(text)).toBeInTheDocument();
+            expect(dialog.getByRole('button', { name: 'kitchen.addCount' })).toBeDisabled();
+            expect(imports()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('shows what someone else added before the dialog was opened', async () => {
