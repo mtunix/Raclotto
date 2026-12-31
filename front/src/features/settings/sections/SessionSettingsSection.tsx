@@ -30,16 +30,18 @@ export function SessionSettingsSection() {
     const [promptOpen, setPromptOpen] = useState(false);
     const [confirmingEnd, setConfirmingEnd] = useState(false);
 
-    // The field follows the name whenever it changes, here or elsewhere.
+    // The field follows a name given elsewhere, but not while somebody is typing one here.
     const [namedFrom, setNamedFrom] = useState(session.name);
     if (session.name !== namedFrom) {
         setNamedFrom(session.name);
-        setName(session.name);
+        if (name === namedFrom) setName(session.name);
     }
 
     function saveName() {
-        if (!name.trim()) return;
-        void renaming.run(() => sessionLifecycle.rename(session, name.trim()), {
+        const chosen = name.trim();
+        if (!chosen) return;
+        setName(chosen);
+        void renaming.run(() => sessionLifecycle.rename(session, chosen), {
             failed: t("common.saveFailed"),
             succeeded: t("common.saved"),
         });

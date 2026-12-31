@@ -504,6 +504,23 @@ describe("seating someone without a phone", () => {
     });
   });
 
+  it("keeps what was said of them when somebody else changes the session meanwhile", async () => {
+    let listed = [session];
+    fake.on("GET", "/sessions", () => listed).on("POST", seatPath, seatedGuest);
+    renderSessionRoutes([{ index: true, element: <GenerateView /> }], `/${session.id}`, { sharedCache: true });
+    fireEvent.click(await screen.findByRole("tab", { name: "generate.roundMode" }));
+    fireEvent.click(await screen.findByRole("button", { name: /round\.withoutPhone$/ }));
+    fireEvent.change(await screen.findByLabelText("auth.name"), { target: { value: "Finn" } });
+    pick("tags.vegan", "tags.nuts");
+    confirm();
+
+    listed = [{ ...session, name: "Renamed" }];
+    await act(() => report({ type: "sessionChangedElsewhere" }));
+    submit();
+
+    await waitFor(() => expect(seatings()).toMatchObject([{ name: "Finn", vegan: true, nuts: false, egg: true }]));
+  });
+
   it("wants another look when the diet changes after they were asked", async () => {
     await fillIn();
     pick("tags.vegan", "tags.nuts");

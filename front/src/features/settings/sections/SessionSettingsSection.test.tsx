@@ -1,8 +1,9 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { mutate } from 'swr';
 import { useAuthStore } from '../../../AuthSlice';
 import type { SessionDto } from '../../../api/generated/model';
 import { me, session } from '../../../lib/api/__fixtures__/backendResponses';
+import { report } from '../../../lib/api/changes';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { currentPath, renderSessionRoutes } from '../../../testUtils';
@@ -73,6 +74,22 @@ describe('whoever manages the session', () => {
         expect(fake.last('PATCH', `/sessions/${session.id}`)?.body).toEqual({ name: 'Friday' });
         expect(nameInput()).toHaveValue('Friday');
         expect(saveButton()).toBeDisabled();
+    });
+
+    it('follows a name somebody else gives the session, but never over what is being typed', async () => {
+        const renameElsewhere = async (name: string) => {
+            listed = [{ ...session, name }];
+            await act(() => report({ type: 'sessionChangedElsewhere' }));
+        };
+        await renderSection();
+
+        await renameElsewhere('Saturday');
+        expect(nameInput()).toHaveValue('Saturday');
+
+        fireEvent.change(nameInput(), { target: { value: 'Fri' } });
+        await renameElsewhere('Sunday');
+        expect(nameInput()).toHaveValue('Fri');
+        expect(saveButton()).toBeEnabled();
     });
 
     it('says why renaming was refused, such as a closed session', async () => {
