@@ -4,6 +4,7 @@ import { useAuthStore } from "../../AuthSlice";
 import { loginResult, newDisplay, pairedDisplay, stats, ingredientOfTheHour } from "../../lib/api/__fixtures__/backendResponses";
 import { axiosTransport, setTransport, type Transport } from "../../lib/api/transport";
 import { renderRoute, settle } from "../../testUtils";
+import { openAnew } from "./displayToken";
 import { TvView } from "./TvView";
 
 interface Asked {
@@ -94,6 +95,16 @@ it("gives up what it was when it gets a new code", async () => {
     const opening = asked().find(({ method }) => method === "POST");
     expect(opening).toMatchObject({ data: { replaces: "rcd_former" } });
     expect(localStorage.getItem("display_token")).toBe(newDisplay.token);
+});
+
+it("gets one code for everybody who asks meanwhile, and another afterwards", async () => {
+    const [one, other] = await Promise.all([openAnew(), openAnew()]);
+
+    expect(other).toBe(one);
+    expect(asked()).toHaveLength(1);
+
+    await openAnew();
+    expect(asked()).toHaveLength(2);
 });
 
 describe("a browser that keeps nothing", () => {

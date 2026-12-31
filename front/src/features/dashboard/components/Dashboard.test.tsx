@@ -737,6 +737,34 @@ describe("on a paired screen", () => {
     expect(statsQueries()).not.toContainEqual(undefined);
   });
 
+  it("shows how to join also on a small one, which a phone in somebody's hand doesn't", async () => {
+    setViewportWidth(390);
+    const { unmount } = renderOnDisplay(session);
+    const join = () => screen.getByText(`${window.location.origin}/join/${session.join_code}`).closest(".dashboard-area-join");
+    await screen.findByText("dashboard.tonight");
+    expect(join()).not.toHaveClass("dashboard-join-col");
+    unmount();
+
+    renderDashboard();
+    await screen.findByText("dashboard.tonight");
+    expect(join()).toHaveClass("dashboard-join-col");
+  });
+
+  it("counts down to midnight without a button, also where somebody hid it before", async () => {
+    vi.useFakeTimers({ now: new Date(2027, 0, 1).getTime() - 5_000 });
+    localStorage.setItem("new_year_hidden", "2027");
+    try {
+      renderOnDisplay(session);
+      await act(() => vi.advanceTimersByTimeAsync(100));
+
+      expect(document.querySelector(".new-year")).toHaveTextContent("newYear.untilMidnight5");
+      expect(screen.queryAllByRole("button")).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+      localStorage.clear();
+    }
+  });
+
   it("celebrates also on a small one, without a button, and leaves Escape alone", async () => {
     setViewportWidth(390);
     vi.useFakeTimers();

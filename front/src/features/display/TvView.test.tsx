@@ -1,6 +1,8 @@
 import { StrictMode } from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
+import { mutate } from "swr";
 import type { DisplayStateDto, SessionDto } from "../../api/generated/model";
+import { getGetStatsKey } from "../../api/generated/endpoints/stats/stats";
 import i18n from "../../i18n";
 import {
     bingo,
@@ -11,6 +13,7 @@ import {
     stats,
     waitingDisplay,
 } from "../../lib/api/__fixtures__/backendResponses";
+import { report } from "../../lib/api/changes";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport, UnauthorizedError } from "../../lib/api/transport";
 import { renderRoute } from "../../testUtils";
@@ -111,6 +114,38 @@ it("goes back to a new code when it is unpaired or its session deleted", async (
     expect(screen.queryByText("dashboard.tonight")).toBeNull();
 });
 
+describe("after a 401, until there is a new code", () => {
+    let end = () => {};
+    // Or whoever asks next waits for the same one.
+    afterEach(() => act(() => Promise.resolve(end())));
+
+    async function refuse(wasPaired: boolean, answer: () => unknown) {
+        await open();
+        if (wasPaired) await pair();
+        fake.on("POST", "/displays", answer);
+        for (const path of ["/displays/me", "/stats", "/bingo", "/events/ingredient-of-the-hour"]) fake.on("GET", path, refused);
+        await pass(3.2);
+    }
+    const showsNothingOfBefore = () => {
+        expect(code()).toBeNull();
+        expect(screen.queryByText("dashboard.tonight")).toBeNull();
+    };
+
+    it.each([true, false])("shows nothing of before while one is on its way, paired before: %s", async (wasPaired) => {
+        await refuse(wasPaired, () => new Promise((_, reject) => (end = () => reject(new Error("Network Error")))));
+
+        expect(screen.getByText("display.opening")).toBeInTheDocument();
+        showsNothingOfBefore();
+    });
+
+    it.each([true, false])("shows nothing of before while there is none to be had, paired before: %s", async (wasPaired) => {
+        await refuse(wasPaired, unreachable);
+
+        expect(screen.getByText("display.openFailed")).toBeInTheDocument();
+        showsNothingOfBefore();
+    });
+});
+
 it("keeps the dashboard while the server is out of reach, and says so", async () => {
     await open();
     await pair();
@@ -202,4 +237,30 @@ it("says inside what fills the screen in fullscreen that the session is over", a
     await pair(pairedWith({ active: false }));
 
     expect(document.querySelector(".dashboard")).toContainElement(screen.getByText("display.ended"));
+});
+
+it("shows nothing that whoever is signed in to this browser was answered", async () => {
+    // The same address as the screen's own request.
+    await mutate(getGetStatsKey({ session_key: session.key }), { ...stats, counters: { ...stats.counters, pan_count: 4711 } }, { revalidate: false });
+    fake.on("GET", "/stats", () => new Promise(() => {}));
+    const { unmount } = renderRoute(<TvView />, { sharedCache: true });
+    await pass(0.1);
+    await pair();
+
+    expect(screen.getByRole("heading", { name: session.name })).toBeInTheDocument();
+    expect(screen.queryByText(/4[.,]?711/)).toBeNull();
+    unmount();
+    await mutate(() => true, undefined, { revalidate: false });
+});
+
+it("asks for the feed at once when a poll brings a win at bingo", async () => {
+    await open();
+    await pair();
+    const asked = () => fake.requests.filter(({ path }) => path === "/stats").length;
+    const before = asked();
+
+    await act(() => report({ type: "bingoWon", sessionKey: session.key }));
+    await pass(0.1);
+
+    expect(asked()).toBe(before + 1);
 });
