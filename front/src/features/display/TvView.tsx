@@ -38,14 +38,12 @@ function PairedScreen({ session, onStartAnew }: { session: SessionDto; onStartAn
 
     return (
         <main className="tv">
-            {!session.active && (
-                // Nobody can unpair it in the settings of a closed session.
-                <div className="tv-ended">
-                    {t("display.ended")}
-                    <Button onClick={onStartAnew}>{t("display.newCode")}</Button>
-                </div>
-            )}
+            {!session.active && <div className="tv-ended">{t("display.ended")}</div>}
             <BingoContext value={game}><Dashboard onDisplay /></BingoContext>
+            {/* Out of the way: whoever stands here may not manage the session, and a closed one's settings open to nobody. */}
+            <div className="tv-foot">
+                <Button type="text" onClick={onStartAnew}>{t("display.newCode")}</Button>
+            </div>
         </main>
     );
 }

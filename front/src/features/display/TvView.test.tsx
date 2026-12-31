@@ -153,11 +153,11 @@ it("tries again by itself when there is no code to be had", async () => {
     expect(code()?.replace(" ", "")).toBe(newDisplay.waiting.code);
 });
 
-it("leaves the final standing of a closed session on, and a way to a new code", async () => {
+it.each([true, false])("gives up a session, active %s, for a new code when somebody at the screen asks", async (active) => {
     await open();
-    await pair(pairedWith({ active: false }));
+    await pair(pairedWith({ active }));
     expect(screen.getByText("dashboard.tonight")).toBeInTheDocument();
-    expect(screen.getByText("display.ended")).toBeInTheDocument();
+    expect(screen.queryByText("display.ended") === null).toBe(active);
 
     fireEvent.click(screen.getByRole("button", { name: "display.newCode" }));
     await pass(0.1);
