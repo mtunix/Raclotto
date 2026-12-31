@@ -114,6 +114,11 @@ export function RoundView({ round, fill, sauce, canRoll, rollPreparationType, ro
     roll_cheese: rollCheese,
   };
 
+  const closeReview = () => {
+    setReviewing(false);
+    round.reviewed();
+  };
+
   return (
     <Card className={styles.rollPanel} classNames={{ body: styles.rollPanelBody }}>
       <Typography.Paragraph type="secondary" className="round-explanation">{t("round.explanation")}</Typography.Paragraph>
@@ -190,7 +195,7 @@ export function RoundView({ round, fill, sauce, canRoll, rollPreparationType, ro
           />
         )}
         {reviewing && ingredients && (
-          <AllergenReviewModal ingredients={ingredients} sessionKey={sessionKey} onClose={() => setReviewing(false)} />
+          <AllergenReviewModal ingredients={ingredients} sessionKey={sessionKey} onClose={closeReview} />
         )}
         {round.outcome ? (
           <>

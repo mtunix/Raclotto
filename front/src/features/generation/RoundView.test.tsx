@@ -162,6 +162,9 @@ it("lets the host check the ingredients when nobody can get a pan before", async
 
   expect(await screen.findByText("round.awaitsCheck")).toBeInTheDocument();
   await reviewsInPlace();
+
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+  await waitFor(() => expect(screen.queryByText("round.awaitsCheck")).not.toBeInTheDocument());
 });
 
 it("offers no check where none would help", async () => {

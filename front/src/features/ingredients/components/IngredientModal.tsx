@@ -80,7 +80,7 @@ export function IngredientModal(props: IngredientModalProps) {
     const { pending: loading, run } = useChange();
     const editing = props.mode === 'edit' ? props.ingredient ?? null : null;
     const newType = props.initialType ?? (props.context === 'sauces' ? IngredientType.SAUCE : IngredientType.FILL);
-    const { draft, body, changes, nameMissing, categoryMissing, changedMeanwhile, readable, marked, refuse, change, check } = useIngredientDraft(props.visible, editing, newType);
+    const { draft, body, changes, nameMissing, categoryMissing, changedMeanwhile, readable, marked, refuse, change, tap, check } = useIngredientDraft(props.visible, editing, newType);
 
     // Editing one whose name was there twice before is no news.
     const renamed = editing === null || sameName(draft.name) !== sameName(editing.name);
@@ -198,7 +198,7 @@ export function IngredientModal(props: IngredientModalProps) {
                         values={draft.allergens}
                         locked={allergensBy(draft.traits)}
                         onChange={(allergen, on) => {
-                            if (isAllergen(allergen)) change({ allergens: { ...draft.allergens, [allergen]: on } });
+                            if (isAllergen(allergen)) tap(allergen, on);
                         }}
                     />
                     {allergensBy(draft.traits).length > 0 && <Typography.Text type="secondary">{t("ingredient.eggStays")}</Typography.Text>}

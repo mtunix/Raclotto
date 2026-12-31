@@ -103,8 +103,8 @@ describe("changesOf", () => {
     const before = { ...cheese, allergens_checked: checked };
     const check = { allergens_checked: true, label_version: before.label_version };
 
-    expect(changesOf({ ...draft, allergens: { ...draft.allergens, egg: true } }, before)).toEqual({ egg: true, ...check });
-    expect(changesOf({ ...draft, allergens: { ...draft.allergens, nuts: false } }, before)).toEqual({ nuts: false, ...check });
+    expect(changesOf({ ...draft, allergens: { ...draft.allergens, egg: true } }, before, { egg: true })).toEqual({ egg: true, ...check });
+    expect(changesOf({ ...draft, allergens: { ...draft.allergens, nuts: false } }, before, { nuts: false })).toEqual({ nuts: false, ...check });
   });
 
   it("keeps a check that was there under another name", () => {
@@ -197,13 +197,57 @@ describe("useIngredientDraft", () => {
 
   afterEach(() => void vi.useRealTimers());
 
-  const { allergens } = draftOf(pork, IngredientType.FILL);
-
   it("checks nothing for an allergen tapped on and off again", () => {
     const { result } = render({ open: true, ingredient: pork, type: IngredientType.FILL });
 
-    act(() => result.current.change({ allergens: { ...allergens, egg: true } }));
-    act(() => result.current.change({ allergens }));
+    act(() => result.current.tap("egg", true));
+    act(() => result.current.tap("egg", false));
+
+    expect(result.current.changes).toEqual({});
+  });
+
+  it("checks nothing for the egg a trait left behind, unless its chip was tapped too", () => {
+    const { result } = render({ open: true, ingredient: pork, type: IngredientType.FILL });
+    const trait = (on: boolean) => act(() => result.current.change(traitPatch(result.current.draft, "egg", on)));
+
+    trait(true);
+    trait(false);
+    expect(result.current.changes).toEqual({ egg: true });
+
+    act(() => result.current.tap("egg", false));
+    expect(result.current.changes).toEqual({});
+    trait(true);
+    trait(false);
+    expect(result.current.changes).toEqual({ egg: true });
+
+    act(() => result.current.tap("egg", false));
+    act(() => result.current.tap("egg", true));
+    expect(result.current.changes).toMatchObject({ egg: true, allergens_checked: true });
+  });
+
+  it("checks nothing for an allergen taken off that someone else's change put back", () => {
+    const nutty = { ...pork, nuts: true };
+    const { result, rerender } = render({ open: true, ingredient: nutty, type: IngredientType.FILL });
+    act(() => result.current.tap("nuts", false));
+
+    rerender({ open: true, ingredient: { ...nutty, egg: true, label_version: "theirs" }, type: IngredientType.FILL });
+
+    expect(result.current.draft.allergens).toMatchObject({ nuts: true, egg: true });
+    expect(result.current.changes).toEqual({});
+    rerender({ open: true, ingredient: { ...pork, label_version: "third" }, type: IngredientType.FILL });
+    expect(result.current.draft.allergens.nuts).toBe(false);
+    expect(result.current.changes).toEqual({});
+
+    rerender({ open: true, ingredient: { ...nutty, label_version: "theirs" }, type: IngredientType.FILL });
+    act(() => result.current.tap("nuts", false));
+    expect(result.current.changes).toEqual({ nuts: false, allergens_checked: true, label_version: "theirs" });
+  });
+
+  it("forgets the taps with the ingredient they were for", () => {
+    const { result, rerender } = render({ open: true, ingredient: pork, type: IngredientType.FILL });
+    act(() => result.current.tap("gluten", true));
+
+    rerender({ open: true, ingredient: { ...aioli, gluten: true }, type: IngredientType.FILL });
 
     expect(result.current.changes).toEqual({});
   });
@@ -212,7 +256,7 @@ describe("useIngredientDraft", () => {
     const now = { ...pork, egg: true, label_version: "now" };
     for (const stated of [true, false]) {
       const { result, rerender } = render({ open: true, ingredient: pork, type: IngredientType.FILL });
-      if (stated) act(() => result.current.change({ allergens: { ...allergens, egg: true } }));
+      if (stated) act(() => result.current.tap("egg", true));
 
       rerender({ open: true, ingredient: now, type: IngredientType.FILL });
 

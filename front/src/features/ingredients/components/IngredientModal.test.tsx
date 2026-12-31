@@ -337,6 +337,18 @@ describe('editing', () => {
         expect(onSave.mock.lastCall?.[1]).toEqual({ traits: ['egg'], egg: true, ...checkOf(aioli) });
     });
 
+    it('takes the trait egg, given and taken again, for no check', async () => {
+        renderEdit(aioli);
+        const trait = within(within(dialog()).getByRole('group', { name: 'ingredient.countsAs' })).getByRole('button', { name: 'traits.egg' });
+
+        fireEvent.click(trait);
+        fireEvent.click(trait);
+        press('common.save');
+
+        await waitFor(() => expect(onSave).toHaveBeenCalled());
+        expect(onSave.mock.lastCall?.[1]).toEqual({ egg: true });
+    });
+
     it('starts over from the ingredient when reopened', async () => {
         renderEdit(pork);
         fillInAndCancel();

@@ -13,21 +13,24 @@ types an ingredient in has the seven allergens in front of them and knows what t
 
 ## Decision
 
-- **The form counts as a check.** Adding an ingredient states every allergen and checks it. Changing an allergen of a
-  stored one in the form checks it too, with the `label_version` in view: whoever changes one has all seven in view.
-  Another name keeps the check of an ingredient that has one. One sentence in the form says that
-  what is tapped and what isn't both count, and that whoever avoids an allergen relies on it.
+- **The form counts as a check.** Adding an ingredient states every allergen and checks it. Tapping an allergen of a
+  stored one on or off in the form checks it too, with the `label_version` in view: whoever does has all seven in view.
+  Another name keeps the check of an ingredient that has one. One sentence in the form says that what is tapped and what
+  isn't both count, and that whoever avoids an allergen relies on it.
 - **Any other edit checks nothing.** Another name, spiciness, type, category or traits leave an ingredient that nobody has
-  checked unchecked, and so does the allergen egg that only the trait egg entered (0016). Whoever avoids an allergen
-  reads in the form that nobody has checked it, and how to settle that.
+  checked unchecked, and so does the allergen egg that only the trait egg entered (0016), also when the trait is
+  taken away again: only a tap on the allergen counts, not a difference. Whoever avoids an allergen reads in the form
+  that nobody has checked it, and how to settle that.
 - **What protects somebody else's change stays.** A check of another version is refused, the allergens tapped are added
-  at once, and the form shows the ingredient as it is now. Saving that checks it, also if nothing is left to change. For
-  a moment after such a change the form can't be saved, as the review can't be confirmed.
+  at once, and the form shows the ingredient as it is now. Saving that checks it, also if nothing is left to change. An
+  allergen taken off comes back on when it is still stored, and that tap no longer counts. For a moment after such a
+  change the form can't be saved, as the review can't be confirmed.
 - **A refill keeps the check,** and checks nothing. It still moves `label_since`, since it may be another package: a pan
   from before isn't handed to whoever avoids an allergen, and a check read before is refused.
 - **Only whoever avoids an allergen hears of checks** (`avoidsAllergen` in `model/diet.ts`, for the signed-in user): the
   tag, the group and the review in the kitchen, and what the starter list, the list of names, the import and copying a
-  pan say about it. That only hides words; what somebody may eat the backend says, as before.
+  pan say about it. That only hides words; what somebody may eat the backend says, as before. The rules page tells
+  everybody that unchecked ingredients stay out: it explains the game and asks nobody for anything.
 - **Whoever rolls a round is the exception.** When a member gets no pan for want of a check, the host hears so and can
   review the ingredients right there, whatever they eat themself: a seated guest has no phone to do it with (0018).
 - **What nobody typed into the form arrives unchecked:** the starter list, a list of names, an import. `Diet` is
@@ -51,4 +54,6 @@ Rejected:
 - After a refill with another brand the old check counts until somebody edits the ingredient.
 - At a table where nobody avoids an allergen the starter list stays unchecked. Somebody with an allergy who joins later
   has to review it before they can roll.
+- The host of a round hears of a missing check only when a member gets no pan. For a seated guest who gets one from the
+  few checked ingredients nobody is told that the rest stays out.
 - The form can't take a check back any more. The API still can.

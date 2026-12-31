@@ -114,6 +114,8 @@ export interface TableRound {
   roll: (userIds: number[], options: RollPanBody) => void;
   /** Rolls for one the round had nothing for, and adds to its outcome. */
   rollFor: (userId: number, options: RollPanBody) => void;
+  /** Takes back that ingredients await a check, once somebody went through them. */
+  reviewed: () => void;
   /** Puts the outcome away, for another round. */
   clear: () => void;
 }
@@ -182,6 +184,7 @@ export function useTableRound(sessionKey: string): TableRound {
     pending,
     roll: (userIds, options) => send(userIds, options, null),
     rollFor: (userId, options) => send([userId], options, shown.outcome),
+    reviewed: () => show({ ...shown, awaitsCheck: false }),
     clear: () => show(NOTHING_SHOWN),
   };
 }

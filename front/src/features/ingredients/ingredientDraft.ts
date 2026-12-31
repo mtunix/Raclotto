@@ -10,13 +10,13 @@ import type {
 import { type Allergen, ALLERGENS, CATEGORIES, type Category } from "../../model/diet";
 import { cleanName } from "../../model/names";
 import { allergensBy, TRAITS, withTrait } from "../../model/traits";
-import { categoryProblem, type MarkedOutcome } from "./ingredientCatalog";
+import { categoryProblem, type Marked, type MarkedOutcome } from "./ingredientCatalog";
 import { useReadable } from "./useReadable";
 
 /*
- * The form counts as a check (ADR 0034): adding an ingredient states every allergen, and so does changing one of
- * a stored one. Any other edit, another name too, leaves an ingredient that nobody has checked unchecked; one that is
- * checked stays so under another name.
+ * The form counts as a check (ADR 0034): adding an ingredient states every allergen, and so does tapping one of a
+ * stored one on or off. Any other edit, another name or the egg of a trait too, leaves an ingredient that nobody has
+ * checked unchecked; one that is checked stays so under another name.
  */
 
 /** An ingredient as the ingredient modal edits it: one category at most, where the body has a flag each. */
@@ -92,12 +92,11 @@ export function bodyOf(draft: IngredientDraft): CreateIngredientBody {
 }
 
 /**
- * Whether the user changed an allergen of `ingredient`, with all of them in view. The egg a trait entered is none: a
- * trait is for play and says nothing about the other allergens.
+ * Whether the user changed an allergen themself, with all of them in view, and the draft still says so. A difference
+ * alone doesn't tell: a trait enters the egg too, which is for play and says nothing about the other allergens.
  */
-function statesAllergens(draft: IngredientDraft, ingredient: IngredientForUserDto): boolean {
-  const byTrait = allergensBy(draft.traits.filter((trait) => !ingredient.traits.includes(trait)));
-  return ALLERGENS.some((allergen) => draft.allergens[allergen] !== ingredient[allergen] && !byTrait.includes(allergen));
+function statesAllergens(draft: IngredientDraft, tapped: Marked): boolean {
+  return ALLERGENS.some((allergen) => tapped[allergen] === draft.allergens[allergen]);
 }
 
 /** Whether the draft has another name or allergen than `ingredient`, which would void its check. */
@@ -110,11 +109,10 @@ function relabels(draft: IngredientDraft, ingredient: IngredientForUserDto): boo
 
 /**
  * What saving the edited `ingredient` sends: only what the user changed, so a form opened a while ago takes back
- * nothing someone else entered since. Empty when nothing changed. With another allergen it is a check of the version in
- * the form, and with another name if the ingredient is checked; `stated` says that the user changed an allergen, though
- * it is stored by now.
+ * nothing someone else entered since. Empty when nothing changed. With an allergen the user `tapped` it is a check of the
+ * version in the form, also if that allergen is stored by now; if the ingredient is checked, with another name too.
  */
-export function changesOf(draft: IngredientDraft, ingredient: IngredientForUserDto, stated = false): UpdateIngredientBody {
+export function changesOf(draft: IngredientDraft, ingredient: IngredientForUserDto, tapped: Marked = {}): UpdateIngredientBody {
   const before = draftOf(ingredient, ingredient.type);
   const changes: UpdateIngredientBody = {};
   if (draft.name !== before.name) changes.name = draft.name;
@@ -128,7 +126,7 @@ export function changesOf(draft: IngredientDraft, ingredient: IngredientForUserD
     if (draft.allergens[allergen] !== before.allergens[allergen]) changes[allergen] = draft.allergens[allergen];
   }
 
-  const checks = ingredient.allergens_checked ? relabels(draft, ingredient) : stated || statesAllergens(draft, ingredient);
+  const checks = ingredient.allergens_checked ? relabels(draft, ingredient) : statesAllergens(draft, tapped);
   if (!checks) return changes;
   return { ...changes, allergens_checked: true, label_version: ingredient.label_version };
 }
@@ -174,23 +172,23 @@ export function useIngredientDraft(open: boolean, ingredient: IngredientForUserD
   const [nameChecked, setNameChecked] = useState(false);
   const [shownFrom, setShownFrom] = useState({ open, ingredient, type });
   const [changedMeanwhile, setChangedMeanwhile] = useState(false);
-  // Whether the user changed an allergen before someone else changed the label.
-  const [stated, setStated] = useState(false);
+  // What the user tapped, unless it was only back to what is stored.
+  const [tapped, setTapped] = useState<Marked>({});
   const [refused, setRefused] = useState<{ id: number; marked: MarkedOutcome } | null>(null);
   if (shownFrom.open !== open || shownFrom.ingredient !== ingredient || shownFrom.type !== type) {
     setShownFrom({ open, ingredient, type });
     const before = shownFrom.open ? shownFrom.ingredient : null;
     if (open && ingredient && before?.id === ingredient.id) {
-      setDraft(rebase(draft, before, ingredient));
-      if (before.label_version !== ingredient.label_version) {
-        setChangedMeanwhile(true);
-        if (statesAllergens(draft, before)) setStated(true);
-      }
+      const rebased = rebase(draft, before, ingredient);
+      setDraft(rebased);
+      // A tap the other change undid is no word on the ingredient as it is now.
+      setTapped(Object.fromEntries(ALLERGENS.filter((allergen) => tapped[allergen] === rebased.allergens[allergen]).map((allergen) => [allergen, tapped[allergen]])));
+      if (before.label_version !== ingredient.label_version) setChangedMeanwhile(true);
     } else if (open) {
       setDraft(draftOf(ingredient, type));
       setNameChecked(false);
       setChangedMeanwhile(false);
-      setStated(false);
+      setTapped({});
       setRefused(null);
     }
   }
@@ -203,7 +201,7 @@ export function useIngredientDraft(open: boolean, ingredient: IngredientForUserD
   return {
     draft,
     body: bodyOf(draft),
-    changes: ingredient ? changesOf(draft, ingredient, stated) : null,
+    changes: ingredient ? changesOf(draft, ingredient, tapped) : null,
     nameMissing: nameChecked && nameMissing,
     categoryMissing,
     /** Someone else changed or checked the label while the form was open. */
@@ -218,6 +216,11 @@ export function useIngredientDraft(open: boolean, ingredient: IngredientForUserD
     change: (patch: Partial<IngredientDraft>) => {
       setDraft((current) => ({ ...current, ...patch }));
       if (patch.name !== undefined) setNameChecked(true);
+    },
+    /** The user's own word on an allergen, which counts as a check of all of them; `change` never does. */
+    tap: (allergen: Allergen, on: boolean) => {
+      setDraft((current) => ({ ...current, allergens: { ...current.allergens, [allergen]: on } }));
+      setTapped((before) => ({ ...before, [allergen]: on === allergensOf(ingredient)[allergen] ? undefined : on }));
     },
     /** Shows what is missing; true when the draft can be saved. */
     check: () => {
