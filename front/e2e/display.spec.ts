@@ -20,7 +20,7 @@ test("a TV shows a code, then the dashboard of who typed it, and a code again wh
   await expect(page.getByText(t("display.paired"))).toBeVisible();
 
   await expect(tv.getByRole("heading", { name: session.name })).toBeVisible();
-  await expect(tv.getByText(t("dashboard.nobodyYet"))).toBeVisible();
+  await expect(tv.getByText(t("dashboard.feedEmpty"))).toBeVisible();
   const { pan } = await (await api(page)).post<{ pan: { name: string } }>("/pans/generate", {}, { session_key: session.key });
   // A poll, and as long as the phones play the roll.
   await expect(tv.locator(".pan-celebration-card")).toContainText(pan.name, { timeout: 20_000 });
