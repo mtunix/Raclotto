@@ -73,6 +73,7 @@ export function useStory({ card, isLast, covered, turn, close }: StoryOptions) {
     /** What stops listening for the end of the touches; none while no finger is on the story. */
     const fingersRef = useRef<AbortController | null>(null);
     const ownFocusRef = useRef<{ byKeyboard: boolean } | null>(null);
+    const countScroll = () => setScrolls((count) => count + 1);
     const letGo = () => {
         downRef.current = null;
         // Fingers are gone only when their touches end: a pointer is cancelled while its finger still scrolls.
@@ -125,8 +126,9 @@ export function useStory({ card, isLast, covered, turn, close }: StoryOptions) {
         // The browser scrolls instead.
         onPointerCancel: () => {
             letGo();
-            setScrolls((count) => count + 1);
+            countScroll();
         },
+        onWheel: countScroll,
         onPointerLeave: letGo,
         onTouchStart,
         // Browsers disagree on whether a focus set by code is visible.

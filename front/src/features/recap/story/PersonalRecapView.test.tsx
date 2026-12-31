@@ -100,6 +100,16 @@ it("waits while it is paused, and goes on with the time that was left", async ()
     expect(shown()).toBe("first");
 });
 
+it("gives a card its whole time again after it was scrolled by wheel", async () => {
+    await openWithClock();
+    pass(TURN_MS - 1000);
+    fireEvent.wheel(card()!, { deltaY: 120 });
+    pass(TURN_MS - 1);
+    expect(shown()).toBe("opening");
+    pass(1);
+    expect(shown()).toBe("first");
+});
+
 it("waits on a page nobody sees", async () => {
     await openWithClock();
     const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
