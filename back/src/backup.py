@@ -6,6 +6,7 @@ through SQLite's backup API, so they are consistent even mid-write and include w
 WAL file, unlike copying `raclotto.db`.
 """
 
+import errno
 import logging
 import os
 import re
@@ -60,14 +61,14 @@ def back_up(source: Path, destination: Path) -> None:
 
 
 def stream(source: Path, stdout: BinaryIO) -> None:
-    """Write a copy to ``stdout``, by way of a file on the database's disk: `/tmp` may be memory.
+    """Write a copy to ``stdout``, by way of a file on the database's disk: `/tmp` may be memory. Somebody who may
+    only read the database's folder gets the file in the temporary one.
 
     The file loses its name before anything is in it, so nobody else can open it or take it for a backup, and the
     system frees it however this process ends.
     """
     _refuse_missing(source)
-    # mkstemp makes it private.
-    handle, name = tempfile.mkstemp(prefix=f"{source.name}.", suffix=".unfinished", dir=source.parent)
+    handle, name = _unfinished(source)
     with open(handle, "rb") as file:
         try:
             copy = sqlite3.connect(name)
@@ -79,6 +80,17 @@ def stream(source: Path, stdout: BinaryIO) -> None:
             _fill(copy, source)
         shutil.copyfileobj(file, stdout)
     stdout.flush()
+
+
+def _unfinished(source: Path) -> tuple[int, str]:
+    """A new, empty file, open, and its path; mkstemp makes it private."""
+    prefix, suffix = f"{source.name}.", ".unfinished"
+    try:
+        return tempfile.mkstemp(suffix, prefix, dir=source.parent)
+    except OSError as error:
+        if error.errno not in (errno.EACCES, errno.EPERM, errno.EROFS):
+            raise
+        return tempfile.mkstemp(suffix, prefix)
 
 
 def _refuse_missing(source: Path) -> None:

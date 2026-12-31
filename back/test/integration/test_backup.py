@@ -1,4 +1,5 @@
 import contextlib
+import errno
 import io
 import os
 import sqlite3
@@ -86,6 +87,47 @@ class BackUpTest(unittest.TestCase):
         copy = self.dir / "copy.db"
         copy.write_bytes(streamed)
         self.assertEqual(_pans(copy), _pans(self.database))
+
+    @unittest.skipIf(os.geteuid() == 0, "root may write any folder")
+    def test_it_waits_in_the_temporary_folder_if_the_databases_cannot_be_written(self):
+        elsewhere = tempfile.TemporaryDirectory()
+        self.addCleanup(elsewhere.cleanup)
+        with closing(sqlite3.connect(self.database)) as server:
+            server.execute("PRAGMA journal_mode = WAL")
+            server.execute("INSERT INTO pan (name) VALUES ('Fondue Fiasko')")
+            server.commit()
+            self.addCleanup(self.dir.chmod, 0o700)
+            self.dir.chmod(0o555)
+
+            def look(copy: sqlite3.Connection, source: Path) -> None:
+                self.assertEqual(os.listdir(elsewhere.name), [])
+                fill(copy, source)
+
+            fill, stdout = backup._fill, io.BytesIO()
+            with patch.object(tempfile, "tempdir", elsewhere.name), patch.object(backup, "_fill", look):
+                self.assertEqual(backup.main(["-"], self.environ, stdout=stdout), 0)
+            self.dir.chmod(0o700)
+
+        copy = self.dir / "copy.db"
+        copy.write_bytes(stdout.getvalue())
+        self.assertEqual(_pans(copy), [(1, "Käse Knauserer"), (2, "Fondue Fiasko")])
+
+    def test_only_a_folder_that_cannot_be_written_sends_it_there(self):
+        really_make = tempfile.mkstemp
+        for reason, code in ((errno.EACCES, 0), (errno.EPERM, 0), (errno.EROFS, 0), (errno.ENOSPC, 1), (errno.EIO, 1)):
+
+            def make(*args, reason: int = reason, **kwargs) -> tuple[int, str]:
+                if kwargs.get("dir") == self.dir:
+                    raise OSError(reason, os.strerror(reason))
+                return really_make(*args, **kwargs)
+
+            with (
+                self.subTest(errno.errorcode[reason]),
+                patch.object(tempfile, "mkstemp", make),
+                contextlib.redirect_stderr(io.StringIO()) as stderr,
+            ):
+                self.assertEqual(backup.main(["-"], self.environ, stdout=io.BytesIO()), code)
+                self.assertEqual("Backup failed" in stderr.getvalue(), bool(code))
 
     def test_a_streamed_copy_that_fails_leaves_nothing(self):
         class ClosedPipe(io.BytesIO):
