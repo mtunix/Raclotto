@@ -109,9 +109,9 @@ it('says the session is unknown when the recap fails', async () => {
     expect(await screen.findByText('session.sessionNotFound')).toBeInTheDocument();
 });
 
-it("shows the photos of its pans, and lets the session's creator remove one once it is closed", async () => {
+it("shows the photos of its pans, and lets whoever manages the session remove one once it is closed", async () => {
     useAuthStore.setState({ user: { ...me, is_admin: false } });
-    const best = { ...sessionRecap.best_pan!, user_id: me.id + 1, session_active: false, session_creator_id: me.id };
+    const best = { ...sessionRecap.best_pan!, user_id: me.id + 1, session_active: false, may_remove_photo: true };
     renderRecap({ ...sessionRecap, best_pan: { ...best, photo: '/api/pictures/best' }, boldest_pan: null });
 
     expect(await screen.findByRole('img', { name: 'panPhoto.alt' })).toHaveAttribute('src', '/api/pictures/best');

@@ -3,12 +3,11 @@ import { Alert, Button, Card, Flex, Input, Modal } from "antd";
 import { BarChartOutlined, BulbOutlined, CopyOutlined, UploadOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { useAuthStore } from "../../../AuthSlice";
 import { useChange } from "../../../lib/api/useChange";
-import { canManageSession } from "../../../model/permissions";
 import { copyToClipboard } from "../../../shared/copyToClipboard";
 import { sessionLifecycle, useCurrentSession } from "../../../shared/currentSession";
 import { INGREDIENT_PROMPT } from "../ingredientPrompt";
+import { CoHostsCard } from "./CoHostsCard";
 import { ExportIngredientsButton } from "./ExportIngredientsButton";
 import { ImportIngredientsModal } from "./ImportIngredientsModal";
 import { PartySettingsCard } from "./PartySettingsCard";
@@ -16,14 +15,13 @@ import { SettingsAction } from "./SettingsField";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
 
-/** The current session: its name, its ingredient catalog as a file, its party, its recap and its end. */
+/** The current session: its name, its ingredient catalog as a file, who manages it too, its party, its recap and its end. */
 export function SessionSettingsSection() {
     const { t } = useTranslation();
     const navigate = useNavigate();
     const session = useCurrentSession();
-    const user = useAuthStore((state) => state.user);
     const sessionKey = session.key;
-    const canManage = canManageSession(user, session);
+    const canManage = session.may_manage;
 
     const [name, setName] = useState(session.name);
     const renaming = useChange();
@@ -64,7 +62,7 @@ export function SessionSettingsSection() {
                 <Alert
                     type="info"
                     showIcon
-                    title={t("settings.onlyCreatorManages")}
+                    title={t("settings.onlyManagersManage")}
                     className="mb-24"
                 />
             )}
@@ -114,6 +112,8 @@ export function SessionSettingsSection() {
                     </Button>
                 </SettingsAction>
             </Card>
+
+            {canManage && <CoHostsCard session={session} />}
 
             <PartySettingsCard session={session} />
 

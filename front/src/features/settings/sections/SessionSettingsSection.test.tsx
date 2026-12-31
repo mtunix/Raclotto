@@ -13,7 +13,6 @@ let fake: FakeTransport;
 let previous: Transport;
 let listed: SessionDto[];
 const writeText = vi.fn((_text: string) => Promise.resolve());
-const other = { ...me, id: me.id + 1 };
 
 beforeAll(() => {
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -24,7 +23,7 @@ beforeEach(async () => {
     await mutate(() => true, undefined, { revalidate: false });
     writeText.mockClear();
     listed = [session];
-    fake = new FakeTransport().on('GET', '/sessions', () => listed);
+    fake = new FakeTransport().on('GET', '/sessions', () => listed).on('GET', `/sessions/${session.id}/members`, []);
     previous = setTransport(fake);
     useAuthStore.setState({ user: me });
 });
@@ -47,7 +46,7 @@ async function renderSection() {
     await waitFor(() => expect(nameInput()).toHaveValue(session.name));
 }
 
-describe('the creator', () => {
+describe('whoever manages the session', () => {
     it('may save a new name only when it differs and is not blank', async () => {
         await renderSection();
         expect(saveButton()).toBeDisabled();
@@ -134,18 +133,20 @@ describe('the creator', () => {
     });
 });
 
-describe('anyone but the creator', () => {
+describe('anyone else', () => {
     beforeEach(() => {
-        useAuthStore.setState({ user: other });
+        listed = [{ ...session, may_manage: false, may_delete: false }];
     });
 
     it('sees the session read-only, without renaming or ending it', async () => {
         await renderSection();
 
-        expect(screen.getByText('settings.onlyCreatorManages')).toBeInTheDocument();
+        expect(screen.getByText('settings.onlyManagersManage')).toBeInTheDocument();
         expect(nameInput()).toBeDisabled();
         expect(screen.queryByRole('button', { name: 'common.save' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'session.endSession' })).not.toBeInTheDocument();
+        expect(screen.queryByText('coHosts.title')).not.toBeInTheDocument();
+        expect(fake.last('GET', `/sessions/${session.id}/members`)).toBeUndefined();
     });
 
     it('still shows the recap and exports and imports ingredients', async () => {
@@ -156,15 +157,6 @@ describe('anyone but the creator', () => {
         fireEvent.click(screen.getByRole('button', { name: /recap.show/ }));
 
         expect(currentPath()).toBe(`/recap/${session.key}`);
-    });
-
-    it('may manage the session as an admin', async () => {
-        useAuthStore.setState({ user: { ...other, is_admin: true } });
-        await renderSection();
-
-        expect(screen.queryByText('settings.onlyCreatorManages')).not.toBeInTheDocument();
-        expect(nameInput()).toBeEnabled();
-        expect(endButton()).toBeInTheDocument();
     });
 });
 

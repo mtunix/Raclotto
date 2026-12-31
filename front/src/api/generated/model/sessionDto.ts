@@ -8,10 +8,11 @@ import type { PartyDto } from './partyDto';
 
 export interface SessionDto {
   active: boolean;
-  created_by_user_id: number | null;
   id: number;
   join_code: string | null;
   key: string;
+  may_delete: boolean;
+  may_manage: boolean;
   name: string;
   party: PartyDto | null;
   timestamp: string;

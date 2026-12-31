@@ -17,10 +17,23 @@ The session's unique, generated identifier; the API addresses a session by it (`
 and so does the recap's URL. The app's other session URLs use the numeric id.
 
 **Creator**:
-The user who created a session; it is theirs to rename, close, reactivate, delete and configure
-events for. A session without a creator can only be managed by an admin.
-Code: `created_by_user_id`, `Permissions.manage_session`.
+The user who created a session. They manage it, and with the admins alone delete it and choose its co-hosts. A session
+without a creator is managed by admins and the co-hosts they choose.
+Code: `created_by_user_id`, `Permissions.delete_session` / `appoint_co_hosts`, `SessionDto.may_delete`.
 _Avoid_: owner, host
+
+**Co-host**:
+A member the creator or an admin lets manage the session too, until they are dismissed or step down. Never a seated guest,
+who has no phone.
+Code: `user_sessions.co_host`, `Sessions.appoint_co_host` / `dismiss_co_host`, `CoHostsCard`. UI: "manages it too",
+"verwaltet mit".
+_Avoid_: "Mitgastgeber", moderator
+
+**Managing a session**:
+Renaming, closing and reactivating it, linking it into a party and taking it out, configuring its events, rolling rounds,
+seating guests and stating their diet anew, running its bingo and removing its pans' photos. Its creator, its co-hosts
+and admins may.
+Code: `Permissions.manage_session`, `SessionDto.may_manage`.
 
 **Active / closed**:
 A session is active until it is closed; a closed session is inactive and can be reactivated.
@@ -180,7 +193,7 @@ _Avoid_: dish, plate, result
 
 **Pan photo**:
 A photo of the real pan, added by its author; at most one per pan. Kept without its metadata and served at a
-public address like a profile picture, which it is not. Its author, the session's creator or an admin may
+public address like a profile picture, which it is not. Its author or whoever manages the session may
 remove it, also once the session is closed.
 Code: `PanPhotos`, `Pan.photo_key`, `PanDto.photo`. UI: "Photo of the pan".
 _Avoid_: pan picture, image
@@ -352,7 +365,8 @@ _Avoid_: notification
 
 **Label warning**:
 An event only one person sees: somebody added an allergen they avoid to an ingredient of a pan they got in the last
-three hours, or were told to take in a trade. For somebody without a phone it goes to the session's creator, or to the admins if it has none. No config
+three hours, or were told to take in a trade. For somebody without a phone it goes to the session's creator
+and co-hosts, or to the admins if it has none of them. No config
 switches it off, and it stays until it is dismissed. Taking the allergen off again doesn't take it back.
 Code: `LabelWarnings`, `Event.only_for_user_id`, event type `allergen_added`, `allergenWarnings`.
 _Avoid_: allergen notice (that tells an old account of allergens the app has learned)
@@ -425,7 +439,7 @@ A config's cooldown in minutes. Code: `frequency_minutes`. UI: "Shortest pause".
 
 **Event config**:
 Whether an event type is enabled, and its frequency. The global config (an admin's) applies unless
-the session has its own (the creator's), which overrides it. For a shared event type, a party's
+the session has its own (set by whoever manages it), which overrides it. For a shared event type, a party's
 config (whoever manages every session in it) overrides both in each of its sessions.
 Code: `EventConfig` (`session_id` and `party_id` null for global), `EventConfigDto`,
 `savePartyEventConfig`. UI: "Global Default", "Party events", "Set for the whole party".

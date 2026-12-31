@@ -4,8 +4,9 @@
 
 Whoever got a pan with the ingredient in the last ``RECENT`` is warned, by an event only they see (ADR 0019): its
 author, and somebody a trade told to take food from it, whether or not they did. For somebody without a phone
-the session's creator is or, if it has none, every admin: they may state that guest's diet anyway. ``Diet`` says
-what each avoids. An allergen taken off again takes no warning back: whoever reads it looks at the package themselves.
+the session's creator and every co-host are, since any of them may be the one without theirs at hand (ADR 0029), or,
+if it has none of them, every admin: they may state that guest's diet anyway. ``Diet`` says what each avoids. An
+allergen taken off again takes no warning back: whoever reads it looks at the package themselves.
 """
 
 from collections.abc import Callable, Collection, Mapping
@@ -21,6 +22,7 @@ from back.src.interactor.event_data import AllergenAddedData
 from back.src.interactor.event_evaluators.trades import told_to_take_from
 from back.src.interactor.events import Events
 from back.src.repository.pan_repository import PanRepository
+from back.src.repository.session_repository import SessionRepository
 from back.src.repository.user_repository import UserRepository
 
 # Not an ``EventType``, since no config switches it off.
@@ -34,6 +36,7 @@ class LabelWarnings:
         self._clock = clock
         self._events = Events()
         self._pans = PanRepository()
+        self._sessions = SessionRepository()
         self._users = UserRepository()
 
     def allergens_added(self, session: RaclottoSession, added: Mapping[Ingredient, Collection[str]]) -> None:
@@ -82,5 +85,7 @@ class LabelWarnings:
     def _readers(self, session: RaclottoSession, eater: User) -> list[User]:
         if not eater.seated:
             return [eater]
-        creator = self._users.by_id(session.created_by_user_id) if session.created_by_user_id is not None else None
-        return [creator] if creator is not None else self._users.admins()
+        ids = self._sessions.co_hosts_of(session.id)
+        if session.created_by_user_id is not None:
+            ids.add(session.created_by_user_id)
+        return list(self._users.by_ids(ids).values()) or self._users.admins()

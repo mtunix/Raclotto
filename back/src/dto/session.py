@@ -1,11 +1,11 @@
 from pydantic import Field
 
 from back.src.dto.base import Name, RequestDto, ResponseDto, Timestamp
-from back.src.dto.user import DietBody
+from back.src.dto.user import DietBody, UserSummaryDto
 from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
-from back.src.entity.user import User
 from back.src.interactor.permissions import Permissions
+from back.src.interactor.sessions import Member, MemberRole
 
 
 class SessionSummaryDto(ResponseDto):
@@ -15,7 +15,18 @@ class SessionSummaryDto(ResponseDto):
     key: str
     name: str
     active: bool
-    created_by_user_id: int | None
+    # Whether the viewer manages it, as its creator, a co-host or an admin.
+    may_manage: bool
+
+    @classmethod
+    def of(cls, session: RaclottoSession, viewer: Permissions) -> SessionSummaryDto:
+        return cls(
+            id=session.id,
+            key=session.key,
+            name=session.name,
+            active=session.active,
+            may_manage=viewer.may_manage_session(session),
+        )
 
 
 class PartyDto(ResponseDto):
@@ -24,8 +35,8 @@ class PartyDto(ResponseDto):
     sessions: list[SessionSummaryDto]
 
     @classmethod
-    def of(cls, party: Party) -> PartyDto:
-        return cls(id=party.id, sessions=[SessionSummaryDto.model_validate(session) for session in party.sessions])
+    def of(cls, party: Party, viewer: Permissions) -> PartyDto:
+        return cls(id=party.id, sessions=[SessionSummaryDto.of(session, viewer) for session in party.sessions])
 
 
 class SessionDto(ResponseDto):
@@ -35,8 +46,10 @@ class SessionDto(ResponseDto):
     timestamp: Timestamp
     # Closed sessions are inactive until someone reactivates them.
     active: bool
-    # Null for sessions created without a signed-in creator.
-    created_by_user_id: int | None
+    # Whether the viewer manages it, as its creator, a co-host or an admin.
+    may_manage: bool
+    # Whether they may delete it, and choose who manages it too: a co-host may not.
+    may_delete: bool
     # What the session's join link carries; anyone with it may join as a guest while the session is active.
     # Null unless the viewer is a member of the session or an admin.
     join_code: str | None
@@ -44,17 +57,30 @@ class SessionDto(ResponseDto):
     party: PartyDto | None
 
     @classmethod
-    def of(cls, session: RaclottoSession, viewer: User) -> SessionDto:
+    def of(cls, session: RaclottoSession, viewer: Permissions) -> SessionDto:
+        """``viewer`` is asked about any number of sessions with one query."""
         return cls(
             id=session.id,
             key=session.key,
             name=session.name,
             timestamp=session.timestamp,
             active=session.active,
-            created_by_user_id=session.created_by_user_id,
-            join_code=session.join_code if Permissions(viewer).may_share_join_link(session) else None,
-            party=PartyDto.of(session.party) if session.party is not None else None,
+            may_manage=viewer.may_manage_session(session),
+            may_delete=viewer.may_delete_session(session),
+            join_code=session.join_code if viewer.may_share_join_link(session) else None,
+            party=PartyDto.of(session.party, viewer) if session.party is not None else None,
         )
+
+
+class SessionMemberDto(ResponseDto):
+    """Somebody in the session and their part in it, for whoever manages it: it tells who has no phone."""
+
+    user: UserSummaryDto
+    role: MemberRole
+
+    @classmethod
+    def of(cls, member: Member) -> SessionMemberDto:
+        return cls(user=UserSummaryDto.of(member.user), role=member.role)
 
 
 class SessionKeyQuery(RequestDto):

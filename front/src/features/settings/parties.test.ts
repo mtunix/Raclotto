@@ -1,5 +1,5 @@
 import type { PartyDto, SessionDto } from "../../api/generated/model";
-import { me, session } from "../../lib/api/__fixtures__/backendResponses";
+import { session } from "../../lib/api/__fixtures__/backendResponses";
 import { type Change, onChange } from "../../lib/api/changes";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
@@ -22,37 +22,29 @@ afterEach(() => {
   setTransport(previous);
 });
 
-const summary = ({ id, key, name, active, created_by_user_id }: SessionDto) => ({ id, key, name, active, created_by_user_id });
+const summary = ({ id, key, name, active, may_manage }: SessionDto) => ({ id, key, name, active, may_manage });
 const kitchen: SessionDto = { ...session, party: null };
 const garden: SessionDto = { ...session, id: session.id + 1, key: "garden", name: "Garden", party: null };
 const attic: SessionDto = { ...session, id: session.id + 2, key: "attic", name: "Attic", active: false, party: null };
-const bens: SessionDto = { ...session, id: session.id + 3, key: "bens", name: "Ben’s", created_by_user_id: me.id + 1, party: null };
+const bens: SessionDto = { ...session, id: session.id + 3, key: "bens", name: "Ben’s", may_manage: false, party: null };
 const party = (id: number, ...sessions: SessionDto[]): PartyDto => ({ id, sessions: sessions.map(summary) });
 
 describe("which sessions can be linked", () => {
   it("offers the others the user manages, closed ones too", () => {
-    expect(linkableSessions(me, kitchen, [kitchen, garden, attic, bens])).toEqual([garden, attic]);
-  });
-
-  it("offers everything to an admin", () => {
-    expect(linkableSessions({ ...me, is_admin: true }, kitchen, [kitchen, garden, bens])).toEqual([garden, bens]);
+    expect(linkableSessions(kitchen, [kitchen, garden, attic, bens])).toEqual([garden, attic]);
   });
 
   it("leaves out the party's own sessions and those of another party", () => {
     const inParty = { ...kitchen, party: party(1, kitchen, attic) };
     const elsewhere = { ...garden, party: party(2, garden, bens) };
 
-    expect(linkableSessions(me, inParty, [inParty, elsewhere, attic])).toEqual([]);
+    expect(linkableSessions(inParty, [inParty, elsewhere, attic])).toEqual([]);
   });
 
   it("lets a session outside any party join another's", () => {
     const elsewhere = { ...garden, party: party(2, garden, bens) };
 
-    expect(linkableSessions(me, kitchen, [kitchen, elsewhere])).toEqual([elsewhere]);
-  });
-
-  it("offers nothing to someone signed out", () => {
-    expect(linkableSessions(null, kitchen, [kitchen, garden])).toEqual([]);
+    expect(linkableSessions(kitchen, [kitchen, elsewhere])).toEqual([elsewhere]);
   });
 });
 

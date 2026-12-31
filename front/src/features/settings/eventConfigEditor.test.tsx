@@ -185,16 +185,13 @@ describe("a session's configs", () => {
     expect(reported).toEqual([]);
   });
 
-  it("is read-only to anyone but the session's creator and an admin", async () => {
+  it("is read-only to whoever does not manage the session", async () => {
     fake.on("GET", "/events/configs", eventConfigs);
-    useAuthStore.setState({ user: { ...me, id: me.id + 1 } });
-    const current = nextSession();
-    const { result, rerender } = await edit({ session: current });
+    const { result: member } = await edit({ session: { ...nextSession(), may_manage: false } });
+    const { result: manager } = await edit({ session: nextSession() });
 
-    expect(result.current.readOnly).toBe(true);
-    act(() => useAuthStore.setState({ user: { ...me, id: me.id + 1, is_admin: true } }));
-    rerender();
-    expect(result.current.readOnly).toBe(false);
+    expect(member.current.readOnly).toBe(true);
+    expect(manager.current.readOnly).toBe(false);
   });
 });
 
@@ -234,7 +231,7 @@ describe("a party's configs", () => {
     const own = nextParty();
     fake.on("GET", "/events/party-configs", []);
 
-    const { result } = await edit({ party: { ...own, sessions: [own.sessions[0], { ...own.sessions[1], created_by_user_id: 999 }] } });
+    const { result } = await edit({ party: { ...own, sessions: [own.sessions[0], { ...own.sessions[1], may_manage: false }] } });
 
     expect(result.current.readOnly).toBe(true);
   });

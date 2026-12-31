@@ -4,6 +4,7 @@ import {
     createSession,
     reactivateSession,
     updateSession,
+    useGetSessionByKey,
     useListSessions,
 } from "../api/generated/endpoints/sessions/sessions";
 import type { SessionDto } from "../api/generated/model";
@@ -13,8 +14,8 @@ import { onErrorRetry } from "../lib/api/swrHooks";
 /**
  * The session the app is in: the one the URL's `sessionId` names, as the signed-in user's list of
  * active sessions shows it. `report` refetches that list whenever the session changes for them
- * (renamed, linked, or joined by a first pan, which shows them its join code), so there is no
- * other copy to keep in step. `SessionLayout` resolves it; every view under it reads it with
+ * (renamed, linked, or joined by a first pan, which shows them its join code), also when somebody else
+ * changed it, so there is no other copy to keep in step. `SessionLayout` resolves it; every view under it reads it with
  * `useCurrentSession`.
  */
 export type RouteSession =
@@ -25,6 +26,7 @@ export type RouteSession =
 export function useRouteSession(sessionId: string): RouteSession {
     const { data: sessions, error, mutate } = useListSessions(undefined, { swr: { onErrorRetry } });
     const session = sessions?.find((s) => String(s.id) === sessionId);
+    useChangesElsewhere(session);
     const missing = sessions !== undefined && !session;
     // A cached list can predate the session: it is missing only from the list fetched again.
     const [refetchedFor, setRefetchedFor] = useState<string | null>(null);
@@ -38,6 +40,21 @@ export function useRouteSession(sessionId: string): RouteSession {
     if (error) return { status: "error" };
     if (!missing || refetchedFor !== sessionId) return { status: "loading" };
     return { status: "notFound" };
+}
+
+/**
+ * Asks for the session alone every few seconds, so that whoever was let manage it, or no longer, needn't reload. The
+ * list isn't polled itself: it would drop a session somebody closed from under the view that is open in it.
+ */
+function useChangesElsewhere(listed: SessionDto | undefined): void {
+    const { data: now } = useGetSessionByKey(
+        { session_key: listed?.key ?? "" },
+        { swr: { enabled: listed !== undefined, onErrorRetry, refreshInterval: 10_000 } },
+    );
+    const changed = now !== undefined && now.active && now.id === listed?.id && JSON.stringify(now) !== JSON.stringify(listed);
+    useEffect(() => {
+        if (changed) void report({ type: "sessionChangedElsewhere" });
+    }, [changed, now]);
 }
 
 const CurrentSessionContext = createContext<SessionDto | null>(null);

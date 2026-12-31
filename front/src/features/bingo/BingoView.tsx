@@ -4,10 +4,8 @@ import { PlusOutlined, PrinterOutlined, ReloadOutlined } from "@ant-design/icons
 import { useTranslation } from "react-i18next";
 import { listBingoCards, startBingo, takeBingoCard } from "../../api/generated/endpoints/bingo/bingo";
 import type { BingoGameDto, NamedBingoCardDto } from "../../api/generated/model";
-import { useAuthStore } from "../../AuthSlice";
 import { report } from "../../lib/api/changes";
 import { useChange } from "../../lib/api/useChange";
-import { canManageSession } from "../../model/permissions";
 import { BingoWinners } from "../../shared/bingo/BingoWinners";
 import { LABELS, markedOn, useBingo } from "../../shared/bingo/useBingo";
 import { useCurrentSession } from "../../shared/currentSession";
@@ -24,7 +22,7 @@ export function BingoView() {
     const { t } = useTranslation();
     const session = useCurrentSession();
     const game = useBingo();
-    const manages = useAuthStore((state) => canManageSession(state.user, session));
+    const manages = session.may_manage;
     const { pending: starting, run } = useChange();
 
     function start() {

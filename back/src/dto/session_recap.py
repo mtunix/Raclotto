@@ -4,7 +4,7 @@ from back.src.dto.pan import PanDto
 from back.src.dto.session import SessionDto
 from back.src.dto.user import UserSummaryDto
 from back.src.entity.pan import Pan
-from back.src.entity.user import User
+from back.src.interactor.permissions import Permissions
 from back.src.interactor.session_recap import Participant, Recap
 
 
@@ -58,9 +58,9 @@ class SessionRecapDto(ResponseDto):
     participants: list[ParticipantRecapDto]
 
     @classmethod
-    def of(cls, recap: Recap, viewer: User) -> SessionRecapDto:
+    def of(cls, recap: Recap, viewer: Permissions) -> SessionRecapDto:
         def pan(pan: Pan | None) -> PanDto | None:
-            return PanDto.of(pan, recap.authors.get(pan.user_id)) if pan is not None else None
+            return PanDto.of(pan, recap.authors.get(pan.user_id), viewer) if pan is not None else None
 
         boldest = pan(recap.boldest_pan)
         favorite = recap.favorite_ingredient

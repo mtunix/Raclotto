@@ -2733,6 +2733,22 @@
         "title": "MeDto",
         "type": "object"
       },
+      "MemberRole": {
+        "enum": [
+          "creator",
+          "co_host",
+          "member",
+          "seated"
+        ],
+        "title": "MemberRole",
+        "type": "string",
+        "x-enum-varnames": [
+          "creator",
+          "co_host",
+          "member",
+          "seated"
+        ]
+      },
       "NamedBingoCardDto": {
         "description": "A card among everybody's, as whoever runs the game prints them.",
         "properties": {
@@ -2866,6 +2882,10 @@
             "title": "Ingredients",
             "type": "array"
           },
+          "may_remove_photo": {
+            "title": "May Remove Photo",
+            "type": "boolean"
+          },
           "name": {
             "anyOf": [
               {
@@ -2942,17 +2962,6 @@
             "title": "Session Active",
             "type": "boolean"
           },
-          "session_creator_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Session Creator Id"
-          },
           "session_id": {
             "title": "Session Id",
             "type": "integer"
@@ -2978,7 +2987,7 @@
           "session_id",
           "session_name",
           "session_active",
-          "session_creator_id",
+          "may_remove_photo",
           "timestamp",
           "preparation_type_id",
           "preparation_type",
@@ -4259,17 +4268,6 @@
             "title": "Active",
             "type": "boolean"
           },
-          "created_by_user_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By User Id"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -4288,6 +4286,14 @@
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "may_delete": {
+            "title": "May Delete",
+            "type": "boolean"
+          },
+          "may_manage": {
+            "title": "May Manage",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -4315,7 +4321,8 @@
           "name",
           "timestamp",
           "active",
-          "created_by_user_id",
+          "may_manage",
+          "may_delete",
           "join_code",
           "party"
         ],
@@ -4335,6 +4342,23 @@
           "key"
         ],
         "title": "SessionKeyBody",
+        "type": "object"
+      },
+      "SessionMemberDto": {
+        "description": "Somebody in the session and their part in it, for whoever manages it: it tells who has no phone.",
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserSummaryDto"
+          }
+        },
+        "required": [
+          "user",
+          "role"
+        ],
+        "title": "SessionMemberDto",
         "type": "object"
       },
       "SessionPanCountDto": {
@@ -4455,17 +4479,6 @@
             "title": "Active",
             "type": "boolean"
           },
-          "created_by_user_id": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Created By User Id"
-          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -4473,6 +4486,10 @@
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "may_manage": {
+            "title": "May Manage",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -4484,7 +4501,7 @@
           "key",
           "name",
           "active",
-          "created_by_user_id"
+          "may_manage"
         ],
         "title": "SessionSummaryDto",
         "type": "object"
@@ -9253,7 +9270,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Roll a pan for each of these members, by their own diets; the session's creator or an admin only.",
+        "summary": "Roll a pan for each of these members, by their own diets; only for whoever manages the session.",
         "tags": [
           "pans"
         ]
@@ -10694,7 +10711,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Delete a session.",
+        "summary": "Delete a session; not for a co-host.",
         "tags": [
           "sessions"
         ]
@@ -10833,6 +10850,148 @@
           }
         ],
         "summary": "Rename a session.",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/co-hosts/{user_id}": {
+      "delete": {
+        "operationId": "dismissCoHost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Let a co-host manage the session no longer; a co-host steps down with it.",
+        "tags": [
+          "sessions"
+        ]
+      },
+      "put": {
+        "operationId": "appointCoHost",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Let a member manage the session too.",
         "tags": [
           "sessions"
         ]
@@ -10996,6 +11155,75 @@
           }
         ],
         "summary": "Add somebody without a phone to a session, for its rounds, or state the diet of one of them anew.",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/members": {
+      "get": {
+        "operationId": "listSessionMembers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionMemberDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Everybody in the session and who manages it, for whoever does: its creator first, then by name.",
         "tags": [
           "sessions"
         ]

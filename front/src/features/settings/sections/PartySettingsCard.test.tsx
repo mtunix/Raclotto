@@ -10,11 +10,11 @@ import { PartySettingsCard } from './PartySettingsCard';
 let fake: FakeTransport;
 let previous: Transport;
 
-const summary = ({ id, key, name, active, created_by_user_id }: SessionDto) => ({ id, key, name, active, created_by_user_id });
+const summary = ({ id, key, name, active, may_manage }: SessionDto) => ({ id, key, name, active, may_manage });
 const kitchen: SessionDto = { ...session, party: null };
 const garden: SessionDto = { ...session, id: session.id + 1, key: 'garden', name: 'Garden', party: null };
 const attic: SessionDto = { ...session, id: session.id + 2, key: 'attic', name: 'Attic', active: false, party: null };
-const bens: SessionDto = { ...session, id: session.id + 3, key: 'bens', name: 'Ben’s', created_by_user_id: me.id + 1, party: null };
+const bens: SessionDto = { ...session, id: session.id + 3, key: 'bens', name: 'Ben’s', may_manage: false, party: null };
 const party = (id: number, ...sessions: SessionDto[]): PartyDto => ({ id, sessions: sessions.map(summary) });
 
 beforeEach(() => {
@@ -111,8 +111,8 @@ describe('a session in a party', () => {
 });
 
 it('shows the party but no controls to whoever does not manage the session', () => {
-    useAuthStore.setState({ user: { ...me, id: me.id + 1, is_admin: false } });
-    renderRoute(<PartySettingsCard session={{ ...kitchen, party: party(1, kitchen, bens) }} />);
+    const theirs = { ...kitchen, may_manage: false };
+    renderRoute(<PartySettingsCard session={{ ...theirs, party: party(1, theirs, { ...bens, may_manage: true }) }} />);
 
     expect(screen.getByText('Ben’s')).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();

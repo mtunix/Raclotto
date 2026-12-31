@@ -22,6 +22,7 @@ from back.src.interactor.pan_highlights import PanHighlight, PanHighlights
 from back.src.interactor.pan_history import FilterOptions, IngredientCountRange, PanSort, SortDirection
 from back.src.interactor.pan_photos import MAX_PHOTO_BYTES
 from back.src.interactor.pan_roll import RollOutcome
+from back.src.interactor.permissions import Permissions
 from back.src.interactor.rounds import MAX_ROUND, Round, Skipped
 
 
@@ -35,8 +36,8 @@ class PanDto(ResponseDto):
     session_name: str
     # A closed session's pan takes no change but the removal of its photo.
     session_active: bool
-    # Null for sessions created without a signed-in creator.
-    session_creator_id: int | None
+    # Whether the viewer may, if it has one: its author or whoever manages the session, also a closed one.
+    may_remove_photo: bool
     timestamp: Timestamp
     preparation_type_id: int | None
     preparation_type: PrepTypeDto | None
@@ -61,17 +62,17 @@ class PanDto(ResponseDto):
     photo: str | None
 
     @classmethod
-    def of(cls, pan: Pan, author: User | None) -> PanDto:
-        return cls.many([pan], {pan.user_id: author} if author is not None else {})[0]
+    def of(cls, pan: Pan, author: User | None, viewer: Permissions) -> PanDto:
+        return cls.many([pan], {pan.user_id: author} if author is not None else {}, viewer)[0]
 
     @classmethod
-    def many(cls, pans: Sequence[Pan], authors: Mapping[int, User]) -> list[PanDto]:
+    def many(cls, pans: Sequence[Pan], authors: Mapping[int, User], viewer: Permissions) -> list[PanDto]:
         """The pans in order, by their authors' ids; their highlights in one query."""
         highlights = PanHighlights().of(pans)
-        return [cls._of(pan, authors.get(pan.user_id), highlights[pan.id]) for pan in pans]
+        return [cls._of(pan, authors.get(pan.user_id), highlights[pan.id], viewer) for pan in pans]
 
     @classmethod
-    def _of(cls, pan: Pan, author: User | None, highlights: list[PanHighlight]) -> PanDto:
+    def _of(cls, pan: Pan, author: User | None, highlights: list[PanHighlight], viewer: Permissions) -> PanDto:
         return cls(
             id=pan.id,
             name=pan.name,
@@ -79,7 +80,7 @@ class PanDto(ResponseDto):
             session_id=pan.session_id,
             session_name=pan.session.name,
             session_active=pan.session.active,
-            session_creator_id=pan.session.created_by_user_id,
+            may_remove_photo=viewer.may_remove_photo(pan),
             photo=picture_url(pan.photo_key),
             timestamp=pan.timestamp,
             preparation_type_id=pan.preparation_type_id,
@@ -144,7 +145,7 @@ class RollOutcomeDto(ResponseDto):
     @classmethod
     def of(cls, outcome: RollOutcome, roller: User) -> RollOutcomeDto:
         return cls(
-            pan=PanDto.of(outcome.pan, roller),
+            pan=PanDto.of(outcome.pan, roller, Permissions(roller)),
             reward=RewardDto.of(outcome.reward),
             achievements=[AchievementDto.model_validate(a) for a in outcome.achievements],
             events=[EventDto.of(e) for e in outcome.events],
@@ -169,9 +170,9 @@ class RoundDto(ResponseDto):
     skipped: list[SkippedDto]
 
     @classmethod
-    def of(cls, round_: Round, eaters: Mapping[int, User]) -> RoundDto:
+    def of(cls, round_: Round, eaters: Mapping[int, User], viewer: Permissions) -> RoundDto:
         return cls(
-            pans=PanDto.many([outcome.pan for outcome in round_.outcomes], eaters),
+            pans=PanDto.many([outcome.pan for outcome in round_.outcomes], eaters, viewer),
             skipped=[SkippedDto.of(skipped) for skipped in round_.skipped],
         )
 

@@ -61,7 +61,7 @@ export function EventSettingsSection() {
                         })}
                         
                         {readOnly ? (
-                            <Alert type="info" showIcon title={t("settings.onlyCreatorManages")} className="mt-16" />
+                            <Alert type="info" showIcon title={t("settings.onlyManagersManage")} className="mt-16" />
                         ) : (
                             <SaveBar dirty={dirty} saving={saving} onSave={save} />
                         )}

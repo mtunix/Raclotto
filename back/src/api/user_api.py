@@ -59,4 +59,4 @@ class UserApi(BaseApi):
     def get_user_stats(self, user_id: int) -> UserStatsDto:
         """Get a user's pan, rating and achievement statistics."""
         user = self._user(user_id)
-        return UserStatsDto.of(user_stats(user), user)
+        return UserStatsDto.of(user_stats(user), user, permissions())

@@ -140,7 +140,7 @@
     "creating": "Creating...",
     "welcome": "Welcome, {{name}}",
     "sessionNotFound": "This session does not exist or has been closed.",
-    "closedMessage": "This session is closed. Only its creator can reopen it, but you can see how it went.",
+    "closedMessage": "This session is closed. Only whoever manages it can reopen it, but you can see how it went.",
     "loading": "Loading session...",
     "closeFailed": "Failed to end the session",
     "errorLoadingSession": "The session could not be loaded.",
@@ -261,7 +261,7 @@
     "changePasswordInfo": "Changing your password signs you out on every other device.",
     "passwordChanged": "Password changed. Your other devices are signed out.",
     "wrongPassword": "Your current password is not right.",
-    "onlyCreatorManages": "Only the session's creator or an admin can rename it, change its events or end it.",
+    "onlyManagersManage": "Only whoever manages the session can rename it, change its events or end it.",
     "admins": "Admins",
     "adminRights": "Admin rights",
     "adminsDescription": "Admins may change every session and pan, and the global settings. Your own rights are changed by another admin.",
@@ -673,7 +673,7 @@
     "joinTitle": "Grab a seat",
     "joinBody": "Scan the link under “Invite to the table”, pick a name, done: you're in. Under Settings, tell it what you eat (meat, fish, vegetarian, vegan) and what you can't stomach. Only what fits gets drawn. If there's something you don't tolerate, whatever nobody has checked for allergens stays out too; but Raclotto knows no more than what the table entered. A pan you steal from the History with “$t(history.iWantThisToo)” comes exactly as it is, or, because of an allergen, not at all.",
     "rollTitle": "Spin the wheel",
-    "rollBody": "Under Draw, roll a pan full of surprises. Say how many fillings and sauces you want, or pull the bandit's lever and let it decide everything. Feeling brave? Roll the preparation and the cheese too. If you created the session, you can also roll a round: a pan for everyone at the table at once, even for people without a phone.",
+    "rollBody": "Under Draw, roll a pan full of surprises. Say how many fillings and sauces you want, or pull the bandit's lever and let it decide everything. Feeling brave? Roll the preparation and the cheese too. If you manage the session, you can also roll a round: a pan for everyone at the table at once, even for people without a phone.",
     "rateTitle": "Eat. Judge.",
     "rateBody": "Into the pan it goes, whatever it is. Then give it up to five stars: whole ones right after the roll, half ones later in the History. And yes, you get to judge everyone else's pans mercilessly too.",
     "xpTitle": "Grab XP",
@@ -683,11 +683,11 @@
     "achievementsTitle": "Achievements",
     "achievementsBody": "Roll, rate and bring ingredients, and achievements come raining down. Some are secret, some only land when the evening is over. Suspense!",
     "eventsTitle": "Chaos",
-    "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Draw. Once the evening gets going, a golden pan may promise the next one double XP, the rolled cheese may go on strike, and in sauce roulette two of you swap only your sauces. The session's creator can tame the chaos or switch it off.",
+    "eventsBody": "Every now and then Raclotto loses it. Two of you roll close together, and it might be: pan swap! And every hour brings a new ingredient of the hour, which you can have smuggled into every pan under Draw. Once the evening gets going, a golden pan may promise the next one double XP, the rolled cheese may go on strike, and in sauce roulette two of you swap only your sauces. Whoever manages the session can tame the chaos or switch it off.",
     "bingoTitle": "Bingo",
-    "bingoBody": "Whoever created the session can start a bingo. Everybody then gets a card with 24 ingredients, and every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally. Pans you put together yourself don't count.",
+    "bingoBody": "Whoever manages the session can start a bingo. Everybody then gets a card with 24 ingredients, and every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally. Pans you put together yourself don't count.",
     "endTitle": "Closing time",
-    "endBody": "The session's creator (or an admin) ends it under Settings. Then comes the big showdown: best, worst and boldest pan, the favorite ingredient, and who raked in how much."
+    "endBody": "Whoever manages the session can end it under Settings: you, if you created it, and anyone you let manage it too. Then comes the big showdown: best, worst and boldest pan, the favorite ingredient, and who raked in how much."
   },
   "achievements": {
     "gotta_eat_em_all": {
@@ -905,6 +905,22 @@
     "inThisPan": "Ingredient of the hour: bonus XP!",
     "drawn": "{{ingredient}} is the ingredient of the hour: bonus XP!"
   },
+  "coHosts": {
+    "title": "Who manages it too",
+    "description": "Whoever manages the session too can do almost everything here, even while your phone is away: roll rounds, start a bingo, remove photos and end the session. That includes adding people without a phone, changing what they eat, and hearing about allergens in their pans. They can't let anyone else manage it.",
+    "ownDescription": "You manage this session too. Whoever created it can let others do the same.",
+    "creator": "created the session",
+    "coHost": "manages it too",
+    "seated": "without a phone",
+    "letManage": "Let {{name}} manage it too",
+    "appointed": "{{name}} manages the session too now",
+    "dismissed": "{{name}} no longer manages the session",
+    "stepDown": "Stop managing it",
+    "stop": "Stop",
+    "stepDownTitle": "Stop managing this session?",
+    "stepDownMessage": "You will no longer be able to roll rounds or change the session's settings. Whoever created it can bring you back.",
+    "steppedDown": "You no longer manage the session"
+  },
   "party": {
     "title": "Party",
     "description": "Link this session with sessions in other places to follow them together on the dashboard. Each keeps its own ingredients, join link and events.",
@@ -1090,7 +1106,7 @@
     "title": "Bingo",
     "explanation": "Every pan rolled stamps its ingredients on all cards, no matter who rolls it. The first to have five in a line wins: across, down or diagonally.",
     "none": "No bingo is running right now.",
-    "noneForGuests": "Whoever created the session can start one.",
+    "noneForGuests": "Whoever manages the session can start one.",
     "start": "Start a bingo",
     "startFailed": "The bingo could not be started",
     "startAgain": "New bingo",

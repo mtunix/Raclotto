@@ -35,9 +35,9 @@ const frequency = () => screen.getByRole('spinbutton', { name: `${PAN_SWAP}: set
 
 // Saving refetches through SWR's global cache, so every test gets a session key of its own.
 let sessions = 0;
-async function renderSection(configs: EventConfigDto[]): Promise<SessionDto> {
+async function renderSection(configs: EventConfigDto[], seenAs: Partial<SessionDto> = {}): Promise<SessionDto> {
     sessions += 1;
-    const current = { ...session, key: `events-${sessions}` };
+    const current = { ...session, ...seenAs, key: `events-${sessions}` };
     fake.on('GET', '/events/configs', configs);
     renderInSession(current, <EventSettingsSection />, { sharedCache: true });
     await waitFor(() => expect(configFetches()).toBe(1));
@@ -83,11 +83,10 @@ it('lets a pause last up to a day, and says what the event has of its own', asyn
     expect(frequency()).toHaveAccessibleDescription('settings.ownPause');
 });
 
-it("shows the configs read-only to anyone but the session's creator", async () => {
-    useAuthStore.setState({ user: { ...me, id: me.id + 1 } });
-    await renderSection([]);
+it('shows the configs read-only to whoever does not manage the session', async () => {
+    await renderSection([], { may_manage: false });
 
-    expect(screen.getByText('settings.onlyCreatorManages')).toBeInTheDocument();
+    expect(screen.getByText('settings.onlyManagersManage')).toBeInTheDocument();
     expect(screen.queryByText('common.save')).not.toBeInTheDocument();
     expect(toggle()).toBeDisabled();
     expect(frequency()).toBeDisabled();

@@ -4,10 +4,8 @@ import { DisconnectOutlined, LinkOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useListSessions } from "../../../api/generated/endpoints/sessions/sessions";
 import type { SessionDto, SessionSummaryDto } from "../../../api/generated/model";
-import { useAuthStore } from "../../../AuthSlice";
 import { useChange } from "../../../lib/api/useChange";
 import { onErrorRetry } from "../../../lib/api/swrHooks";
-import { canManageSession } from "../../../model/permissions";
 import { ItemList, ItemRow } from "../../../shared/ItemList/ItemList";
 import { linkableSessions, parties } from "../parties";
 
@@ -16,8 +14,7 @@ const { Text } = Typography;
 /** The sessions `session` is followed together with, and linking or unlinking them for whoever manages them. */
 export function PartySettingsCard({ session }: { session: SessionDto }) {
     const { t } = useTranslation();
-    const user = useAuthStore((state) => state.user);
-    const canManage = canManageSession(user, session);
+    const canManage = session.may_manage;
     const { data: sessions } = useListSessions(
         { include_inactive: true },
         { swr: { enabled: canManage, onErrorRetry } },
@@ -27,7 +24,7 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
 
     const party = session.party;
     const members = party?.sessions ?? [];
-    const linkable = linkableSessions(user, session, sessions ?? []);
+    const linkable = linkableSessions(session, sessions ?? []);
 
     function link() {
         const other = linkable.find((candidate) => candidate.id === chosen);
@@ -56,7 +53,7 @@ export function PartySettingsCard({ session }: { session: SessionDto }) {
                     renderItem={(member) => (
                         <ItemRow
                             actions={
-                                canManageSession(user, member) ? (
+                                member.may_manage ? (
                                     <Button
                                         icon={<DisconnectOutlined />}
                                         onClick={() => unlink(member)}

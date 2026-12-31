@@ -140,7 +140,7 @@
     "creating": "Erstelle...",
     "welcome": "Willkommen, {{name}}",
     "sessionNotFound": "Diese Session gibt es nicht oder sie wurde beendet.",
-    "closedMessage": "Diese Session ist beendet. Nur wer sie erstellt hat, kann sie wieder öffnen, aber du kannst dir ansehen, wie sie gelaufen ist.",
+    "closedMessage": "Diese Session ist beendet. Nur wer sie verwaltet, kann sie wieder öffnen, aber du kannst dir ansehen, wie sie gelaufen ist.",
     "loading": "Session wird geladen...",
     "closeFailed": "Session konnte nicht beendet werden",
     "errorLoadingSession": "Die Session konnte nicht geladen werden.",
@@ -261,7 +261,7 @@
     "changePasswordInfo": "Wenn du dein Passwort änderst, wirst du auf allen anderen Geräten abgemeldet.",
     "passwordChanged": "Passwort geändert. Deine anderen Geräte sind abgemeldet.",
     "wrongPassword": "Dein aktuelles Passwort stimmt nicht.",
-    "onlyCreatorManages": "Nur wer die Session erstellt hat oder ein Admin kann sie umbenennen, ihre Ereignisse ändern oder sie beenden.",
+    "onlyManagersManage": "Nur wer die Session verwaltet, kann sie umbenennen, ihre Ereignisse ändern oder sie beenden.",
     "admins": "Admins",
     "adminRights": "Adminrechte",
     "adminsDescription": "Admins dürfen jede Session und Pfanne sowie die globalen Einstellungen ändern. Deine eigenen Rechte ändert ein anderer Admin.",
@@ -673,7 +673,7 @@
     "joinTitle": "Ab an den Tisch",
     "joinBody": "Scann den Link unter „An den Tisch einladen“, gib dir einen Namen, fertig: Du bist drin. Unter Einstellungen sagst du, was du isst (Fleisch, Fisch, vegetarisch, vegan) und was du nicht verträgst. Gezogen wird nur, was dazu passt. Verträgst du etwas nicht, bleibt auch alles draußen, was noch niemand auf Allergene geprüft hat; mehr als das, was am Tisch eingetragen wurde, weiß Raclotto aber nicht. Eine Pfanne, die du im Verlauf mit „$t(history.iWantThisToo)“ klaust, kriegst du genau so, wie sie ist, oder wegen eines Allergens gar nicht.",
     "rollTitle": "Dreh am Rad",
-    "rollBody": "Unter Ziehen ziehst du eine Pfanne voller Überraschungen. Sag, wie viele Füllungen und Saucen du willst, oder zieh am Hebel des Bandits und lass ihn alles entscheiden. Ganz mutig? Dann lass auch Zubereitung und Käse auslosen. Wer die Session erstellt hat, kann auch eine Runde ziehen: auf einen Schlag eine Pfanne für alle am Tisch, auch für Leute ohne Handy.",
+    "rollBody": "Unter Ziehen ziehst du eine Pfanne voller Überraschungen. Sag, wie viele Füllungen und Saucen du willst, oder zieh am Hebel des Bandits und lass ihn alles entscheiden. Ganz mutig? Dann lass auch Zubereitung und Käse auslosen. Wer die Session verwaltet, kann auch eine Runde ziehen: auf einen Schlag eine Pfanne für alle am Tisch, auch für Leute ohne Handy.",
     "rateTitle": "Essen. Urteilen.",
     "rateBody": "Rein damit in die Pfanne, egal was es ist. Danach gibst du bis zu fünf Sterne: gleich nach dem Ziehen ganze, später im Verlauf auch halbe. Und ja, du darfst auch die Pfannen der anderen gnadenlos bewerten.",
     "xpTitle": "XP abstauben",
@@ -683,11 +683,11 @@
     "achievementsTitle": "Erfolge",
     "achievementsBody": "Wer zieht, bewertet und Zutaten beisteuert, räumt Erfolge ab. Manche sind geheim, manche fallen erst, wenn der Abend vorbei ist. Spannung!",
     "eventsTitle": "Chaos",
-    "eventsBody": "Ab und zu dreht Raclotto komplett durch. Ziehen zwei kurz nacheinander, heißt es vielleicht: Pfannen-Tausch! Und jede Stunde gibt's eine neue Zutat der Stunde, die du dir unter Ziehen in jede Pfanne schmuggeln lassen kannst. Läuft der Abend erst richtig, verspricht mal eine goldene Pfanne dem Nächsten doppelte XP, mal streikt der gewürfelte Käse, und beim Saucen-Roulette tauschen zwei nur ihre Saucen. Wer die Session erstellt hat, kann das Chaos zähmen oder abschalten.",
+    "eventsBody": "Ab und zu dreht Raclotto komplett durch. Ziehen zwei kurz nacheinander, heißt es vielleicht: Pfannen-Tausch! Und jede Stunde gibt's eine neue Zutat der Stunde, die du dir unter Ziehen in jede Pfanne schmuggeln lassen kannst. Läuft der Abend erst richtig, verspricht mal eine goldene Pfanne dem Nächsten doppelte XP, mal streikt der gewürfelte Käse, und beim Saucen-Roulette tauschen zwei nur ihre Saucen. Wer die Session verwaltet, kann das Chaos zähmen oder abschalten.",
     "bingoTitle": "Bingo",
-    "bingoBody": "Wer die Session erstellt hat, kann ein Bingo starten. Dann bekommt jeder eine Karte mit 24 Zutaten, und jede gezogene Pfanne stempelt ihre Zutaten auf allen Karten ab, egal wer sie zieht. Wer zuerst fünf in einer Reihe hat, gewinnt: waagerecht, senkrecht oder schräg. Selbst zusammengestellte Pfannen zählen nicht.",
+    "bingoBody": "Wer die Session verwaltet, kann ein Bingo starten. Dann bekommt jeder eine Karte mit 24 Zutaten, und jede gezogene Pfanne stempelt ihre Zutaten auf allen Karten ab, egal wer sie zieht. Wer zuerst fünf in einer Reihe hat, gewinnt: waagerecht, senkrecht oder schräg. Selbst zusammengestellte Pfannen zählen nicht.",
     "endTitle": "Feierabend",
-    "endBody": "Wer die Session erstellt hat (oder ein Admin), beendet sie unter Einstellungen. Dann kommt die große Abrechnung: beste, schlimmste und mutigste Pfanne, die Lieblingszutat und wer wie viel abgeräumt hat."
+    "endBody": "Beenden kann die Session, wer sie verwaltet: du, wenn du sie erstellt hast, und alle, die du unter Einstellungen mitverwalten lässt. Dann kommt die große Abrechnung: beste, schlimmste und mutigste Pfanne, die Lieblingszutat und wer wie viel abgeräumt hat."
   },
   "achievements": {
     "gotta_eat_em_all": {
@@ -905,6 +905,22 @@
     "inThisPan": "Zutat der Stunde: Bonus-XP!",
     "drawn": "{{ingredient}} ist die Zutat der Stunde: Bonus-XP!"
   },
+  "coHosts": {
+    "title": "Wer mitverwaltet",
+    "description": "Wer mitverwaltet, kann hier fast alles tun, auch wenn dein Handy gerade weg ist: Runden ziehen, Bingo starten, Fotos entfernen und die Session beenden. Dazu gehört auch, Leute ohne Handy einzutragen, ihre Angaben zum Essen zu ändern und Hinweise auf Allergene in ihren Pfannen zu bekommen. Andere dazuholen kann nicht, wer nur mitverwaltet.",
+    "ownDescription": "Du verwaltest diese Session mit. Andere dazuholen kann, wer sie erstellt hat.",
+    "creator": "hat die Session erstellt",
+    "coHost": "verwaltet mit",
+    "seated": "ohne Handy",
+    "letManage": "{{name}} mitverwalten lassen",
+    "appointed": "{{name}} verwaltet jetzt mit",
+    "dismissed": "{{name}} verwaltet nicht mehr mit",
+    "stepDown": "Nicht mehr mitverwalten",
+    "stop": "Aufhören",
+    "stepDownTitle": "Nicht mehr mitverwalten?",
+    "stepDownMessage": "Du kannst dann keine Runden mehr ziehen und in der Session nichts mehr einstellen. Zurückholen kann dich, wer sie erstellt hat.",
+    "steppedDown": "Du verwaltest die Session nicht mehr mit"
+  },
   "party": {
     "title": "Party",
     "description": "Verknüpfe diese Session mit Sessions an anderen Orten, um sie gemeinsam auf dem Dashboard zu verfolgen. Jede behält ihre eigenen Zutaten, ihren Beitrittslink und ihre Ereignisse.",
@@ -1090,7 +1106,7 @@
     "title": "Bingo",
     "explanation": "Jede gezogene Pfanne stempelt ihre Zutaten auf allen Karten ab, egal wer sie zieht. Wer zuerst fünf in einer Reihe hat, gewinnt: waagerecht, senkrecht oder schräg.",
     "none": "Gerade läuft kein Bingo.",
-    "noneForGuests": "Starten kann es, wer die Session erstellt hat.",
+    "noneForGuests": "Starten kann es, wer die Session verwaltet.",
     "start": "Bingo starten",
     "startFailed": "Das Bingo ließ sich nicht starten",
     "startAgain": "Neues Bingo",

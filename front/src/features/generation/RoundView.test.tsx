@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { mutate } from "swr";
 import { useAuthStore } from "../../AuthSlice";
 import {
@@ -11,11 +11,12 @@ import {
   stats,
   tableRound,
 } from "../../lib/api/__fixtures__/backendResponses";
+import { report } from "../../lib/api/changes";
 import { FakeTransport } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { ALLERGENS, CATEGORIES } from "../../model/diet";
 import { MAX_ROUND } from "../../model/limits";
-import { renderInSession, settle } from "../../testUtils";
+import { renderInSession, renderSessionRoutes, settle } from "../../testUtils";
 import { GenerateView } from "./GenerateView/GenerateView";
 import { useIngredientStore } from "./GenerateView/ingredientStore";
 
@@ -28,7 +29,7 @@ const clearCache = () => mutate(() => true, undefined, { revalidate: false });
 const guestsPath = `/sessions/${session.id}/guests`;
 
 const [standing] = stats.standings;
-const host = { ...me, is_admin: false, id: session.created_by_user_id ?? 1 };
+const host = { ...me, is_admin: false, id: 1 };
 
 beforeEach(async () => {
   localStorage.clear();
@@ -88,11 +89,24 @@ async function openRound() {
 }
 
 it("is only offered to whoever manages the session", async () => {
-  useAuthStore.setState({ user: { ...host, id: 999 } });
-  renderInSession(session, <GenerateView />);
+  renderInSession({ ...session, may_manage: false }, <GenerateView />);
 
   expect(await screen.findByRole("tab", { name: "generate.classicMode" })).toBeInTheDocument();
   expect(screen.queryByRole("tab", { name: "generate.roundMode" })).not.toBeInTheDocument();
+});
+
+it("leads back to one's own roll once somebody no longer manages the session", async () => {
+  let listed = [session];
+  fake.on("GET", "/sessions", () => listed);
+  renderSessionRoutes([{ index: true, element: <GenerateView /> }], `/${session.id}`, { sharedCache: true });
+  fireEvent.click(await screen.findByRole("tab", { name: "generate.roundMode" }));
+  await screen.findByRole("checkbox", { name: table[0].name });
+
+  listed = [{ ...session, may_manage: false }];
+  await act(() => report({ type: "sessionChangedElsewhere" }));
+
+  expect(screen.queryByRole("tab", { name: "generate.roundMode" })).not.toBeInTheDocument();
+  expect(screen.getByRole("tab", { name: "generate.classicMode" })).toHaveAttribute("aria-selected", "true");
 });
 
 it("rolls for everyone ticked, by name, with the counts of the classic roll", async () => {

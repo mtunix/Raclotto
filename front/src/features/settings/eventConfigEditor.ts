@@ -8,12 +8,11 @@ import {
   useListEventTypes,
   useListPartyEventConfigs,
 } from "../../api/generated/endpoints/events/events";
-import { EventType, SharedEventType, type MeDto, type PartyDto, type SessionDto } from "../../api/generated/model";
-import { useAuthStore } from "../../AuthSlice";
+import { EventType, SharedEventType, type PartyDto, type SessionDto } from "../../api/generated/model";
 import { type Change, report } from "../../lib/api/changes";
 import { onErrorRetry } from "../../lib/api/swrHooks";
 import { useChange } from "../../lib/api/useChange";
-import { canManageParty, canManageSession } from "../../model/permissions";
+import { canManageParty } from "../../model/permissions";
 
 /** A session's own event configs, or the ones a party shares across its sessions. */
 export type EventConfigScope = { session: SessionDto } | { party: PartyDto };
@@ -44,7 +43,7 @@ type SentSetting = { enabled: boolean; frequency_minutes?: number };
 
 interface Target {
   types: readonly EventType[];
-  mayChange: (user: MeDto | null) => boolean;
+  mayChange: boolean;
   send: (type: EventType, setting: SentSetting) => Promise<unknown>;
   saved: Change;
 }
@@ -54,7 +53,7 @@ function targetOf(scope: EventConfigScope): Target {
     const { party } = scope;
     return {
       types: SHARED_TYPES,
-      mayChange: (user) => canManageParty(user, party),
+      mayChange: canManageParty(party),
       send: (type, setting) =>
         isShared(type) ? savePartyEventConfig({ party_id: party.id, event_type: type, ...setting }) : Promise.resolve(),
       saved: { type: "partyEventConfigsChanged" },
@@ -63,7 +62,7 @@ function targetOf(scope: EventConfigScope): Target {
   const { session } = scope;
   return {
     types: EVENT_TYPES,
-    mayChange: (user) => canManageSession(user, session),
+    mayChange: session.may_manage,
     send: (type, setting) => saveEventConfig({ session_key: session.key, event_type: type, ...setting }),
     saved: { type: "eventConfigsChanged", sessionKey: session.key },
   };
@@ -76,7 +75,6 @@ function targetOf(scope: EventConfigScope): Target {
  */
 export function useEventConfigEditor(scope: EventConfigScope) {
   const { t } = useTranslation();
-  const user = useAuthStore((state) => state.user);
   const target = targetOf(scope);
   const swr = { onErrorRetry, revalidateOnFocus: false, revalidateOnReconnect: true };
   const own = useListEventConfigs(
@@ -154,5 +152,5 @@ export function useEventConfigEditor(scope: EventConfigScope) {
     );
   }
 
-  return { loading: draft === null, readOnly: !target.mayChange(user), saving, dirty, rows, change, save };
+  return { loading: draft === null, readOnly: !target.mayChange, saving, dirty, rows, change, save };
 }

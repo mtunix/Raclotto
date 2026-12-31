@@ -18,7 +18,7 @@ const twinOff: EventConfigDto = { ...eventConfig, id: 7, event_type: 'twin_pan',
 beforeEach(() => {
     fake = new FakeTransport().on('GET', '/events/types', eventTypes).on('GET', '/events/party-configs', [twinOff]).on('POST', '/events/party-configs', twinOff);
     previous = setTransport(fake);
-    useAuthStore.setState({ user: { ...me, id: own.sessions[0].created_by_user_id ?? me.id, is_admin: false } });
+    useAuthStore.setState({ user: { ...me, is_admin: false } });
 });
 
 afterEach(() => {
@@ -50,7 +50,7 @@ it("saves the party's configs once something changed", async () => {
 });
 
 it('is read-only to whoever does not manage every session of the party', async () => {
-    const mixed: PartyDto = { ...own, sessions: [own.sessions[0], { ...own.sessions[1], created_by_user_id: 999 }] };
+    const mixed: PartyDto = { ...own, sessions: [own.sessions[0], { ...own.sessions[1], may_manage: false }] };
     renderRoute(<PartyEventSettingsCard party={mixed} />);
 
     await waitFor(() => expect(screen.getByRole('switch', { name: TWIN })).toBeDisabled());
