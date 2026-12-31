@@ -15,7 +15,8 @@ from back.test.support import AppTest
 STATS = "/stats?session_key=s1"
 EVENTS = "/events?session_key=s1"
 HOUR = "/events/ingredient-of-the-hour?session_key=s1"
-POLLED = (STATS, "/stats", EVENTS, HOUR)
+BINGO = "/bingo?session_key=s1"
+POLLED = (STATS, "/stats", EVENTS, HOUR, BINGO)
 
 
 class RevalidationTest(AppTest):
@@ -83,6 +84,7 @@ class RevalidationTest(AppTest):
             ("a rating", STATS, ok("POST", "/ratings", self.ana, {"pan_id": self.pan.id, "rating": 4})),
             ("a user renamed elsewhere", STATS, ok("PATCH", "/auth/me", self.ben, {"name": "benno"})),
             ("own diet", HOUR, ok("PATCH", "/auth/me", self.ana, {"vegetarian": False, "vegan": True})),
+            ("a left out ingredient", HOUR, ok("PUT", f"/ingredients/{self.fill.id}/left-out", self.ana)),
             (
                 "a linked session",
                 "/stats?party_id=1",

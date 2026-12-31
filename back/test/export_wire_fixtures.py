@@ -14,7 +14,7 @@ from back.src.driver.database import db
 from back.src.entity.ingredient import IngredientType
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.raclotto_session import RaclottoSession
-from back.src.entity.user import User
+from back.src.entity.user import User, user_sessions
 from back.src.interactor.diet import CATEGORIES, SUBSTANCES
 from back.src.interactor.events import Events
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
@@ -141,6 +141,7 @@ class _Recorder(AppTest):
         dashboard = self.ok(self.call("GET", "/stats", ana, query=query))
         ingredient_of_the_hour = self.ok(self.call("GET", "/events/ingredient-of-the-hour", ana, query=query))
         recap = self.ok(self.call("GET", "/sessions/recap", ben, query=query))
+        my_recap = self.ok(self.call("GET", "/sessions/recap/me", ana, query=query))
         # After the lists above, so the copy shows up in none of them.
         ingredient_ids = [i["id"] for i in roll["pan"]["ingredients"]]
         clone = self.ok(
@@ -204,6 +205,21 @@ class _Recorder(AppTest):
             )
         )
         round_event = self.ok(self.call("GET", "/events", ben, query=query))[0]
+        # In a session of its own: a game needs more ingredients than the lists above show.
+        bingo_night = self.make_session("s3", creator=ana)
+        labels = [self.make_ingredient(bingo_night, f"Bingo {n:02}", vegan=True) for n in range(24)]
+        bingo_query = {"session_key": bingo_night.key}
+        db.session.execute(user_sessions.insert().values(user_id=ana.id, session_id=bingo_night.id))
+        db.session.commit()
+        self.ok(self.call("POST", "/bingo", ana, body={**bingo_query, "replaces": None}))
+        # Ada wins with this one; Ben asks for a card afterwards.
+        labels[-1].available = False
+        db.session.commit()
+        self.ok(self.call("POST", "/pans/generate", ana, body={"num_fill": 23, "num_sauce": 0}, query=bingo_query))
+        self.ok(self.call("POST", "/bingo/card", ben, body=bingo_query))
+        bingo = self.ok(self.call("GET", "/bingo", ana, query=bingo_query))
+        bingo_cards = self.ok(self.call("GET", "/bingo/cards", ana, query=bingo_query))
+        bingo_event = self.ok(self.call("GET", "/events", ana, query=bingo_query))[0]
 
         assert roll["reward"]["leveled_up"] and roll["events"] and roll["achievements"], roll
         assert clone["reward"]["xp_gained"] == 0 and not clone["reward"]["leveled_up"], clone
@@ -216,6 +232,7 @@ class _Recorder(AppTest):
         assert [p["session"]["active"] for p in party_dashboard["places"]] == [True, False], party_dashboard
         assert {p["session_id"] for p in party_dashboard["pans"]} == {session.id, garden["id"]}, party_dashboard
         assert recap["best_pan"] and recap["boldest_pan"] and len(recap["participants"]) == 2, recap
+        assert my_recap["first_pan"] and my_recap["place"] and my_recap["favorite_pan"] is None, my_recap
         assert image_generation["available"] and not image_generation_unavailable["available"]
         assert picture_history[0]["id"] == generated["id"] and len(picture_history) == 2, picture_history
         assert page["has_more"] and page["items"][0]["ratings"], page
@@ -234,6 +251,9 @@ class _Recorder(AppTest):
         assert (reimported["created"], reimported["deleted"]) == (1, 2), reimported
         assert len(table_round["pans"]) == 1 and table_round["skipped"][0]["unchecked"] > 0, table_round
         assert round_event["event_type"] == "round", round_event
+        assert bingo["game"]["card"]["won_turn"] == 1 and bingo["game"]["players"] == 2, bingo
+        assert sum(cell["ran_out"] for cell in bingo["game"]["card"]["cells"]) == 1, bingo
+        assert bingo_event["event_type"] == "bingo", bingo_event
         assert [u["is_admin"] for u in users] == [False, False, False, True] and granted["is_admin"], users
         return {
             "rollOutcome": ("RollOutcomeDto", roll),
@@ -273,6 +293,7 @@ class _Recorder(AppTest):
             "joinResult": ("JoinResultDto", joined),
             "claimedMe": ("MeDto", claimed_me),
             "sessionRecap": ("SessionRecapDto", recap),
+            "personalRecap": ("PersonalRecapDto", my_recap),
             "imageGeneration": ("ImageGenerationDto", image_generation),
             "imageGenerationUnavailable": ("ImageGenerationDto", image_generation_unavailable),
             "generatedPicture": ("GeneratedPictureDto", generated),
@@ -281,6 +302,9 @@ class _Recorder(AppTest):
             "seatedGuest": ("UserSummaryDto", finn),
             "tableRound": ("RoundDto", table_round),
             "roundEvent": ("EventDto", round_event),
+            "bingo": ("BingoDto", bingo),
+            "bingoCards": ("NamedBingoCardDto[]", bingo_cards),
+            "bingoEvent": ("EventDto", bingo_event),
             "grantedAdmin": ("UserAccountDto", granted),
         }
 

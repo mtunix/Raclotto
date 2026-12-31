@@ -1,8 +1,9 @@
-import { mutate } from "swr";
 import { create } from "zustand";
 import { getMe } from "./api/generated/endpoints/auth/auth";
 import type { MeDto } from "./api/generated/model";
+import { forgetResponses } from "./lib/api/changes";
 import { setAuthHooks } from "./lib/api/transport";
+import { endWhatNobodyAsked, forgetAllUnanswered } from "./lib/api/unanswered";
 
 /**
  * The signed-in user. `user` is the app's one copy of them: every response that returns the user
@@ -21,8 +22,10 @@ interface AuthState {
   setUser: (user: MeDto) => void;
   /** Sign in with what login/register returned; only the token and user id are persisted. */
   login: (token: string, user: MeDto) => void;
-  /** Forget the user, their current session and every response cached for them, so the next user on the device sees none of it. */
+  /** Forget the user, their current session, what they asked and every response cached for them, so the next user on the device sees none of it. */
   logout: () => void;
+  /** The token no longer counts: as `logout`, but if the same user signs in again, they find what they asked. */
+  expire: () => void;
   fetchUser: () => Promise<void>;
 }
 
@@ -86,9 +89,17 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: () => {
-    set({ token: null, user: null, userId: null, isAuthenticated: false, userLoadFailed: false });
+    forgetAllUnanswered();
     saveAuthToStorage(null, null);
-    void mutate(() => true, undefined, { revalidate: false });
+    get().expire();
+  },
+
+  expire: () => {
+    // Another tab may have signed in since: its newer token stays for the next page.
+    if (loadTokenFromStorage() === get().token) saveAuthToStorage(null, null);
+    set({ token: null, user: null, userId: null, isAuthenticated: false, userLoadFailed: false });
+    endWhatNobodyAsked();
+    forgetResponses();
   },
 
   fetchUser: async () => {
@@ -118,5 +129,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
 setAuthHooks({
   token: () => useAuthStore.getState().token,
-  onUnauthorized: () => useAuthStore.getState().logout(),
+  userId: () => useAuthStore.getState().userId,
+  onUnauthorized: () => useAuthStore.getState().expire(),
 });

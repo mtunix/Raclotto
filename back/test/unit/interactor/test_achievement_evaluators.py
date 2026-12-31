@@ -8,6 +8,7 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.interactor.achievement_evaluator import AchievementEvaluator, Audience, History
+from back.src.interactor.achievement_evaluators.bingo_evaluator import BingoEvaluator
 from back.src.interactor.achievement_evaluators.biotonne_evaluator import BiotonneEvaluator
 from back.src.interactor.achievement_evaluators.cheese_not_found_evaluator import CheeseNotFoundEvaluator
 from back.src.interactor.achievement_evaluators.cheesus_christ_evaluator import CheesusChristEvaluator
@@ -90,6 +91,7 @@ def history(
     sessions_created: int = 0,
     fills: tuple[Ingredient, ...] = (),
     sauces: tuple[Ingredient, ...] = (),
+    won_bingo: bool = False,
 ) -> History:
     """A history as ``Achievements`` builds it: pans oldest first."""
 
@@ -105,6 +107,7 @@ def history(
         sessions_created=sessions_created,
         drawable_fills=frozenset(i.id for i in fills),
         drawable_sauces=frozenset(i.id for i in sauces),
+        won_bingo=won_bingo,
     )
 
 
@@ -368,6 +371,12 @@ class TestFirstBlood(unittest.TestCase):
         self.assertEqual(self.progress(history(bens, pan(ANA, at=later(minutes=0.1)))), 0.0)
         self.assertEqual(self.progress(history(bens, pan(ANA, at=NOON))), 1.0)
         self.assertEqual(self.progress(history()), 0.0)
+
+
+class TestBingo(unittest.TestCase):
+    def test_a_full_line_on_the_subjects_card_and_nothing_else(self):
+        for won, progress in ((False, 0.0), (True, 1.0)):
+            self.assertEqual(BingoEvaluator().progress(history(pan(ANA), won_bingo=won)), progress)
 
 
 class TestGottaEatEmAll(unittest.TestCase):

@@ -6,10 +6,11 @@ interface EditIngredientModalProps {
     visible: boolean;
     onCancel: () => void;
     onSave: (ingredient: IngredientForUserDto, data: UpdateIngredientBody) => Promise<void>;
+    kitchen?: IngredientForUserDto[];
 }
 
 export function EditIngredientModal(props: EditIngredientModalProps) {
-    const { ingredient, visible, onCancel, onSave } = props;
+    const { ingredient, visible, onCancel, onSave, kitchen } = props;
 
     return (
         <IngredientModal
@@ -18,6 +19,7 @@ export function EditIngredientModal(props: EditIngredientModalProps) {
             mode="edit"
             ingredient={ingredient}
             onSave={onSave}
+            kitchen={kitchen}
         />
     );
 }

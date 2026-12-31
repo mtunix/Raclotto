@@ -61,7 +61,7 @@ export function traitPatch(draft: IngredientDraft, trait: IngredientTrait, on: b
   return { traits, allergens: { ...draft.allergens, ...Object.fromEntries(missing.map((allergen) => [allergen, true])) } };
 }
 
-function categoryFlags(category: Category | null): Record<Category, boolean> {
+export function categoryFlags(category: Category | null): Record<Category, boolean> {
   return {
     meat: category === "meat",
     vegetarian: category === "vegetarian",
@@ -177,7 +177,7 @@ export function useIngredientDraft(open: boolean, ingredient: IngredientForUserD
     }
   }
 
-  const nameMissing = draft.name === "";
+  const nameMissing = draft.name.trim() === "";
   // One category at most, so the only problem left is none.
   const categoryMissing = categoryProblem(categoryFlags(draft.category)) !== null;
 

@@ -8,13 +8,15 @@ from collections.abc import Callable
 from contextlib import closing
 from dataclasses import replace
 from datetime import datetime, timedelta
+from functools import partial
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from flask import Flask
 from sqlalchemy import Engine, event, text
 
-from back.src.driver.database import db
+from back.src.driver.database import db, leave_no_trace
 from back.src.entity.level import Level
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User
@@ -486,6 +488,15 @@ class CleanStoredOnFileTest(unittest.TestCase):
         needle = self.photo()[-3000:-2000].encode()
         return [file.name for file in self.path.parent.iterdir() if needle in file.read_bytes()]
 
+    def leave_a_trace(self) -> None:
+        """A picture in the file's free pages; whether an overwritten one leaves any is up to the SQLite build."""
+        with closing(sqlite3.connect(self.path)) as connection:
+            connection.execute("PRAGMA secure_delete = OFF")
+            with connection:
+                connection.execute("CREATE TABLE trace AS SELECT ? AS picture", [self.photo()])
+            with connection:
+                connection.execute("DROP TABLE trace")
+
     def killed_while_storing(self, *pictures: str) -> None:
         """A process that ends without closing the database, as the server does on SIGTERM."""
         self.dispose()
@@ -507,14 +518,68 @@ class CleanStoredOnFileTest(unittest.TestCase):
         self.assertEqual(self.files_with_the_secret(), [])
         self.assertEqual(self.path.with_name("raclotto.db-wal").stat().st_size, 0)
 
+    def test_a_start_that_dies_before_the_rebuild_leaves_it_to_the_next(self):
+        self.store(*(self.photo(colour) for colour in range(4)))
+        with patch("back.src.interactor.profile_pictures.wipe_traces", return_value=False):
+            self.clean()
+        self.dispose()
+        self.leave_a_trace()
+        self.assertEqual(self.files_with_the_secret(), ["raclotto.db"])
+
+        self.assertEqual(self.clean(), [])
+
+        self.assertEqual(self.files_with_the_secret(), [])
+        self.assertEqual(self.execute("PRAGMA user_version"), [(0,)])
+
+    def test_a_rebuild_without_room_still_empties_the_wal_and_is_tried_again(self):
+        class NoRoom(sqlite3.Connection):
+            def execute(self, sql: str, *parameters: Any) -> sqlite3.Cursor:
+                if sql == "VACUUM":
+                    raise sqlite3.OperationalError("database or disk is full")
+                return super().execute(sql, *parameters)
+
+        self.store(self.photo())
+        with patch("back.src.driver.database.sqlite3.connect", partial(sqlite3.connect, factory=NoRoom)):
+            _, reason, consequence = self.clean()
+        self.assertEqual(reason, "Can't rebuild the database: database or disk is full")
+        self.assertIn("The database files may still hold pictures", consequence)
+        self.assertEqual(self.path.with_name("raclotto.db-wal").stat().st_size, 0)
+        self.assertEqual(self.execute("PRAGMA user_version"), [(1,)])
+
+        self.assertEqual(self.clean(), [])
+
+        self.assertEqual(self.execute("PRAGMA user_version"), [(0,)])
+
+    def test_what_is_replaced_is_overwritten_even_if_the_rebuild_never_succeeds(self):
+        with self.app.app_context():
+            db.session.execute(text("PRAGMA secure_delete = OFF"))
+            leave_no_trace()
+            self.assertEqual(db.session.execute(text("PRAGMA secure_delete")).scalar(), 1)
+            db.session.rollback()
+
+    def test_a_start_that_cleans_nothing_rebuilds_nothing(self):
+        self.store(data_url(b"GIF89a", "image/gif"))
+        statements: list[str] = []
+
+        class Listening(sqlite3.Connection):
+            def execute(self, sql: str, *parameters: Any) -> sqlite3.Cursor:
+                statements.append(sql)
+                return super().execute(sql, *parameters)
+
+        with patch("back.src.driver.database.sqlite3.connect", partial(sqlite3.connect, factory=Listening)):
+            self.clean()
+
+        self.assertIn("PRAGMA wal_checkpoint(TRUNCATE)", statements)
+        self.assertNotIn("VACUUM", statements)
+
     def test_a_wal_that_cannot_be_emptied_is_said_and_tried_again_with_nothing_left_to_clean(self):
         self.killed_while_storing(self.photo())
-        with closing(sqlite3.connect(self.path)) as reader, patch("back.src.driver.database._CHECKPOINT_SECONDS", 0):
+        with closing(sqlite3.connect(self.path)) as reader, patch("back.src.driver.database._WIPE_SECONDS", 0):
             reader.execute("BEGIN")
             reader.execute("SELECT COUNT(*) FROM user").fetchone()
             messages = self.clean()
         self.assertEqual(len(messages), 2)
-        self.assertIn("The WAL file may still hold pictures", messages[1])
+        self.assertIn("The database files may still hold pictures", messages[1])
         self.assertEqual(self.files_with_the_secret(), ["raclotto.db-wal"])
 
         self.assertEqual(self.clean(), [])
@@ -576,7 +641,7 @@ class CleanStoredOnFileTest(unittest.TestCase):
         )
         self.addCleanup(event.remove, db_engine(self.app), "connect", busy)
         self.dispose()
-        with closing(sqlite3.connect(self.path)) as writer, patch("back.src.driver.database._CHECKPOINT_SECONDS", 0):
+        with closing(sqlite3.connect(self.path)) as writer, patch("back.src.driver.database._WIPE_SECONDS", 0):
             writer.execute("BEGIN IMMEDIATE")
             messages = self.clean()
 

@@ -46,6 +46,14 @@ export const RaclottoRouter = createBrowserRouter([
                 errorElement: <ErrorPage/>,
             },
             {
+                path: "recap/:sessionKey/me",
+                lazy: lazyPage(async () => {
+                    const {PersonalRecapView} = await import("./features/recap/story/PersonalRecapView");
+                    return () => <ProtectedRoute><PersonalRecapView/></ProtectedRoute>;
+                }),
+                errorElement: <ErrorPage/>,
+            },
+            {
                 path: "",
                 element: (
                     <ProtectedRoute>
@@ -100,6 +108,11 @@ export const RaclottoRouter = createBrowserRouter([
                             {
                                 path: "achievements",
                                 lazy: lazyPage(async () => (await import("./features/achievements/AchievementView")).AchievementView),
+                                errorElement: <ErrorPage/>,
+                            },
+                            {
+                                path: "bingo",
+                                lazy: lazyPage(async () => (await import("./features/bingo/BingoView")).BingoView),
                                 errorElement: <ErrorPage/>,
                             },
                             {

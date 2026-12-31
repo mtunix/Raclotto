@@ -10,7 +10,8 @@ user got in their last pans in the session less likely (``RECENT_WEIGHTS``),
 and a generated name (``pan_names``), in the roller's language, keeps its
 adjective unique within the session while the word list lasts. A rolled
 pan claims the golden pan that waits for its roller (``GoldenPan``), and
-gets no cheese during a strike (``CheeseStrike``). A closed
+gets no cheese during a strike (``CheeseStrike``). It counts in the
+session's bingo game (``Bingo``), whose winners ``events`` names. A closed
 session refuses the roll before anything is written (``RollError.Kind.SESSION_CLOSED``).
 Asked for again by its id, a roll whose answer got lost answers with the
 same pan and rolls nothing (ADR 0021).
@@ -32,7 +33,8 @@ from back.src.entity.ingredient import Ingredient, IngredientType
 from back.src.entity.pan import Pan
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
-from back.src.interactor.achievements import Achievements, PanRolled
+from back.src.interactor.achievements import Achievements, BingoWon, PanRolled
+from back.src.interactor.bingo import Bingo
 from back.src.interactor.cheese_strike import EVENT_TYPE as CHEESE_STRIKE
 from back.src.interactor.cheese_strike import CheeseStrike
 from back.src.interactor.diet import Diet
@@ -56,7 +58,7 @@ class RollOptions:
     * ``num_fill`` / ``num_sauce``: classic roll with fixed counts
     * ``total_columns``: bandit roll, the fill/sauce split is random
     * ``ingredient_ids``: a hand-picked pan, every one drawable; of the diet only the allergens
-      apply, and it earns no XP
+      apply, not even what the user leaves out, and it earns no XP
     """
 
     num_fill: int | None = None
@@ -88,6 +90,8 @@ class RollError(Exception):
         PREPARATION_TYPE_NOT_IN_SESSION = "preparation_type_not_in_session"
         NO_INGREDIENTS = "no_ingredients"
         NOTHING_CHECKED = "nothing_checked"
+        # Only what the roller leaves out would suit them.
+        ALL_LEFT_OUT = "all_left_out"
         INGREDIENT_NOT_DRAWABLE = "ingredient_not_drawable"
         NOT_TOLERATED = "not_tolerated"
         INVALID_OPTIONS = "invalid_options"
@@ -157,6 +161,7 @@ class PanRoll:
         self._name_pan = name_pan or (lambda taken, language: unique_pan_name(taken, language, self._rng))
         self._achievements = achievements or Achievements()
         self._events = events or Events(rng=self._rng)
+        self._bingo = Bingo(self._rng, self._events)
         self._sessions = SessionRepository()
         self._pans = PanRepository()
         self._ingredient_of_the_hour = IngredientOfTheHour()
@@ -215,13 +220,15 @@ class PanRoll:
 
         rolled = PanRolled(pan=pan, user=user, session=session)
         events = self._events.record(rolled)
-        changes = self._achievements.record(rolled)
+        bingo = self._bingo.count(session, user, pan)
+        wins = [BingoWon(winner=winner, session=session) for winner in bingo.winners] if bingo is not None else []
+        changes = self._achievements.record(rolled, wins)
 
         return RollOutcome(
             pan=pan,
             reward=reward,
             achievements=changes.unlocked_for(user.id),
-            events=events,
+            events=[*events, bingo.event] if bingo is not None else events,
         )
 
     def _cheese_on_strike(self, session: RaclottoSession) -> bool:
@@ -242,7 +249,7 @@ class PanRoll:
             if options.total_columns < 1:
                 raise RollError(RollError.Kind.INVALID_OPTIONS, "total_columns must be at least 1")
             if not fills and not sauces:
-                self._refuse_if_unchecked(pool, diet, set(IngredientType))
+                self._refuse_if_they_can_help_it(pool, diet, set(IngredientType))
                 raise RollError(
                     RollError.Kind.NO_INGREDIENTS,
                     "No available ingredients found for this session",
@@ -254,7 +261,7 @@ class PanRoll:
             num_fill, num_sauce = min(asked_fill, len(fills)), min(asked_sauce, len(sauces))
             if num_fill == 0 and num_sauce == 0:
                 asked = {IngredientType.FILL: asked_fill, IngredientType.SAUCE: asked_sauce}
-                self._refuse_if_unchecked(pool, diet, {kind for kind, count in asked.items() if count > 0})
+                self._refuse_if_they_can_help_it(pool, diet, {kind for kind, count in asked.items() if count > 0})
 
         if num_fill == 0 and num_sauce == 0:
             raise RollError(
@@ -283,8 +290,8 @@ class PanRoll:
         return lambda ingredient: weights.get(ingredient.id, 1.0)
 
     @staticmethod
-    def _refuse_if_unchecked(pool: Drawable, diet: Diet, asked: Collection[IngredientType]) -> None:
-        """With nothing to draw for ``diet``, say so if checking what was asked for would help."""
+    def _refuse_if_they_can_help_it(pool: Drawable, diet: Diet, asked: Collection[IngredientType]) -> None:
+        """With nothing to draw for ``diet``, say so if checking what was asked for or leaving out less would help."""
         unchecked = sum(counts.unchecked for kind, counts in pool.counts(diet).items() if kind in asked)
         if unchecked > 0:
             raise RollError(
@@ -292,6 +299,10 @@ class PanRoll:
                 f"{unchecked} ingredients still have to be checked for allergens",
                 unchecked=unchecked,
             )
+        if diet.left_out:
+            with_all = pool.counts(diet.whatever_the_taste())
+            if any(counts.allowed or counts.unchecked for kind, counts in with_all.items() if kind in asked):
+                raise RollError(RollError.Kind.ALL_LEFT_OUT, "The roller leaves out everything that would suit them")
 
     @staticmethod
     def _picked(session: RaclottoSession, ids: Sequence[int], diet: Diet) -> list[Ingredient]:

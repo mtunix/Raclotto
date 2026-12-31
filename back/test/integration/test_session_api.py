@@ -5,6 +5,7 @@ from sqlalchemy import func, select, text
 from back.src.driver.database import db
 from back.src.dto.ingredient import IngredientDto
 from back.src.dto.pan import PanDto
+from back.src.dto.personal_recap import FavoritePanDto, IngredientPairDto, PersonalRecapDto
 from back.src.dto.session import SessionDto
 from back.src.dto.session_recap import BoldestPanDto, IngredientUsageDto, ParticipantRecapDto, SessionRecapDto
 from back.src.dto.user import UserSummaryDto
@@ -136,6 +137,7 @@ class TestJoinCode(SessionApiTest):
             "get": self.carried("GET", f"/sessions/{self.session.id}", user)["join_code"],
             "by key": self.carried("GET", "/sessions/by-key", user, query=by_key)["join_code"],
             "recap": self.carried("GET", "/sessions/recap", user, query=by_key)["session"]["join_code"],
+            "my recap": self.carried("GET", "/sessions/recap/me", user, query=by_key)["session"]["join_code"],
         }
 
     def changed(self, user: User) -> dict[str, str | None]:
@@ -219,6 +221,66 @@ class TestSessionRecap(SessionApiTest):
         )
         self.assertEqual(self.pointers(self.call("GET", "/sessions/recap", self.ana)), ["/query/session_key"])
         self.assertEqual(self.call("GET", "/sessions/recap", query={"session_key": "nope"}).status_code, 401)
+
+
+class TestMyRecap(SessionApiTest):
+    def setUp(self):
+        super().setUp()
+        self.session = self.make_session("s1", creator=self.ana)
+        self.leek, self.corn = (self.make_ingredient(self.session, name) for name in ("Leek", "Corn"))
+        self.pans = [self.make_pan(self.ana, self.session, [self.leek, self.corn], minutes_ago=m) for m in (9, 5)]
+
+    def mine(self, user: User, **query: object):
+        return self.call("GET", "/sessions/recap/me", user, query={"session_key": "s1", **query})
+
+    def test_my_recap_as_json(self):
+        first, second = self.pans
+        db.session.add(Rating(rating=4.5, user_id=self.ana.id, pan_id=second.id, session_id=self.session.id))
+        db.session.commit()
+
+        response = self.mine(self.ana)
+
+        self.assertEqual(response.status_code, 200, response.json)
+        self.assertEqual(set(response.json), set(PersonalRecapDto.model_fields))
+        recap = PersonalRecapDto.model_validate(response.json)
+        db.session.expire_all()
+        leek, corn = (IngredientDto.model_validate(ingredient) for ingredient in (self.leek, self.corn))
+        first_dto, second_dto = (PanDto.of(pan, self.ana) for pan in (first, second))
+        self.assertEqual(recap.session, SessionDto.of(self.session, self.ana))
+        self.assertEqual((recap.pan_count, recap.place, recap.participant_count), (2, 1, 1))
+        self.assertEqual((recap.xp, recap.ingredient_count), (sum(map(Levels().xp_for, self.pans)), 2))
+        self.assertEqual((recap.first_pan, recap.largest_pan), (first_dto, first_dto))
+        self.assertEqual(recap.favorite_pan, FavoritePanDto(pan=second_dto, stars=4.5))
+        self.assertEqual(recap.pair, IngredientPairDto(first=leek, second=corn, pan_count=2))
+        self.assertEqual(
+            recap.top_ingredients, [IngredientUsageDto(ingredient=used, pan_count=2) for used in (leek, corn)]
+        )
+        self.assertEqual((recap.cheese_pan_count, recap.golden_pan_count, recap.ratings_given), (0, 0, 1))
+
+    def test_everybody_gets_only_their_own_of_an_open_and_a_closed_session(self):
+        for active in (True, False):
+            self.session.active = active
+            db.session.commit()
+            with self.subTest(active=active):
+                self.assertEqual(self.mine(self.ana).json["pan_count"], 2)
+                nothing = self.mine(self.ben)
+                self.assertEqual((nothing.status_code, nothing.json["pan_count"]), (200, 0))
+                self.assertEqual((nothing.json["first_pan"], nothing.json["top_ingredients"]), (None, []))
+
+    def test_nobody_can_ask_for_somebody_elses(self):
+        root = self.make_user("root", is_admin=True)
+
+        self.assertEqual(self.pointers(self.mine(root, user_id=self.ana.id)), ["/query/user_id"])
+        self.assertEqual(self.mine(root).json["pan_count"], 0)
+
+    def test_my_recap_needs_a_known_session_and_auth(self):
+        missing = self.call("GET", "/sessions/recap/me", self.ana, query={"session_key": "nope"})
+
+        self.assertEqual(
+            (missing.status_code, missing.json["errors"][0]["code"]), (404, "api_error_code.resource_not_found")
+        )
+        self.assertEqual(self.pointers(self.call("GET", "/sessions/recap/me", self.ana)), ["/query/session_key"])
+        self.assertEqual(self.call("GET", "/sessions/recap/me", query={"session_key": "s1"}).status_code, 401)
 
 
 class TestChangeSession(SessionApiTest):

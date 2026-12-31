@@ -12,11 +12,12 @@ Nor does anyone with a pan from before they last deleted one: the deleted one ma
 
 An announced trade stands only while the same holds and both pans are still their authors' newest. What a new roll,
 another label or another diet ends is known here; that ``WINDOW`` has passed only the browser can say (ADR 0013).
+What one of them leaves out only afterwards ends none: everybody would see it go the moment they did (ADR 0027).
 
 Nothing says why two pans were not traded, or no longer, which would tell the table about someone's allergy.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -70,7 +71,7 @@ def trade_between(pan: Pan, other: Pan) -> Trade | None:
     """The trade between the pans' authors, if both may eat what is in the other's."""
     if pan.user_id == other.user_id or _traded(pan) or _traded(other):
         return None
-    return _allowed(pan, other)
+    return _allowed(pan, other, Diet.of)
 
 
 def standing(events: Iterable[Event]) -> list[Event]:
@@ -94,17 +95,20 @@ def _stands(event: Event, newest: set[int]) -> bool:
     pans = PanRepository().by_ids(ids)
     announced_at = as_utc(event.created_at.replace(fold=1))
     # A later one has the id of a deleted pan, which SQLite reuses.
-    return all(as_utc(pan.timestamp) <= announced_at for pan in pans) and _allowed(pans[0], pans[1]) is not None
+    return (
+        all(as_utc(pan.timestamp) <= announced_at for pan in pans)
+        and _allowed(pans[0], pans[1], lambda user: Diet.of(user).whatever_the_taste()) is not None
+    )
 
 
-def _allowed(pan: Pan, other: Pan) -> Trade | None:
+def _allowed(pan: Pan, other: Pan, diet_of: Callable[[User], Diet]) -> Trade | None:
     if _superseded(pan) or _superseded(other):
         return None
-    users = UserRepository().by_ids((pan.user_id, other.user_id))
+    users = UserRepository().eaters((pan.user_id, other.user_id))
     roller, partner = users.get(pan.user_id), users.get(other.user_id)
     if roller is None or partner is None:
         return None
-    if not _may_eat(roller, other) or not _may_eat(partner, pan):
+    if not _may_eat(diet_of(roller), other) or not _may_eat(diet_of(partner), pan):
         return None
     return Trade(pan, roller, other, partner)
 
@@ -147,7 +151,6 @@ def _superseded(pan: Pan) -> bool:
     return deleted_at is not None and as_utc(pan.timestamp) <= deleted_at
 
 
-def _may_eat(user: User, pan: Pan) -> bool:
-    diet = Diet.of(user)
+def _may_eat(diet: Diet, pan: Pan) -> bool:
     rolled_at = as_utc(pan.timestamp)
     return all(diet.allows_from(ingredient, rolled_at) for ingredient in pan.ingredients)

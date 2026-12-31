@@ -4,16 +4,34 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidatorFunctionWrapHandler,
+    WrapValidator,
+)
+
+from back.src.interactor.names import clean_name
 
 MAX_NAME_LENGTH = 100
 
 # Made up by the client and the same when it asks again because the answer got lost (ADR 0021).
 RequestId = Annotated[str, StringConstraints(min_length=16, max_length=64)]
 
-# A name a user gives a user, session, pan, ingredient or preparation type. Only requests are held to
-# it: responses return whatever is stored, older and longer names included.
-Name = Annotated[str, StringConstraints(min_length=1, max_length=MAX_NAME_LENGTH)]
+
+def _cleaned(value: Any, limits: ValidatorFunctionWrapHandler) -> str:
+    # The limits hold before, so that nobody has megabytes cleaned, and after: some characters become two.
+    return str(limits(clean_name(limits(value))))
+
+
+# A name a user gives a user, session, pan, ingredient or preparation type, cleaned (`clean_name`). Only requests
+# are held to it: responses return whatever is stored, older and longer names included.
+Name = Annotated[str, StringConstraints(min_length=1, max_length=MAX_NAME_LENGTH), WrapValidator(_cleaned)]
+# A name that may be empty, also once cleaned.
+OptionalName = Annotated[str, StringConstraints(max_length=MAX_NAME_LENGTH), WrapValidator(_cleaned)]
 
 # When something happened, in a response: stored times are naive in the server's zone (`driver/clock.py`).
 Timestamp = Annotated[datetime, AfterValidator(datetime.astimezone)]
@@ -58,11 +76,14 @@ class ApiErrorCode(StrEnum):
     ingredient_changed = "api_error_code.ingredient_changed"
     duplicate_ingredient = "api_error_code.duplicate_ingredient"
     allergens_unchecked = "api_error_code.allergens_unchecked"
+    all_left_out = "api_error_code.all_left_out"
     not_tolerated = "api_error_code.not_tolerated"
     nobody_served = "api_error_code.nobody_served"
     round_unchecked = "api_error_code.round_unchecked"
     round_already_rolled = "api_error_code.round_already_rolled"
     guest_known = "api_error_code.guest_known"
+    bingo_too_few_labels = "api_error_code.bingo_too_few_labels"
+    bingo_already_started = "api_error_code.bingo_already_started"
     party_conflict = "api_error_code.party_conflict"
     frame_locked = "api_error_code.frame_locked"
     too_many_requests = "api_error_code.too_many_requests"

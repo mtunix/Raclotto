@@ -134,8 +134,10 @@ class LevelsSpecTest(unittest.TestCase):
                 "/sessions/close",
                 "/sessions/reactivate",
                 "/sessions/recap",
+                "/sessions/recap/me",
                 "/ingredients",
                 "/ingredients/{ingredient_id}",
+                "/ingredients/{ingredient_id}/left-out",
                 "/ingredients/refill",
                 "/ingredients/available-counts",
                 "/ingredients/export",
@@ -154,6 +156,9 @@ class LevelsSpecTest(unittest.TestCase):
                 "/events/configs",
                 "/events/configs/{config_id}",
                 "/events/party-configs",
+                "/bingo",
+                "/bingo/card",
+                "/bingo/cards",
                 "/images/generation",
                 "/images/profile-picture-history/{user_id}",
                 "/images/generate-banana",
@@ -351,6 +356,7 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
                 ("/sessions/close", "post"): "closeSession",
                 ("/sessions/reactivate", "post"): "reactivateSession",
                 ("/sessions/recap", "get"): "getSessionRecap",
+                ("/sessions/recap/me", "get"): "getMyRecap",
                 ("/sessions/{session_id}/party", "post"): "linkSessions",
                 ("/sessions/{session_id}/guests", "post"): "seatGuest",
                 ("/sessions/{session_id}/guests", "get"): "listSeatedGuests",
@@ -360,6 +366,8 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
                 ("/ingredients/{ingredient_id}", "get"): "getIngredient",
                 ("/ingredients/{ingredient_id}", "patch"): "updateIngredient",
                 ("/ingredients/{ingredient_id}", "delete"): "deleteIngredient",
+                ("/ingredients/{ingredient_id}/left-out", "put"): "leaveOutIngredient",
+                ("/ingredients/{ingredient_id}/left-out", "delete"): "takeIngredientBack",
                 ("/ingredients/refill", "post"): "refillIngredient",
                 ("/ingredients/available-counts", "get"): "getAvailableCounts",
                 ("/ingredients/export", "get"): "exportIngredients",
@@ -376,7 +384,8 @@ class SessionsAndIngredientsSpecTest(unittest.TestCase):
         plain = self.schemas["IngredientDto"]
 
         self.assertEqual(
-            set(listed["properties"]) - set(plain["properties"]), {"applicable", "awaits_check", "label_version"}
+            set(listed["properties"]) - set(plain["properties"]),
+            {"applicable", "awaits_check", "left_out", "label_version"},
         )
         self.assertEqual(set(listed["required"]), set(listed["properties"]))
 
@@ -432,7 +441,7 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         operations = {
             (path, method): (operation["operationId"], sorted(int(s) for s in operation["responses"]))
             for path, methods in self.spec["paths"].items()
-            if path.startswith(("/achievements", "/events", "/images", "/stats"))
+            if path.startswith(("/achievements", "/bingo", "/events", "/images", "/stats"))
             for method, operation in methods.items()
         }
         self.assertEqual(
@@ -441,6 +450,10 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
                 ("/achievements", "get"): ("listAchievements", [200, 401]),
                 ("/achievements/{achievement_id}", "get"): ("getAchievement", [200, 401, 404]),
                 ("/achievements/leaderboard", "get"): ("getLeaderboard", [200, 401]),
+                ("/bingo", "get"): ("getBingo", [200, 400, 401, 404]),
+                ("/bingo", "post"): ("startBingo", [200, 400, 401, 403, 404, 409]),
+                ("/bingo/card", "post"): ("takeBingoCard", [200, 400, 401, 404, 409]),
+                ("/bingo/cards", "get"): ("listBingoCards", [200, 400, 401, 403, 404]),
                 ("/events", "get"): ("listEvents", [200, 400, 401, 404]),
                 ("/events/{event_id}/dismiss", "post"): ("dismissEvent", [204, 401, 404]),
                 ("/events/ingredient-of-the-hour", "get"): ("getIngredientOfTheHour", [200, 400, 401, 404]),
@@ -473,7 +486,7 @@ class AchievementsEventsImagesStatsSpecTest(unittest.TestCase):
         variants = self.schemas["EventDto"]["discriminator"]["mapping"]
         configured = set(self.schemas["EventType"]["enum"])
 
-        self.assertEqual(set(variants), configured | {"round", "allergen_added", "unknown"})
+        self.assertEqual(set(variants), configured | {"round", "bingo", "allergen_added", "unknown"})
 
         golden = self.schemas["GoldenPanEventDto"]
         self.assertEqual(golden["properties"]["event_type"]["const"], "golden_pan")

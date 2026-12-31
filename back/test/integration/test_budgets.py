@@ -26,6 +26,7 @@ from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
+from back.src.interactor.bingo import Bingo
 from back.src.interactor.event_evaluators.trades import trade_between
 from back.src.interactor.events import default_evaluators
 from back.src.interactor.pan_photos import MAX_PHOTO_BYTES
@@ -126,6 +127,14 @@ class BudgetTest(AppTest):
             db.session.add(Event(event_type="ingredient_of_the_hour", message="", data=fill, created_at=at, **own))
         return session
 
+    def start_bingo(self, evening: Evening, everybody_wins_next: bool = False) -> None:
+        """A game in which everybody has every mark, and has won with them or wins with the next pan."""
+        game = Bingo().start(db.session.get_one(RaclottoSession, evening.session_id), None)
+        game.turn, game.marked = 1, [1] * len(game.labels)
+        for card in game.cards:
+            card.won_turn = None if everybody_wins_next else 1
+        db.session.commit()
+
     def party(self, places: int, size: Size) -> tuple[dict[str, int], Evening]:
         """The query of its dashboard, and one of its places."""
         evenings = [self.evening(size) for _ in range(places)]
@@ -191,10 +200,38 @@ class RollBudgetTest(BudgetTest):
         self.switch_events_off()
 
         # Everybody draws all there is, so that chance doesn't unlock now more, now less.
-        # Then it is 34 for each, and one or none for who comes first.
+        # Then it is 35 for each, one of them for what they leave out, and one or none for who comes first.
         full = replace(FULLER, fills=3, sauces=1)
 
-        self.assert_no_growth(self.round(self.evening(full), 3), self.round(self.evening(full), 9), allowed=34 * 6 + 2)
+        self.assert_no_growth(self.round(self.evening(full), 3), self.round(self.evening(full), 9), allowed=35 * 6 + 2)
+
+    def test_a_bingo_game_adds_little_to_a_roll_and_a_round(self):
+        self.switch_events_off()
+        # Everybody draws all there is, as above.
+        full = replace(FULLER, fills=3, sauces=1)
+        for name, roll, allowed in (
+            ("a roll", self.roll, 3),
+            # One for each pan, to store its marks.
+            ("a round", lambda evening: self.round(evening, 9), 9 + 3),
+        ):
+            with self.subTest(name):
+                without, playing = self.evening(full), self.evening(full)
+                session = db.session.get_one(RaclottoSession, playing.session_id)
+                only_on_cards = [self.make_ingredient(session, f"label {n}") for n in range(20)]
+                self.start_bingo(playing)
+                for ingredient in only_on_cards:
+                    ingredient.available = False
+                db.session.commit()
+
+                self.assert_no_growth(roll(without), roll(playing), allowed=allowed)
+
+    def test_a_pan_with_which_everybody_wins_takes_a_few_more_for_each(self):
+        self.switch_events_off()
+        without, playing = self.evening(FULLER), self.evening(FULLER)
+        self.start_bingo(playing, everybody_wins_next=True)
+
+        self.assert_no_growth(self.roll(without), self.roll(playing), allowed=5 * FULLER.members + 5)
+        self.assertEqual(self.asked("GET", "/bingo", playing.host, query=playing.key).answer["game"]["turn"], 2)
 
 
 class ReadBudgetTest(BudgetTest):
@@ -210,6 +247,7 @@ class ReadBudgetTest(BudgetTest):
         "/events/ingredient-of-the-hour": 9,
         "/ingredients": 7,
         "/ingredients/available-counts": 7,
+        "/sessions/recap/me": 20,
     }
 
     def read(self, path: str, evening: Evening) -> Cost:
@@ -257,6 +295,31 @@ class ReadBudgetTest(BudgetTest):
         self.assertEqual((len(few.answer), len(many.answer)), (2, 8))
         self.assert_no_growth(few.statements, many.statements)
         self.assert_at_most(10, many.statements)
+
+    def test_a_bingo_game_takes_no_more_statements_for_more_cards_and_winners(self):
+        for path in ("/bingo", "/bingo/cards"):
+            with self.subTest(path):
+                asked: list[Statements] = []
+                for size in (LONGER, FULLER):
+                    evening = self.evening(size)
+                    self.start_bingo(evening)
+                    asked.append(self.asked("GET", path, evening.host, query=evening.key).statements)
+
+                few, many = asked
+                self.assert_no_growth(few, many)
+                self.assert_at_most(14, many)
+
+    def test_a_win_adds_one_statement_to_the_poll_of_the_events(self):
+        self.switch_events_off()
+        evening = self.evening(LONGER)
+        self.start_bingo(evening, everybody_wins_next=True)
+        before = self.read("/events", evening).statements
+        self.roll(evening)
+
+        won = self.read("/events", evening)
+
+        self.assertIn("bingo", [event["event_type"] for event in won.answer])
+        self.assert_no_growth(before, won.statements, allowed=1)
 
     def test_the_dashboard_of_all_time_takes_no_more_statements_for_more_evenings(self):
         # It shows ten pans, so fewer to begin with.

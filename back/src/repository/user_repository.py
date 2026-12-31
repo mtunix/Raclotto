@@ -1,6 +1,7 @@
 from collections.abc import Collection, Iterable
 
 from sqlalchemy import func, select, union
+from sqlalchemy.orm import selectinload
 
 from back.src.driver.database import db
 from back.src.entity.pan import Pan
@@ -20,6 +21,13 @@ class UserRepository(BaseRepository[User]):
     def by_name(self, name: str) -> User | None:
         return db.session.query(User).filter_by(name=name).first()
 
+    def names(self) -> list[tuple[int, str]]:
+        """(user id, name) of every user, oldest first."""
+        return [(row[0], row[1]) for row in db.session.query(User.id, User.name).order_by(User.id)]
+
+    def emails(self) -> list[str]:
+        return [email for (email,) in db.session.query(User.email) if email is not None]
+
     def any_admin(self) -> bool:
         return db.session.query(User).filter_by(is_admin=True).first() is not None
 
@@ -35,6 +43,14 @@ class UserRepository(BaseRepository[User]):
         if not wanted:
             return {}
         return {user.id: user for user in db.session.query(User).filter(User.id.in_(wanted))}
+
+    def eaters(self, ids: Iterable[int]) -> dict[int, User]:
+        """``by_ids`` with all that ``Diet.of`` reads, which would otherwise ask again for each of them."""
+        wanted = set(ids)
+        if not wanted:
+            return {}
+        query = db.session.query(User).options(selectinload(User.left_out)).filter(User.id.in_(wanted))
+        return {user.id: user for user in query}
 
     def by_email_or_name(self, identifier: str) -> User | None:
         """The one account it stands for. Nobody checks an email, so one that looks like none never beats a name."""

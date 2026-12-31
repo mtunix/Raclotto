@@ -1,6 +1,8 @@
 import unittest
+from dataclasses import replace
 from datetime import datetime, timedelta
 from types import SimpleNamespace
+from typing import Any
 
 from parameterized import parameterized
 
@@ -15,7 +17,16 @@ def ingredient(category: str, **flags) -> SimpleNamespace:
     """One nobody has checked for allergens, unless ``allergens_checked`` says so."""
     none = dict.fromkeys((*CATEGORIES, *SUBSTANCES, "allergens_checked"), False)
     return SimpleNamespace(
-        **{"name": "Leek", "available": True, "label_version": "v1", "traits": [], **none, category: True, **flags}
+        **{
+            "id": 1,
+            "name": "Leek",
+            "available": True,
+            "label_version": "v1",
+            "traits": [],
+            **none,
+            category: True,
+            **flags,
+        }
     )
 
 
@@ -57,14 +68,21 @@ class TestNormalization(unittest.TestCase):
             nuts=True,
             egg=False,
             shellfish=True,
+            left_out=[SimpleNamespace(ingredient_id=7), SimpleNamespace(ingredient_id=3)],
         )
         diet = Diet.of(row)
         self.assertEqual((diet.vegetarian, diet.vegan, diet.lactose, diet.egg), (True, True, False, False))
+        self.assertEqual(diet.left_out, {3, 7})
 
     def test_apply_to_writes_normalized_flags(self):
         row = SimpleNamespace()
         Diet(meat=True, vegetarian=False, vegan=False).apply_to(row)
         self.assertEqual((row.meat, row.vegetarian, row.vegan), (True, True, True))
+
+    def test_apply_to_leaves_alone_what_the_user_leaves_out(self):
+        row = SimpleNamespace(left_out="as stored")
+        Diet(left_out=frozenset({1})).apply_to(row)
+        self.assertEqual(row.left_out, "as stored")
 
 
 class TestAllows(unittest.TestCase):
@@ -87,7 +105,8 @@ class TestAllows(unittest.TestCase):
 
     @parameterized.expand(SUBSTANCES)
     def test_whoever_avoids_an_allergen_gets_only_checked_ingredients_without_it(self, allergen):
-        avoider = Diet(**{allergen: False})
+        flags: dict[str, Any] = {allergen: False}
+        avoider = Diet(**flags)
 
         self.assertFalse(avoider.allows(ingredient("vegan")))
         self.assertTrue(avoider.allows(ingredient("vegan", allergens_checked=True)))
@@ -116,6 +135,43 @@ class TestAllows(unittest.TestCase):
     )
     def test_an_ingredient_awaits_a_check_only_where_one_would_help(self, _name, diet, item, expected):
         self.assertEqual(diet.awaits_check(item), expected)
+
+
+class TestLeftOut(unittest.TestCase):
+    def test_it_only_ever_takes_an_ingredient_away(self):
+        left_out = frozenset({1})
+        for diet in (OMNIVORE, VEGAN, Diet(nuts=False)):
+            for item in (
+                ingredient("vegan"),
+                ingredient("meat", nuts=True),
+                ingredient("vegan", allergens_checked=True),
+            ):
+                with self.subTest(diet=diet, item=item):
+                    pickier = replace(diet, left_out=left_out)
+                    self.assertTrue(pickier.leaves_out(item))
+                    self.assertFalse(pickier.allows(item) or pickier.awaits_check(item))
+                    self.assertFalse(pickier.allows_from(item, datetime(2026, 12, 24)))
+                    # Another one of the same kind is as before.
+                    item.id = 2
+                    self.assertFalse(pickier.leaves_out(item))
+                    self.assertEqual(pickier.allows(item), diet.allows(item))
+                    self.assertEqual(pickier.awaits_check(item), diet.awaits_check(item))
+
+    def test_what_is_about_allergens_never_looks_at_it(self):
+        picky, plain = Diet(nuts=False, left_out=frozenset({1})), Diet(nuts=False)
+        for flags in ({}, {"allergens_checked": True}, {"nuts": True}, {"nuts": True, "allergens_checked": True}):
+            with self.subTest(flags=flags):
+                item = ingredient("vegan", **flags)
+                self.assertEqual(picky.tolerates(item), plain.tolerates(item))
+                self.assertEqual(picky.contains_avoided(item), plain.contains_avoided(item))
+        self.assertEqual(picky.avoided_among(SUBSTANCES), ("nuts",))
+
+    def test_it_is_part_of_what_makes_two_diets_equal_and_survives_the_hierarchy(self):
+        picky = Diet(meat=True, vegetarian=False, left_out=frozenset({1}))
+
+        self.assertEqual(len({picky, Diet(meat=True, vegetarian=False), picky.whatever_the_taste()}), 2)
+        self.assertEqual(picky.normalized(), Diet(meat=True, left_out=frozenset({1})))
+        self.assertEqual(picky.whatever_the_taste().normalized(), OMNIVORE)
 
 
 class TestEveryAllergenIsEverywhere(unittest.TestCase):
@@ -159,6 +215,16 @@ class TestSettleCheck(unittest.TestCase):
         self.assertFalse(self.voided({"spicy": 2, "sweet": True, "type": 2}))
         self.assertFalse(self.voided({"name": "Leek", "nuts": False, "available": True}))
         self.assertFalse(self.voided({"available": False}))
+
+    def test_a_name_stored_before_names_were_cleaned_is_no_other_one(self):
+        self.assertFalse(self.voided({"name": "Käse"}, name=" Ka\u0308\u200bse "))
+        self.assertTrue(self.voided({"name": "Käse"}, name="Kase "))
+        self.assertTrue(self.voided({"name": "Käse"}, name=None))
+
+    def test_any_change_somebody_can_see_makes_it_another_name(self):
+        for name in ("pesto", "Pesto rosso", "Pesto \U0001f95c", "Pesto!"):
+            with self.subTest(name):
+                self.assertTrue(self.voided({"name": name}, name="Pesto"))
 
     def test_a_check_stands_if_it_is_based_on_the_stored_version(self):
         check = {"spicy": 1, "allergens_checked": True}

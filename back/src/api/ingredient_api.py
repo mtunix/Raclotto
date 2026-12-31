@@ -22,6 +22,7 @@ from back.src.entity.ingredient import Ingredient
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.interactor.diet import SUBSTANCES, CheckRefused, Diet
 from back.src.interactor.ingredient_catalog import CatalogError, CatalogItem, IngredientCatalog
+from back.src.interactor.left_out import LeftOut
 from back.src.repository.ingredient_repository import IngredientRepository
 from back.src.repository.session_repository import SessionRepository
 
@@ -171,6 +172,30 @@ class IngredientApi(BaseApi):
         ingredient = self._ingredient(body.id)
         IngredientCatalog().set_available(get_current_user(), ingredient, True)
         return IngredientDto.model_validate(ingredient)
+
+    @BaseApi.endpoint(
+        "/<int:ingredient_id>/left-out",
+        ["PUT"],
+        status=204,
+        operation_id="leaveOutIngredient",
+        errors=(404, 409),
+    )
+    @require_auth
+    def leave_out_ingredient(self, ingredient_id: int) -> None:
+        """Leave an ingredient out of the signed-in user's rolls, as a matter of taste; nobody else is told."""
+        LeftOut(get_current_user()).add(self._ingredient(ingredient_id))
+
+    @BaseApi.endpoint(
+        "/<int:ingredient_id>/left-out",
+        ["DELETE"],
+        status=204,
+        operation_id="takeIngredientBack",
+        errors=(404, 409),
+    )
+    @require_auth
+    def take_ingredient_back(self, ingredient_id: int) -> None:
+        """Let the signed-in user's rolls draw an ingredient again that they left out, if their diet allows it."""
+        LeftOut(get_current_user()).remove(self._ingredient(ingredient_id))
 
     @BaseApi.endpoint(
         "/available-counts",

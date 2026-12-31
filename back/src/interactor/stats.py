@@ -17,6 +17,7 @@ Read-only.
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from functools import cache
 
 from back.src.entity.event import Event
 from back.src.entity.ingredient import Ingredient, IngredientType
@@ -27,6 +28,7 @@ from back.src.entity.user import User
 from back.src.interactor.ingredient_names import same_name
 from back.src.interactor.ingredient_of_the_hour import IngredientOfTheHour
 from back.src.interactor.levels import Levels
+from back.src.interactor.names import clean_name
 from back.src.interactor.session_recap import Participant, rank_participants
 from back.src.repository.achievement_repository import AchievementRepository
 from back.src.repository.base_repository import BaseRepository
@@ -182,11 +184,13 @@ class Stats:
     ) -> tuple[list[tuple[NamedIngredient, float]], list[tuple[NamedIngredient, int]]]:
         pans_of: defaultdict[tuple[str | None, IngredientType], set[int]] = defaultdict(set)
         names: defaultdict[tuple[str | None, IngredientType], Counter[str | None]] = defaultdict(Counter)
+        # The same name comes up in many pans.
+        key_of, spelled = cache(same_name), cache(clean_name)
         for _, name, kind, pan_id in self._ingredients.pan_links(session_ids):
-            trimmed = name.strip() if name is not None else None
-            key = (same_name(name), kind)
+            cleaned = spelled(name) if name is not None else None
+            key = (key_of(name), kind)
             pans_of[key].add(pan_id)
-            names[key][trimmed] += 1
+            names[key][cleaned] += 1
         # most_common keeps the first of equals, and the links come by ingredient id.
         merged = {key: NamedIngredient(names[key].most_common(1)[0][0], key[1]) for key in pans_of}
 

@@ -13,7 +13,10 @@ test("rolls a pan, rates it and finds it in the history", async ({ page }) => {
   const result = page.getByRole("dialog").filter({ hasText: t("generate.rateThisPan") });
   await expect(result).toBeVisible({ timeout: 15_000 });
   await expect(result.getByText(PANTRY_NAMES).first()).toBeVisible();
+  // Leaving the page before the answer can lose the rating.
+  const rated = page.waitForResponse((response) => response.url().includes("/api/ratings") && response.request().method() === "POST");
   await result.locator(".ant-rate-star").nth(3).click();
+  await rated;
   // The footer's button; antd's corner ✕ has the same name in German.
   await result.getByRole("button", { name: t("common.close") }).last().click();
   await expect(result).toBeHidden();

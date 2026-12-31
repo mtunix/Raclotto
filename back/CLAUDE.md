@@ -117,9 +117,11 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | `interactor/` | What it answers |
 |---|---|
 | `diet.py` | May this person eat this? What does a change do to an ingredient's allergen check? |
+| `left_out.py` | How does somebody say that they don't like an ingredient? |
 | `drawable.py` | Which ingredients of a session can a roll draw, and how many? |
 | `pan_roll.py`, `pan_names.py` | What happens when somebody rolls a pan? What is it called? |
 | `rounds.py` | How does one person roll for the whole table, at most once? |
+| `bingo.py` | Whose card does a rolled pan mark, and who wins with it? |
 | `pans.py`, `pan_ratings.py`, `pan_photos.py` | Rename, delete, rate, photograph a pan |
 | `pan_history.py`, `pan_highlights.py` | Which pans, sorted and paged in SQL? What stands out about them? |
 | `levels.py`, `card_frames.py` | What XP does a pan earn, which level is that, what does it unlock? |
@@ -130,16 +132,18 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | `label_warnings.py` | Who has to hear of an allergen somebody added? |
 | `accounts.py`, `permissions.py` | Who gets in, and how? Who may change what? |
 | `sessions.py`, `parties.py` | A session's life. Which sessions belong together? |
-| `session_recap.py`, `stats.py`, `user_stats.py` | What did the evening, the party or the user come to? |
+| `session_recap.py`, `personal_recap.py`, `stats.py`, `user_stats.py` | What did the evening come to, for all or for one? The party, the user? |
+| `names.py` | What is left of a name somebody typed? Compare a stored one only after `clean_name` |
 | `ingredient_catalog.py`, `ingredient_names.py`, `ingredient_category.py`, `preparation_types.py` | Change and import a session's catalog; when are two ingredients the same? |
 | `clean_picture.py`, `colour_profile.py`, `profile_pictures.py` | Strip an upload of its metadata; store or generate a profile picture |
 
 | Elsewhere | |
 |---|---|
 | `api/base_api.py`, `api/registry.py`, `api/openapi.py` | The endpoint machinery, the list of APIs, the spec |
-| `auth/` | The token, `@require_auth`, and the limits on logins, links, generated pictures and photos (`auth/throttle.py`, ADR 0005, 0020) |
+| `auth/` | The token, `@require_auth`, and the limits on logins, links, generated pictures and photos (`auth/throttle.py`, ADR 0005, 0020, 0032) |
 | `driver/app.py` | Startup, the error handlers, the frontend's files, and pictures at `/api/pictures/<key>`, which need no token |
 | `driver/seeding.py`, `driver/seed_data.py` | What every start puts into the database |
+| `driver/security_headers.py` | What a page may load and use: the Content-Security-Policy and its like, on every answer of Flask's |
 | `driver/revision.py`, `driver/slow_requests.py` | When a poll has nothing new; one log line per slow request |
 | `backup.py`, `demo.py`, `dev.py`, `main.py` | Commands: `venv/bin/python -m back.src.backup DEST`, the demo evening, the two servers |
 

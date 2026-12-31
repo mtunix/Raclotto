@@ -9,7 +9,7 @@ ingredients from the session's catalog, filtered by their diet, then rates what 
 avoids an allergen gets only what someone at the table has checked for allergens; the app knows no
 more than what the table entered. Rolling
 earns XP and levels, rolling and rating earn achievements, and session events such as a pan swap
-keep the table moving. When the session's creator ends it, everyone gets a recap of the evening;
+keep the table moving. Beside the rolls the table can play bingo with its ingredients, on the phone or on paper. When the session's creator ends it, everyone gets a recap of the evening;
 the rules are in the app under Rules. Guests join a session by its link or QR code with just a name and can keep the account later;
 full accounts are created by invite link. Ingredient catalogs can
 be exported and imported, and profile pictures can be generated with Google's image model.
@@ -112,9 +112,12 @@ hold the latest changes: copy it only with the backup command below, never the f
   then `docker compose up -d`. A `-wal` file left from the old database would be applied to the restored one.
 
 **Disk space:** nearly all of it is photos of pans, up to 200 KB each: an evening of 80 pans with a photo each takes
-16 MB at most. The three copies made before migrations hold them too, so plan four times the size of the
-database. A photo someone removes is gone from the app at once, but stays in the backups and copies made before,
-and its bytes in the database file until others overwrite them.
+16 MB at most. The three copies made before migrations hold them too, and a backup needs room for one more while it runs,
+so plan five times the size of the database. Run by a user who can't write the database's folder, the backup takes that
+room in the temporary folder instead. A photo someone removes is gone from the app at once, but stays in the backups and
+copies made before, and its bytes in the database file until others overwrite them.
+The one start that [cleans old profile pictures](#metadata-in-profile-pictures) needs room for two more while it runs,
+without Docker one of them in the temporary folder.
 
 Already running a reverse proxy? Leave Caddy out: publish the app on the loopback interface in a
 `compose.override.yaml`, start only the app with `docker compose up -d app`, and proxy to
@@ -190,7 +193,9 @@ The server takes the place, the time and the like out of every profile picture. 
 did so are cleaned at the first start after the update, which takes some seconds longer. **The copy of the
 database from just before, in `instance/backups/`, and your own earlier backups still hold them as they were
 uploaded:** delete those once you are sure you won't go back. The database file and its `-wal` file no longer
-hold them, unless the log says `The WAL file may still hold pictures`; then the next start tries again.
+hold them, unless the log says `The database files may still hold pictures`; then the next start tries again.
+If `database or disk is full` stands before it, make room first: that start rebuilds the database, which takes
+twice its size.
 
 A picture that can't be cleaned, such as a GIF or a damaged file, stays as it is. Each start says how many
 there are, and for each the user's id and why:

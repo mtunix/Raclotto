@@ -14,14 +14,24 @@ for (const width of [320, 390]) {
         { name: long("Potato"), type: 1 },
         { name: long("Leek"), type: 1 },
         { name: long("Aioli"), type: 2 },
+        // With them enough for a bingo.
+        ...Array.from({ length: 21 }, (_, index) => ({ name: long(`Potato ${index}`), type: 1 as const })),
       ]);
       const backend = await api(page);
       const { id } = await backend.post<{ id: number }>("/preparation_type", { name: long("Smoked") }, { session_key: session.key });
       const roll = { num_fill: 2, num_sauce: 1, preparation_type_id: id };
       await backend.post("/pans/generate", roll, { session_key: session.key });
+      // Somebody whose name doesn't break, and who wins as every ingredient is rolled.
+      const winner = `Benjamin-Maximilian von Hohenstein ${session.id}`;
+      const diet = { meat: true, vegetarian: true, vegan: true, fish: true, histamine: true, fructose: true, lactose: true, gluten: true, nuts: true, egg: true, shellfish: true };
+      await backend.post(`/sessions/${session.id}/guests`, { name: winner, ...diet });
+      await backend.post("/bingo", { session_key: session.key, replaces: null });
+      await backend.post("/pans/generate", { num_fill: 23, num_sauce: 1 }, { session_key: session.key });
+      const { game } = await backend.get<{ game: { winners: { user: { name: string } }[] } }>("/bingo", { session_key: session.key });
+      expect(game.winners.map(({ user }) => user.name)).toContain(winner);
 
-      const views = ["", "dashboard", "generate", "history", "add", "achievements", "settings", "profile"];
-      for (const view of ["/", ...views.map((name) => `/${session.id}/${name}`)]) {
+      const views = ["", "dashboard", "generate", "history", "add", "bingo", "achievements", "settings", "profile"];
+      for (const view of ["/", `/recap/${session.key}`, ...views.map((name) => `/${session.id}/${name}`)]) {
         await page.goto(view);
         await page.waitForLoadState("networkidle");
         // Not against innerWidth: a phone's browser widens that along with the page.
@@ -31,6 +41,90 @@ for (const width of [320, 390]) {
     });
   });
 }
+
+test("a row of the kitchen cuts off no name and no allergen, however wide the screen is", async ({ page }) => {
+  const session = await createSession(page);
+  const client = await api(page);
+  const allergens = { histamine: true, gluten: true, nuts: true, shellfish: true };
+  for (const [name, flags] of [["Getrocknete Tomaten in Öl", {}], [long("Potato"), {}], ["Prawn", { egg: true, lactose: true, fructose: true }]] as const) {
+    await client.post("/ingredients", { name, type: 1, vegan: true, ...allergens, ...flags }, { session_key: session.key });
+  }
+  await page.goto(`/${session.id}/add`);
+  // The group of those left out is the narrowest place for a row.
+  for (const left of [2, 1, 0]) {
+    await page.getByRole("button", { name: t("ingredient.leaveOut") }).first().click();
+    await expect(page.getByRole("button", { name: t("ingredient.leaveOut") })).toHaveCount(left);
+  }
+  await page.getByRole("button", { name: t("ingredient.leftOut") }).click();
+  await expect(page.locator(".ingredient-list-item")).toHaveCount(3);
+
+  // A phone, a tablet either way up, one column at its widest, and three of them at their narrowest.
+  for (const width of [360, 767, 768, 820, 1100, 1199, 1200, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Three columns are another list, folded again.
+    if ((await page.locator(".ingredient-list-item").count()) === 0) await page.getByRole("button", { name: t("ingredient.leftOut") }).click();
+    await expect(page.locator(".ingredient-list-item").first()).toBeVisible();
+    const cut = await page.locator(".ingredient-list-item").evaluateAll((rows) =>
+      rows.flatMap((row) => {
+        const room = row.querySelector(".ingredient-list-item-main")!.getBoundingClientRect();
+        return [...row.querySelectorAll(".ingredient-name-compact, .ingredient-tag")]
+          .filter((part) => part.getClientRects().length > 0)
+          .filter((part) => part.getBoundingClientRect().right > room.right + 1 || part.scrollWidth > part.clientWidth + 1)
+          .map((part) => part.textContent.slice(0, 30));
+      }),
+    );
+    expect.soft(cut, `${width}px`).toEqual([]);
+    const shown = page.locator(".ingredient-list-item").getByText(t("ingredient.unchecked")).filter({ visible: true });
+    await expect.soft(shown, `${width}px`).toHaveCount(3);
+  }
+});
+
+test("a long name on a printed bingo card starts with its first word and ends with a whole line", async ({ page }) => {
+  // As wide as the text on A4. Printing answers nothing, so the sheet stays.
+  await page.setViewportSize({ width: 718, height: 1000 });
+  await page.addInitScript(() => { window.print = () => undefined; });
+  const session = await createSession(page);
+  await addIngredients(page, session, Array.from({ length: 24 }, (_, index) => ({ name: long(`Potato ${index} mit`), type: 1 as const })));
+  await (await api(page)).post("/bingo", { session_key: session.key, replaces: null });
+  await page.goto(`/${session.id}/bingo`);
+  await page.getByRole("button", { name: t("bingo.print") }).click();
+  await page.locator(".bingo-print").waitFor({ state: "attached" });
+  await page.emulateMedia({ media: "print" });
+
+  const cells = await page.locator(".bingo-print-cell").evaluateAll((all) =>
+    all.map((cell) => {
+      const { top, bottom } = cell.getBoundingClientRect();
+      const text = document.createRange();
+      text.selectNodeContents(cell);
+      const lines = [...text.getClientRects()].filter(({ width }) => width > 0);
+      // What shows of them: each box around them may cut.
+      const clip = Math.min(bottom, cell.firstElementChild!.getBoundingClientRect().bottom);
+      return { above: top - lines[0].top, halved: lines.some((line) => line.top + 3 < clip && line.bottom - 3 > clip) };
+    }),
+  );
+  expect(cells).toHaveLength(25);
+  expect(cells.filter(({ above, halved }) => above > 1 || halved)).toEqual([]);
+});
+
+test.describe("on a big screen", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("a name as wide as allowed keeps the dashboard inside it", async ({ page }) => {
+    const session = await createSession(page);
+    // Of its own, as a name can be seated once.
+    const winner = `${"W".repeat(90)}${session.id}`;
+    await addIngredients(page, session, Array.from({ length: 24 }, (_, index) => ({ name: `Potato ${index}`, type: 1 as const })));
+    const backend = await api(page);
+    const diet = { meat: true, vegetarian: true, vegan: true, fish: true, histamine: true, fructose: true, lactose: true, gluten: true, nuts: true, egg: true, shellfish: true };
+    await backend.post(`/sessions/${session.id}/guests`, { name: winner, ...diet });
+    await backend.post("/bingo", { session_key: session.key, replaces: null });
+    await backend.post("/pans/generate", { num_fill: 24, num_sauce: 0 }, { session_key: session.key });
+
+    await page.goto(`/${session.id}/dashboard`);
+    await expect(page.getByRole("list", { name: t("bingo.winners") })).toContainText(winner);
+    expect(await page.evaluate("document.documentElement.scrollWidth")).toBe(1440);
+  });
+});
 
 test.describe("on the narrowest phone", () => {
   test.use({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });

@@ -9,7 +9,9 @@ from back.src.entity.profile_picture_history import ProfilePictureHistory
 
 if TYPE_CHECKING:
     from back.src.entity.achievement import Achievement
+    from back.src.entity.bingo_card import BingoCard
     from back.src.entity.event import Event
+    from back.src.entity.left_out_ingredient import LeftOutIngredient
     from back.src.entity.level import Level
     from back.src.entity.raclotto_session import RaclottoSession
     from back.src.entity.user_achievement_progress import UserAchievementProgress
@@ -107,6 +109,11 @@ class User(Base):
 
     # Deleted with the user: without one, an event is everybody's.
     private_events: Mapped[list[Event]] = relationship(back_populates="only_for", cascade="all, delete-orphan")
+
+    bingo_cards: Mapped[list[BingoCard]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+    # Of every session; `Diet` reads it as a part of what they eat. Not loaded with the user, whom each poll loads.
+    left_out: Mapped[list[LeftOutIngredient]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
     # The key of the picture they show, their newest; null while they show none.
     picture_key: Mapped[str | None] = column_property(

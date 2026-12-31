@@ -1,5 +1,5 @@
 import {Button} from "antd";
-import {EditOutlined, UndoOutlined} from "@ant-design/icons";
+import {DislikeOutlined, EditOutlined, LikeOutlined, UndoOutlined} from "@ant-design/icons";
 import {IngredientType} from "../../../api/generated/model";
 import type {IngredientForUserDto} from "../../../api/generated/model";
 import {useTranslation} from "react-i18next";
@@ -14,6 +14,8 @@ interface IngredientListGroupItemProps {
     onDelete?: () => void;
     onRefill?: () => void;
     onEdit?: () => void;
+    /** Leaves it out of the user's own pans, or takes it back. */
+    onLeaveOut: (leaveOut: boolean) => void;
 }
 
 export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
@@ -21,6 +23,8 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
     const state = !props.available
         ? "ingredient-list-item-unavailable"
         : props.ingredient.type === IngredientType.FILL ? "ingredient-list-item-fill" : "ingredient-list-item-sauce";
+    const { left_out } = props.ingredient;
+    const taste = left_out ? t("ingredient.takeBack") : t("ingredient.leaveOut");
     const muted = props.ingredient.applicable ? "" : " ingredient-list-item-muted";
 
     return (
@@ -36,6 +40,14 @@ export function IngredientListGroupItem(props: IngredientListGroupItemProps) {
                     />
                 </div>
                 <div className="ingredient-list-item-actions">
+                    <Button
+                        type="text"
+                        icon={left_out ? <LikeOutlined /> : <DislikeOutlined />}
+                        onClick={() => props.onLeaveOut(!left_out)}
+                        data-taste={props.ingredient.id}
+                        title={taste}
+                        aria-label={taste}
+                    />
                     {props.onEdit && (
                         <Button
                             type="text"

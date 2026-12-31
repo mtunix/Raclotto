@@ -1,6 +1,7 @@
 # Traits are for play and only ever add an allergen
 
-- Status: accepted
+- Status: accepted; for the starter list, what it says about guessing allergens is narrowed by
+  [0031](0031-suggest-the-likely-allergens-in-the-starter-list.md)
 - Date: 2026-12-23
 
 ## Context

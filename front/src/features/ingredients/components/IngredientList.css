@@ -23,6 +23,30 @@
     overflow: hidden;
 }
 
+/* However wide the screen is, name and tags break: a row that scrolled would hide that nobody checked it. */
+.ingredient-list-item-main .ingredient-display-compact-main,
+.ingredient-list-item-main .ingredient-tags-container {
+    flex-wrap: wrap;
+    min-width: 0;
+    overflow: visible;
+}
+
+.ingredient-list-item-main .ingredient-tag {
+    max-width: 100%;
+    white-space: normal;
+}
+
+/* Beside its icon. */
+.ingredient-list-item-main .ingredient-name-compact {
+    max-width: calc(100% - 32px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ingredient-list-item-main .ingredient-tags-container-inline {
+    margin-left: 0;
+}
+
 .ingredient-list-item-actions {
     display: flex;
     gap: 4px;
@@ -32,6 +56,11 @@
 .ingredient-group-label {
     font-weight: 500;
     color: var(--ant-color-text-tertiary);
+    font-size: var(--rc-font-size-sm);
+}
+
+.ingredient-group-hint {
+    color: var(--ant-color-text-secondary);
     font-size: var(--rc-font-size-sm);
 }
 

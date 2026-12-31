@@ -2,13 +2,14 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { type RouteObject } from 'react-router';
 import { useAppStore } from '../../AppSlice';
 import { useAuthStore } from '../../AuthSlice';
-import type { SessionDto } from '../../api/generated/model';
-import { events as recorded, me, session } from '../../lib/api/__fixtures__/backendResponses';
+import type { BingoGameDto, EventDto, SessionDto } from '../../api/generated/model';
+import { bingo, events as recorded, me, session } from '../../lib/api/__fixtures__/backendResponses';
 import { announcedAt, sessionEvent } from '../../lib/api/__fixtures__/sessionEvents';
 import { report } from '../../lib/api/changes';
 import { FakeTransport } from '../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../lib/api/transport';
 import { renderRoutes, settle } from '../../testUtils';
+import { useBingo } from '../bingo/useBingo';
 import { CurrentSessionProvider } from '../currentSession';
 import { MainScreen } from './MainScreen';
 
@@ -24,6 +25,7 @@ beforeEach(() => {
     pendingEvents = events;
     fake = new FakeTransport()
         .on('GET', '/events', () => pendingEvents)
+        .on('GET', '/bingo', { game: null })
         .on('POST', `/events/${hourEvent.id}/dismiss`, undefined)
         .on('POST', `/events/${events[0].id}/dismiss`, undefined);
     previous = setTransport(fake);
@@ -201,6 +203,71 @@ it('keeps an event from the table for as long as its pan is kept from the dashbo
     expect(screen.queryByText(/^events\.types\.pan_swap\.message/)).not.toBeInTheDocument();
 });
 
+describe("a bingo won with a pan another phone rolled", () => {
+    const later: EventDto = sessionEvent('bingo', { winners: [{ user_id: 77, user_name: 'Ada' }], pans: 5, game: 'game' }, { id: 950 });
+    let game: BingoGameDto;
+
+    function Winners() {
+        const shown = useBingo();
+        return <p>{`won: ${shown?.winners.map(({ user }) => user.name).join() ?? 'unknown'}`}</p>;
+    }
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        pendingEvents = [];
+        game = { ...bingo.game!, key: 'game', turn: 4, winners: [] };
+        fake.on('GET', '/bingo', () => ({ game }));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
+    const notice = () => screen.queryByText(/^events\.bingo\.message/) !== null;
+    const won = () => screen.queryByText('won: Ada') !== null;
+
+    async function open(view: '' | '/dashboard') {
+        const current = inSession();
+        routes[0].children = [{ index: true, element: <Winners /> }, { path: 'dashboard', element: <Winners /> }];
+        renderRoutes(routes, `/${current.id}${view}`, { sharedCache: true });
+        await pass(0);
+        expect(screen.getByText('won:')).toBeInTheDocument();
+        return current;
+    }
+
+    function win() {
+        pendingEvents = [announcedAt(new Date().toISOString(), later)];
+        game = { ...game, turn: 5, winners: [{ user: { ...bingo.game!.winners[0].user, name: 'Ada' }, turn: 5 }] };
+    }
+
+    it.each([
+        ['the events', '', 'eventDismissed'],
+        ['the game', '', 'bingoChanged'],
+        ['the events, on the dashboard', '/dashboard', 'eventDismissed'],
+        ['the game, on the dashboard', '/dashboard', 'bingoChanged'],
+    ] as const)('is told with the game five seconds after %s heard of it', async (_, view, type) => {
+        const { key } = await open(view);
+        win();
+
+        await act(() => report({ type, sessionKey: key }));
+        await pass(4.9);
+        expect([notice(), won()]).toEqual([false, false]);
+
+        await pass(0.2);
+        expect([notice(), won()]).toEqual([true, true]);
+    });
+
+    it('holds back no other event', async () => {
+        const { key } = await open('');
+        win();
+        pendingEvents = [...pendingEvents, ...events];
+
+        await act(() => report({ type: 'eventDismissed', sessionKey: key }));
+        await pass(0);
+
+        expect(screen.getByText(/^events\.types\.pan_swap\.message/)).toBeInTheDocument();
+        expect(notice()).toBe(false);
+    });
+});
+
 it('reminds a guest to keep their account and leads to the settings', async () => {
     useAuthStore.setState({ user: { ...me, is_guest: true } });
     const current = inSession();
@@ -309,4 +376,40 @@ it("puts older rounds away with the one dismissed, so the notice changes", async
 
     await waitFor(() => expect(screen.queryByText('events.round.ready')).not.toBeInTheDocument());
     expect(pendingEvents).toEqual([]);
+});
+
+describe("the last seconds of the year", () => {
+    const newYear = () => document.querySelector(".new-year");
+    const at = async (path: string, current: SessionDto) => {
+        renderRoutes(routes, `/${current.id}${path}`, { sharedCache: true });
+        await act(() => vi.advanceTimersByTimeAsync(10));
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers({ now: new Date(2027, 0, 1).getTime() - 8_000 });
+        localStorage.clear();
+        pendingEvents = [];
+    });
+    afterEach(() => void vi.useRealTimers());
+
+    it("are counted on the pages of an active session", async () => {
+        await at("/history", inSession());
+
+        expect(newYear()).toHaveTextContent("newYear.untilMidnight8");
+    });
+
+    it("are left to the dashboard's own countdown there", async () => {
+        await at("/dashboard", inSession());
+
+        expect(screen.getByText("big screen")).toBeInTheDocument();
+        expect(newYear()).toBeNull();
+    });
+
+    it("pass by a closed session", async () => {
+        const current = inSession();
+        routes[0].element = <CurrentSessionProvider session={{ ...current, active: false }}><MainScreen /></CurrentSessionProvider>;
+        await at("/history", current);
+
+        expect(newYear()).toBeNull();
+    });
 });

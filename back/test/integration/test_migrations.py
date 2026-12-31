@@ -388,6 +388,54 @@ class MigrateTest(unittest.TestCase):
         connection.close()
         self.assertEqual([(key[3], key[2], key[4]) for key in keys], [("pan_id", "pan", "id")])
 
+    def test_a_session_gains_one_bingo_game_at_most_and_a_user_one_card_in_it(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(path, "")
+        upgrade(path, "c6d2a8f4b103")
+
+        upgrade(path, "29c429301a68")
+
+        games = "INSERT INTO bingo_game (session_id, key, labels, marked) VALUES (1, 'a', '[]', '[]')"
+        cards = "INSERT INTO bingo_card (game_id, user_id, labels, dealt_turn) VALUES (1, 1, '[]', 0)"
+        with sqlite3.connect(path) as connection:
+            for insert in (games, cards):
+                connection.execute(insert)
+                with self.assertRaises(sqlite3.IntegrityError):
+                    connection.execute(insert)
+            keys = {
+                table: connection.execute(f"SELECT * FROM pragma_foreign_key_list('{table}')").fetchall()
+                for table in ("bingo_game", "bingo_card")
+            }
+            turns = connection.execute("SELECT turn FROM bingo_game").fetchall()
+        connection.close()
+        self.assertEqual(turns, [(0,)])
+        self.assertEqual(
+            {table: sorted((key[3], key[2], key[4]) for key in found) for table, found in keys.items()},
+            {
+                "bingo_game": [("session_id", "session", "id")],
+                "bingo_card": [("game_id", "bingo_game", "id"), ("user_id", "user", "id")],
+            },
+        )
+
+    def test_a_user_leaves_out_an_ingredient_once(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(path, "")
+        upgrade(path, "29c429301a68")
+
+        upgrade(path, "284ed264e714")
+
+        with sqlite3.connect(path) as connection:
+            insert = "INSERT INTO user_left_out_ingredient (user_id, ingredient_id) VALUES (1, 1)"
+            connection.execute(insert)
+            with self.assertRaises(sqlite3.IntegrityError):
+                connection.execute(insert)
+            keys = connection.execute("SELECT * FROM pragma_foreign_key_list('user_left_out_ingredient')").fetchall()
+        connection.close()
+        self.assertEqual(
+            sorted((key[3], key[2], key[4]) for key in keys),
+            [("ingredient_id", "ingredient", "id"), ("user_id", "user", "id")],
+        )
+
     def test_the_revision_adds_parties_whose_sessions_reference_both(self):
         path = Path(self.dir.name) / "raclotto.db"
         old_database(path, "")

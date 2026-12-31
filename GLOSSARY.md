@@ -92,6 +92,13 @@ reimported (listed ones updated, new ones created, unlisted ones made unavailabl
 an ingredient or takes an allergen away from one.
 Code: `IngredientCatalog`, `IngredientExportDto`. Changes report `IngredientAdded` or `CatalogChanged`.
 
+**Starter list**:
+The usual things on a raclette table, built into the app, to tick when filling a catalog. A starter is a
+suggestion: once added it is an ordinary, unchecked ingredient. It names the allergens such a thing contains or
+often contains; that it leaves one out says nothing.
+Code: `STARTERS` (`starterList.ts`), its names under `starter.*` in the translations. UI: "Suggestions".
+_Avoid_: preset, template, default ingredients
+
 **Available**:
 Whether rolls may draw an ingredient. Deleting an ingredient makes it unavailable; it stays in the
 catalog and in its pans. Refilling makes it available again, unchecked.
@@ -99,9 +106,9 @@ Code: `available`, `deleteIngredient`, `refillIngredient`. UI: "Unavailable", "M
 "Make available again".
 
 **Drawable**:
-An ingredient a roll may draw: available and named. For a user, also one their diet allows. The
-counts a roll view shows, the ingredient of the hour and the "eat every …" achievements use the
-same pool.
+An ingredient a roll may draw: available and named. For a user, also one their diet allows
+and they haven't left out. The counts a roll view shows, the ingredient of the hour and the "eat
+every …" achievements use the same pool.
 Code: `Drawable` (`of_type`, `counts`).
 
 **Ingredient type**:
@@ -169,6 +176,13 @@ An ingredient fits when none of its category or allergen flags is one the diet l
 whoever avoids an allergen, when it is checked.
 Code: `Diet` (`allows`, `ingredient_filter`, `tolerates`, `awaits_check`), the same flags on `User`. UI: "All OK to Snack".
 
+**Left out**:
+A single ingredient a user doesn't like and so never draws, in the one session it belongs to. Taste, not allergy: it
+only ever takes an ingredient away, and what is about allergens never looks at it. A hand-picked pan may still have
+it. Only the user themself is ever told.
+Code: `LeftOut`, `LeftOutIngredient`, `Diet.left_out`, `IngredientForUserDto.left_out`. UI: "Not for me".
+_Avoid_: excluded, disliked, intolerance (see Diet)
+
 ## Pans and rolls
 
 **Pan**:
@@ -233,6 +247,33 @@ Code: `PreparationType` (`session_id` null for defaults), `PrepTypeDto`, `rolled
 How much cheese goes on a pan, 0 to 9, set only when the roll rolls it; rolling it raises the XP.
 Code: `cheese_level`, `rolled_cheese`. UI: "Roll Cheese", "Cheese Level".
 
+## Bingo
+
+**Bingo game**:
+A game beside the rolls, at most one a session, started by whoever manages it. Everybody has a card, and every rolled pan
+marks its ingredients on all of them. The first full line wins, and the game goes on for the others. A new game replaces
+the old one, a closed session keeps its last, and its recap names who won it.
+Code: `Bingo`, `BingoGame`, `startBingo`, `getBingo`, `BingoDto`; `useHeldBingo`, `useBingo`. UI: "Bingo".
+_Avoid_: round (that is a roll for the table)
+
+**Bingo card**:
+One player's 24 labels around a free centre, five by five, dealt at the start, with the first roll or on request. It wins with its first
+full line of five: across, down or diagonally. All cards that get there with the same pan win together.
+Code: `BingoCard`, `BingoCardDto`, `takeBingoCard`, `listBingoCards`.
+
+**Label**:
+An ingredient name on bingo cards, frozen when the game starts: one that a member's diet allows and a roll could draw then,
+also if they left it out. One no roll can draw any more is shown as run out.
+Code: `StoredLabel`, `Cell.ran_out`.
+
+**Mark**:
+What a rolled pan leaves on a label, on every card dealt before it. It belongs to the game and stays, whatever becomes of the pan.
+Code: `BingoGame.marked`, `BingoCellDto.marked`. UI: "stamped".
+
+**Turn**:
+A rolled pan of the bingo game, counted from its start.
+Code: `BingoGame.turn`, `BingoCard.dealt_turn`, `won_turn`. UI: "pan".
+
 ## Ratings and progress
 
 **Rating**:
@@ -277,6 +318,12 @@ Only on a wide screen or in fullscreen, and only for pans rolled while the dashb
 waits until the phones have played the roll.
 Code: `celebrations`, `usePanCelebration`, `PanCelebration`, `useHeldBack`.
 
+**New Year**:
+The countdown to midnight and the greeting after it, over the pages of an active session: the last ten seconds, and the last
+fifteen minutes on the big screen, which is the dashboard in fullscreen or on a wide screen unless it shows all time. Midnight
+is the one of the device's time zone, by the server's clock. Hidden once, it stays away on that device until the next one.
+Code: `newYearAt`, `NewYear`.
+
 **Reward**:
 What a roll earned its roller: XP before and after, the previous, current and next level, and
 whether they leveled up.
@@ -292,8 +339,8 @@ and description from the translations, by key; the stored `title` only names the
 
 **Fact**:
 Something that happened in a session, reported to achievements and events: a pan rolled, a pan
-rated, a pan deleted, an ingredient added, the catalog changed, the session opened, closed or deleted.
-Code: `PanRolled`, `PanRated`, `PanDeleted`, `IngredientAdded`, `CatalogChanged`, `SessionOpened`,
+rated, a pan deleted, a bingo won, an ingredient added, the catalog changed, the session opened, closed or deleted.
+Code: `PanRolled`, `PanRated`, `PanDeleted`, `BingoWon`, `IngredientAdded`, `CatalogChanged`, `SessionOpened`,
 `SessionClosed`, `SessionDeleted`
 (`facts.py`).
 _Avoid_: event (that is the session event below), trigger
@@ -312,7 +359,7 @@ An achievement its holder loses again when the evaluator no longer finds it earn
 An announcement to a session's table that fires on a fact; each user can dismiss it for themselves.
 Most only announce something; a golden pan and a cheese strike last (`LASTING_EVENT_TYPES`), until someone
 rolls the pan or the time is up, or until the type is switched off.
-A trade, a strike, a round and twin pans end by the clock (`ends_at`), the last two once they are no news any more.
+A trade, a strike, a round, a bingo and twin pans end by the clock (`ends_at`), the last three once they are no news any more.
 What it says beside its message depends on its type; one the app no longer knows is told as `unknown`.
 Code: `Event`, `EventDto`, `EventType`, `Events`, `event_data.py`, `eventKinds.tsx`.
 _Avoid_: notification
@@ -330,7 +377,7 @@ session's fifth pan on. Each stays in its place of a party.
 Code: `ChanceEvaluator`.
 
 **Surprise**:
-Any event of a type an evaluator fires, unlike what another module announces (a round, a label warning). After one the
+Any event of a type an evaluator fires, unlike what another module announces (a round, a bingo, a label warning). After one the
 table has a pause of 8 minutes; then the next comes with one of the following rolls, likelier the longer it has been
 quiet, and the lot says of which type. Two don't wait for it: a session's first ingredient of the hour and a twin pan.
 Code: `Events.record`, `PAUSE`, `EventEvaluator.waits`, `weight`.
@@ -356,7 +403,7 @@ What a pan swap and a sauce roulette announce: two people hand each other food. 
 in the other's pan, also when only sauces change hands, for whoever avoids an allergen from a package whose label
 hasn't changed since the pan was rolled. A pan is traded only once, by either event, and not at all if it is from
 before its author last deleted a pan in the session: that one may still be on their plate. Phones announce it for 10 minutes, and only while all of this still holds and
-both pans are their authors' newest. Nobody is told why a trade didn't happen or is over. The stored pans stay as
+both pans are their authors' newest; what one of them leaves out only afterwards doesn't end it. Nobody is told why a trade didn't happen or is over. The stored pans stay as
 rolled.
 Code: `trade_between`, `standing`, `ends_at`, `useCurrentEvents`, `Diet.allows_from`.
 
@@ -403,6 +450,14 @@ What a session came to: pan and rating counts, the best and worst rated pan, the
 is closed, and to anyone opening a closed session they cannot reactivate. Its best, boldest and
 worst pans can be saved or shared as an image, with their photos.
 Code: `SessionRecaps().of`, `Recap`, `SessionRecapDto`.
+
+**Personal recap**:
+What a session came to for one person, shown to them alone, as it tells what they eat: their pans, XP and place, their
+first, largest and favorite pan (by their own stars), the ingredients they got most often and the two that kept each
+other company, their golden pans and those with rolled cheese. It is there once they have a pan in the session, open or closed, as
+a story of paper cards or as text. Its image names and shows ingredients only if they switch that on.
+Code: `PersonalRecaps().of`, `PersonalRecap`, `PersonalRecapDto`, `getMyRecap`; `chaptersOf`, `Story`. UI: "Your evening".
+_Avoid_: wrapped, poster
 
 ## Profile pictures
 

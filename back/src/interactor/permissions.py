@@ -2,6 +2,7 @@
 
     Permissions(user).manage_session(session)   # rename, close, reactivate, delete, unlink from its party
     Permissions(user).roll_round(session)       # roll a pan for each member they tick
+    Permissions(user).run_bingo(session)        # start a bingo game, see and print everybody's card
     Permissions(user).seat_guest(session)       # add somebody without a phone
     Permissions(user).may_change_guest(guest)   # state the diet of one of them anew
     Permissions(user).link_sessions(session, other)
@@ -17,19 +18,18 @@
     Permissions(user).manage_admins()           # see who is an admin
     Permissions(user).change_admin(other)       # grant or revoke admin
 
-A session belongs to its creator and a pan to its author; admins may do all of it, except delete
-someone else's pan, which takes its ratings with it. Only a pan's author adds a photo to it, but whoever
-may manage the session may remove it, so someone in the picture has a person to ask. Whoever manages
-a session also rolls a round for its members and seats people without a phone (ADR 0018); nobody else makes a pan
-for another person. A seated guest can't change their own diet, so whoever manages one of their sessions may; nobody
-changes the diet of anyone with a phone. A session without a
-creator can only be managed by admins; linking two sessions into a party takes managing both, and configuring a party's
-shared events managing every session in it. A session's join code
-lets anyone join it as a guest, so only its members (its creator joins as they create it) and
-admins see it. An admin grants and revokes admin for anyone but themselves, so whoever revokes
-stays an admin and the last admin can't be lost. A guest may not invite anyone or generate pictures
-until they claim their account. Everything else, rolling, rating and a session's ingredients and
-preparation types, is open to every signed-in user.
+A session belongs to its creator and a pan to its author; admins may do all of it, except delete someone
+else's pan, which takes its ratings with it. Only a pan's author adds a photo to it, but whoever may manage
+the session may remove it, so someone in the picture has a person to ask. Whoever manages a session also rolls
+a round for its members and seats people without a phone (ADR 0018); nobody else makes a pan for another
+person. They run its bingo game too; everybody may ask for a card. A seated guest can't change their own diet,
+so whoever manages one of their sessions may; nobody changes the diet of anyone with a phone. A session
+without a creator can only be managed by admins; linking two sessions into a party takes managing both, and
+configuring a party's shared events managing every session in it. A session's join code lets anyone join it as
+a guest, so only its members (its creator joins as they create it) and admins see it. An admin grants and
+revokes admin for anyone but themselves, so whoever revokes stays an admin and the last admin can't be lost. A
+guest may not invite anyone or generate pictures until they claim their account. Everything else, rolling,
+rating and a session's ingredients and preparation types, is open to every signed-in user.
 Each check raises ``Forbidden``; the ``may_*`` twins answer without raising.
 """
 
@@ -56,6 +56,9 @@ class Permissions:
         return self.may_manage_session(session)
 
     def may_seat_guest(self, session: RaclottoSession) -> bool:
+        return self.may_manage_session(session)
+
+    def may_run_bingo(self, session: RaclottoSession) -> bool:
         return self.may_manage_session(session)
 
     def may_change_guest(self, guest: User) -> bool:
@@ -108,6 +111,10 @@ class Permissions:
     def seat_guest(self, session: RaclottoSession) -> None:
         if not self.may_seat_guest(session):
             raise Forbidden("Only the session's creator or an admin may seat a guest")
+
+    def run_bingo(self, session: RaclottoSession) -> None:
+        if not self.may_run_bingo(session):
+            raise Forbidden("Only the session's creator or an admin may run its bingo game")
 
     def link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> None:
         if not self.may_link_sessions(session, other):

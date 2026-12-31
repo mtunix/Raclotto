@@ -1,0 +1,51 @@
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--ant-color-split);
+}
+
+.box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--ant-color-text-secondary);
+  border-radius: var(--ant-border-radius-xs);
+}
+
+.item[data-marked] .box {
+  border-color: var(--rc-color-ink);
+  background: var(--rc-color-cheese);
+  color: var(--rc-color-ink);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item[data-ran-out] .name {
+  text-decoration: line-through;
+}
+
+.state {
+  flex: none;
+  max-width: 45%;
+  font-size: var(--rc-font-size-xs);
+  text-align: end;
+  color: var(--ant-color-text-secondary);
+}
