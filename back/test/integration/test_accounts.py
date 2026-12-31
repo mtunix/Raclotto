@@ -1,5 +1,6 @@
 import time
 from datetime import datetime, timedelta
+from unittest.mock import patch
 
 from sqlalchemy import text
 
@@ -8,7 +9,8 @@ from back.src.driver.database import db
 from back.src.entity.invite_token import InviteToken
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User, user_sessions
-from back.src.interactor.accounts import AccountError, Accounts
+from back.src.interactor import accounts
+from back.src.interactor.accounts import LONGEST_SIGN_IN_NAME, AccountError, Accounts
 from back.src.interactor.card_frames import FrameLocked
 from back.src.interactor.clean_picture import CleanPicture, clean_picture
 from back.src.interactor.diet import CATEGORIES, SUBSTANCES, Diet
@@ -101,6 +103,35 @@ class OldNamesTest(AccountsTest):
             with self.subTest(email=ascii(email)):
                 self.refused(AccountError.Kind.TAKEN, self.accounts.create_user, "ben", email, "pw-12345")
 
+    def test_an_email_is_stored_cleaned(self):
+        ben = self.accounts.create_user("ben", " ben@example.com\u200b", "pw-12345")
+        guest, _ = self.accounts.join_as_guest(self.session.join_code, "cleo", None)
+        self.accounts.claim(guest, "pw-12345", "cleo@example.com ")
+        dan = self.accounts.create_user("dan", " \u200b", "pw-12345")
+
+        self.assertEqual((ben.email, guest.email, dan.email), ("ben@example.com", "cleo@example.com", None))
+
+    def test_one_stored_as_it_was_typed_is_taken(self):
+        self.ana.email = "ana@example.com "
+        db.session.commit()
+        guest, _ = self.accounts.join_as_guest(self.session.join_code, "cleo", None)
+
+        for email in ("ana@example.com", "ana@example.com ", " ana@example.com"):
+            with self.subTest(email):
+                self.refused(AccountError.Kind.TAKEN, self.accounts.create_user, "ben", email, "pw-12345")
+                self.refused(AccountError.Kind.TAKEN, self.accounts.claim, guest, "pw-12345", email)
+        self.assertEqual(self.accounts.sign_in("ana@example.com ", "correct horse"), self.ana)
+
+    def test_what_is_too_long_to_be_anybodys_is_not_cleaned(self):
+        endless = "ana" + " " * LONGEST_SIGN_IN_NAME
+        with patch.object(accounts, "clean_name", side_effect=AssertionError("cleaned")):
+            self.refused(AccountError.Kind.BAD_CREDENTIALS, self.accounts.sign_in, endless, "correct horse")
+        self.ana.name = endless
+        db.session.commit()
+
+        self.assertEqual(self.accounts.sign_in(endless, "correct horse"), self.ana)
+        self.assertEqual(self.accounts.create_user("ben", "b" + endless, "pw-12345").email, "b" + endless)
+
     def test_their_owner_may_clean_it(self):
         self.old(self.ana, " ana")
 
@@ -134,6 +165,18 @@ class OldNamesTest(AccountsTest):
         again = self.accounts.seat(self.ana, self.session, "oma", {**self.DIET, "nuts": False}, same_person=True)
 
         self.assertEqual((again, oma.nuts), (oma, False))
+
+    def test_of_two_seated_guests_who_look_the_same_each_manager_knows_their_own(self):
+        ben, cleo = (self.accounts.create_user(name, None, "pw-12345") for name in ("ben", "cleo"))
+        bens = self.old(self.accounts.seat(ben, self.make_session("s2", creator=ben), "oma", self.DIET), "oma ")
+        anas = self.old(self.accounts.seat(self.ana, self.session, "opa", self.DIET), "oma\u200b")
+
+        self.refused(AccountError.Kind.SEATED_BEFORE, self.accounts.seat, self.ana, self.session, "oma", self.DIET)
+        again = self.accounts.seat(self.ana, self.session, "oma", {**self.DIET, "nuts": False}, True)
+
+        self.assertEqual((again, anas.nuts, bens.nuts), (anas, False, True))
+        cleos = self.make_session("s3", creator=cleo)
+        self.refused(AccountError.Kind.TAKEN, self.accounts.seat, cleo, cleos, "oma", self.DIET, True)
 
 
 class InviteTest(AccountsTest):

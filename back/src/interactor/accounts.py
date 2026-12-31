@@ -23,9 +23,9 @@ person again, there or at another of the manager's sessions, states their diet a
 user starts at the lowest level, with the diet they chose from the first moment on, so no roll
 serves them what they avoid, and their first picture is the one generation starts from. A profile
 change keeps the diet normalized, puts a new picture into the history and wears only the card frame
-options ``CardFrames`` unlocks. Names come here cleaned (``clean_name``). One stored before that is taken
-for what it would be today, while its owner signs in with what they always typed. The endpoint
-commits the request's transaction (ADR 0008).
+options ``CardFrames`` unlocks. Names come here cleaned (``clean_name``), emails as typed, and are stored
+cleaned too. One stored before that is taken for what it would be today, while its owner signs in with
+what they always typed. The endpoint commits the request's transaction (ADR 0008).
 Changing the password bumps the user's token version, which signs out every other device.
 """
 
@@ -51,6 +51,14 @@ from back.src.interactor.sessions import Sessions, refuse_if_closed
 from back.src.repository.invite_token_repository import InviteTokenRepository
 from back.src.repository.session_repository import SessionRepository
 from back.src.repository.user_repository import UserRepository
+
+# No name in a request and no email address is longer.
+LONGEST_SIGN_IN_NAME = 320
+
+
+def _tidy(name_or_email: str) -> str:
+    """It cleaned, unless it is too long to be anybody's: cleaning takes the longer, the longer a stranger's text."""
+    return clean_name(name_or_email) if len(name_or_email) <= LONGEST_SIGN_IN_NAME else name_or_email
 
 
 def _hashed(join_id: str) -> str:
@@ -175,10 +183,12 @@ class Accounts:
 
     def _joined_with(self, name: str, join_id: str | None) -> User | None:
         """The guest of this name if ``join_id`` is theirs; nobody once they have a password."""
-        guest = self._named(name)
-        if join_id is None or guest is None or guest.password is not None or guest.join_id_hash is None:
+        if join_id is None:
             return None
-        return guest if compare_digest(guest.join_id_hash, _hashed(join_id)) else None
+        for guest in self._namesakes(name):
+            if guest.password is None and guest.join_id_hash and compare_digest(guest.join_id_hash, _hashed(join_id)):
+                return guest
+        return None
 
     def seat(
         self,
@@ -194,8 +204,9 @@ class Accounts:
         name must not get each other's diet. Then ``diet`` replaces theirs.
         """
         refuse_if_closed(session)
-        guest = self._named(name)
-        if guest is None or not Permissions(manager).may_change_guest(guest):
+        permissions = Permissions(manager)
+        guest = next((guest for guest in self._namesakes(name) if permissions.may_change_guest(guest)), None)
+        if guest is None:
             guest = self.create_user(name, None, None)
             guest.seated = True
             guest.language = manager.language
@@ -209,6 +220,7 @@ class Accounts:
         """Keep a guest's account: with a password (and an email, if given) it can sign in again."""
         if user.password is not None:
             raise AccountError(AccountError.Kind.NOT_A_GUEST)
+        email = _tidy(email) if email else None
         if email and self._email_taken(email, user.name):
             raise AccountError(AccountError.Kind.TAKEN)
         user.password = hash_password(password)
@@ -216,15 +228,24 @@ class Accounts:
         db.session.flush()
 
     def sign_in(self, name_or_email: str, password: str) -> User:
-        """The account named by its name or email, if ``password`` is its; an unknown one takes as long to refuse.
-
-        As typed first: a name or email stored before names were cleaned may have what cleaning takes away.
-        """
-        find = self._users.by_email_or_name
-        user = find(name_or_email) or find(clean_name(name_or_email))
+        """The account named by its name or email, if ``password`` is its; an unknown one takes as long to refuse."""
+        user = self._users.by_email_or_name(self.looked_up_as(name_or_email))
         if not verify_password(password, user.password if user else None) or user is None:
             raise AccountError(AccountError.Kind.BAD_CREDENTIALS)
         return user
+
+    def looked_up_as(self, name_or_email: str) -> str:
+        """The spelling `sign_in` looks for: what was typed if an account from before names were cleaned has it, else
+        that cleaned."""
+        tidy = _tidy(name_or_email)
+        if tidy != name_or_email and self._users.by_email_or_name(name_or_email) is not None:
+            return name_or_email
+        return tidy
+
+    def sign_in_names(self, user: User) -> list[str]:
+        """Their name and email, but for one that signs in somebody else."""
+        own = [name for name in (user.name, user.email) if name]
+        return [name for name in own if self._users.by_email_or_name(name) is user]
 
     def revoke(self, creator: User, invite_id: int) -> None:
         invite = self._invites.by_id(invite_id)
@@ -243,7 +264,8 @@ class Accounts:
         """
         picture = self._cleaned(changes.get("profile_picture"))
         self._frames.refuse_locked(user, changes)
-        if changes.get("name", user.name) != user.name and self._named(changes["name"], besides=user) is not None:
+        name = changes.get("name", user.name)
+        if name != user.name and any(namesake is not user for namesake in self._namesakes(name)):
             raise AccountError(AccountError.Kind.TAKEN)
         for field, value in changes.items():
             if field != "profile_picture":
@@ -270,21 +292,14 @@ class Accounts:
 
     def _email_taken(self, email: str, name: str) -> bool:
         """Whether signing in with it could mean anybody but the account called ``name``."""
-        cleaned = clean_name(email)
-        if self._users.by_email(email) is not None or self._users.by_email(cleaned) is not None:
+        if any(email in (stored, _tidy(stored)) for stored in self._users.emails()):
             return True
-        namesakes = (self._users.by_name(email), self._named(cleaned))
-        return any(user is not None and user.name != name for user in namesakes)
+        return any(user.name != name for user in self._namesakes(email))
 
-    def _named(self, name: str, besides: User | None = None) -> User | None:
-        """The user of this cleaned name, or one but ``besides`` whose name, stored before that, cleans to it."""
-        user = self._users.by_name(name)
-        if user is not None and user is not besides:
-            return user
-        for user_id, stored in self._users.names():
-            if clean_name(stored) == name and (besides is None or user_id != besides.id):
-                return self._users.by_id(user_id)
-        return None
+    def _namesakes(self, name: str) -> list[User]:
+        """The user of this cleaned name, then those whose name, stored before that, cleans to it, oldest first."""
+        ids = [user_id for user_id, stored in self._users.names() if name in (stored, _tidy(stored))]
+        return sorted(self._users.by_ids(ids).values(), key=lambda user: (user.name != name, user.id))
 
     def set_admin(self, user: User, is_admin: bool) -> None:
         """Whether ``user`` is an admin; who may change it is ``Permissions.change_admin``."""
@@ -293,7 +308,8 @@ class Accounts:
 
     def create_user(self, name: str, email: str | None, password: str | None, is_admin: bool = False) -> User:
         """A new user; without a password, a guest."""
-        if (email and self._email_taken(email, name)) or self._named(name) is not None:
+        email = _tidy(email) if email else None
+        if (email and self._email_taken(email, name)) or self._namesakes(name):
             raise AccountError(AccountError.Kind.TAKEN)
         first_level = Levels().starting()
         user = User(

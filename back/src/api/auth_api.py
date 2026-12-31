@@ -24,7 +24,6 @@ from back.src.entity.user import User
 from back.src.interactor.accounts import AccountError, Accounts
 from back.src.interactor.card_frames import CardFrames, FrameLocked
 from back.src.interactor.levels import Levels
-from back.src.interactor.names import clean_name
 from back.src.interactor.profile_pictures import PictureError
 
 
@@ -45,6 +44,10 @@ def _refuse_if_paused(throttle: LoginThrottle, key: str, attempts: str) -> None:
             title="Too many attempts",
             detail=f"Too many failed {attempts}; try again in {ceil(wait.total_seconds() / 60)} minutes",
         )
+
+
+def _login_key(name: str) -> str:
+    return f"{request.remote_addr}|{name.casefold()}"
 
 
 # Per address alone: whoever guesses links tries many of them.
@@ -204,19 +207,17 @@ class AuthApi(BaseApi):
     )
     def login(self, body: LoginBody) -> AuthResultDto:
         """Sign in with name or email and password; too many failures from one address pause the account there."""
-        throttle = login_throttle()
-        # Whatever else is typed around a name is the same account to `sign_in`.
-        name = clean_name(body.name_or_email)
-        key = f"{request.remote_addr}|{name.casefold()}"
+        throttle, accounts = login_throttle(), Accounts()
+        # Every spelling that reaches the same account counts as one, and an older account's own spelling for itself.
+        key = _login_key(accounts.looked_up_as(body.name_or_email))
         _refuse_if_paused(throttle, key, "sign-ins")
         try:
-            user = Accounts().sign_in(body.name_or_email, body.password)
+            user = accounts.sign_in(body.name_or_email, body.password)
         except AccountError:
             throttle.failed(key)
             raise
-        # Another spelling may be another, older account, which must not clear the failures at this one.
-        if name == body.name_or_email:
-            throttle.succeeded(key)
+        for name in accounts.sign_in_names(user):
+            throttle.succeeded(_login_key(name))
         return AuthResultDto(token=_token(user), user=_me(user))
 
     @BaseApi.endpoint("/me", ["GET"], response=MeDto, operation_id="getMe")

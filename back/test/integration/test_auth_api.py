@@ -104,6 +104,47 @@ class TestLogin(AuthTest):
         self.assertEqual(self.login_from("10.0.0.1", "ana", "wrong").status_code, 401)
         self.assertEqual(self.login_from("10.0.0.1", "ana").status_code, 429)
 
+    def test_and_that_account_clears_none_of_an_older_one(self):
+        self.make_user("ana ").password = hash_password("hers-12345")
+        db.session.commit()
+        for _ in range(4):
+            self.login_from("10.0.0.1", "ana ", "wrong")
+
+        self.assertEqual(self.login_from("10.0.0.1", "ana").status_code, 200)
+
+        self.assertEqual(self.login_from("10.0.0.1", "ana ", "wrong").status_code, 401)
+        self.assertEqual(self.login_from("10.0.0.1", "ana ", "hers-12345").status_code, 429)
+
+    def test_a_login_forgets_the_failures_whatever_was_typed_around_the_name(self):
+        typed = [("wrong", 401), ("wrong", 401), (PASSWORD, 200)] * 3
+        for name in ("ana ", " ana@example.com"):
+            with self.subTest(name):
+                statuses = [self.login_from("10.0.0.1", name, password).status_code for password, _ in typed]
+                self.assertEqual(statuses, [status for _, status in typed])
+
+    def test_so_does_the_owner_of_a_name_from_before_names_were_cleaned(self):
+        self.ana.name = "ana "
+        db.session.commit()
+        typed = [("wrong", 401), ("wrong", 401), (PASSWORD, 200)] * 3
+
+        statuses = [self.login_from("10.0.0.1", "ana ", password).status_code for password, _ in typed]
+
+        self.assertEqual(statuses, [status for _, status in typed])
+
+    def test_a_login_by_email_forgets_the_failures_at_the_name_but_not_at_somebody_elses(self):
+        ben = self.make_user("ben")
+        ben.email, ben.password = "ana", hash_password("his-12345")
+        db.session.commit()
+        for _ in range(4):
+            self.login_from("10.0.0.1", "ana", "wrong")
+
+        self.assertEqual(self.login_from("10.0.0.1", "ben", "his-12345").status_code, 200)
+        self.assertEqual(self.login_from("10.0.0.1", "ana", "wrong").status_code, 401)
+        self.assertEqual(self.login_from("10.0.0.1", "ana").status_code, 429)
+
+        self.assertEqual(self.login_from("10.0.0.1", "ana@example.com").status_code, 200)
+        self.assertEqual(self.login_from("10.0.0.1", "ana").status_code, 200)
+
     def test_a_successful_login_forgets_the_failures(self):
         for _ in range(4):
             self.login_from("10.0.0.1", "ana", "wrong")
