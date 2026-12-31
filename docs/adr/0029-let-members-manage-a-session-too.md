@@ -61,7 +61,9 @@ Rejected:
 - A co-host can close and reopen the session, take it out of its party and link it with one they manage themselves.
   They can also remove anybody's photo. Two of these can't be undone: a removed photo, and taking a session out of a
   party of two. That dissolves the party and deletes the event settings it shared, so the app asks first and says so;
-  linking the sessions again makes a new party without them.
+  linking the sessions again makes a new party without them. It goes by the list on the screen, which can be ten seconds
+  old: when somebody else has just linked or unlinked a session, the question can be missing or not be needed.
+- Two people can change the event settings at once. Per type, the last one to save wins, and the other isn't told.
 - Dismissing somebody takes nothing back that they did. A guest they seated in a session of their own as well stays
   theirs to correct, as with any two managers of one guest (0018), and warnings they were given stay with them. Nobody
   appointed later gets the earlier warnings.
