@@ -18,7 +18,8 @@ can't overshoot the limit; one that fails gives its place back, so only pictures
     limit.take(key)             # None, and the generation counts; or how long until one may start
     limit.give_back(key)        # the generation failed
 
-The photo limit counts each user's uploads of pan photos the same way.
+The photo limit counts each user's uploads of pan photos the same way, the cheer limit each session's greetings to the
+other sessions of its party, whoever sends them.
 
 All live in memory, which fits the single waitress process; a restart forgets them.
 """
@@ -37,6 +38,8 @@ MAX_GENERATIONS = 5
 GENERATION_WINDOW = timedelta(hours=1)
 MAX_PHOTOS = 30
 PHOTO_WINDOW = timedelta(hours=1)
+MAX_CHEERS = 1
+CHEER_WINDOW = timedelta(seconds=15)
 # Past this many keys, a record first drops the keys whose records are all outside the window.
 SWEEP_ABOVE = 10_000
 
@@ -146,6 +149,17 @@ class PhotoLimit(SlidingWindow):
         super().__init__(max_photos, window, clock, sweep_above)
 
 
+class CheerLimit(SlidingWindow):
+    def __init__(
+        self,
+        max_cheers: int = MAX_CHEERS,
+        window: timedelta = CHEER_WINDOW,
+        clock: Callable[[], datetime] = datetime.now,
+        sweep_above: int = SWEEP_ABOVE,
+    ):
+        super().__init__(max_cheers, window, clock, sweep_above)
+
+
 def login_throttle() -> LoginThrottle:
     """The current app's throttle, made on first use."""
     throttle: LoginThrottle = current_app.extensions.setdefault("login_throttle", LoginThrottle())
@@ -167,4 +181,10 @@ def generation_limit() -> GenerationLimit:
 def photo_limit() -> PhotoLimit:
     """The current app's limit on pan photos, made on first use."""
     limit: PhotoLimit = current_app.extensions.setdefault("photo_limit", PhotoLimit())
+    return limit
+
+
+def cheer_limit() -> CheerLimit:
+    """The current app's limit on cheers, made on first use."""
+    limit: CheerLimit = current_app.extensions.setdefault("cheer_limit", CheerLimit())
     return limit

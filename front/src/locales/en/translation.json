@@ -355,6 +355,15 @@
       "ready": "{{name}} rolled a round. Your pan is ready!",
       "show": "Show me"
     },
+    "cheer": {
+      "message": "{{name}} from “{{place}}” calls: {{greeting}}",
+      "greetings": {
+        "more_cheese": "More cheese!",
+        "enjoy_your_meal": "Enjoy your meal!",
+        "cheers": "Cheers!",
+        "doing_great": "You're doing great!"
+      }
+    },
     "bingo": {
       "message": "Bingo for {{names, list}}! Full line with pan {{pan}}."
     }
@@ -861,6 +870,7 @@
       "image_generation_failed": "The picture could not be generated. Please try again.",
       "internal_error": "Something went wrong on the server.",
       "party_conflict": "These sessions can't be linked: they already belong to different parties.",
+      "not_in_party": "This session is no longer in your party.",
       "frame_locked": "That frame isn't unlocked for you yet.",
       "allergens_unchecked": "Everything that might suit you still has to be checked for allergens. You can do that under \"Ingredients\".",
       "not_tolerated": "This pan has something you don't tolerate, or that nobody checked for allergens.",
@@ -904,6 +914,15 @@
     "alwaysAdd": "Always put it in my pan",
     "inThisPan": "Ingredient of the hour: bonus XP!",
     "drawn": "{{ingredient}} is the ingredient of the hour: bonus XP!"
+  },
+  "cheers": {
+    "title": "Call over",
+    "to": "Who should hear it?",
+    "toOnly": "To “{{place}}”",
+    "sending": "Calling...",
+    "sent": "“{{place}}” hears you.",
+    "tooSoon": "Your table has only just sent a greeting. Wait a few seconds.",
+    "failed": "The greeting didn't go out"
   },
   "coHosts": {
     "title": "Who manages it too",

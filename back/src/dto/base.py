@@ -84,6 +84,7 @@ class ApiErrorCode(StrEnum):
     bingo_too_few_labels = "api_error_code.bingo_too_few_labels"
     bingo_already_started = "api_error_code.bingo_already_started"
     party_conflict = "api_error_code.party_conflict"
+    not_in_party = "api_error_code.not_in_party"
     frame_locked = "api_error_code.frame_locked"
     too_many_requests = "api_error_code.too_many_requests"
     request_too_large = "api_error_code.request_too_large"

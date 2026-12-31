@@ -23,16 +23,21 @@ def guarded() -> Iterator[None]:
 
 
 @contextmanager
-def within(limit: SlidingWindow, title: str, detail: str) -> Iterator[None]:
-    """One use of ``limit`` by the signed-in user, counted only if it succeeds; past it a 429, for `errors=`."""
-    key = str(get_current_user().id)
+def within(limit: SlidingWindow, title: str, detail: str, key: str | None = None) -> Iterator[None]:
+    """One use of ``limit`` by the signed-in user, or whatever ``key`` names; counted only if it succeeds.
+
+    Past the limit a 429, for `errors=`.
+    """
+    key = key or str(get_current_user().id)
     wait = limit.take(key)
     if wait is not None:
+        seconds = ceil(wait.total_seconds())
+        later = f"{ceil(seconds / 60)} minutes" if seconds > 60 else f"{seconds} seconds"
         raise ApiError(
             ApiErrorCode.too_many_requests,
             status=429,
             title=title,
-            detail=f"{detail}; try again in {ceil(wait.total_seconds() / 60)} minutes",
+            detail=f"{detail}; try again in {later}",
         )
     try:
         yield

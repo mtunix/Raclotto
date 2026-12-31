@@ -355,6 +355,15 @@
       "ready": "{{name}} hat eine Runde gezogen. Deine Pfanne ist da!",
       "show": "Ansehen"
     },
+    "cheer": {
+      "message": "{{name}} von „{{place}}“ ruft: {{greeting}}",
+      "greetings": {
+        "more_cheese": "Mehr Käse!",
+        "enjoy_your_meal": "Guten Appetit!",
+        "cheers": "Prost!",
+        "doing_great": "Ihr macht das super!"
+      }
+    },
     "bingo": {
       "message": "Bingo für {{names, list}}! Volle Reihe mit Pfanne {{pan}}."
     }
@@ -861,6 +870,7 @@
       "image_generation_failed": "Das Bild konnte nicht erzeugt werden. Versuch es noch einmal.",
       "internal_error": "Auf dem Server ist etwas schiefgelaufen.",
       "party_conflict": "Diese Sessions lassen sich nicht verknüpfen: Sie gehören schon zu verschiedenen Partys.",
+      "not_in_party": "Diese Session gehört nicht mehr zu eurer Party.",
       "frame_locked": "Diesen Rahmen hast du noch nicht freigeschaltet.",
       "allergens_unchecked": "Alles, was zu dir passen könnte, muss erst noch jemand auf Allergene prüfen. Das geht unter „Zutaten“.",
       "not_tolerated": "In dieser Pfanne ist etwas, das du nicht verträgst oder das niemand auf Allergene geprüft hat.",
@@ -904,6 +914,15 @@
     "alwaysAdd": "Immer in meine Pfanne",
     "inThisPan": "Zutat der Stunde: Bonus-XP!",
     "drawn": "{{ingredient}} ist die Zutat der Stunde: Bonus-XP!"
+  },
+  "cheers": {
+    "title": "Ruf rüber",
+    "to": "Wer soll es hören?",
+    "toOnly": "Zu „{{place}}“",
+    "sending": "Wird gerufen...",
+    "sent": "„{{place}}“ hört dich.",
+    "tooSoon": "Von eurem Tisch kam gerade erst ein Gruß. Warte ein paar Sekunden.",
+    "failed": "Der Gruß ging nicht raus"
   },
   "coHosts": {
     "title": "Wer mitverwaltet",

@@ -11,6 +11,7 @@ export interface SessionDto {
   id: number;
   join_code: string | null;
   key: string;
+  may_cheer: boolean;
   may_delete: boolean;
   may_manage: boolean;
   name: string;

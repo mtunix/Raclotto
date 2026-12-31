@@ -41,11 +41,21 @@ class EventRepository(BaseRepository[Event]):
             .first()
         )
 
-    def recent(self, session_ids: Collection[int], limit: int) -> list[Event]:
-        """The newest events of these sessions that everybody may see, whoever dismissed them, newest first."""
+    def recent(self, session_ids: Collection[int], limit: int, cheers: int) -> list[Event]:
+        """The newest events of these sessions that everybody may see, whoever dismissed them, newest first.
+
+        At most ``cheers`` of them are greetings: those come as often as somebody likes and would leave no room.
+        """
+        newest_cheers = (
+            select(Event.id)
+            .where(Event.session_id.in_(session_ids), Event.event_type == "cheer")
+            .order_by(Event.created_at.desc(), Event.id.desc())
+            .limit(cheers)
+        )
         return (
             db.session.query(Event)
             .filter(Event.session_id.in_(session_ids), Event.only_for_user_id.is_(None))
+            .filter(or_(Event.event_type != "cheer", Event.id.in_(newest_cheers)))
             .order_by(Event.created_at.desc(), Event.id.desc())
             .limit(limit)
             .all()

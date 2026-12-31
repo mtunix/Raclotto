@@ -1,7 +1,9 @@
 from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
-from back.src.api.guard import guarded, permissions
+from back.src.api.guard import guarded, permissions, within
 from back.src.auth.middleware import get_current_user, require_auth
+from back.src.auth.throttle import cheer_limit
 from back.src.dto.session import (
+    CheerBody,
     CreateSessionBody,
     LinkSessionBody,
     ListSessionsQuery,
@@ -16,6 +18,7 @@ from back.src.dto.session_recap import SessionRecapDto
 from back.src.dto.user import UserSummaryDto
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.interactor.accounts import AccountError, Accounts
+from back.src.interactor.cheers import CheerError, Cheers
 from back.src.interactor.parties import Parties, PartyConflictError
 from back.src.interactor.session_recap import SessionRecaps
 from back.src.interactor.sessions import CoHostError, Sessions
@@ -170,6 +173,24 @@ class SessionApi(BaseApi):
     def unlink_session(self, session_id: int) -> None:
         """Take a session out of its party; a party left with one session is dissolved."""
         Parties().unlink(self._managed(self.repository.by_id(session_id)))
+
+    @BaseApi.endpoint(
+        "/<int:session_id>/cheers",
+        ["POST"],
+        body=CheerBody,
+        status=204,
+        operation_id="sendCheer",
+        errors=(403, 404, 409, 429),
+        raises={CheerError: ErrorSpec(ApiErrorCode.not_in_party, 409, "Not in the party")},
+    )
+    @require_auth
+    def send_cheer(self, session_id: int, body: CheerBody) -> None:
+        """Greet another active session of the same party; a table sends one every few seconds, whoever does."""
+        session, other = self._session(session_id), self._session(body.to_session_id)
+        with guarded():
+            permissions().cheer(session)
+        with within(cheer_limit(), "Too many cheers", "The table has just sent a greeting", key=str(session.id)):
+            Cheers().send(get_current_user(), session, other, body.greeting)
 
     @BaseApi.endpoint(
         "/<int:session_id>/members",

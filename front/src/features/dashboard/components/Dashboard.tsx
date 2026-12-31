@@ -4,6 +4,8 @@ import { CompressOutlined, ExpandOutlined, FullscreenExitOutlined, FullscreenOut
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../AuthSlice";
 import { useAppStore } from "../../../AppSlice";
+import { CheerNotice } from "../../../shared/EventDisplay/EventDisplay";
+import { useKnownSessionEvents } from "../../../shared/EventDisplay/sessionEvents";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
 import { NewYear } from "../../../shared/NewYear/NewYear";
 import { effectiveScope, scopesOf, statsParams, type DashboardScope } from "../dashboardScope";
@@ -12,6 +14,7 @@ import { usePanCelebration } from "../panCelebration";
 import { useFullscreen } from "../useFullscreen";
 import { useWakeLock } from "../useWakeLock";
 import { BingoGameCard } from "./BingoGameCard";
+import { CheersCard } from "./CheersCard";
 import { CountersCard } from "./CountersCard";
 import { FeedCard } from "./FeedCard";
 import { HeadToHeadCard } from "./HeadToHeadCard";
@@ -54,6 +57,7 @@ export function Dashboard() {
     const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), bigScreen);
     const stats = useHeldStats(params, answered);
     const places = scope === "party" ? stats?.places.map((place) => place.session) : undefined;
+    const { data: events = [] } = useKnownSessionEvents(session.key);
     const joinCode = tonight ? session.join_code : undefined;
 
     return (
@@ -65,6 +69,8 @@ export function Dashboard() {
                 onDismiss={dismiss}
             />
             {session.active && <NewYear bigScreen={bigScreen} />}
+            {/* The page's own notices are behind what fills the screen. */}
+            {fullscreen && <CheerNotice events={events} />}
             <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="dashboard-toolbar">
                 <Segmented<DashboardScope>
                     value={scope}
@@ -96,6 +102,7 @@ export function Dashboard() {
                 <Flex vertical gap={16}>
                     <CountersCard counters={stats?.counters} favorite={stats?.ingredients_most_used[0]} />
                     {scope === "party" && stats && <HeadToHeadCard places={stats.places} />}
+                    {scope === "party" && <CheersCard />}
                     <IngredientOfTheHourCard sessionKey={session.key} onBigScreen />
                 </Flex>
             )}

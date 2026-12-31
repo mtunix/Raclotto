@@ -79,6 +79,7 @@ class EventApiTest(AppTest):
             ("cheese_strike", 15),
             ("twin_pan", 15),
             ("round", 15),
+            ("cheer", 2),
             ("golden_pan", None),
             ("allergen_added", None),
         ):

@@ -34,5 +34,6 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0025](0025-let-bingo-marks-belong-to-the-game.md) | Let bingo marks belong to the game | accepted | 2026-12-31 |
 | [0028](0028-keep-an-unanswered-roll-across-a-reload.md) | Keep an unanswered roll across a reload | accepted | 2026-12-31 |
 | [0029](0029-let-members-manage-a-session-too.md) | Let members manage a session too | accepted | 2026-12-31 |
+| [0030](0030-greet-another-table-with-a-few-fixed-words.md) | Greet another table with a few fixed words | accepted | 2026-12-31 |
 | [0032](0032-count-failed-logins-by-the-name-they-mean.md) | Count failed logins by the name they mean | accepted | 2026-12-31 |
 | [0033](0033-rebuild-the-database-after-cleaning-pictures.md) | Rebuild the database after cleaning pictures | accepted | 2026-12-31 |

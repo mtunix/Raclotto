@@ -68,6 +68,8 @@ export type Change =
     | { type: "sessionClosed"; sessionKey: string }
     /** Sessions linked into a party or taken out of one; every session of the party before and after. */
     | { type: "partyChanged"; sessionKeys: string[] }
+    /** A greeting went out to another table of the party, whose dashboard tells of it. */
+    | { type: "cheerSent" }
     /** A guest set a password; generating pictures is theirs now. */
     | { type: "accountClaimed" };
 
@@ -194,6 +196,8 @@ function refetches(change: Change): Promise<unknown>[] {
                 byPath(getListSessionsKey()[0]),
                 sessionFigures(),
             ];
+        case "cheerSent":
+            return [byPath(getGetStatsKey()[0])];
         case "accountClaimed":
             return [swr(getGetImageGenerationKey())];
     }

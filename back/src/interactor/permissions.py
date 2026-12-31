@@ -28,14 +28,15 @@ creator, co-host or admin, and whatever else managing a session should allow ask
 ``may_manage_session``, never who created it. Only a pan's author adds a photo to it, but whoever may manage
 the session may remove it, so someone in the picture has a person to ask. Whoever manages a session also rolls
 a round for its members and seats people without a phone (ADR 0018); nobody else makes a pan for another
-person. They run its bingo game too; everybody may ask for a card. A seated guest can't change their own diet,
-so whoever manages one of their sessions may; nobody changes the diet of anyone with a phone. A session
-without a creator can only be managed by admins and the co-hosts they choose; linking two sessions into a party
-takes managing both, and configuring a party's shared events managing every session in it. A session's join code
-lets anyone join it as a guest, so only its members (its creator joins as they create it) and admins see it. An
-admin grants and revokes admin for anyone but themselves, so whoever revokes stays an admin and the last admin
-can't be lost. A guest may not invite anyone or generate pictures until they claim their account. Everything
-else, rolling, rating and a session's ingredients and preparation types, is open to every signed-in user.
+person. They run its bingo game too; everybody may ask for a card. A greeting to another table of the party is
+in the name of one's own, so only its members send one, and no admin from outside (ADR 0030). A seated guest can't
+change their own diet, so whoever manages one of their sessions may; nobody changes the diet of anyone with a phone. A
+session without a creator can only be managed by admins and the co-hosts they choose; linking two sessions into a
+party takes managing both, and configuring a party's shared events managing every session in it. A session's join code
+lets anyone join it as a guest, so only its members (its creator joins as they create it) and admins see it. An admin
+grants and revokes admin for anyone but themselves, so whoever revokes stays an admin and the last admin can't be
+lost. A guest may not invite anyone or generate pictures until they claim their account. Everything else, rolling,
+rating and a session's ingredients and preparation types, is open to every signed-in user.
 Each check raises ``Forbidden``; the ``may_*`` twins answer without raising. What sessions the user is in and co-hosts
 is asked once, for any number of answers: make a new one for each request, and after a change to that.
 """
@@ -89,6 +90,9 @@ class Permissions:
 
     def may_change_guest(self, guest: User) -> bool:
         return guest.seated and any(self.may_manage_session(session) for session in guest.sessions)
+
+    def may_cheer(self, session: RaclottoSession) -> bool:
+        return session.id in self._memberships
 
     def may_link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> bool:
         return self.may_manage_session(session) and self.may_manage_session(other)
@@ -153,6 +157,11 @@ class Permissions:
     def run_bingo(self, session: RaclottoSession) -> None:
         if not self.may_run_bingo(session):
             raise Forbidden("Only whoever manages the session may run its bingo game")
+
+    def cheer(self, session: RaclottoSession) -> None:
+        """Send a greeting from this session to another of its party."""
+        if not self.may_cheer(session):
+            raise Forbidden("Only a member of the session may greet another in its name")
 
     def link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> None:
         if not self.may_link_sessions(session, other):

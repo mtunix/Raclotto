@@ -11,7 +11,7 @@ so nothing in it may tell of somebody's diet (ADR 0018), but for ``AllergenAdded
 
 from collections.abc import Mapping
 from functools import cache
-from typing import Any, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 from pydantic import TypeAdapter, ValidationError
 
@@ -106,6 +106,18 @@ class BingoData(TypedDict):
     game: str
 
 
+# The browser has the words for each (`events.cheer.greetings`); one that goes leaves its old events without their data.
+Greeting = Literal["more_cheese", "enjoy_your_meal", "cheers", "doing_great"]
+
+
+class CheerData(TypedDict):
+    """Told in the session it was sent to; who sent it and from where are named as they were then."""
+
+    greeting: Greeting
+    user_name: str
+    session_name: str
+
+
 class AllergenAddedData(TypedDict):
     ingredient_name: str | None
     allergens: list[str]
@@ -123,6 +135,7 @@ EventData = (
     | CheeseStrikeData
     | RoundData
     | BingoData
+    | CheerData
     | AllergenAddedData
 )
 

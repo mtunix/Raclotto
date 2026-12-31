@@ -142,6 +142,7 @@ const table: [string, Change, Cached[]][] = [
     ["a win at bingo one poll heard of", { type: "bingoWon", sessionKey: key }, ["bingo", "events", "stats"]],
     ["a seated guest", { type: "guestSeated", sessionId: session.id }, ["stats", "recap", "seatedGuests", "members"]],
     ["somebody let manage the session too, or no longer", { type: "coHostsChanged", sessionId: session.id, sessionKey: key }, ["members", "session", "sessions", "pans", "filters"]],
+    ["a greeting to another table", { type: "cheerSent" }, ["stats"]],
     ["a change to the session its poll heard of", { type: "sessionChangedElsewhere" }, ["sessions", "pans", "filters"]],
     ["a changed photo", { type: "panPhotoChanged", pan }, ["pans", "filters", "stats", "recap"]],
     [

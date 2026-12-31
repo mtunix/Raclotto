@@ -4,6 +4,7 @@ from back.src.dto.base import Name, RequestDto, ResponseDto, Timestamp
 from back.src.dto.user import DietBody, UserSummaryDto
 from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
+from back.src.interactor.event_data import Greeting
 from back.src.interactor.permissions import Permissions
 from back.src.interactor.sessions import Member, MemberRole
 
@@ -50,6 +51,8 @@ class SessionDto(ResponseDto):
     may_manage: bool
     # Whether they may delete it, and choose who manages it too: a co-host may not.
     may_delete: bool
+    # Whether they may cheer to its party's other sessions in its name: its members, no admin from outside.
+    may_cheer: bool
     # What the session's join link carries; anyone with it may join as a guest while the session is active.
     # Null unless the viewer is a member of the session or an admin.
     join_code: str | None
@@ -67,6 +70,7 @@ class SessionDto(ResponseDto):
             active=session.active,
             may_manage=viewer.may_manage_session(session),
             may_delete=viewer.may_delete_session(session),
+            may_cheer=viewer.may_cheer(session),
             join_code=session.join_code if viewer.may_share_join_link(session) else None,
             party=PartyDto.of(session.party, viewer) if session.party is not None else None,
         )
@@ -81,6 +85,13 @@ class SessionMemberDto(ResponseDto):
     @classmethod
     def of(cls, member: Member) -> SessionMemberDto:
         return cls(user=UserSummaryDto.of(member.user), role=member.role)
+
+
+class CheerBody(RequestDto):
+    """A greeting for another active session of the same party; the browser has the words."""
+
+    to_session_id: int
+    greeting: Greeting
 
 
 class SessionKeyQuery(RequestDto):

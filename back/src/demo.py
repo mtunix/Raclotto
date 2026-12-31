@@ -42,6 +42,7 @@ from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.accounts import Accounts
+from back.src.interactor.cheers import Cheers
 from back.src.interactor.cheese_strike import CheeseStrike
 from back.src.interactor.diet import CATEGORIES, SUBSTANCES
 from back.src.interactor.events import Events
@@ -119,6 +120,7 @@ class _Evening:
         events = Events(clock=self._clock, rng=self.rng)
         self.rolls = PanRoll(self.rng, events=events, cheese_strike=CheeseStrike(self._clock))
         self.rounds = Rounds(self.rng, pan_roll=self.rolls, events=events)
+        self.cheers = Cheers(events)
         self.sessions = Sessions(clock=self._clock)
         self.accounts = Accounts(sessions=self.sessions)
         self.catalog = IngredientCatalog()
@@ -238,6 +240,11 @@ def fill(ends: datetime) -> None:
                 evening.roll((hugo, ines)[number // 3 % 2], away)
             else:
                 pans.append(evening.roll(guests[number % len(guests)], table))
+            if minute == _ROUNDS[0]:
+                evening.cheers.send(ines, away, table, "enjoy_your_meal")
+        # At the end, so that it is still news when somebody looks at the demo.
+        evening.now = begin + _LENGTH
+        evening.cheers.send(hugo, away, table, "cheers")
         for pan in (pans[3], pans[-1]):
             PanPhotos().put(pan, _photo(evening.rng))
             db.session.flush()

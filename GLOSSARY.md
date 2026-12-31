@@ -55,6 +55,13 @@ Code: `Party`, `PartyDto`, `Parties` (`link`, `unlink`), `Permissions.link_sessi
 (`Place`, `PlaceDto`); the party view tags each pan and event with its place.
 _Avoid_: group, event (that is the announcement below)
 
+**Cheer**:
+One of four fixed greetings that a member of an active session sends to another active session of its party, at most one
+per sending session every 15 seconds. That table hears it by an event, which names the sender and their session.
+Code: `Cheers`, `Greeting`, `CheerLimit`, `Permissions.cheer`, `sendCheer`, `CheersCard`, `CheerNotice`.
+UI: "Ruf rüber" / "Call over".
+_Avoid_: message, chat
+
 **Participant**:
 A user who belongs to a session. A user becomes a member the first time they roll a pan there;
 choosing a session in the app does not by itself make them one.
@@ -358,7 +365,7 @@ An achievement its holder loses again when the evaluator no longer finds it earn
 An announcement to a session's table that fires on a fact; each user can dismiss it for themselves.
 Most only announce something; a golden pan and a cheese strike last (`LASTING_EVENT_TYPES`), until someone
 rolls the pan or the time is up, or until the type is switched off.
-A trade, a strike, a round, a bingo and twin pans end by the clock (`ends_at`), the last three once they are no news any more.
+A trade, a strike, a round, a bingo, a cheer and twin pans end by the clock (`ends_at`), the last four once they are no news any more.
 What it says beside its message depends on its type; one the app no longer knows is told as `unknown`.
 Code: `Event`, `EventDto`, `EventType`, `Events`, `event_data.py`, `eventKinds.tsx`.
 _Avoid_: notification

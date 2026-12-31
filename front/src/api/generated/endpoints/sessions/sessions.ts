@@ -17,6 +17,7 @@ import type {
 } from 'swr/mutation';
 
 import type {
+  CheerBody,
   CreateSessionBody,
   ErrorResponseDto,
   GetSessionByKeyParams,
@@ -401,6 +402,51 @@ export const useUpdateSession = <TError = ErrorType<ErrorResponseDto>>(
 
   const swrKey = swrOptions?.swrKey ?? getUpdateSessionMutationKey(sessionId);
   const swrFn = getUpdateSessionMutationFetcher(sessionId);
+
+  const query = useSWRMutation(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Greet another active session of the same party; a table sends one every few seconds, whoever does.
+ */
+export const sendCheer = (
+    sessionId: number,
+    cheerBody: CheerBody,
+ ) => {
+    return orvalMutator<void>(
+    {url: `/sessions/${sessionId}/cheers`, method: 'POST',
+      headers: {'Content-Type': 'application/json', },
+      data: cheerBody
+    },
+    );
+  }
+
+
+
+export const getSendCheerMutationFetcher = (sessionId: number, ) => {
+  return (_: Key, { arg }: { arg: CheerBody }) => {
+    return sendCheer(sessionId, arg);
+  }
+}
+export const getSendCheerMutationKey = (sessionId: number,) => [`/sessions/${sessionId}/cheers`] as const;
+
+export type SendCheerMutationResult = NonNullable<Awaited<ReturnType<typeof sendCheer>>>
+
+/**
+ * @summary Greet another active session of the same party; a table sends one every few seconds, whoever does.
+ */
+export const useSendCheer = <TError = ErrorType<ErrorResponseDto>>(
+  sessionId: number, options?: { swr?:SWRMutationConfiguration<Awaited<ReturnType<typeof sendCheer>>, TError, Key, CheerBody, Awaited<ReturnType<typeof sendCheer>>> & { swrKey?: string }, }
+) => {
+
+  const {swr: swrOptions} = options ?? {}
+
+  const swrKey = swrOptions?.swrKey ?? getSendCheerMutationKey(sessionId);
+  const swrFn = getSendCheerMutationFetcher(sessionId);
 
   const query = useSWRMutation(swrKey, swrFn, swrOptions)
 
