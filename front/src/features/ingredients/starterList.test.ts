@@ -1,13 +1,13 @@
 import { IngredientType } from "../../api/generated/model";
 import de from "../../locales/de/translation.json";
 import en from "../../locales/en/translation.json";
-import { ALLERGENS } from "../../model/diet";
+import { type Allergen, ALLERGENS } from "../../model/diet";
 import { MAX_NAME_LENGTH } from "../../model/limits";
 import { sameName } from "../../model/names";
 import { allergensBy } from "../../model/traits";
 import { drawingOf } from "../../shared/ingredientArt/drawingOf";
 import { neutralFills, neutralSauces } from "../../shared/ingredientArt/drawings/neutral";
-import { picturedStarter, type Starter, starterGroups, starterIngredient, STARTERS, usedUpStarters } from "./starterList";
+import { picturedStarter, type Starter, starterGroups, starterIngredient, type StarterKey, STARTERS, usedUpStarters } from "./starterList";
 
 const languages = { de, en };
 const offered = (kitchen: { name: string | null }[]) => starterGroups(kitchen).flatMap(({ starters }) => starters.map(({ key }) => key));
@@ -36,6 +36,33 @@ describe("what is sent for one", () => {
       expect(ALLERGENS.filter((allergen) => body[allergen] === false)).toEqual([]);
       expect(body).not.toHaveProperty("allergens_checked");
     }
+  });
+
+  // People rely on these: nobody may drop one by tidying up the list. Adding more is fine.
+  it.each<[Allergen, StarterKey[]]>([
+    ["lactose", [
+      "racletteCheese", "mozzarella", "feta", "goatCheese", "blueCheese", "herbQuark", "sourCream", "herbButter", "cookedHam", "salami", "chorizo",
+    ]],
+    ["gluten", ["pizzaDough", "barbecueSauce", "smokedTofu"]],
+    ["nuts", ["walnuts"]],
+    ["egg", ["boiledEggs", "mayonnaise", "aioli"]],
+    ["shellfish", ["prawns"]],
+    ["histamine", [
+      "racletteCheese", "blueCheese", "feta", "goatCheese", "bacon", "cookedHam", "salami", "chorizo", "beefSteak", "smokedSalmon", "tuna", "prawns",
+      "mushrooms", "cherryTomatoes", "gherkins", "olives", "jalapenos", "pineapple", "walnuts", "smokedTofu",
+      "ketchup", "mustard", "mayonnaise", "aioli", "sweetChiliSauce", "hotSauce", "salsa", "barbecueSauce", "mangoChutney",
+    ]],
+    ["fructose", [
+      "peppers", "corn", "cherryTomatoes", "onions", "springOnions", "gherkins", "pineapple", "pears",
+      "ketchup", "aioli", "herbQuark", "herbButter", "sweetChiliSauce", "salsa", "barbecueSauce", "cranberries", "mangoChutney",
+    ]],
+  ])("names %s in each that contains or often contains it", (allergen, keys) => {
+    const naming = STARTERS.filter((starter) => sent(starter)[allergen]).map(({ key }) => key);
+    expect(naming).toEqual(expect.arrayContaining(keys));
+  });
+
+  it("counts whatever is hot as chili", () => {
+    expect(STARTERS.filter(({ spicy, traits }) => spicy > 0 && !traits.includes("chili")).map(({ key }) => key)).toEqual([]);
   });
 
   it("names every allergen its traits enter anyway, so that the list shows it", () => {

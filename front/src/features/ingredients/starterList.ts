@@ -4,9 +4,10 @@
  *     starterGroups(ingredients)                 // by group, without what the kitchen has by name in either language
  *     starterIngredient(starter, t(nameKey))     // what the import takes
  *
- * These are suggestions, not somebody's products. `contains` names only what such a thing obviously contains, a check is
- * never claimed, and an allergen left out here is left out of the import too: nobody has said that it is absent. So all
- * of them arrive unchecked, as everything imported does (ADR 0014).
+ * These are suggestions, not somebody's products. `contains` names what such a thing contains or often contains; when in
+ * doubt name it, since one too many costs a look at the package and one too few may cost more. That goes for histamine
+ * and fructose above all, which no label has to declare. An allergen left out here is left out of the import too: nobody
+ * has said that it is absent. A check is never claimed, so all of them arrive unchecked (ADR 0014, 0031).
  *
  * A name is `starter.<key>` in the translations; name them so that `shared/ingredientArt` has a picture.
  */
@@ -42,53 +43,53 @@ const { CHEESE, POTATO, EGG, CHILI, BUTTER, DOUGH, VEGETABLE } = IngredientTrait
 
 export const STARTERS: readonly Starter[] = [
   fill("vegan", "potatoes", { traits: [POTATO] }),
-  fill("vegan", "mushrooms", { traits: [VEGETABLE] }),
-  fill("vegan", "peppers", { traits: [VEGETABLE], sweet: true }),
-  fill("vegan", "corn", { traits: [VEGETABLE], sweet: true }),
-  fill("vegan", "cherryTomatoes", { traits: [VEGETABLE], contains: ["histamine"] }),
+  fill("vegan", "mushrooms", { traits: [VEGETABLE], contains: ["histamine"] }),
+  fill("vegan", "peppers", { traits: [VEGETABLE], contains: ["fructose"], sweet: true }),
+  fill("vegan", "corn", { traits: [VEGETABLE], contains: ["fructose"], sweet: true }),
+  fill("vegan", "cherryTomatoes", { traits: [VEGETABLE], contains: ["histamine", "fructose"] }),
   fill("vegan", "zucchini", { traits: [VEGETABLE] }),
-  fill("vegan", "onions", { traits: [VEGETABLE] }),
-  fill("vegan", "springOnions", { traits: [VEGETABLE] }),
-  fill("vegan", "gherkins", { traits: [VEGETABLE] }),
-  fill("vegan", "olives", { traits: [VEGETABLE] }),
-  fill("vegan", "jalapenos", { traits: [CHILI, VEGETABLE], spicy: 3 }),
-  fill("vegan", "pineapple", { contains: ["fructose"], sweet: true }),
+  fill("vegan", "onions", { traits: [VEGETABLE], contains: ["fructose"] }),
+  fill("vegan", "springOnions", { traits: [VEGETABLE], contains: ["fructose"] }),
+  fill("vegan", "gherkins", { traits: [VEGETABLE], contains: ["histamine", "fructose"] }),
+  fill("vegan", "olives", { traits: [VEGETABLE], contains: ["histamine"] }),
+  fill("vegan", "jalapenos", { traits: [CHILI, VEGETABLE], contains: ["histamine"], spicy: 3 }),
+  fill("vegan", "pineapple", { contains: ["histamine", "fructose"], sweet: true }),
   fill("vegan", "pears", { contains: ["fructose"], sweet: true }),
-  fill("vegan", "walnuts", { contains: ["nuts"] }),
-  fill("vegan", "smokedTofu"),
+  fill("vegan", "walnuts", { contains: ["nuts", "histamine"] }),
+  fill("vegan", "smokedTofu", { contains: ["gluten", "histamine"] }),
   fill("vegan", "pizzaDough", { traits: [DOUGH], contains: ["gluten"] }),
 
   fill("vegetarian", "racletteCheese", { traits: [CHEESE], contains: ["lactose", "histamine"] }),
   fill("vegetarian", "mozzarella", { traits: [CHEESE], contains: ["lactose"] }),
-  fill("vegetarian", "feta", { traits: [CHEESE], contains: ["lactose"] }),
-  fill("vegetarian", "goatCheese", { traits: [CHEESE], contains: ["lactose"] }),
+  fill("vegetarian", "feta", { traits: [CHEESE], contains: ["lactose", "histamine"] }),
+  fill("vegetarian", "goatCheese", { traits: [CHEESE], contains: ["lactose", "histamine"] }),
   fill("vegetarian", "blueCheese", { traits: [CHEESE], contains: ["lactose", "histamine"] }),
   fill("vegetarian", "boiledEggs", { traits: [EGG], contains: ["egg"] }),
 
   fill("meat", "bacon", { contains: ["histamine"] }),
-  fill("meat", "cookedHam"),
-  fill("meat", "salami", { contains: ["histamine"] }),
-  fill("meat", "chorizo", { contains: ["histamine"], spicy: 1 }),
+  fill("meat", "cookedHam", { contains: ["lactose", "histamine"] }),
+  fill("meat", "salami", { contains: ["lactose", "histamine"] }),
+  fill("meat", "chorizo", { traits: [CHILI], contains: ["lactose", "histamine"], spicy: 1 }),
   fill("meat", "chickenBreast"),
-  fill("meat", "beefSteak"),
+  fill("meat", "beefSteak", { contains: ["histamine"] }),
 
   fill("fish", "smokedSalmon", { contains: ["histamine"] }),
   fill("fish", "tuna", { contains: ["histamine"] }),
-  fill("fish", "prawns", { contains: ["shellfish"] }),
+  fill("fish", "prawns", { contains: ["shellfish", "histamine"] }),
 
-  sauce("vegan", "ketchup", { contains: ["histamine"], sweet: true }),
-  sauce("vegan", "mustard"),
-  sauce("vegetarian", "mayonnaise", { contains: ["egg"] }),
-  sauce("vegetarian", "aioli", { contains: ["egg"] }),
-  sauce("vegetarian", "herbQuark", { contains: ["lactose"] }),
+  sauce("vegan", "ketchup", { contains: ["histamine", "fructose"], sweet: true }),
+  sauce("vegan", "mustard", { contains: ["histamine"] }),
+  sauce("vegetarian", "mayonnaise", { contains: ["egg", "histamine"] }),
+  sauce("vegetarian", "aioli", { contains: ["egg", "histamine", "fructose"] }),
+  sauce("vegetarian", "herbQuark", { contains: ["lactose", "fructose"] }),
   sauce("vegetarian", "sourCream", { contains: ["lactose"] }),
-  sauce("vegetarian", "herbButter", { traits: [BUTTER], contains: ["lactose"] }),
-  sauce("vegan", "sweetChiliSauce", { traits: [CHILI], spicy: 1, sweet: true }),
-  sauce("vegan", "hotSauce", { traits: [CHILI], spicy: 3 }),
-  sauce("vegan", "salsa", { contains: ["histamine"], spicy: 1 }),
-  sauce("vegan", "barbecueSauce", { sweet: true }),
+  sauce("vegetarian", "herbButter", { traits: [BUTTER], contains: ["lactose", "fructose"] }),
+  sauce("vegan", "sweetChiliSauce", { traits: [CHILI], contains: ["histamine", "fructose"], spicy: 1, sweet: true }),
+  sauce("vegan", "hotSauce", { traits: [CHILI], contains: ["histamine"], spicy: 3 }),
+  sauce("vegan", "salsa", { traits: [CHILI], contains: ["histamine", "fructose"], spicy: 1 }),
+  sauce("vegan", "barbecueSauce", { contains: ["gluten", "histamine", "fructose"], sweet: true }),
   sauce("vegan", "cranberries", { contains: ["fructose"], sweet: true }),
-  sauce("vegan", "mangoChutney", { contains: ["fructose"], sweet: true }),
+  sauce("vegan", "mangoChutney", { contains: ["histamine", "fructose"], sweet: true }),
 ];
 
 /** The fills by their category, then every sauce. */

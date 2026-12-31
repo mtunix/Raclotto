@@ -94,8 +94,8 @@ Code: `IngredientCatalog`, `IngredientExportDto`. Changes report `IngredientAdde
 
 **Starter list**:
 The usual things on a raclette table, built into the app, to tick when filling a catalog. A starter is a
-suggestion: once added it is an ordinary, unchecked ingredient. It names only the allergens such a thing
-obviously contains; that it names none says nothing.
+suggestion: once added it is an ordinary, unchecked ingredient. It names the allergens such a thing contains or
+often contains; that it leaves one out says nothing.
 Code: `STARTERS` (`starterList.ts`), its names under `starter.*` in the translations. UI: "Suggestions".
 _Avoid_: preset, template, default ingredients
 
