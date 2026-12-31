@@ -26,10 +26,9 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Protocol
 
-from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from back.src.driver.database import commit_before_slow_work, db, empty_wal
+from back.src.driver.database import commit_before_slow_work, db, leave_no_trace, wipe_traces
 from back.src.entity.level import Level
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.user import User
@@ -186,16 +185,17 @@ class ProfilePictures:
             db.session.rollback()
             logger.error("Stopped cleaning profile pictures; the next start goes on: %s", _reason(error))
         # At every start: the one before may have been stopped, or failed at it.
-        if not empty_wal():
-            logger.warning("The WAL file may still hold pictures as they were uploaded; the next start tries again")
+        if not wipe_traces():
+            logger.warning(
+                "The database files may still hold pictures as they were uploaded; the next start tries again"
+            )
 
     def _clean_each(self, pictures: Sequence[tuple[int, int]]) -> None:
         db.session.commit()
         kept = 0
         for picture_id, user_id in pictures:
-            # So the old picture's bytes aren't left behind in the file. Also takes the lock: waiting for it in vain
-            # is no fault of the picture's.
-            db.session.execute(text("PRAGMA secure_delete = ON"))
+            # Before the picture is read, as it takes the lock: waiting for that in vain is no fault of the picture's.
+            leave_no_trace()
             try:
                 stored = self._history.data_url(picture_id)
                 clean = _data_url(self._read(stored))
