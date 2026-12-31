@@ -1106,7 +1106,7 @@
     "addUnclear": "There was no answer. The ingredients may have arrived all the same.",
     "maybeArrived": "The ingredients may have arrived already.",
     "reloading": "The kitchen is loaded again first, so that nothing arrives twice.",
-    "reloadNoAnswer": "There is no answer right now. That needs a connection.",
+    "reloadNoAnswer": "There is no answer right now. Are you connected?",
     "reloadFailing": "The server reports an error right now, it will be tried again in a moment.",
     "reloadRefused": "The kitchen can't be loaded, so nothing is added. Check on the start page whether the session still exists.",
     "stillAdding": "Your list from before is still being added. It goes on here once that is done, so that nothing arrives twice.",

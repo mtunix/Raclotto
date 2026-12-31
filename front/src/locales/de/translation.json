@@ -1106,7 +1106,7 @@
     "addUnclear": "Es kam keine Antwort. Vielleicht sind die Zutaten trotzdem angekommen.",
     "maybeArrived": "Vielleicht sind die Zutaten schon angekommen.",
     "reloading": "Damit nichts doppelt kommt, wird die Küche erst neu geladen.",
-    "reloadNoAnswer": "Gerade kommt keine Antwort. Ohne Verbindung geht das nicht.",
+    "reloadNoAnswer": "Gerade kommt keine Antwort. Hast du Verbindung?",
     "reloadFailing": "Der Server meldet gerade einen Fehler, gleich wird es noch mal versucht.",
     "reloadRefused": "Die Küche lässt sich nicht laden, darum wird nichts hinzugefügt. Schau auf der Startseite nach, ob es die Session noch gibt.",
     "stillAdding": "Deine Liste von vorhin wird noch hinzugefügt. Damit nichts doppelt kommt, geht es erst danach weiter.",
