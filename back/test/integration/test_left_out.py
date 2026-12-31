@@ -267,6 +267,14 @@ class TestNothingToDraw(LeftOutTest):
         answer = self.call("POST", "/pans/generate", self.ana, {}, self.query)
         self.assertEqual((answer.status_code, answer.json["errors"][0]["code"]), (409, "api_error_code.all_left_out"))
 
+    def test_it_is_named_too_where_what_they_leave_out_would_have_to_be_checked(self):
+        for ingredient in (self.olive, self.potato, self.pesto):
+            ingredient.nuts = True
+        nora = self.make_user("nora", nuts=False)
+        self.leave_out(nora, self.make_ingredient(self.session, "Corn"))
+
+        self.assertEqual(self.refused(nora), RollError.Kind.ALL_LEFT_OUT)
+
     def test_only_what_was_asked_for_counts(self):
         self.leave_out(self.ana, self.pesto)
 
