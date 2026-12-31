@@ -150,10 +150,14 @@ test.describe("on a phone on its side", () => {
     await page.clock.runFor(20_000);
     await expect(card(page)).toHaveAttribute("data-kind", "opening");
 
+    // A finger lifted in motion throws the card, which would roll on into the next one: this clock leaves it no time.
+    await page.waitForTimeout(200);
     await touch("touchEnd");
     await page.clock.runFor(6500);
     await expect(card(page)).toHaveAttribute("data-kind", "opening");
     await page.clock.runFor(1000);
     await expect(card(page)).toHaveAttribute("data-kind", "first");
+    // The next one starts at its top.
+    await expect.poll(async () => (await card(page).boundingBox())!.y).toBe(0);
   });
 });
