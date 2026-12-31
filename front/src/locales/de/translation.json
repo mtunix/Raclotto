@@ -998,7 +998,7 @@
   "coHosts": {
     "title": "Wer mitverwaltet",
     "description": "Wer mitverwaltet, kann hier fast alles tun, auch wenn dein Handy gerade weg ist: Runden ziehen, Bingo starten, Fotos entfernen und die Session beenden. Dazu gehört auch, Leute ohne Handy einzutragen, ihre Angaben zum Essen zu ändern und Hinweise auf Allergene in ihren Pfannen zu bekommen. Andere dazuholen kann nicht, wer nur mitverwaltet.",
-    "ownDescription": "Du verwaltest diese Session mit. Andere dazuholen kann, wer sie erstellt hat.",
+    "ownDescription": "Du verwaltest diese Session mit. Andere dazuholen kann, wer sie erstellt hat oder Admin ist.",
     "creator": "hat die Session erstellt",
     "coHost": "verwaltet mit",
     "seated": "ohne Handy",
@@ -1008,7 +1008,7 @@
     "stepDown": "Nicht mehr mitverwalten",
     "stop": "Aufhören",
     "stepDownTitle": "Nicht mehr mitverwalten?",
-    "stepDownMessage": "Du kannst dann keine Runden mehr ziehen und in der Session nichts mehr einstellen. Zurückholen kann dich, wer sie erstellt hat.",
+    "stepDownMessage": "Du kannst dann keine Runden mehr ziehen und in der Session nichts mehr einstellen. Zurückholen kann dich, wer sie erstellt hat oder Admin ist.",
     "steppedDown": "Du verwaltest die Session nicht mehr mit"
   },
   "party": {

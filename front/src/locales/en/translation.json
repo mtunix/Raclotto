@@ -998,7 +998,7 @@
   "coHosts": {
     "title": "Who manages it too",
     "description": "Whoever manages the session too can do almost everything here, even while your phone is away: roll rounds, start a bingo, remove photos and end the session. That includes adding people without a phone, changing what they eat, and hearing about allergens in their pans. They can't let anyone else manage it.",
-    "ownDescription": "You manage this session too. Whoever created it can let others do the same.",
+    "ownDescription": "You manage this session too. Whoever created it, or an admin, can let others do the same.",
     "creator": "created the session",
     "coHost": "manages it too",
     "seated": "without a phone",
@@ -1008,7 +1008,7 @@
     "stepDown": "Stop managing it",
     "stop": "Stop",
     "stepDownTitle": "Stop managing this session?",
-    "stepDownMessage": "You will no longer be able to roll rounds or change the session's settings. Whoever created it can bring you back.",
+    "stepDownMessage": "You will no longer be able to roll rounds or change the session's settings. Whoever created it, or an admin, can bring you back.",
     "steppedDown": "You no longer manage the session"
   },
   "party": {
