@@ -43,6 +43,7 @@ it("remembers that the user couldn't be loaded until they are", async () => {
 describe("loading the user", () => {
   it("needs only a stored token, and keeps the user id it learns", async () => {
     fake.on("GET", "/auth/me", loginResult.user);
+    localStorage.setItem("auth_token", loginResult.token);
     useAuthStore.setState({ token: loginResult.token, userId: null, isAuthenticated: true });
 
     await useAuthStore.getState().fetchUser();
@@ -185,6 +186,24 @@ describe("a user who couldn't be loaded", () => {
     await pass(5);
 
     expect(useAuthStore.getState()).toMatchObject({ token: "the-fresh-token", user: loginResult.user });
+  });
+
+  it.each([
+    ["they signed out", null, null],
+    ["somebody else signed in", "somebody-elses-token", "4711"],
+    ["their token was renewed", "the-renewed-token", String(loginResult.user.id)],
+  ])("is known again in this tab, but leaves the next page what another tab stored when %s", async (_, token, userId) => {
+    for (const [key, value] of [["auth_token", token], ["auth_user_id", userId]] as const) {
+      if (value === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, value);
+    }
+    fake.on("GET", "/auth/me", loginResult.user);
+
+    await pass(5);
+
+    expect(useAuthStore.getState()).toMatchObject({ token: loginResult.token, user: loginResult.user });
+    expect(localStorage.getItem("auth_token")).toBe(token);
+    expect(localStorage.getItem("auth_user_id")).toBe(userId);
   });
 
   it("leaves whoever signed in meanwhile alone when the request for the last one fails late", async () => {

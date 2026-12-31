@@ -130,7 +130,8 @@ async function loadUser(pause: number): Promise<void> {
       return;
     }
     set({ user: userData, userId: userData.id, isLoadingUser: false, userLoadFailed: false });
-    saveAuthToStorage(current.token, userData.id);
+    // Another tab may have signed out or in since, or renewed the token: what it stored stays for the next page.
+    if (loadTokenFromStorage() === current.token) saveAuthToStorage(current.token, userData.id);
   } catch (error) {
     console.error("Failed to fetch user data:", error);
     set({ isLoadingUser: false });

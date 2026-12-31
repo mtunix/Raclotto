@@ -40,6 +40,7 @@ it('shows the page to someone signed in and fetches them after a reload', async 
 });
 
 it('fetches someone signed in whose user id was never stored, and keeps the id', async () => {
+    localStorage.setItem('auth_token', 'token');
     useAuthStore.setState({ token: 'token', user: null, userId: null, isAuthenticated: true, isLoadingUser: false });
     renderRoutes(routes, '/');
 
