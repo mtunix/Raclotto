@@ -62,6 +62,7 @@ test("a row of the kitchen cuts off no name and no allergen, however wide the sc
   for (const width of [360, 767, 768, 820, 1100, 1199, 1200, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     // Three columns are another list, folded again.
+    await expect(page.locator(".kitchen-columns")).toHaveCount(width >= 1200 ? 1 : 0);
     if ((await page.locator(".ingredient-list-item").count()) === 0) await page.getByRole("button", { name: t("ingredient.leftOut") }).click();
     await expect(page.locator(".ingredient-list-item").first()).toBeVisible();
     const cut = await page.locator(".ingredient-list-item").evaluateAll((rows) =>
