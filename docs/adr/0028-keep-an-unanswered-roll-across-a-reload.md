@@ -50,6 +50,9 @@ Rejected:
 - Only the same question finds its id. The counts of a roll outlive a reload, its options (preparation type, cheese)
   don't: whoever had one on has to turn it on again, or rolls another pan. The lost one is in the history.
 - Two tabs of one user that roll the same while neither has an answer get the same pan.
+- A tab copied from another while its roll is under way has a copy of its `sessionStorage`, and holds on to that roll as if
+  it had asked itself: the next wish for the same pan there is answered with the old one, for ten minutes at most. The one after
+  it rolls a new pan.
 - Signing out clears the device and the tab it happens in. Another open tab keeps its own until its time is up, for the
   same user only; what it asked under nobody is over.
 - A guest whose join got no answer is locked out of their name if, before they ask again, somebody signs out in another tab or
