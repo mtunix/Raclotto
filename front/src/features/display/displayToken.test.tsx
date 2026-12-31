@@ -95,3 +95,34 @@ it("gives up what it was when it gets a new code", async () => {
     expect(opening).toMatchObject({ data: { replaces: "rcd_former" } });
     expect(localStorage.getItem("display_token")).toBe(newDisplay.token);
 });
+
+describe("a browser that keeps nothing", () => {
+    const refuse = () => {
+        throw new DOMException("full", "QuotaExceededError");
+    };
+
+    // The module remembers the token it could not store, which no other test should find.
+    async function freshly() {
+        vi.resetModules();
+        const [{ displayToken, openAnew }, transport] = await Promise.all([
+            import("./displayToken"),
+            import("../../lib/api/transport"),
+        ]);
+        transport.setTransport(transport.axiosTransport);
+        return { displayToken, openAnew };
+    }
+
+    it.each([
+        ["without a storage", ["getItem", "setItem"]],
+        ["with a full one that still has the last token", ["setItem"]],
+    ] as const)("asks with its newest token until the page is closed, %s", async (_, refused) => {
+        localStorage.setItem("display_token", "rcd_dead");
+        const { displayToken, openAnew } = await freshly();
+        const storage = refused.map((method) => vi.spyOn(Storage.prototype, method).mockImplementation(refuse));
+
+        await openAnew();
+
+        expect(displayToken()).toBe(newDisplay.token);
+        for (const method of storage) method.mockRestore();
+    });
+});

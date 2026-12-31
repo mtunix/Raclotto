@@ -6,24 +6,25 @@ import { type AuthHooks, askWith } from "../../lib/api/transport";
 /** Beside the signed-in user's `auth_token`, never in its place. */
 const TOKEN_KEY = "display_token";
 
-// For when storage is unavailable (private windows) or full.
+// The token storage would not take (private windows, or full): newer than the one it may still have.
 let tokenHere: string | null = null;
 
 /** The token this browser shows a session's dashboard with; null before its first code. */
 export function displayToken(): string | null {
+    if (tokenHere !== null) return tokenHere;
     try {
-        return localStorage.getItem(TOKEN_KEY) ?? tokenHere;
+        return localStorage.getItem(TOKEN_KEY);
     } catch {
-        return tokenHere;
+        return null;
     }
 }
 
 function keepDisplayToken(token: string) {
-    tokenHere = token;
     try {
         localStorage.setItem(TOKEN_KEY, token);
+        tokenHere = null;
     } catch {
-        // `tokenHere` does until the page is closed.
+        tokenHere = token;
     }
 }
 
