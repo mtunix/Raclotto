@@ -286,10 +286,16 @@
 
 .entry b { flex: none; font-family: var(--rc-font-display); font-size: var(--rc-font-size-story-name); }
 
-@container (height < 640px) {
+/* Below the largest pan's heap is room for three lines, or five on a slender card, whose letters are smaller. */
+@container (height < 700px) or (aspect-ratio > 5 / 9) {
     .panName { -webkit-line-clamp: 1; }
-    .largest .title { font-size: var(--rc-font-size-story-name); }
+}
 
+@container (height < 700px) {
+    .largest .title { font-size: var(--rc-font-size-story-name); }
+}
+
+@container (height < 640px) {
     /* Or the last line gets below the counter, and the fifth ingredient off its paper. */
     .favorite .name,
     .first .names { -webkit-line-clamp: 2; }

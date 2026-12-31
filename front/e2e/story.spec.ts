@@ -1,6 +1,9 @@
 /// <reference lib="dom" />
 import type { Locator, Page } from "@playwright/test";
-import { addIngredients, api, createSession, expect, t, test } from "./support";
+import { addIngredients, api, createSession, expect, type Session, t, test } from "./support";
+
+/** Phones and windows on which the cards are as low as they get, or just too low for another line. */
+const SIZES = [[320, 568], [390, 648], [375, 667], [412, 684], [430, 648], [440, 740], [360, 740], [740, 360], [844, 390], [700, 600]] as const;
 
 const card = (page: Page) => page.locator("[data-kind]");
 
@@ -13,6 +16,41 @@ async function wasWhole(page: Page, name: Locator, reveal: () => Promise<unknown
   return before.equals(await picture());
 }
 
+/** A pan of each name, one more of the ingredients in each, the first with two. */
+async function rollPans(page: Page, session: Session, pans: string[], names: string[]) {
+  await addIngredients(page, session, names.map((name) => ({ name, type: 1 })));
+  const client = await api(page);
+  const ingredients = await client.get<{ id: number; name: string }[]>("/ingredients", { session_key: session.key });
+  const ids = names.map((name) => ingredients.find((ingredient) => ingredient.name === name)!.id);
+  for (const [index, name] of pans.entries()) {
+    await client.post("/pans", { ingredients: ids.slice(0, 2 + index), name }, { session_key: session.key });
+  }
+}
+
+/** The texts of the card, scrolled to its end, that the arrows or the counter cover, if only in part. */
+const below = (page: Page) =>
+  page.evaluate(() => {
+    const shown = document.querySelector("[data-kind]")!;
+    shown.parentElement!.parentElement!.scrollTop = 10_000;
+    const counter = [...document.querySelectorAll("span")].find(({ textContent }) => /^\d+ \/ \d+$/.test(textContent))!;
+    const controls = [...counter.parentElement!.children].map((control) => control.getBoundingClientRect());
+    const texts = document.createTreeWalker(shown, NodeFilter.SHOW_TEXT);
+    const found: string[] = [];
+    while (texts.nextNode()) {
+      const text = texts.currentNode;
+      const box = text.parentElement!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      // Lines a shortened name leaves out still have a place. A line has some air above and below its letters.
+      const lines = [...range.getClientRects()].filter(({ top, bottom }) => (top + bottom) / 2 < box.bottom);
+      const covered = lines.some((line) =>
+        controls.some((control) => line.left < control.right && line.right > control.left && line.top + 4 < control.bottom && line.bottom - 4 > control.top),
+      );
+      if (covered) found.push(text.textContent!);
+    }
+    return found;
+  });
+
 test.describe("on a narrow phone", () => {
   test.use({ viewport: { width: 320, height: 568 }, contextOptions: { reducedMotion: "reduce" } });
 
@@ -23,18 +61,11 @@ test.describe("on a narrow phone", () => {
       "dann im alten zu Überbackene Tisch hatten hatten zu Donaudampfschifffahrtsgesellschaft im im dem dem",
       "zu guten dann alten dann Abend und Käse Abend dann auf viel im der dem hatten von und noch aus aus h",
     ];
-    const [first, second, third] = [
+    const [first, second] = [
       "dem Tal hatten noch an aus alten dem dem im der Tisch dem der und Tal wir Tal Käse wir Donaudampfsch",
       "zu Tal alten an viel dem zu Donaudampfschifffahrtsgesellschaft Tisch dem hatten zu auf alle Donaudam",
-      "Mais",
     ];
-    await addIngredients(page, session, [first, second, third].map((name) => ({ name, type: 1 })));
-    const client = await api(page);
-    const ingredients = await client.get<{ id: number; name: string }[]>("/ingredients", { session_key: session.key });
-    const ids = [first, second, third].map((name) => ingredients.find((ingredient) => ingredient.name === name)!.id);
-    for (const [index, name] of pans.entries()) {
-      await client.post("/pans", { ingredients: ids.slice(0, 2 + index), name }, { session_key: session.key });
-    }
+    await rollPans(page, session, pans, [first, second, "Mais"]);
 
     await page.goto(`/recap/${session.key}/me`);
     await expect(card(page)).toHaveAttribute("data-kind", "opening");
@@ -65,6 +96,29 @@ test.describe("on a narrow phone", () => {
       }
     }
     expect(new Set(shortened)).toEqual(new Set(["first", "top", "pair", "largest"]));
+  });
+});
+
+test.describe("on screens of any size", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+
+  test("the controls cover no text of the story", async ({ page }) => {
+    const session = await createSession(page, "Geschichte");
+    const long = (start: string) => `${start} mit Überbackenen Kartoffelscheiben, Schwarzwälder Schinken und Preiselbeermarmelade vom Markt`.slice(0, 100);
+    await rollPans(page, session, [long("Goldgelb"), long("Kartoffelberg")], [long("Zwiebeln"), long("Paprika"), "Mais"]);
+    await page.goto(`/recap/${session.key}/me`);
+    await expect(card(page)).toHaveAttribute("data-kind", "opening");
+    await page.evaluate(() => document.fonts.ready);
+
+    const covered: string[] = [];
+    for (let kind = null as string | null; kind !== "closing"; await page.keyboard.press("ArrowRight")) {
+      kind = await card(page).getAttribute("data-kind");
+      for (const [width, height] of SIZES) {
+        await page.setViewportSize({ width, height });
+        covered.push(...(await below(page)).map((text) => `${kind} at ${width}x${height}: ${text}`));
+      }
+    }
+    expect(covered).toEqual([]);
   });
 });
 
