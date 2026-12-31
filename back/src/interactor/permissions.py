@@ -6,6 +6,7 @@
     Permissions(user).dismiss_co_host(session, other)   # somebody else, or step down oneself
     Permissions(user).roll_round(session)       # roll a pan for each member they tick
     Permissions(user).run_bingo(session)        # start a bingo game, see and print everybody's card
+    Permissions(user).manage_displays(session)  # pair a screen, see and unpair the paired ones
     Permissions(user).seat_guest(session)       # add somebody without a phone
     Permissions(user).may_change_guest(guest)   # state the diet of one of them anew
     Permissions(user).link_sessions(session, other)
@@ -37,12 +38,16 @@ lets anyone join it as a guest, so only its members (its creator joins as they c
 grants and revokes admin for anyone but themselves, so whoever revokes stays an admin and the last admin can't be
 lost. A guest may not invite anyone or generate pictures until they claim their account. Everything else, rolling,
 rating and a session's ingredients and preparation types, is open to every signed-in user.
+Whoever manages a session pairs the screens that show its dashboard, too. ``Permissions(display)`` is for what such a
+screen is answered: it is nobody, so it may do nothing, whoever paired it, and only sees its session's join code, for
+everybody at the table (ADR 0026).
 Each check raises ``Forbidden``; the ``may_*`` twins answer without raising. What sessions the user is in and co-hosts
 is asked once, for any number of answers: make a new one for each request, and after a change to that.
 """
 
 from functools import cached_property
 
+from back.src.entity.display import Display
 from back.src.entity.pan import Pan
 from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
@@ -55,17 +60,31 @@ class Forbidden(Exception):
 
 
 class Permissions:
-    def __init__(self, user: User, sessions: SessionRepository | None = None):
-        self._user = user
+    def __init__(self, asking: User | Display, sessions: SessionRepository | None = None):
+        # Two of them, so that a display never passes for the user with its number. Ask `_is`, not for an id: also a
+        # session without a creator and a pan without an author have none.
+        self._user = None if isinstance(asking, Display) else asking
+        self._display = asking if isinstance(asking, Display) else None
         self._sessions = sessions or SessionRepository()
+
+    def _is(self, user_id: int | None) -> bool:
+        return self._user is not None and self._user.id == user_id
+
+    @property
+    def _is_admin(self) -> bool:
+        return self._user is not None and self._user.is_admin
+
+    @property
+    def _has_password(self) -> bool:
+        return self._user is not None and self._user.password is not None
 
     @cached_property
     def _memberships(self) -> dict[int, bool]:
         """Whether the user is a co-host, by the id of each session they are in."""
-        return self._sessions.memberships_of(self._user.id)
+        return self._sessions.memberships_of(self._user.id) if self._user is not None else {}
 
     def _owns(self, session: RaclottoSession) -> bool:
-        return self._user.is_admin or session.created_by_user_id == self._user.id
+        return self._is_admin or self._is(session.created_by_user_id)
 
     def may_manage_session(self, session: RaclottoSession) -> bool:
         return self._owns(session) or self._memberships.get(session.id, False)
@@ -77,7 +96,7 @@ class Permissions:
         return self._owns(session)
 
     def may_dismiss_co_host(self, session: RaclottoSession, co_host: User) -> bool:
-        return self._owns(session) or co_host.id == self._user.id
+        return self._owns(session) or self._is(co_host.id)
 
     def may_roll_round(self, session: RaclottoSession) -> bool:
         return self.may_manage_session(session)
@@ -86,6 +105,9 @@ class Permissions:
         return self.may_manage_session(session)
 
     def may_run_bingo(self, session: RaclottoSession) -> bool:
+        return self.may_manage_session(session)
+
+    def may_manage_displays(self, session: RaclottoSession) -> bool:
         return self.may_manage_session(session)
 
     def may_change_guest(self, guest: User) -> bool:
@@ -101,34 +123,36 @@ class Permissions:
         return all(self.may_manage_session(session) for session in party.sessions)
 
     def may_share_join_link(self, session: RaclottoSession) -> bool:
+        if self._display is not None:
+            return self._display.session_id == session.id
         return self.may_manage_session(session) or session.id in self._memberships
 
     def may_rename_pan(self, pan: Pan) -> bool:
-        return self._user.is_admin or pan.user_id == self._user.id
+        return self._is_admin or self._is(pan.user_id)
 
     def may_delete_pan(self, pan: Pan) -> bool:
-        return pan.user_id == self._user.id
+        return self._is(pan.user_id)
 
     def may_photograph_pan(self, pan: Pan) -> bool:
-        return pan.user_id == self._user.id
+        return self._is(pan.user_id)
 
     def may_remove_photo(self, pan: Pan) -> bool:
         return self.may_photograph_pan(pan) or self.may_manage_session(pan.session)
 
     def may_change_global(self) -> bool:
-        return self._user.is_admin
+        return self._is_admin
 
     def may_invite(self) -> bool:
-        return self._user.password is not None
+        return self._has_password
 
     def may_generate_picture(self) -> bool:
-        return self._user.password is not None
+        return self._has_password
 
     def may_manage_admins(self) -> bool:
-        return self._user.is_admin
+        return self._is_admin
 
     def may_change_admin(self, user: User) -> bool:
-        return self._user.is_admin and user.id != self._user.id
+        return self._is_admin and not self._is(user.id)
 
     def manage_session(self, session: RaclottoSession) -> None:
         if not self.may_manage_session(session):
@@ -162,6 +186,10 @@ class Permissions:
         """Send a greeting from this session to another of its party."""
         if not self.may_cheer(session):
             raise Forbidden("Only a member of the session may greet another in its name")
+
+    def manage_displays(self, session: RaclottoSession) -> None:
+        if not self.may_manage_displays(session):
+            raise Forbidden("Only whoever manages the session may pair its screens")
 
     def link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> None:
         if not self.may_link_sessions(session, other):

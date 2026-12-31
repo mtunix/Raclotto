@@ -16,7 +16,15 @@ from sqlalchemy import event
 from back.src.api.base_api import BaseApi
 from back.src.api.registry import APIS
 from back.src.auth.jwt import generate_token
-from back.src.auth.throttle import MAX_WRONG_LINKS, CheerLimit, GenerationLimit, LoginThrottle, PhotoLimit
+from back.src.auth.throttle import (
+    MAX_WRONG_CODES,
+    MAX_WRONG_LINKS,
+    CheerLimit,
+    DisplayLimit,
+    GenerationLimit,
+    LoginThrottle,
+    PhotoLimit,
+)
 from back.src.driver.app import App
 from back.src.driver.config import ConfigInMemory
 from back.src.driver.database import db
@@ -173,6 +181,8 @@ class AppTest(unittest.TestCase):
         self.app.extensions["generation_limit"] = GenerationLimit()
         self.app.extensions["photo_limit"] = PhotoLimit()
         self.app.extensions["cheer_limit"] = CheerLimit()
+        self.app.extensions["display_limit"] = DisplayLimit()
+        self.app.extensions["pairing_throttle"] = LoginThrottle(MAX_WRONG_CODES)
         self.client = self.app.test_client()
         if not self.gets_may_write:
             self.writes_on_read = WritesOnRead(self.app)
@@ -260,7 +270,11 @@ class AppTest(unittest.TestCase):
 
     def cost(self, method: str, path: str, user_id: int, body: dict | None = None, query: dict | None = None) -> Cost:
         """Call an endpoint with nothing loaded yet, as in production; it has to succeed."""
-        headers = self.bearer(db.session.get_one(User, user_id))
+        return self.cost_for(self.bearer(db.session.get_one(User, user_id)), method, path, body, query)
+
+    def cost_for(
+        self, headers: dict[str, str], method: str, path: str, body: dict | None = None, query: dict | None = None
+    ) -> Cost:
         db.session.expunge_all()
         with self.recorded_statements() as statements:
             response = self._open(method, path, headers, body, query)

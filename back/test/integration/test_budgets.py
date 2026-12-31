@@ -27,6 +27,7 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.rating import Rating
 from back.src.entity.user import User
 from back.src.interactor.bingo import Bingo
+from back.src.interactor.displays import Displays
 from back.src.interactor.event_evaluators.trades import trade_between
 from back.src.interactor.events import default_evaluators
 from back.src.interactor.pan_photos import MAX_PHOTO_BYTES
@@ -292,6 +293,38 @@ class ReadBudgetTest(BudgetTest):
 
         self.assertIn("pan_swap", [event["event_type"] for event in cost.answer])
         self.assert_no_growth(before, cost.statements, allowed=14)
+
+    def test_what_a_display_polls_takes_no_more_statements_in_a_fuller_evening(self):
+        def polled(size: Size) -> dict[str, Cost]:
+            party, evening = self.party(2, size)
+            self.start_bingo(evening)
+            session = db.session.get_one(RaclottoSession, evening.session_id)
+            display, token = Displays().open()
+            assert display.code is not None
+            Displays().pair(db.session.get_one(User, evening.host), session, display.code)
+            db.session.commit()
+            as_display = {"Authorization": f"Bearer {token}"}
+            return {
+                name: self.cost_for(as_display, "GET", path, query=query)
+                for name, path, query in (
+                    ("itself", "/displays/me", None),
+                    ("its session", "/stats", evening.key),
+                    ("its party", "/stats", party),
+                    ("the hour", "/events/ingredient-of-the-hour", evening.key),
+                    ("the bingo", "/bingo", evening.key),
+                )
+            }
+
+        # As many ingredients as a bingo game needs.
+        small, full = polled(replace(SMALL, fills=20, sauces=10)), polled(FULLER)
+
+        ceilings = {"itself": 10, "its session": 40, "its party": 45, "the hour": 9, "the bingo": 14}
+        for name, ceiling in ceilings.items():
+            with self.subTest(name):
+                statements = full[name].statements
+                self.assertEqual([each for each in statements if PICTURE_ROW.search(each)], [])
+                self.assert_no_growth(small[name].statements, statements)
+                self.assert_at_most(ceiling, statements)
 
     def test_the_seated_guests_take_no_more_statements_for_more_of_them(self):
         asked = []

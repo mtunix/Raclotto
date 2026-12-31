@@ -19,7 +19,7 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0010](0010-serve-pictures-from-public-unguessable-addresses.md) | Serve pictures from public, unguessable addresses | accepted | 2026-12-23 |
 | [0011](0011-copy-the-database-before-migrating-it.md) | Copy the database before migrating it | accepted | 2026-12-23 |
 | [0012](0012-let-reads-run-beside-a-write.md) | Let reads run beside a write | accepted | 2026-12-23 |
-| [0013](0013-answer-unchanged-polls-from-a-revision-in-memory.md) | Answer unchanged polls from a revision in memory | accepted | 2026-12-23 |
+| [0013](0013-answer-unchanged-polls-from-a-revision-in-memory.md) | Answer unchanged polls from a revision in memory | accepted; whom a tag names extended by 0026 | 2026-12-23 |
 | [0014](0014-keep-unchecked-ingredients-from-whoever-avoids-an-allergen.md) | Keep unchecked ingredients from whoever avoids an allergen | accepted | 2026-12-23 |
 | [0015](0015-keep-pan-photos-in-the-database-without-their-metadata.md) | Keep pan photos in the database, without their metadata | accepted | 2026-12-23 |
 | [0016](0016-traits-are-for-play-and-only-ever-add-an-allergen.md) | Traits are for play and only ever add an allergen | accepted; guessing allergens narrowed by 0031 | 2026-12-23 |
@@ -32,6 +32,7 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0023](0023-play-a-roll-on-a-small-webgl-stage-of-our-own.md) | Play a roll on a small WebGL stage of our own | accepted | 2026-12-29 |
 | [0024](0024-give-surprises-a-rhythm.md) | Give surprises a rhythm | accepted | 2026-12-29 |
 | [0025](0025-let-bingo-marks-belong-to-the-game.md) | Let bingo marks belong to the game | accepted | 2026-12-31 |
+| [0026](0026-pair-a-screen-by-a-short-code.md) | Pair a screen by a short code | accepted | 2026-12-31 |
 | [0027](0027-let-everybody-leave-out-single-ingredients.md) | Let everybody leave out single ingredients | accepted | 2026-12-31 |
 | [0028](0028-keep-an-unanswered-roll-across-a-reload.md) | Keep an unanswered roll across a reload | accepted | 2026-12-31 |
 | [0029](0029-let-members-manage-a-session-too.md) | Let members manage a session too | accepted | 2026-12-31 |

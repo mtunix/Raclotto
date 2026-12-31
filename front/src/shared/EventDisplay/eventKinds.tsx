@@ -172,9 +172,12 @@ const KINDS: { [Type in EventType]: EventKind<NonNullable<EventOf<Type>["data"]>
 
 type AnyData = NonNullable<EventDto["data"]>;
 
+/** A page left open since before an update, as a TV's is, may be told of a type that only the newer one knows. */
+const kindOfType = (type: EventDto["event_type"]) => (type in KINDS ? KINDS[type] : KINDS.unknown);
+
 /** The event's entry with the data it is for, which the compiler can't tell belong together; null if there is no data to read. */
 function kindOf({ event_type, data }: EventDto): { kind: EventKind<AnyData>; data: AnyData | null } {
-    return { kind: KINDS[event_type] as EventKind<AnyData>, data };
+    return { kind: kindOfType(event_type) as EventKind<AnyData>, data };
 }
 
 /** The event's announcement in the UI's language, from its type and data; without data it can read, a generic one. */
@@ -199,14 +202,14 @@ export function noticeMessage(event: EventDto, t: Translate, userId?: number): s
     return (userId !== undefined && kind.yours?.(data, t, userId)) || kind.notice?.(data, t) || kind.announcement(data, t);
 }
 
-export const eventIcon = ({ event_type }: EventDto): ReactNode => KINDS[event_type].icon;
+export const eventIcon = ({ event_type }: EventDto): ReactNode => kindOfType(event_type).icon;
 
 /** The dashboard's icon for it: only the ingredient of the hour has one of its own there. */
 export const feedIcon = ({ event_type }: EventDto): ReactNode =>
     event_type === "ingredient_of_the_hour" ? KINDS[event_type].icon : <ThunderboltOutlined />;
 
 /** Whether a card shows the event for as long as it lasts: announced once as a toast, not kept in the notice. */
-export const isAnnouncedOnce = ({ event_type }: EventDto): boolean => KINDS[event_type].shown === "toast";
+export const isAnnouncedOnce = ({ event_type }: EventDto): boolean => kindOfType(event_type).shown === "toast";
 
 /** Whether the notice shows the event: not if a toast, a card or a notice of its own does, nor once nothing is left to announce. */
 export function isNoticed(event: EventDto): boolean {

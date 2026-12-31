@@ -952,7 +952,8 @@
       "round_already_rolled": "Diese Runde war schon gezogen. Die Pfannen stehen im Verlauf.",
       "guest_known": "Es gibt schon jemanden ohne Handy mit diesem Namen.",
       "bingo_too_few_labels": "Für ein Bingo braucht es 24 verschiedene Zutaten, die am Tisch jemand ziehen kann. Trag noch ein paar ein oder füll auf, was leer ist.",
-      "bingo_already_started": "Gerade hat schon jemand ein neues Bingo gestartet. Es läuft jetzt."
+      "bingo_already_started": "Gerade hat schon jemand ein neues Bingo gestartet. Es läuft jetzt.",
+      "pairing_code_unknown": "Dieser Code gilt nicht oder nicht mehr. Gib den ein, der jetzt auf dem Bildschirm steht."
     }
   },
   "join": {
@@ -1343,5 +1344,34 @@
     "withPan": "mit Pfanne {{pan}}",
     "toGame": "Zum Bingo",
     "hintNoCard": "Es läuft ein Bingo. Hol dir deine Karte!"
+  },
+  "connection": {
+    "lostSince": "Keine Verbindung seit {{time}}"
+  },
+  "display": {
+    "thisIsAScreen": "Ist das der Fernseher am Tisch? Koppeln",
+    "screens": "Bildschirme",
+    "description": "Zeig das Dashboard auf einem Fernseher, ohne dass sich dort jemand anmeldet. Öffne dort {{address}} und gib hier den Code ein, der erscheint.",
+    "code": "Code vom Bildschirm",
+    "pair": "Koppeln",
+    "paired": "Bildschirm gekoppelt",
+    "pairFailed": "Der Bildschirm ließ sich nicht koppeln.",
+    "none": "Noch ist kein Bildschirm gekoppelt.",
+    "pairedBy": "Gekoppelt von {{name}} · {{when}}",
+    "pairedAt": "Gekoppelt · {{when}}",
+    "unpair": "Bildschirm entkoppeln",
+    "unpaired": "Bildschirm entkoppelt",
+    "unpairFailed": "Der Bildschirm ließ sich nicht entkoppeln.",
+    "loadFailed": "Die gekoppelten Bildschirme ließen sich nicht laden.",
+    "onTv": "Auf den Fernseher",
+    "hint": "Öffne {{address}} auf dem Fernseher. Den Code, der dort erscheint, gibst du in den Einstellungen der Session ein.",
+    "enterCode": "Code eingeben",
+    "waitingTitle": "Bildschirm koppeln",
+    "whereToType": "Wer die Session verwaltet, gibt diesen Code am Handy in den Einstellungen der Session unter „Bildschirme“ ein.",
+    "opening": "Der Code kommt gleich.",
+    "openFailed": "Gerade gibt es keinen Code. Gleich wird es noch einmal versucht.",
+    "noScreen": "Doch kein Bildschirm? Zur App",
+    "ended": "Diese Session ist beendet. Das ist der Endstand.",
+    "newCode": "Anderen Abend zeigen? Neuer Code"
   }
 }

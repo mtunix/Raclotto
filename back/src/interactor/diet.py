@@ -80,6 +80,11 @@ class Diet:
         flags = {flag: bool(getattr(user, flag)) for flag in CATEGORIES + SUBSTANCES}
         return cls(**flags, left_out=frozenset(row.ingredient_id for row in user.left_out)).normalized()
 
+    @classmethod
+    def of_nobody(cls) -> Diet:
+        """It refuses nothing: for an answer that is about no one, and must not look like somebody's."""
+        return cls(meat=True, fish=True)
+
     def normalized(self) -> Diet:
         """Apply the hierarchy: meat ⇒ vegetarian ⇒ vegan; an empty diet becomes vegetarian."""
         vegetarian = self.meat or self.vegetarian or not self.vegan

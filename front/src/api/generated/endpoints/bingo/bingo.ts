@@ -34,7 +34,7 @@ import type { ErrorType } from '../../../../lib/api/orvalMutator';
 
 
  /**
- * @summary Get the session's bingo game with its winners and the signed-in user's card.
+ * @summary Get the session's bingo game with its winners and the signed-in user's card; a display gets no card.
  */
 export const getBingo = (
     params: GetBingoParams,
@@ -53,7 +53,7 @@ export const getGetBingoKey = (params: GetBingoParams,) => [`/bingo`, ...(params
 export type GetBingoQueryResult = NonNullable<Awaited<ReturnType<typeof getBingo>>>
 
 /**
- * @summary Get the session's bingo game with its winners and the signed-in user's card.
+ * @summary Get the session's bingo game with its winners and the signed-in user's card; a display gets no card.
  */
 export const useGetBingo = <TError = ErrorType<ErrorResponseDto>>(
   params: GetBingoParams, options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof getBingo>>, TError> & { swrKey?: Key, enabled?: boolean },  }

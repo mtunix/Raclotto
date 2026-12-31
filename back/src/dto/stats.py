@@ -89,7 +89,10 @@ class PlaceDto(ResponseDto):
 
 
 class StatsDto(ResponseDto):
-    """The dashboard of one session, a party or all time; the leaderboard is always all time's."""
+    """The dashboard of one session, a party or all time.
+
+    The leaderboard is always all time's, and empty for a display.
+    """
 
     # The newest: thirty of a session or party, ten of all time. `session_id` names each one's place.
     pans: list[PanDto]

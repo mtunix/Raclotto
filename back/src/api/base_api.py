@@ -361,10 +361,12 @@ def _validation_issues(error: ValidationError, location: str, title: str) -> lis
 
 
 def _state_tag(authenticate: Callable[[], Any]) -> str:
-    """Names all a `revalidated` answer depends on besides its address: the database, the user and the day."""
-    # Before the user is read: that query fixes the state the answer shows, and a commit may follow it.
+    """Names all a `revalidated` answer depends on besides its address: the database, who asks and the day."""
+    # Before they are read: that query fixes the state the answer shows, and a commit may follow it.
     state = revision.current()
-    return f"{state}-{authenticate().id}-{date.today().isoformat()}"
+    asking = authenticate()
+    # A user and a display can have the same id, and one browser keeps the answers to both.
+    return f"{state}-{type(asking).__name__}-{asking.id}-{date.today().isoformat()}"
 
 
 def _tagged(response: Response, tag: str) -> Response:
@@ -573,15 +575,15 @@ class BaseApi(View):
         each kind of an error with kinds; `errors=` lists the error statuses it raises as `ApiError`
         itself (404 from `found`, 403 from `guarded`, 409 for a closed session, ...).
 
-        `revalidated=True`, for a GET behind `@require_auth` that is polled, promises that the answer
-        depends only on the address, the database, the signed-in user and the day. A client that holds
+        `revalidated=True`, for a GET behind an auth guard that is polled, promises that the answer
+        depends only on the address, the database, who asks and the day. A client that holds
         the current one gets a 304, and the handler doesn't run (ADR 0013).
         """
         typed = TypedEndpoint.declare(methods, query, body, response, status, operation_id, errors, raises, revalidated)
 
         def wrapper(func: Handler) -> Handler:
             if revalidated and not hasattr(func, AUTH_GUARD):
-                raise TypeError(f"{func.__qualname__} is revalidated per user, so it needs @require_auth")
+                raise TypeError(f"{func.__qualname__} is revalidated for whoever asks, so it needs @require_auth")
             setattr(func, cls.route_marker, route)
             setattr(func, cls.method_marker, methods)
             setattr(func, TYPED_MARKER, typed)

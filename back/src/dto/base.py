@@ -84,6 +84,7 @@ class ApiErrorCode(StrEnum):
     guest_known = "api_error_code.guest_known"
     bingo_too_few_labels = "api_error_code.bingo_too_few_labels"
     bingo_already_started = "api_error_code.bingo_already_started"
+    pairing_code_unknown = "api_error_code.pairing_code_unknown"
     party_conflict = "api_error_code.party_conflict"
     not_in_party = "api_error_code.not_in_party"
     frame_locked = "api_error_code.frame_locked"

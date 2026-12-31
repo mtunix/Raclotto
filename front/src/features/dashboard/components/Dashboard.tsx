@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
-import { Button, Flex, Grid, Segmented } from "antd";
+import { Button, Flex, Grid, Segmented, Typography } from "antd";
 import { CompressOutlined, ExpandOutlined, FullscreenExitOutlined, FullscreenOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../AuthSlice";
 import { useAppStore } from "../../../AppSlice";
+import { ConnectionLost } from "../../../shared/connection/ConnectionLost";
+import { useConnection } from "../../../shared/connection/useConnection";
 import { CheerNotice } from "../../../shared/EventDisplay/EventDisplay";
 import { useKnownSessionEvents } from "../../../shared/EventDisplay/sessionEvents";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
@@ -22,6 +24,7 @@ import { IngredientsCard } from "./IngredientsCard";
 import { JoinCard } from "./JoinCard";
 import { LeaderboardCard } from "./LeaderboardCard";
 import { PanCelebration } from "./PanCelebration";
+import { ShowOnTvButton } from "./ShowOnTvButton";
 import { StandingsCard } from "./StandingsCard";
 import "./Dashboard.css";
 import { useCurrentSession } from "../../../shared/currentSession";
@@ -35,49 +38,65 @@ const SCOPE_LABELS: Record<DashboardScope, string> = {
 /**
  * The session, its party or all time at a glance, made to run on a screen at the table: a live feed,
  * tonight's standings and how to join. One polled request per scope feeds every card, and all of them wait until the
- * phones have played a new roll (`useHeldStats`).
+ * phones have played a new roll (`useHeldStats`). `onDisplay` it runs on a paired screen (ADR 0026): nobody is signed in,
+ * and nobody there follows a link or closes anything.
  */
-export function Dashboard() {
+export function Dashboard({ onDisplay = false }: { onDisplay?: boolean }) {
     const { t } = useTranslation();
     const session = useCurrentSession();
-    const currentUser = useAuthStore((state) => state.user);
+    const user = useAuthStore((state) => state.user);
+    const currentUserId = onDisplay ? undefined : user?.id;
     const removeWidthCap = useAppStore((state) => state.removeWidthCap);
     const setRemoveWidthCap = useAppStore((state) => state.setRemoveWidthCap);
     const [chosen, setChosen] = useState<DashboardScope>("session");
     const containerRef = useRef<HTMLDivElement>(null);
     const { fullscreen, supported, toggle } = useFullscreen(containerRef);
-    useWakeLock(fullscreen);
+    const filled = fullscreen || onDisplay;
+    useWakeLock(filled);
 
-    const scope = effectiveScope(chosen, session);
+    const scopes = scopesOf(session, onDisplay);
+    const scope = effectiveScope(chosen, session, onDisplay);
     const tonight = scope !== "allTime";
     const params = statsParams(scope, session);
     // Not on a phone, unless it fills the screen: there the card would cover the page someone is reading.
-    const wide = Grid.useBreakpoint().lg ?? false;
-    const bigScreen = tonight && (fullscreen || wide);
-    const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), bigScreen);
-    const stats = useHeldStats(params, answered);
+    const breakpoints = Grid.useBreakpoint();
+    const wide = breakpoints.lg ?? false;
+    const bigScreen = tonight && (filled || wide);
+    const { lostSince, heard } = useConnection();
+    const connected = lostSince === null;
+    const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), bigScreen && connected);
+    const stats = useHeldStats(params, answered, heard);
     const places = scope === "party" ? stats?.places.map((place) => place.session) : undefined;
-    const { data: events = [] } = useKnownSessionEvents(session.key);
+    // A display may not ask for the events, but gets the same in its stats, a party's with those of the other tables.
+    const { data: known } = useKnownSessionEvents(onDisplay ? "" : session.key);
+    const events = (onDisplay ? stats?.events.filter((event) => event.session_id === session.id) : known) ?? [];
     const joinCode = tonight ? session.join_code : undefined;
 
     return (
-        <div ref={containerRef} className={`dashboard ${fullscreen ? "dashboard-fullscreen" : ""}`}>
+        <div ref={containerRef} className={`dashboard ${filled ? "dashboard-fullscreen" : ""}`}>
             {/* First, so that in fullscreen its close button is the first stop of the Tab key. */}
             <PanCelebration
                 celebration={celebration}
                 place={places?.find((place) => place.id === celebration?.pan.session_id)}
-                onDismiss={dismiss}
+                onDismiss={onDisplay ? undefined : dismiss}
             />
-            {session.active && <NewYear bigScreen={bigScreen} />}
-            {/* The page's own notices are behind what fills the screen. */}
-            {fullscreen && <CheerNotice events={events} />}
+            {session.active && <NewYear bigScreen={bigScreen} dismissable={!onDisplay} />}
+            {onDisplay && !session.active && <div className="dashboard-ended">{t("display.ended")}</div>}
+            {/* The page's own notices are behind what fills the screen, and a paired one has none. */}
+            {filled && <CheerNotice events={events} />}
+            <ConnectionLost since={lostSince} />
             <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="dashboard-toolbar">
-                <Segmented<DashboardScope>
-                    value={scope}
-                    onChange={setChosen}
-                    options={scopesOf(session).map((value) => ({ value, label: t(SCOPE_LABELS[value]) }))}
-                />
+                {scopes.length > 1 ? (
+                    <Segmented<DashboardScope>
+                        value={scope}
+                        onChange={setChosen}
+                        options={scopes.map((value) => ({ value, label: t(SCOPE_LABELS[value]) }))}
+                    />
+                ) : (
+                    <Typography.Title level={1} ellipsis className="display-face dashboard-session-name">{session.name}</Typography.Title>
+                )}
                 <Flex gap={8}>
+                    {!filled && session.active && session.may_manage && <ShowOnTvButton sessionId={session.id} />}
                     {supported && (
                         <Button icon={fullscreen ? <FullscreenExitOutlined /> : <FullscreenOutlined />} onClick={toggle}>
                             <span className="dashboard-toolbar-label">
@@ -85,7 +104,8 @@ export function Dashboard() {
                             </span>
                         </Button>
                     )}
-                    {!fullscreen && (
+                    {/* A phone has no width to cap, and no room for a third button in this row. */}
+                    {!filled && breakpoints.sm && (
                         <Button
                             icon={removeWidthCap ? <CompressOutlined /> : <ExpandOutlined />}
                             onClick={() => setRemoveWidthCap(!removeWidthCap)}
@@ -110,20 +130,20 @@ export function Dashboard() {
             <div className={joinCode ? "dashboard-grid dashboard-grid-join" : "dashboard-grid"}>
                 {joinCode && (
                     // Nobody scans their own phone: the QR code is for a screen at the table.
-                    <div className={fullscreen ? "dashboard-area-join" : "dashboard-area-join dashboard-join-col"}>
-                        <JoinCard joinCode={joinCode} active={session.active} large={fullscreen} />
+                    <div className={filled ? "dashboard-area-join" : "dashboard-area-join dashboard-join-col"}>
+                        <JoinCard joinCode={joinCode} active={session.active} large={filled} canCopy={!onDisplay} />
                     </div>
                 )}
                 <div className="dashboard-area-feed">
-                    <FeedCard pans={stats?.pans} events={stats?.events ?? []} places={places} live={tonight} />
+                    <FeedCard pans={stats?.pans} events={stats?.events ?? []} places={places} live={tonight} connected={connected} />
                 </div>
                 <div className="dashboard-area-standings">
                     {tonight ? (
-                        <StandingsCard participants={stats?.standings ?? []} currentUserId={currentUser?.id} />
+                        <StandingsCard participants={stats?.standings ?? []} currentUserId={currentUserId} />
                     ) : (
-                        <LeaderboardCard entries={stats?.leaderboard ?? []} currentUserId={currentUser?.id} />
+                        <LeaderboardCard entries={stats?.leaderboard ?? []} currentUserId={currentUserId} />
                     )}
-                    {scope === "session" && <BingoGameCard />}
+                    {scope === "session" && <BingoGameCard onDisplay={onDisplay} />}
                 </div>
                 <div className="dashboard-area-ingredients">
                     <IngredientsCard rated={stats?.ingredients_top_rated ?? []} used={stats?.ingredients_most_used ?? []} />

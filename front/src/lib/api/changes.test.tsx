@@ -4,6 +4,7 @@ import { mutate, SWRConfig } from "swr";
 import { useListAchievements } from "../../api/generated/endpoints/achievements/achievements";
 import { useListCardFrames } from "../../api/generated/endpoints/auth/auth";
 import { useGetBingo } from "../../api/generated/endpoints/bingo/bingo";
+import { useListDisplays } from "../../api/generated/endpoints/displays/displays";
 import {
     useGetIngredientOfTheHour,
     useListEventConfigs,
@@ -38,6 +39,7 @@ import {
     panFilterOptions,
     panPage,
     pictureHistory,
+    displays,
     prepTypes,
     rollOutcome,
     personalRecap,
@@ -84,6 +86,7 @@ const cached = {
     ),
     ingredients: probe(() => useListIngredients({ session_key: key }), "/ingredients", ingredientsForUser),
     counts: probe(() => useGetAvailableCounts({ session_key: key }), "/ingredients/available-counts", availableCounts),
+    displays: probe(() => useListDisplays({ session_key: key }), "/displays", displays),
     prepTypes: probe(() => useListPreparationTypes({ session_key: key }), "/preparation_type", prepTypes),
     eventConfigs: probe(() => useListEventConfigs({ session_key: key }), "/events/configs", eventConfigs),
     partyEventConfigs: probe(() => useListPartyEventConfigs({ party_id: 1 }), "/events/party-configs", eventConfigs),
@@ -183,6 +186,7 @@ const table: [string, Change, Cached[]][] = [
         { type: "partyChanged", sessionKeys: [key, "elsewhere"] },
         ["session", "sessions", "stats", "recap", "myRecap"],
     ],
+    ["a paired or unpaired screen", { type: "displaysChanged", sessionKey: key }, ["displays"]],
     ["a kept account", { type: "accountClaimed" }, ["imageGeneration"]],
 ];
 

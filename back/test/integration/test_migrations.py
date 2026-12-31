@@ -437,6 +437,26 @@ class MigrateTest(unittest.TestCase):
             [("ingredient_id", "ingredient", "id"), ("user_id", "user", "id")],
         )
 
+    def test_an_old_database_gains_displays_with_a_token_and_a_code_of_their_own(self):
+        path = Path(self.dir.name) / "raclotto.db"
+        old_database(path, "")
+        upgrade(path, "6ace4b2dbeaa")
+
+        upgrade(path, "5008285bb0df")
+
+        with sqlite3.connect(path) as connection:
+            insert = "INSERT INTO display (token_hash, code) VALUES (?, ?)"
+            connection.executemany(insert, [("a", "ACDEFH"), ("b", None), ("c", None)])
+            for taken in (("a", None), ("d", "ACDEFH")):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    connection.execute(insert, taken)
+            keys = connection.execute("SELECT * FROM pragma_foreign_key_list('display')").fetchall()
+        connection.close()
+        self.assertEqual(
+            sorted((key[3], key[2], key[4]) for key in keys),
+            [("paired_by_user_id", "user", "id"), ("session_id", "session", "id")],
+        )
+
     def test_the_revision_adds_parties_whose_sessions_reference_both(self):
         path = Path(self.dir.name) / "raclotto.db"
         old_database(path, "")

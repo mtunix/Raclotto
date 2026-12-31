@@ -19,13 +19,15 @@ can't overshoot the limit; one that fails gives its place back, so only pictures
     limit.give_back(key)        # the generation failed
 
 The photo limit counts each user's uploads of pan photos the same way, the cheer limit each session's greetings to the
-other sessions of its party, whoever sends them.
+other sessions of its party, whoever sends them, the display limit each network's new displays. The pairing throttle
+counts wrong pairing codes for the user who types them and for their network (ADR 0026).
 
 All live in memory, which fits the single waitress process; a restart forgets them.
 """
 
 from collections.abc import Callable
 from datetime import datetime, timedelta
+from ipaddress import IPv4Address, ip_address, ip_network
 from threading import Lock
 
 from flask import current_app
@@ -40,6 +42,9 @@ MAX_PHOTOS = 30
 PHOTO_WINDOW = timedelta(hours=1)
 MAX_CHEERS = 1
 CHEER_WINDOW = timedelta(seconds=15)
+# A waiting screen takes one every five minutes; several may stand behind one address.
+MAX_DISPLAYS = 40
+MAX_WRONG_CODES = 20
 # Past this many keys, a record first drops the keys whose records are all outside the window.
 SWEEP_ABOVE = 10_000
 
@@ -160,6 +165,28 @@ class CheerLimit(SlidingWindow):
         super().__init__(max_cheers, window, clock, sweep_above)
 
 
+class DisplayLimit(SlidingWindow):
+    def __init__(
+        self,
+        max_displays: int = MAX_DISPLAYS,
+        window: timedelta = WINDOW,
+        clock: Callable[[], datetime] = datetime.now,
+        sweep_above: int = SWEEP_ABOVE,
+    ):
+        super().__init__(max_displays, window, clock, sweep_above)
+
+
+def network_of(address: str) -> str:
+    """What one household or server has: an IPv4 address, or the /64 that it picks its IPv6 addresses from."""
+    try:
+        ip = ip_address(address)
+    except ValueError:
+        return address
+    if isinstance(ip, IPv4Address):
+        return str(ip)
+    return str(ip.ipv4_mapped or ip_network((ip, 64), strict=False))
+
+
 def login_throttle() -> LoginThrottle:
     """The current app's throttle, made on first use."""
     throttle: LoginThrottle = current_app.extensions.setdefault("login_throttle", LoginThrottle())
@@ -188,3 +215,15 @@ def cheer_limit() -> CheerLimit:
     """The current app's limit on cheers, made on first use."""
     limit: CheerLimit = current_app.extensions.setdefault("cheer_limit", CheerLimit())
     return limit
+
+
+def display_limit() -> DisplayLimit:
+    """The current app's limit on new displays, made on first use."""
+    limit: DisplayLimit = current_app.extensions.setdefault("display_limit", DisplayLimit())
+    return limit
+
+
+def pairing_throttle() -> LoginThrottle:
+    """The current app's throttle on wrong pairing codes, made on first use."""
+    throttle: LoginThrottle = current_app.extensions.setdefault("pairing_throttle", LoginThrottle(MAX_WRONG_CODES))
+    return throttle

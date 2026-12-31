@@ -54,7 +54,7 @@ class SessionDto(ResponseDto):
     # Whether they may cheer to its party's other sessions in its name: its members, no admin from outside.
     may_cheer: bool
     # What the session's join link carries; anyone with it may join as a guest while the session is active.
-    # Null unless the viewer is a member of the session or an admin.
+    # Null unless the viewer is a member of the session, an admin or a display paired with it.
     join_code: str | None
     # The sessions it is followed together with, itself among them; null outside a party.
     party: PartyDto | None

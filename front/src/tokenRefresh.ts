@@ -1,5 +1,5 @@
 import { refreshToken } from "./api/generated/endpoints/auth/auth";
-import { useAuthStore } from "./AuthSlice";
+import { loadTokenFromStorage, useAuthStore } from "./AuthSlice";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -31,9 +31,10 @@ export function refreshIfStale(now: number = Date.now()): Promise<void> {
   return refreshToken()
     .then(({ token: fresh }) => {
       // Signed out, or in as someone else, while the request ran.
-      if (useAuthStore.getState().token === token) {
-        useAuthStore.getState().setToken(fresh);
-      }
+      if (useAuthStore.getState().token !== token) return;
+      if (loadTokenFromStorage() === token) useAuthStore.getState().setToken(fresh);
+      // Another tab signed out or in since: that stays for the next page, and this one goes on until it is closed.
+      else useAuthStore.setState({ token: fresh });
     })
     .catch(() => {
       // The transport has logged it, and signed out on a 401; the next check tries again.

@@ -113,13 +113,14 @@ export function PanCelebration({ celebration, place, onDismiss }: {
     celebration: Celebration | null;
     /** Where the pan was rolled, if the dashboard shows more than one place. */
     place?: SessionSummaryDto;
-    onDismiss: () => void;
+    /** Left out on a paired screen, where nobody is to close it. */
+    onDismiss?: () => void;
 }) {
     const { t } = useTranslation();
     const showing = celebration !== null;
 
     useEffect(() => {
-        if (!showing) return;
+        if (!showing || !onDismiss) return;
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape" && !overlayOpen()) onDismiss();
         };
@@ -145,14 +146,16 @@ export function PanCelebration({ celebration, place, onDismiss }: {
                         className="pan-celebration-card"
                     >
                         {/* Outlives the card's content, so the focus stays on it from one pan to the next. */}
-                        <Button
-                            type="text"
-                            size="large"
-                            icon={<CloseOutlined />}
-                            aria-label={t("common.close")}
-                            onClick={onDismiss}
-                            className="pan-celebration-close"
-                        />
+                        {onDismiss && (
+                            <Button
+                                type="text"
+                                size="large"
+                                icon={<CloseOutlined />}
+                                aria-label={t("common.close")}
+                                onClick={onDismiss}
+                                className="pan-celebration-close"
+                            />
+                        )}
                         {round ? (
                             <RoundTitle key={celebration.key} round={round} place={place} />
                         ) : (

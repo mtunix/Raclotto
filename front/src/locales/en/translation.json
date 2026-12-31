@@ -952,7 +952,8 @@
       "round_already_rolled": "This round was rolled already. The pans are in the history.",
       "guest_known": "There is somebody without a phone of this name already.",
       "bingo_too_few_labels": "Bingo needs 24 different ingredients that somebody at the table can draw. Add a few more or refill what ran out.",
-      "bingo_already_started": "Somebody has just started a new bingo. It is running now."
+      "bingo_already_started": "Somebody has just started a new bingo. It is running now.",
+      "pairing_code_unknown": "This code isn't valid, or not any more. Enter the one that is on the screen now."
     }
   },
   "join": {
@@ -1343,5 +1344,34 @@
     "withPan": "with pan {{pan}}",
     "toGame": "To the bingo",
     "hintNoCard": "A bingo is running. Get your card!"
+  },
+  "connection": {
+    "lostSince": "No connection since {{time}}"
+  },
+  "display": {
+    "thisIsAScreen": "Is this the TV at the table? Pair it",
+    "screens": "Screens",
+    "description": "Show the dashboard on a TV without anybody signing in there. Open {{address}} on it and enter the code it shows here.",
+    "code": "Code on the screen",
+    "pair": "Pair",
+    "paired": "Screen paired",
+    "pairFailed": "The screen couldn't be paired.",
+    "none": "No screen is paired yet.",
+    "pairedBy": "Paired by {{name}} · {{when}}",
+    "pairedAt": "Paired · {{when}}",
+    "unpair": "Unpair screen",
+    "unpaired": "Screen unpaired",
+    "unpairFailed": "The screen couldn't be unpaired.",
+    "loadFailed": "The paired screens couldn't be loaded.",
+    "onTv": "Show on a TV",
+    "hint": "Open {{address}} on the TV. Enter the code it shows in the session's settings.",
+    "enterCode": "Enter code",
+    "waitingTitle": "Pair this screen",
+    "whereToType": "Whoever manages the session enters this code on their phone, in the session's settings under “Screens”.",
+    "opening": "The code is on its way.",
+    "openFailed": "There is no code right now. It will be tried again in a moment.",
+    "noScreen": "Not a screen? Go to the app",
+    "ended": "This session is over. This is the final standing.",
+    "newCode": "Show another evening? New code"
   }
 }

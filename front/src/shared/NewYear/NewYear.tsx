@@ -101,13 +101,13 @@ const BITS = Array.from({ length: 72 }, (_, i): ConfettiBit => {
 /**
  * The last seconds of the year, and then a greeting with confetti, over the page of an active session: on the
  * `bigScreen` the last fifteen minutes. It lets every tap through but those on its close button, which hides it for this
- * New Year. Render it inside what fills the screen in fullscreen, where nothing else shows.
+ * New Year; not `dismissable` it has none, and shows whatever was hidden in this browser. Render it inside what fills the screen in fullscreen, where nothing else shows.
  */
-export function NewYear({ bigScreen = false }: { bigScreen?: boolean }) {
+export function NewYear({ bigScreen = false, dismissable = true }: { bigScreen?: boolean; dismissable?: boolean }) {
     const { t } = useTranslation();
     const { moment, greeting } = useNewYear(bigScreen ? LEAD.bigScreen : LEAD.elsewhere);
     const [hidden, setHidden] = useState(hiddenYear);
-    const shown = moment && moment.year !== hidden ? moment : null;
+    const shown = moment && !(dismissable && moment.year === hidden) ? moment : null;
     const phase = !shown ? null : shown.secondsLeft === 0 ? "greeting" : shown.secondsLeft <= LEAD.elsewhere ? "seconds" : "minutes";
 
     const hide = (year: number) => {
@@ -136,13 +136,15 @@ export function NewYear({ bigScreen = false }: { bigScreen?: boolean }) {
                                 <strong className="new-year-leaf">{clockText(shown.secondsLeft)}</strong>
                             </span>
                         )}
-                        <Button
-                            type="text"
-                            icon={<CloseOutlined />}
-                            aria-label={t("newYear.hide")}
-                            onClick={() => hide(shown.year)}
-                            className="new-year-hide"
-                        />
+                        {dismissable && (
+                            <Button
+                                type="text"
+                                icon={<CloseOutlined />}
+                                aria-label={t("newYear.hide")}
+                                onClick={() => hide(shown.year)}
+                                className="new-year-hide"
+                            />
+                        )}
                     </div>
                 </div>
             )}

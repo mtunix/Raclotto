@@ -11,6 +11,7 @@ from back.src.driver.database import db
 from back.src.dto.base import RequestDto, ResponseDto
 from back.src.entity.preparation_type import PreparationType
 from back.src.entity.profile_picture_history import ProfilePictureHistory
+from back.src.interactor.displays import Displays
 from back.src.interactor.profile_pictures import GeminiImageGenerator, set_image_generator
 from back.src.repository.level_repository import LevelRepository
 from back.src.repository.preparation_type_repository import PreparationTypeRepository
@@ -149,6 +150,12 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
         session.active = False
         db.session.commit()
         return session
+
+    def display_token(self) -> str:
+        display, token = Displays().open()
+        Displays().pair(self.ana, self.session, display.code or "")
+        db.session.commit()
+        return token
 
     def assert_answers(self, operation_id: str, *responses):
         self.assertEqual({r.status_code for r in responses}, self.declared[operation_id], operation_id)
@@ -348,4 +355,7 @@ class DeclaredErrorsMatchHandlersTest(AppTest):
             "getStats",
             self.call("GET", "/stats"),
             self.call("GET", "/stats", self.ana, query={"session_key": ""}),
+            self._open(
+                "GET", "/stats", {"Authorization": f"Bearer {self.display_token()}"}, None, {"session_key": "x"}
+            ),
         )

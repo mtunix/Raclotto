@@ -1,6 +1,9 @@
 import unittest
 from collections.abc import Collection
+from itertools import product
+from typing import Any, get_type_hints
 
+from back.src.entity.display import Display
 from back.src.entity.pan import Pan
 from back.src.entity.party import Party
 from back.src.entity.raclotto_session import RaclottoSession
@@ -92,6 +95,39 @@ class CoHostTest(unittest.TestCase):
             member.may_share_join_link(session)
 
         self.assertEqual(memberships.asked, 1)
+
+
+class DisplayTest(unittest.TestCase):
+    """A paired screen is nobody, also with a user's number, and where a session or a pan belongs to nobody."""
+
+    def test_it_may_do_nothing_and_nobodys_memberships_are_looked_up(self):
+        owned, orphan = (RaclottoSession(id=n, created_by_user_id=by) for n, by in ((1, BEN.id), (2, None)))
+        memberships = Memberships(co_host_of=[owned, orphan])
+        screen = Permissions(Display(id=BEN.id, session_id=owned.id, paired_by=BEN), memberships)
+        guest = User(id=5, seated=True, sessions=[owned, orphan])
+        arguments: dict[type, list[Any]] = {
+            RaclottoSession: [owned, orphan],
+            User: [BEN, guest],
+            Party: [Party(sessions=[owned, orphan])],
+            Pan: [Pan(user_id=by, session=session) for session, by in ((owned, BEN.id), (orphan, None))],
+        }
+
+        names = [name for name in vars(Permissions) if name.startswith("may_") and name != "may_share_join_link"]
+        self.assertGreater(len(names), 15)
+        for name in names:
+            check = getattr(screen, name)
+            for given in product(
+                *(arguments[hint] for argument, hint in get_type_hints(check).items() if argument != "return")
+            ):
+                with self.subTest(name):
+                    self.assertFalse(check(*given))
+        self.assertEqual(memberships.asked, 0)
+
+    def test_it_shows_the_join_code_of_its_session_only(self):
+        screen = Permissions(Display(id=1, session_id=1))
+
+        self.assertTrue(screen.may_share_join_link(RaclottoSession(id=1)))
+        self.assertFalse(screen.may_share_join_link(RaclottoSession(id=2)))
 
 
 class PermissionsTest(unittest.TestCase):

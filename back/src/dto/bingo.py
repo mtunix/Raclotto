@@ -58,13 +58,14 @@ class BingoGameDto(ResponseDto):
     players: int
     # The first ones first.
     winners: list[BingoWinnerDto]
-    # The viewer's; null: they have none until they ask for one or roll.
+    # The viewer's; null: they have none until they ask for one or roll, and a display never has.
     card: BingoCardDto | None
 
     @classmethod
-    def of(cls, game: BingoGame, viewer: User) -> BingoGameDto:
+    def of(cls, game: BingoGame, viewer: User | None) -> BingoGameDto:
+        """The game with the viewer's card; ``None``: a display's, which has none."""
         bingo = Bingo()
-        card = bingo.card(game, viewer)
+        card = bingo.card(game, viewer) if viewer is not None else None
         return cls(
             key=game.key,
             turn=game.turn,

@@ -195,9 +195,12 @@ export function SessionSelector() {
                     <JoinSession/>
                 </Col>
             </Row>
-            <Space className="start-rules-link">
+            <Space wrap className="start-rules-link">
                 <Button type="link" className="start-rules-button" onClick={() => navigate("/rules")}>
                     {t("rules.newHere")}
+                </Button>
+                <Button type="link" className="start-rules-button" onClick={() => navigate("/tv")}>
+                    {t("display.thisIsAScreen")}
                 </Button>
             </Space>
         </div>

@@ -3,14 +3,14 @@ from contextlib import contextmanager
 from math import ceil
 
 from back.src.api.base_api import ApiError, ApiErrorCode
-from back.src.auth.middleware import get_current_user
+from back.src.auth.middleware import get_current_display, get_current_user
 from back.src.auth.throttle import SlidingWindow
 from back.src.interactor.permissions import Forbidden, Permissions
 
 
 def permissions() -> Permissions:
-    """The signed-in user's permissions; only behind `@require_auth`."""
-    return Permissions(get_current_user())
+    """What whoever is asking may do, a user or a display; only behind `@require_auth` or one of its like."""
+    return Permissions(get_current_display() or get_current_user())
 
 
 @contextmanager

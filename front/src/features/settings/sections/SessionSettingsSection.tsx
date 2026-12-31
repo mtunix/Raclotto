@@ -11,6 +11,7 @@ import { CoHostsCard } from "./CoHostsCard";
 import { ExportIngredientsButton } from "./ExportIngredientsButton";
 import { ImportIngredientsModal } from "./ImportIngredientsModal";
 import { PartySettingsCard } from "./PartySettingsCard";
+import { ScreensCard } from "./ScreensCard";
 import { SettingsAction } from "./SettingsField";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import { cleanName } from "../../../model/names";
@@ -116,6 +117,8 @@ export function SessionSettingsSection() {
             {canManage && <CoHostsCard session={session} />}
 
             <PartySettingsCard session={session} />
+
+            {canManage && <ScreensCard session={session} />}
 
             <Card title={t("settings.evening")} className="settings-card">
                 <SettingsAction label={t("recap.title")} help={t("recap.description")}>
