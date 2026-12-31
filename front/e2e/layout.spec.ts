@@ -22,7 +22,7 @@ for (const width of [320, 390]) {
       const roll = { num_fill: 2, num_sauce: 1, preparation_type_id: id };
       await backend.post("/pans/generate", roll, { session_key: session.key });
       // Somebody whose name doesn't break, and who wins as every ingredient is rolled.
-      const winner = `Benjamin-Maximilian von Hohenstein ${width}`;
+      const winner = `Benjamin-Maximilian von Hohenstein ${session.id}`;
       const diet = { meat: true, vegetarian: true, vegan: true, fish: true, histamine: true, fructose: true, lactose: true, gluten: true, nuts: true, egg: true, shellfish: true };
       await backend.post(`/sessions/${session.id}/guests`, { name: winner, ...diet });
       await backend.post("/bingo", { session_key: session.key, replaces: null });
@@ -73,8 +73,9 @@ test.describe("on a big screen", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("a name as wide as allowed keeps the dashboard inside it", async ({ page }) => {
-    const winner = "W".repeat(100);
     const session = await createSession(page);
+    // Of its own, as a name can be seated once.
+    const winner = `${"W".repeat(90)}${session.id}`;
     await addIngredients(page, session, Array.from({ length: 24 }, (_, index) => ({ name: `Potato ${index}`, type: 1 as const })));
     const backend = await api(page);
     const diet = { meat: true, vegetarian: true, vegan: true, fish: true, histamine: true, fructose: true, lactose: true, gluten: true, nuts: true, egg: true, shellfish: true };

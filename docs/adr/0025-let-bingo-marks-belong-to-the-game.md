@@ -16,6 +16,7 @@ count? And which names go on the cards, when the whole table can compare them an
 - **Marks belong to the game, not to a card.** Every rolled pan is a turn. The game keeps for each of its labels the
   last turn that marked it, a card the turn it was dealt at. Marked on a card is what was marked after that. So no
   card starts with marks, and a late one takes part from its first pan.
+- **Anyone signed in may take a card,** as anyone may roll. The card alone makes nobody a member.
 - **Every rolled pan counts,** whoever eats it, those of a round too. A hand-picked one doesn't: with it anybody could
   fill their own line.
 - **The labels are frozen at the start,** each with the ids of its ingredients. A pan marks a label by one of these ids,
