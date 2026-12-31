@@ -33,6 +33,9 @@ in `sessionStorage`, which outlives a reload but not a closed tab, and stayed th
   can read this storage reads the token beside it, which does the same. It is there only while the answer is missing. Without it the
   guest is locked out of their own name, which is the worse end of a lost answer. Whoever joins on the same device
   within ten minutes under the same name gets that guest's account, as before without a reload.
+- **A sign-out ends that for every tab.** A join is asked before anybody is signed in, so its key names no user, and
+  another tab may still hold it. When somebody last signed out is kept in `localStorage`, and what was asked under nobody
+  before that no longer counts, also in a tab that slept through it.
 
 Rejected:
 
@@ -48,6 +51,8 @@ Rejected:
   don't: whoever had one on has to turn it on again, or rolls another pan. The lost one is in the history.
 - Two tabs of one user that roll the same while neither has an answer get the same pan.
 - Signing out clears the device and the tab it happens in. Another open tab keeps its own until its time is up, for the
-  same user only.
+  same user only; what it asked under nobody is over.
+- A guest whose join got no answer is locked out of their name if, before they ask again, somebody signs out in another tab or
+  is signed out there by a 401. That is rare, and the other end would be somebody else in their account.
 - A round is lost to a new tab if its own was closed while another tab rolled a different one in the meantime.
 - The id of a join that is never asked for again stays on the device until the app is next opened there or signed out of.

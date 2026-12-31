@@ -129,6 +129,35 @@ it("keeps what a guest asked before they had an account", async () => {
   expect(kept()).toEqual([]);
 });
 
+it("doesn't give a guest's account to whoever joins under their name in another tab, once the guest signed out", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const join = ["join", "code", "Ada"];
+  const first = await (await newPage(null)).ask(join, lost);
+  const other = turnTo([]);
+  const guest = await newPage(null);
+  expect(await guest.ask(join, answered)).toBe(first);
+  vi.setSystemTime(Date.now() + MINUTE);
+  guest.signOut();
+  vi.setSystemTime(Date.now() + 1);
+
+  const second = await (await newPage(null)).ask(join, lost);
+  expect(second).not.toBe(first);
+
+  turnTo(other);
+  expect(await (await newPage(null)).ask(join, answered)).toBe(second);
+});
+
+it("still keeps a join after the clock of a phone somebody signed out on was put back", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const page = await newPage();
+  page.signOut();
+  vi.setSystemTime(Date.now() - 60 * MINUTE);
+
+  const first = await page.ask(["join", "code", "Ada"], lost);
+
+  expect(await page.ask(["join", "code", "Ada"], answered)).toBe(first);
+});
+
 it("lets two tabs ask at once: a late answer in one doesn't forget what the other asked since", async () => {
   const one = await newPage();
   let answerLate: () => void = () => {};

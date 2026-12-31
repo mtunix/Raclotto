@@ -7,6 +7,8 @@ import { signedInUser } from "./transport";
  * that asked. That one outlives a reload, and no other tab can answer, forget or overwrite it.
  */
 const PREFIX = "unanswered:";
+/** When somebody last signed out on this device. */
+const SIGNED_OUT_KEY = "signed_out_at";
 
 interface Kept {
   id: string;
@@ -61,6 +63,17 @@ function parsed(text: string | null): Kept | undefined {
 /** In either direction: a clock that was put right meanwhile must not keep it forever. */
 const isMeant = (kept: Kept | undefined): kept is Kept => kept !== undefined && Math.abs(Date.now() - kept.since) < kept.forMs;
 
+/**
+ * What was asked before signing in belongs to no user, and a join's id opens the guest's account: after a sign-out, in
+ * whichever tab, somebody else may be asking.
+ */
+function isFromBeforeSignOut({ since }: Kept): boolean {
+  if (signedInUser() !== null) return false;
+  const signedOut = from(ofTheDevice, (storage) => Number(storage.getItem(SIGNED_OUT_KEY)), 0);
+  // One in the future is from before the clock was put back.
+  return since <= signedOut && signedOut <= Date.now();
+}
+
 const keysIn = (storage: Storage) =>
   Array.from({ length: storage.length }, (_, i) => storage.key(i) ?? "").filter((key) => key.startsWith(PREFIX));
 
@@ -94,7 +107,9 @@ function handle(key: string, kept: Kept): Unanswered {
 /** What the signed-in user asked with the same `question` and got no answer to, if they still mean it: in this tab first. */
 export function findUnanswered(question: unknown): Unanswered | undefined {
   const key = keyOf(question);
-  const kept = [read(ofThisTab, key), here.get(key), read(ofTheDevice, key)].find(isMeant);
+  const kept = [read(ofThisTab, key), here.get(key), read(ofTheDevice, key)].find(
+    (one): one is Kept => isMeant(one) && !isFromBeforeSignOut(one),
+  );
   return kept && handle(key, kept);
 }
 
@@ -124,6 +139,7 @@ function clear(isOver: (kept: Kept | undefined) => boolean): void {
 export function forgetAllUnanswered(): void {
   here.clear();
   clear(() => true);
+  from(ofTheDevice, (storage) => storage.setItem(SIGNED_OUT_KEY, String(Date.now())), undefined);
 }
 
 clear((kept) => !isMeant(kept));
