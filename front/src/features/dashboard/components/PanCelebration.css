@@ -11,6 +11,11 @@
     pointer-events: none;
 }
 
+/* Below the countdown to midnight. */
+.dashboard:has(.new-year-big) .pan-celebration {
+    padding-top: calc(var(--new-year-top) + var(--new-year-height) + 12px);
+}
+
 /* On the TV nobody is reading what is below. */
 .dashboard-fullscreen .pan-celebration {
     background: var(--rc-color-scrim);

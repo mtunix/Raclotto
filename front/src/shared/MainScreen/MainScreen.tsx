@@ -12,6 +12,7 @@ import type {TFunction} from "i18next";
 import type { EventDto } from "../../api/generated/model";
 import {PageHeader} from "../PageHeader/PageHeader";
 import { useCurrentSession } from "../currentSession";
+import { NewYear } from "../NewYear/NewYear";
 import { AllergenNotice } from "./AllergenNotice";
 import "./MainScreen.css";
 
@@ -52,6 +53,8 @@ export function MainScreen() {
         <div className={pageClass}>
             <RulesIntroModal/>
             <Toolbar/>
+            {/* The dashboard has its own, inside what it fills the screen with. */}
+            {session.active && !onDashboard && <NewYear />}
             <main className="main-screen-page">
                 {/* Both notices lead to the settings, which have their own. */}
                 {!inSettings && <AllergenNotice settingsPath={`/${session.id}/settings`} />}

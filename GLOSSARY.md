@@ -277,6 +277,12 @@ Only on a wide screen or in fullscreen, and only for pans rolled while the dashb
 waits until the phones have played the roll.
 Code: `celebrations`, `usePanCelebration`, `PanCelebration`, `useHeldBack`.
 
+**New Year**:
+The countdown to midnight and the greeting after it, over the pages of an active session: the last ten seconds, and the last
+fifteen minutes on the big screen, which is the dashboard in fullscreen or on a wide screen unless it shows all time. Midnight
+is the one of the device's time zone, by the server's clock. Hidden once, it stays away on that device until the next one.
+Code: `newYearAt`, `NewYear`.
+
 **Reward**:
 What a roll earned its roller: XP before and after, the previous, current and next level, and
 whether they leveled up.

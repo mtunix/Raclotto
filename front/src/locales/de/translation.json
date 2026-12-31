@@ -1066,5 +1066,11 @@
     "correctWarning": "Der alte Eintrag wird ganz ersetzt",
     "earlierRolled": "Deine frühere Runde wurde schon gezogen, mit Pfannen für {{names}}",
     "earlierRolledHint": "Nur die Antwort kam nicht an. Was du jetzt wolltest, ist noch nicht gezogen: Tipp noch einmal, wenn du es noch willst."
+  },
+  "newYear": {
+    "untilMidnight": "Bis Mitternacht",
+    "greeting": "Frohes neues Jahr!",
+    "announced": "Frohes neues Jahr {{year}}!",
+    "hide": "Für dieses Neujahr ausblenden"
   }
 }

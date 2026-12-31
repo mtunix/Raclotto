@@ -13,3 +13,21 @@
         --notification-top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 156px) !important;
     }
 }
+
+/* The last seconds of the year come first (shared/NewYear). */
+body:has(.new-year) .ant-message {
+    /* stylelint-disable-next-line declaration-no-important -- over antd's inline style */
+    --notification-top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 76px) !important;
+}
+
+body:has(.new-year-big) .ant-message {
+    /* stylelint-disable-next-line declaration-no-important -- over antd's inline style */
+    --notification-top: calc(var(--rc-app-bar-height) + clamp(84px, 17vh, 168px) + 24px) !important;
+}
+
+@media (width <= 991px) {
+    body:has(.new-year):has(.xp-notification) .ant-message {
+        /* stylelint-disable-next-line declaration-no-important -- over antd's inline style */
+        --notification-top: calc(var(--rc-app-bar-height) + env(safe-area-inset-top) + 224px) !important;
+    }
+}

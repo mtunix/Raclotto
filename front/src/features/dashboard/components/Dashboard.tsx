@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../../AuthSlice";
 import { useAppStore } from "../../../AppSlice";
 import { IngredientOfTheHourCard } from "../../../shared/IngredientOfTheHour/IngredientOfTheHourCard";
+import { NewYear } from "../../../shared/NewYear/NewYear";
 import { effectiveScope, scopesOf, statsParams, type DashboardScope } from "../dashboardScope";
 import { useHeldStats } from "../heldStats";
 import { usePanCelebration } from "../panCelebration";
@@ -48,7 +49,8 @@ export function Dashboard() {
     const params = statsParams(scope, session);
     // Not on a phone, unless it fills the screen: there the card would cover the page someone is reading.
     const wide = Grid.useBreakpoint().lg ?? false;
-    const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), tonight && (fullscreen || wide));
+    const bigScreen = tonight && (fullscreen || wide);
+    const { celebration, answered, dismiss } = usePanCelebration(JSON.stringify(params ?? null), bigScreen);
     const stats = useHeldStats(params, answered);
     const places = scope === "party" ? stats?.places.map((place) => place.session) : undefined;
     const joinCode = tonight ? session.join_code : undefined;
@@ -61,6 +63,7 @@ export function Dashboard() {
                 place={places?.find((place) => place.id === celebration?.pan.session_id)}
                 onDismiss={dismiss}
             />
+            {session.active && <NewYear bigScreen={bigScreen} />}
             <Flex justify="space-between" align="center" wrap="wrap" gap={8} className="dashboard-toolbar">
                 <Segmented<DashboardScope>
                     value={scope}

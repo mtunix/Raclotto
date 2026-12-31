@@ -572,3 +572,64 @@ describe("celebrating a roll", () => {
     expect(celebrated()).toBeNull();
   });
 });
+
+describe("the countdown to midnight", () => {
+  const countdown = () => document.querySelector(".dashboard .new-year");
+  const MIDNIGHT = new Date(2027, 0, 1).getTime();
+  const pass = (seconds: number) => act(() => vi.advanceTimersByTimeAsync(seconds * 1000));
+
+  beforeEach(() => localStorage.clear());
+  afterEach(() => void vi.useRealTimers());
+
+  async function open(secondsBefore: number) {
+    vi.useFakeTimers({ now: MIDNIGHT - secondsBefore * 1000 });
+    renderDashboard();
+    await pass(0.01);
+  }
+
+  it("shows the last fifteen minutes on a wide screen, but not over all time", async () => {
+    await open(600);
+    expect(countdown()).toHaveTextContent("newYear.untilMidnight10:00");
+
+    fireEvent.click(screen.getByText("dashboard.allTime"));
+    await pass(0.01);
+    expect(countdown()).toBeNull();
+
+    await pass(591);
+    expect(countdown()).toHaveTextContent("newYear.untilMidnight9");
+  });
+
+  it("shows a phone only the last ten seconds, unless the dashboard fills it", async () => {
+    setViewportWidth(390);
+    await open(600);
+    expect(countdown()).toBeNull();
+
+    fill(document.querySelector(".dashboard"));
+    await pass(0.01);
+    expect(countdown()).toHaveTextContent("newYear.untilMidnight10:00");
+
+    fill(null);
+    await pass(0.01);
+    expect(countdown()).toBeNull();
+    await pass(592);
+    expect(countdown()).toHaveTextContent("newYear.untilMidnight8");
+  });
+
+  it("has none for a closed session", async () => {
+    current = { ...session, active: false };
+    await open(5);
+
+    expect(countdown()).toBeNull();
+  });
+
+  it("stays beside a pan that is celebrated", async () => {
+    await open(100);
+    const [newest] = stats.pans;
+    const pan = { ...newest, id: 999, name: "Fresh", timestamp: new Date(new Date(newest.timestamp).getTime() + 1000).toISOString() };
+    fake.on("GET", "/stats", { ...stats, pans: [pan, ...stats.pans] });
+    await pass(10);
+
+    expect(document.querySelector(".pan-celebration-card")).toHaveTextContent("Fresh");
+    expect(countdown()).toHaveTextContent("newYear.untilMidnight1:30");
+  });
+});

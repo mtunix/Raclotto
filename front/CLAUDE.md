@@ -107,5 +107,5 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 | `features/dashboard/`, `features/recap/` | The big screen; the recap and its image |
 | `features/settings/` | Import, event configs, parties, admins |
 | `features/auth/`, `features/profile/`, `features/achievements/` | Signing in and joining, a profile, the list of achievements |
-| `shared/` | Pan card, notices of events, XP notification, the current session, profile pictures |
+| `shared/` | Pan card, notices of events, XP notification, the New Year countdown, the current session, profile pictures |
 | `AuthSlice.ts`, `AppSlice.ts`, `tokenRefresh.ts` | The stores, and keeping the user signed in |
