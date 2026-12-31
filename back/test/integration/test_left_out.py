@@ -169,16 +169,19 @@ class TestWhatFollows(LeftOutTest):
                 self.assertIsNone(trade_between(holds, handed))
                 LeftOut(hater).remove(self.olive)
 
-    def test_a_bingo_label_is_what_somebody_at_the_table_may_still_draw(self):
-        for n in range(24):
-            self.make_ingredient(self.session, f"i{n}")
-        self.leave_out(self.ana, self.olive, self.pesto)
-        self.leave_out(self.ben, self.pesto)
+    def test_the_ingredient_somebody_left_out_still_marks_their_bingo_card(self):
+        for n in range(21):
+            self.make_ingredient(self.session, f"i{n}", allergens_checked=True)
+        # As many names as a card has, so it is on every card.
+        self.leave_out(self.ben, self.olive)
+        game = Bingo(random.Random(1)).start(self.session, None)
 
-        names = {label["name"] for label in Bingo(random.Random(1)).start(self.session, None).labels}
+        pan = PanRoll(random.Random(1), events=Events(())).roll(self.ana, "s1", RollOptions(num_fill=23)).pan
 
-        self.assertIn("Olive", names)
-        self.assertNotIn("Pesto", names)
+        self.assertIn(self.olive, pan.ingredients)
+        card = Bingo().card(game, self.ben)
+        assert card is not None
+        self.assertEqual([cell.marked for cell in card.cells if cell.label == "Olive"], [True])
 
     def test_a_hand_picked_pan_may_have_it(self):
         self.leave_out(self.ana, self.olive)
@@ -342,6 +345,34 @@ class TestNobodyElseLearnsOfIt(LeftOutTest):
             self.assertEqual(response.status_code, 200, path)
             answers[path] = response.get_data(as_text=True)
         return answers
+
+    def test_the_labels_of_a_bingo_started_afterwards_are_the_same(self):
+        """At a table of two, a missing one would be the other's: whoever starts it can leave out all of them."""
+        for n in range(24):
+            self.make_ingredient(self.session, f"i{n}", allergens_checked=True)
+        # What no diet here allows is on no card, left out or not.
+        self.make_ingredient(self.session, "Walnut", nuts=True, allergens_checked=True)
+        self.make_ingredient(self.session, "Corn")
+        self.make_ingredient(self.session, "Ham", meat=True, allergens_checked=True)
+        for user in (self.ana, self.ben):
+            user.meat, user.nuts = False, False
+
+        def labels() -> set[str]:
+            running = self.session.bingo_game
+            game = Bingo(random.Random(1)).start(self.session, running.key if running else None)
+            db.session.commit()
+            return {label["name"] for label in game.labels}
+
+        before = labels()
+        self.assertEqual(before, {"Olive", "Potato", "Pesto", *(f"i{n}" for n in range(24))})
+
+        self.leave_out(self.ana, *self.session.ingredients)
+        self.leave_out(self.ben, self.olive)
+        self.assertEqual(labels(), before)
+
+        # Nor is a game refused for it.
+        self.leave_out(self.ben, *self.session.ingredients)
+        self.assertEqual(labels(), before)
 
     def test_no_answer_changes_for_whoever_manages_the_session(self):
         self.ana.is_admin = True

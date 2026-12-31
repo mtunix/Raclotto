@@ -8,8 +8,9 @@
     Bingo().winners(game)                             # in the order they won
 
 A label is an ingredient name that somebody at the table can draw at the start: what ``Drawable`` offers and the
-``Diet`` of at least one member allows. The labels are frozen with the game, with the ids of their ingredients and the
-name shown. A card has ``LABELS`` of them, drawn at random, around a free centre.
+``Diet`` of at least one member allows, also if they leave it out, since a missing label would tell of that (ADR 0027).
+The labels are frozen with the game, with the ids of their ingredients and the name shown. A card has ``LABELS`` of
+them, drawn at random, around a free centre.
 
 Marks belong to the game, not to a card (ADR 0025). Every rolled pan is a turn, a hand-picked one is none. The game
 keeps for each label the last turn that marked it, and a card the turn it was dealt at: marked on it is what was marked
@@ -118,7 +119,7 @@ class Bingo:
         if (running.key if running is not None else None) != replaces:
             raise BingoError(BingoError.Kind.ALREADY_STARTED, "Another game has started meanwhile")
         members = self._users.eaters(self._users.get_users_in_session(session.id))
-        labels = _labels(session, {Diet.of(member) for member in members.values()})
+        labels = _labels(session, {Diet.of(member).whatever_the_taste() for member in members.values()})
         if len(labels) < LABELS:
             raise BingoError(
                 BingoError.Kind.TOO_FEW_LABELS, f"A game needs {LABELS} ingredients that somebody can draw"

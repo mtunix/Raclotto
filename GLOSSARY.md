@@ -262,8 +262,8 @@ full line of five: across, down or diagonally. All cards that get there with the
 Code: `BingoCard`, `BingoCardDto`, `takeBingoCard`, `listBingoCards`.
 
 **Label**:
-An ingredient name on bingo cards, frozen when the game starts: one that a member's diet allows and a roll could draw then. One no roll
-can draw any more is shown as run out.
+An ingredient name on bingo cards, frozen when the game starts: one that a member's diet allows and a roll could draw then,
+also if they left it out. One no roll can draw any more is shown as run out.
 Code: `StoredLabel`, `Cell.ran_out`.
 
 **Mark**:

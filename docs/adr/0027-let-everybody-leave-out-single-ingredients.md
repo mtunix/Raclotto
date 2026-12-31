@@ -17,7 +17,7 @@ diet is.
   with either. Anyone signed in may, for the ingredients of any active session, and only for themselves.
 - **`Diet` stays the one that decides** ([0001](0001-diet-is-the-one-translation-between-categories-and-diets.md)). It
   carries the ids, and `allows`, `awaits_check`, their SQL forms and `allows_from` say no to them. So rolls, rounds,
-  counts, the ingredient of the hour, trades and the labels of a bingo follow without knowing of it.
+  counts, the ingredient of the hour and new trades follow without knowing of it.
 - **It only ever takes an ingredient away.** What is about allergens (`tolerates`, `contains_avoided`,
   `avoided_among`) never looks at it: a hand-picked pan may have a left out ingredient, and whoever has one with a newly
   added allergen on the plate is warned like everybody else. The kitchen says beside the list, and when something is
@@ -29,6 +29,10 @@ diet is.
   somebody got no pan, as with any diet, not why.
 - **An announced trade stands,** whatever one of the two leaves out afterwards. Otherwise everybody would see it vanish
   the moment they did. A new one isn't announced with it.
+- **The labels of a bingo don't follow** (ADR 0025): they go by the diets of the table without what anybody leaves out.
+  At a table of two, whoever starts a game could otherwise leave out everything themself and read off the cards what
+  the other one leaves out. So a card may have a name that nobody at the table will roll, as it may once somebody leaves
+  something out during the game.
 - **A roll with nothing left to draw says so** (`all_left_out`), but names a missing check first, which others can help
   with.
 
@@ -43,10 +47,6 @@ Rejected:
 ## Consequences
 
 - What others can still work out, as they can about a diet, never with the reason:
-  - The labels of a bingo are what somebody at the table can get (ADR 0025). At a table of two, whoever leaves something
-    out themself and doesn't find it on any card knows that the other one doesn't get it either. Whoever manages the
-    session can ask that on purpose, by leaving out everything and starting a game. By changing their own diet they
-    could before.
   - Whoever manages a session can roll a round with little on the shelf and see who gets no pan.
   - Over an evening, what is never in somebody's pans shows in the history.
 - A left out ingredient still has to be checked for the others: it stays in the review.
