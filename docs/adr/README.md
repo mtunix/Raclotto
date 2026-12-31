@@ -27,7 +27,8 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0018](0018-let-whoever-manages-a-session-roll-for-its-members.md) | Let whoever manages a session roll for its members | accepted | 2026-12-24 |
 | [0019](0019-warn-whoever-has-a-pan-of-an-allergen-added-to-it.md) | Warn whoever has a pan of an allergen added to it | accepted | 2026-12-24 |
 | [0020](0020-let-an-address-try-many-links.md) | Let an address try many links | accepted | 2026-12-24 |
-| [0021](0021-name-a-roll-and-a-join-so-they-happen-once.md) | Name a roll and a join, so they happen once | accepted | 2026-12-24 |
+| [0021](0021-name-a-roll-and-a-join-so-they-happen-once.md) | Name a roll and a join, so they happen once | accepted; where the ids are kept superseded by 0028 | 2026-12-24 |
 | [0022](0022-declare-each-events-data-once.md) | Declare each event's data once | accepted | 2026-12-24 |
 | [0023](0023-play-a-roll-on-a-small-webgl-stage-of-our-own.md) | Play a roll on a small WebGL stage of our own | accepted | 2026-12-29 |
 | [0024](0024-give-surprises-a-rhythm.md) | Give surprises a rhythm | accepted | 2026-12-29 |
+| [0028](0028-keep-an-unanswered-roll-across-a-reload.md) | Keep an unanswered roll across a reload | accepted | 2026-12-31 |

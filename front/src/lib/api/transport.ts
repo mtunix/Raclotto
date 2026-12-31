@@ -52,14 +52,21 @@ export class UnauthorizedError extends Error {
 /** Where the transport gets the bearer token and what it does on a 401; AuthSlice registers these. */
 export interface AuthHooks {
   token(): string | null;
+  /** The id of the signed-in user, once known. */
+  userId(): number | null;
   onUnauthorized(): void;
 }
 
-let auth: AuthHooks = { token: () => null, onUnauthorized: () => {} };
+let auth: AuthHooks = { token: () => null, userId: () => null, onUnauthorized: () => {} };
 
 /** Install the auth hooks; the transport can't import the auth store, which imports generated code. */
 export function setAuthHooks(hooks: AuthHooks): void {
   auth = hooks;
+}
+
+/** The id of the user requests are made for; null while nobody is signed in. */
+export function signedInUser(): number | null {
+  return auth.userId();
 }
 
 export const API_BASE = "/api";

@@ -1,0 +1,43 @@
+# Keep an unanswered roll across a reload
+
+- Status: accepted
+- Date: 2026-12-31
+
+## Context
+
+A roll, a join and a round are asked for with an id, so that asking again after a lost answer does nothing twice
+([0021](0021-name-a-roll-and-a-join-so-they-happen-once.md),
+[0018](0018-let-whoever-manages-a-session-roll-for-its-members.md)). The ids of rolls and joins were kept in memory. But
+where an answer gets lost, people reload the page, and a phone drops the tab in the background: the same roll then made
+a second pan with its XP, and a guest couldn't join any more, since their own first try had taken the name. A round's id was
+in `sessionStorage`, which outlives a reload but not a closed tab, and stayed there for whoever signed in next.
+
+## Decision
+
+- **What has no answer yet is kept in `localStorage`** (`lib/api/unanswered.ts`), from before the request on. The same
+  question within ten minutes gets the same id, as before. A round is remembered for twelve hours, the evening:
+  whoever asks for it again is told that it was rolled, and can roll another.
+- **It is forgotten** when it is answered or refused, when its time is up (cleared away when the app opens), and
+  altogether on sign-out, also the one after a 401.
+- **It belongs to who asked.** The user's id is part of the key, so also in a browser where one tab still has somebody
+  else signed in, nobody's question gets another's id.
+- **Each question has an item of its own,** and is forgotten only by the id it was asked with. So tabs never overwrite
+  each other's, and a late answer in one doesn't forget what another asked since.
+- **Storage that is missing, full or holds rubbish** changes nothing: the ids are in memory then.
+- **A join's id is kept too.** It gets whoever has it into the guest's account until they set a password, but whoever
+  can read this storage reads the token beside it, which does the same. It is there only while the answer is missing. Without it the
+  guest is locked out of their own name, which is the worse end of a lost answer. Whoever joins on the same device
+  within ten minutes under the same name gets that guest's account, as before without a reload.
+
+Rejected:
+
+- `sessionStorage`: gone with the tab, which is what a phone kills.
+- One item with all questions: two tabs that write it at once lose one.
+- Asking the server for the last pan when the page opens: it can't tell a pan nobody saw from one somebody did.
+
+## Consequences
+
+- Only the same question finds its id. The counts of a roll outlive a reload, its options (preparation type, cheese)
+  don't: whoever had one on has to turn it on again, or rolls another pan. The lost one is in the history.
+- Two tabs of one user that roll the same while neither has an answer get the same pan.
+- The id of a join that is never asked for again stays on the device until the app is next opened there or signed out of.

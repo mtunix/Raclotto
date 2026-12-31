@@ -239,6 +239,25 @@ describe("a round whose answer got lost", () => {
     fake.on("POST", "/pans/round", tableRound);
   };
 
+  it("is still known in a new tab, but not to whoever signs in next", async () => {
+    const { unmount } = await openRound();
+    await lose();
+    unmount();
+    sessionStorage.clear();
+    const again = await openRound();
+    await lose();
+    again.unmount();
+    useAuthStore.getState().logout();
+    useAuthStore.setState({ user: host });
+    await openRound();
+    fireEvent.click(rollButton());
+
+    expect(await screen.findByText("round.rolled")).toBeInTheDocument();
+    const [first, second, third] = roundsAsked();
+    expect(second.round_id).toBe(first.round_id);
+    expect(third.round_id).not.toBe(first.round_id);
+  });
+
   it("doesn't pass for another selection: says who got pans, and rolls that one on the next tap", async () => {
     fake.on("GET", "/pans/round", { rolled: true, user_ids: [1, 2] });
     const { unmount } = await openRound();
