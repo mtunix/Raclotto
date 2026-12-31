@@ -171,11 +171,11 @@ _Avoid_: intolerance (that is the user's side, see Diet)
 
 **Checked**:
 Someone said of every allergen whether the ingredient contains it or may contain it; anyone signed in may. Whoever
-adds an ingredient in the form does, and so does whoever gives it another name or allergen there, or goes through the
-review. What comes from the starter list, a list of names or a file is unchecked. A check names the version of the
-label it is based on (`label_version`) and fails if that has changed. Another name or allergen from elsewhere takes it
-back, a refill doesn't. It says what somebody entered, not that the ingredient suits anyone. Only whoever avoids an
-allergen hears of checks, and whoever rolls a round for them.
+adds an ingredient in the form does, and so does whoever changes one of its allergens there, or goes through the
+review. Another name given in the form keeps a check and makes none. What comes from the starter list, a list of names
+or a file is unchecked. A check names the version of the label it is based on (`label_version`) and fails if that has
+changed. Another name or allergen from elsewhere takes it back, a refill doesn't. It says what somebody entered, not
+that the ingredient suits anyone. Only whoever avoids an allergen hears of checks, and whoever rolls a round for them.
 Code: `allergens_checked`, `settle_check`, `settle_import`, `changesOf` (`ingredientDraft.ts`), `useAllergenReview`,
 `useAvoidsAllergen`. UI: "Not checked for allergens", "Check for allergens".
 _Avoid_: safe, free of, verified

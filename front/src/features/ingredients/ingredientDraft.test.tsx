@@ -99,19 +99,22 @@ describe("changesOf", () => {
     expect(changesOf({ ...draft, traits: ["cheese", "dough"] }, tagged)).toEqual({ traits: ["cheese", "dough"] });
   });
 
-  it.each([true, false])("sends another name or allergen as a check of the version in the form (checked before: %s)", (checked) => {
+  it.each([true, false])("sends another allergen as a check of the version in the form (checked before: %s)", (checked) => {
     const before = { ...cheese, allergens_checked: checked };
     const check = { allergens_checked: true, label_version: before.label_version };
 
-    expect(changesOf({ ...draft, name: "Mayo" }, before)).toEqual({ name: "Mayo", ...check });
     expect(changesOf({ ...draft, allergens: { ...draft.allergens, egg: true } }, before)).toEqual({ egg: true, ...check });
     expect(changesOf({ ...draft, allergens: { ...draft.allergens, nuts: false } }, before)).toEqual({ nuts: false, ...check });
   });
 
-  it("never checks what nobody has checked for a change beside the label, or a blank in the name", () => {
+  it("keeps a check that was there under another name", () => {
+    expect(changesOf({ ...draft, name: "Mayo" }, cheese)).toEqual({ name: "Mayo", allergens_checked: true, label_version: cheese.label_version });
+  });
+
+  it("never checks what nobody has checked for a change beside its allergens, another name included", () => {
     const unchecked = { ...cheese, allergens_checked: false };
 
-    for (const change of [{ spicy: 2 }, { sweet: true }, { wildcard: true }, { category: "fish" as const }, { type: IngredientType.FILL }, { traits: ["cheese" as const] }, { name: `${cheese.name} ` }]) {
+    for (const change of [{ spicy: 2 }, { sweet: true }, { wildcard: true }, { category: "fish" as const }, { type: IngredientType.FILL }, { traits: ["cheese" as const] }, { name: `${cheese.name} ` }, { name: "Mayo" }]) {
       expect(changesOf({ ...draft, ...change }, unchecked)).not.toHaveProperty("allergens_checked");
     }
   });
@@ -218,6 +221,16 @@ describe("useIngredientDraft", () => {
       rerender({ open: true, ingredient: { ...now, allergens_checked: true }, type: IngredientType.FILL });
       expect(result.current.changes).toEqual({});
     }
+  });
+
+  it("doesn't check what lost its check meanwhile for another name", () => {
+    const checked = { ...pork, allergens_checked: true };
+    const { result, rerender } = render({ open: true, ingredient: checked, type: IngredientType.FILL });
+    act(() => result.current.change({ name: "Bacon" }));
+
+    rerender({ open: true, ingredient: { ...pork, nuts: true, label_version: "theirs" }, type: IngredientType.FILL });
+
+    expect(result.current.changes).toEqual({ name: "Bacon" });
   });
 
   it("can't be saved in the moment someone else's label comes into view", () => {

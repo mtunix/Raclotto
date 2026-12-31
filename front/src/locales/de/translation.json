@@ -76,6 +76,7 @@
     "deletePreparationType": "Zubereitungsart löschen",
     "unchecked": "Nicht auf Allergene geprüft",
     "allergensCount": "Was du hier antippst, zählt, und was du nicht antippst, auch: Wer ein Allergen meidet, verlässt sich darauf.",
+    "uncheckedInForm": "Diese Zutat hat noch niemand auf Allergene geprüft: Ändere hier ein Allergen, das nicht stimmt, oder bestätige alle in der Zutatenliste mit „$t(ingredient.reviewTitle)“.",
     "review_one": "{{count}} Zutat auf Allergene prüfen",
     "review_other": "{{count}} Zutaten auf Allergene prüfen",
     "reviewTitle": "Auf Allergene prüfen",

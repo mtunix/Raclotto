@@ -76,6 +76,7 @@
     "deletePreparationType": "Delete preparation type",
     "unchecked": "Not checked for allergens",
     "allergensCount": "What you tap here counts, and so does what you don't: anyone who avoids an allergen relies on it.",
+    "uncheckedInForm": "Nobody has checked this ingredient for allergens yet: change an allergen here that is wrong, or confirm them all in the list of ingredients with “$t(ingredient.reviewTitle)”.",
     "review_one": "Check {{count}} ingredient for allergens",
     "review_other": "Check {{count}} ingredients for allergens",
     "reviewTitle": "Check for allergens",

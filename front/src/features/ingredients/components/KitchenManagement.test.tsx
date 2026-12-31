@@ -326,7 +326,7 @@ describe('ingredients and sauces', () => {
         fireEvent.click(buttonWith('common.save', dialog));
 
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-        expect(fake.last('PATCH', `/ingredients/${leek.id}`)?.body).toEqual({ name: 'Ramps', allergens_checked: true, label_version: leek.label_version });
+        expect(fake.last('PATCH', `/ingredients/${leek.id}`)?.body).toEqual({ name: 'Ramps' });
         await waitFor(() => expect(fetches('/ingredients')).toBe(2));
 
         fireEvent.click(within(itemOf(potato.name as string)).getByTitle('common.edit'));

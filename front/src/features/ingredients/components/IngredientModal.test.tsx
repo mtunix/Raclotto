@@ -1,8 +1,9 @@
 import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { create } from 'zustand';
+import { useAuthStore } from '../../../AuthSlice';
 import { IngredientType, type IngredientForUserDto } from '../../../api/generated/model';
-import { ingredient, ingredientsForUser, session } from '../../../lib/api/__fixtures__/backendResponses';
+import { ingredient, ingredientsForUser, me, session } from '../../../lib/api/__fixtures__/backendResponses';
 import { FakeTransport } from '../../../lib/api/fakeTransport';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderInSession } from '../../../testUtils';
@@ -50,6 +51,7 @@ beforeEach(() => {
     previous = setTransport(fake);
     onCancel.mockClear();
     onSuccess.mockClear();
+    useAuthStore.setState({ user: me });
     onSave.mockReset().mockResolvedValue(undefined);
 });
 
@@ -293,6 +295,21 @@ describe('editing', () => {
         expect(within(dialog()).getByRole('checkbox', { name: 'ingredient.sweet' })).toBeInTheDocument();
     });
 
+    it('tells whoever avoids an allergen that nobody has checked it, and nobody else', () => {
+        const hint = () => within(dialog()).queryByText('ingredient.uncheckedInForm');
+        renderEdit(aioli);
+        expect(hint()).not.toBeInTheDocument();
+
+        act(() => useAuthStore.setState({ user: { ...me, nuts: false } }));
+        expect(hint()).toBeInTheDocument();
+
+        show({ ingredient: { ...aioli, allergens_checked: true } });
+        expect(hint()).not.toBeInTheDocument();
+        // The review, where the hint leads, offers only what is there.
+        show({ ingredient: { ...aioli, available: false } });
+        expect(hint()).not.toBeInTheDocument();
+    });
+
     it('checks nothing when only the spiciness of an unchecked ingredient changes', async () => {
         renderEdit({ ...aioli, spicy: 0 });
 
@@ -348,7 +365,7 @@ describe('editing', () => {
         typeName('Mayo');
         press('common.save');
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo', ...checkOf(aioli) });
+        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo' });
     });
 
     it('starts from the other ingredient when closed and opened on it', async () => {
@@ -361,7 +378,7 @@ describe('editing', () => {
         typeName('Mayo');
         press('common.save');
         await waitFor(() => expect(onSave).toHaveBeenCalled());
-        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo', ...checkOf(aioli) });
+        expect(onSave).toHaveBeenCalledWith(aioli, { name: 'Mayo' });
     });
 
     it('opens empty for adding after an edit', async () => {
