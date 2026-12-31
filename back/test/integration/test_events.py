@@ -14,6 +14,7 @@ from back.src.interactor.event_evaluators.twin_pan_evaluator import TwinPanEvalu
 from back.src.interactor.events import SHARED_EVENT_TYPES, Events, NotSharedError, default_evaluators
 from back.src.interactor.facts import Fact, PanRolled, SessionClosed
 from back.src.interactor.ingredient_catalog import IngredientCatalog
+from back.src.interactor.left_out import LeftOut
 from back.src.interactor.pans import Pans
 from back.src.interactor.parties import Parties
 from back.test.support import AppTest, trade_data
@@ -380,6 +381,12 @@ class StandingTradeTest(AppTest):
         db.session.commit()
 
         self.assertEqual(self.announced(), [])
+
+    def test_it_stands_when_one_of_them_leaves_out_what_they_were_to_get(self):
+        LeftOut(self.nora).add(self.leek)
+        db.session.commit()
+
+        self.assertEqual(self.announced(), [self.swap])
 
     def test_the_trades_of_a_long_evening_cost_no_more_statements(self):
         with self.recorded_statements() as one:

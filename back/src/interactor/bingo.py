@@ -117,7 +117,7 @@ class Bingo:
         running = session.bingo_game
         if (running.key if running is not None else None) != replaces:
             raise BingoError(BingoError.Kind.ALREADY_STARTED, "Another game has started meanwhile")
-        members = self._users.by_ids(self._users.get_users_in_session(session.id))
+        members = self._users.eaters(self._users.get_users_in_session(session.id))
         labels = _labels(session, {Diet.of(member) for member in members.values()})
         if len(labels) < LABELS:
             raise BingoError(

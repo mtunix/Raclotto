@@ -76,6 +76,7 @@ class ApiErrorCode(StrEnum):
     ingredient_changed = "api_error_code.ingredient_changed"
     duplicate_ingredient = "api_error_code.duplicate_ingredient"
     allergens_unchecked = "api_error_code.allergens_unchecked"
+    all_left_out = "api_error_code.all_left_out"
     not_tolerated = "api_error_code.not_tolerated"
     nobody_served = "api_error_code.nobody_served"
     round_unchecked = "api_error_code.round_unchecked"

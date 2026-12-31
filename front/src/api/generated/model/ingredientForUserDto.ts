@@ -8,7 +8,7 @@ import type { IngredientTrait } from './ingredientTrait';
 import type { IngredientType } from './ingredientType';
 
 /**
- * An ingredient and whether the signed-in user's diet allows it.
+ * An ingredient and whether the signed-in user's diet allows it. Only ever for that user.
  */
 export interface IngredientForUserDto {
   allergens_checked: boolean;
@@ -23,6 +23,7 @@ export interface IngredientForUserDto {
   id: number;
   label_version: string;
   lactose: boolean;
+  left_out: boolean;
   meat: boolean;
   name: string | null;
   nuts: boolean;

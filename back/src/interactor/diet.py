@@ -4,6 +4,7 @@
     diet.allows(ingredient), diet.ingredient_filter()          # in Python, in SQL
     diet.awaits_check(ingredient), diet.awaits_check_filter()  # only the missing check stands in the way
     diet.tolerates(ingredient)                                 # the allergens alone, which nothing overrides
+    diet.leaves_out(ingredient)                                # the user's own taste, which is no allergy
 
 Two different vocabularies meet here:
 
@@ -15,6 +16,10 @@ Two different vocabularies meet here:
   nothing until ``allergens_checked``: someone read the label for all of them.
   So whoever avoids an allergen gets only checked ingredients (ADR 0014).
 
+Besides, a user may leave out single ingredients they don't like (ADR 0027). That only ever takes an ingredient
+away: ``allows`` and ``awaits_check`` say no to it, whatever else they would say. What is about allergens,
+``tolerates``, ``contains_avoided`` and ``avoided_among``, never looks at it.
+
 Every place that needs to know whether an ingredient fits a user asks this
 module; the Python and the SQL version of each question encode the same rule
 (``test_diet_sql.py`` compares them). ``settle_check`` and ``settle_import``
@@ -22,7 +27,7 @@ say what a change to an ingredient does to its check.
 """
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import Enum
 from functools import cached_property
@@ -66,11 +71,14 @@ class Diet:
     nuts: bool = True
     egg: bool = True
     shellfish: bool = True
+    # Ids of ingredients the user doesn't like, whatever is in them.
+    left_out: frozenset[int] = frozenset()
 
     @classmethod
-    def of(cls, user: object) -> Diet:
-        """The normalized diet stored on a user (or any object with the same flags)."""
-        return cls(**{f.name: bool(getattr(user, f.name)) for f in fields(cls)}).normalized()
+    def of(cls, user: Any) -> Diet:
+        """The normalized diet stored on a user. For many of them, get them by ``UserRepository.eaters``."""
+        flags = {flag: bool(getattr(user, flag)) for flag in CATEGORIES + SUBSTANCES}
+        return cls(**flags, left_out=frozenset(row.ingredient_id for row in user.left_out)).normalized()
 
     def normalized(self) -> Diet:
         """Apply the hierarchy: meat ⇒ vegetarian ⇒ vegan; an empty diet becomes vegetarian."""
@@ -80,12 +88,25 @@ class Diet:
         return replace(self, vegetarian=vegetarian, vegan=True)
 
     def apply_to(self, user: object) -> None:
-        """Write this diet (normalized) onto a user."""
-        for f in fields(self):
-            setattr(user, f.name, getattr(self.normalized(), f.name))
+        """Write this diet (normalized) onto a user, but for what is left out (``LeftOut``)."""
+        diet = self.normalized()
+        for flag in CATEGORIES + SUBSTANCES:
+            setattr(user, flag, getattr(diet, flag))
+
+    def whatever_the_taste(self) -> Diet:
+        """The same diet with nothing left out."""
+        return replace(self, left_out=frozenset())
 
     def allows(self, ingredient: Any) -> bool:
-        return self._has_none_of(self._refused_categories, ingredient) and self.tolerates(ingredient)
+        return (
+            not self.leaves_out(ingredient)
+            and self._has_none_of(self._refused_categories, ingredient)
+            and self.tolerates(ingredient)
+        )
+
+    def leaves_out(self, ingredient: Any) -> bool:
+        """Whether the user doesn't like it. Says nothing about whether the rest of the diet would allow it."""
+        return ingredient.id in self.left_out
 
     def tolerates(self, ingredient: Any) -> bool:
         """Whether the allergens allow it, whatever the category; an unchecked one only suits who avoids none."""
@@ -112,6 +133,7 @@ class Diet:
         """Whether a check that finds nothing more would make ``allows`` true."""
         return (
             bool(self._avoided)
+            and not self.leaves_out(ingredient)
             and not ingredient.allergens_checked
             and self._has_none_of(self._refused_categories + self._avoided, ingredient)
         )
@@ -147,7 +169,8 @@ class Diet:
     def _nothing_refused(self) -> list[ColumnElement[bool]]:
         from back.src.entity.ingredient import Ingredient
 
-        return [not_(getattr(Ingredient, flag)) for flag in self._refused_categories + self._avoided]
+        refused = [not_(getattr(Ingredient, flag)) for flag in self._refused_categories + self._avoided]
+        return [*refused, Ingredient.id.not_in(sorted(self.left_out))] if self.left_out else refused
 
 
 def settle_check(

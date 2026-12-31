@@ -99,9 +99,9 @@ Code: `available`, `deleteIngredient`, `refillIngredient`. UI: "Unavailable", "M
 "Make available again".
 
 **Drawable**:
-An ingredient a roll may draw: available and named. For a user, also one their diet allows. The
-counts a roll view shows, the ingredient of the hour and the "eat every …" achievements use the
-same pool.
+An ingredient a roll may draw: available and named. For a user, also one their diet allows
+and they haven't left out. The counts a roll view shows, the ingredient of the hour and the "eat
+every …" achievements use the same pool.
 Code: `Drawable` (`of_type`, `counts`).
 
 **Ingredient type**:
@@ -168,6 +168,13 @@ empty diet counts as vegetarian. On a user the allergen flags mean "tolerates".
 An ingredient fits when none of its category or allergen flags is one the diet lacks and, for
 whoever avoids an allergen, when it is checked.
 Code: `Diet` (`allows`, `ingredient_filter`, `tolerates`, `awaits_check`), the same flags on `User`. UI: "All OK to Snack".
+
+**Left out**:
+A single ingredient a user doesn't like and so never draws, in the one session it belongs to. Taste, not allergy: it
+only ever takes an ingredient away, and what is about allergens never looks at it. A hand-picked pan may still have
+it. Only the user themself is ever told.
+Code: `LeftOut`, `LeftOutIngredient`, `Diet.left_out`, `IngredientForUserDto.left_out`. UI: "Not for me".
+_Avoid_: excluded, disliked, intolerance (see Diet)
 
 ## Pans and rolls
 
@@ -389,7 +396,7 @@ What a pan swap and a sauce roulette announce: two people hand each other food. 
 in the other's pan, also when only sauces change hands, for whoever avoids an allergen from a package whose label
 hasn't changed since the pan was rolled. A pan is traded only once, by either event, and not at all if it is from
 before its author last deleted a pan in the session: that one may still be on their plate. Phones announce it for 10 minutes, and only while all of this still holds and
-both pans are their authors' newest. Nobody is told why a trade didn't happen or is over. The stored pans stay as
+both pans are their authors' newest; what one of them leaves out only afterwards doesn't end it. Nobody is told why a trade didn't happen or is over. The stored pans stay as
 rolled.
 Code: `trade_between`, `standing`, `ends_at`, `useCurrentEvents`, `Diet.allows_from`.
 

@@ -84,6 +84,7 @@ class RevalidationTest(AppTest):
             ("a rating", STATS, ok("POST", "/ratings", self.ana, {"pan_id": self.pan.id, "rating": 4})),
             ("a user renamed elsewhere", STATS, ok("PATCH", "/auth/me", self.ben, {"name": "benno"})),
             ("own diet", HOUR, ok("PATCH", "/auth/me", self.ana, {"vegetarian": False, "vegan": True})),
+            ("a left out ingredient", HOUR, ok("PUT", f"/ingredients/{self.fill.id}/left-out", self.ana)),
             (
                 "a linked session",
                 "/stats?party_id=1",

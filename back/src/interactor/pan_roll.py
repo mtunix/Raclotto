@@ -58,7 +58,7 @@ class RollOptions:
     * ``num_fill`` / ``num_sauce``: classic roll with fixed counts
     * ``total_columns``: bandit roll, the fill/sauce split is random
     * ``ingredient_ids``: a hand-picked pan, every one drawable; of the diet only the allergens
-      apply, and it earns no XP
+      apply, not even what the user leaves out, and it earns no XP
     """
 
     num_fill: int | None = None
@@ -90,6 +90,8 @@ class RollError(Exception):
         PREPARATION_TYPE_NOT_IN_SESSION = "preparation_type_not_in_session"
         NO_INGREDIENTS = "no_ingredients"
         NOTHING_CHECKED = "nothing_checked"
+        # Only what the roller leaves out would suit them.
+        ALL_LEFT_OUT = "all_left_out"
         INGREDIENT_NOT_DRAWABLE = "ingredient_not_drawable"
         NOT_TOLERATED = "not_tolerated"
         INVALID_OPTIONS = "invalid_options"
@@ -247,7 +249,7 @@ class PanRoll:
             if options.total_columns < 1:
                 raise RollError(RollError.Kind.INVALID_OPTIONS, "total_columns must be at least 1")
             if not fills and not sauces:
-                self._refuse_if_unchecked(pool, diet, set(IngredientType))
+                self._refuse_if_they_can_help_it(pool, diet, set(IngredientType))
                 raise RollError(
                     RollError.Kind.NO_INGREDIENTS,
                     "No available ingredients found for this session",
@@ -259,7 +261,7 @@ class PanRoll:
             num_fill, num_sauce = min(asked_fill, len(fills)), min(asked_sauce, len(sauces))
             if num_fill == 0 and num_sauce == 0:
                 asked = {IngredientType.FILL: asked_fill, IngredientType.SAUCE: asked_sauce}
-                self._refuse_if_unchecked(pool, diet, {kind for kind, count in asked.items() if count > 0})
+                self._refuse_if_they_can_help_it(pool, diet, {kind for kind, count in asked.items() if count > 0})
 
         if num_fill == 0 and num_sauce == 0:
             raise RollError(
@@ -288,8 +290,8 @@ class PanRoll:
         return lambda ingredient: weights.get(ingredient.id, 1.0)
 
     @staticmethod
-    def _refuse_if_unchecked(pool: Drawable, diet: Diet, asked: Collection[IngredientType]) -> None:
-        """With nothing to draw for ``diet``, say so if checking what was asked for would help."""
+    def _refuse_if_they_can_help_it(pool: Drawable, diet: Diet, asked: Collection[IngredientType]) -> None:
+        """With nothing to draw for ``diet``, say so if checking what was asked for or leaving out less would help."""
         unchecked = sum(counts.unchecked for kind, counts in pool.counts(diet).items() if kind in asked)
         if unchecked > 0:
             raise RollError(
@@ -297,6 +299,10 @@ class PanRoll:
                 f"{unchecked} ingredients still have to be checked for allergens",
                 unchecked=unchecked,
             )
+        if diet.left_out:
+            with_all = pool.counts(diet.whatever_the_taste())
+            if any(counts.allowed or counts.unchecked for kind, counts in with_all.items() if kind in asked):
+                raise RollError(RollError.Kind.ALL_LEFT_OUT, "The roller leaves out everything that would suit them")
 
     @staticmethod
     def _picked(session: RaclottoSession, ids: Sequence[int], diet: Diet) -> list[Ingredient]:
