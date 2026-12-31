@@ -14,13 +14,16 @@ for (const width of [320, 390]) {
         { name: long("Potato"), type: 1 },
         { name: long("Leek"), type: 1 },
         { name: long("Aioli"), type: 2 },
+        // With them enough for a bingo.
+        ...Array.from({ length: 21 }, (_, index) => ({ name: long(`Potato ${index}`), type: 1 as const })),
       ]);
       const backend = await api(page);
       const { id } = await backend.post<{ id: number }>("/preparation_type", { name: long("Smoked") }, { session_key: session.key });
       const roll = { num_fill: 2, num_sauce: 1, preparation_type_id: id };
       await backend.post("/pans/generate", roll, { session_key: session.key });
+      await backend.post("/bingo", { session_key: session.key, replaces: null });
 
-      const views = ["", "dashboard", "generate", "history", "add", "achievements", "settings", "profile"];
+      const views = ["", "dashboard", "generate", "history", "add", "bingo", "achievements", "settings", "profile"];
       for (const view of ["/", ...views.map((name) => `/${session.id}/${name}`)]) {
         await page.goto(view);
         await page.waitForLoadState("networkidle");
