@@ -3,7 +3,7 @@ import { formatDate, formatNumber } from "../../../lib/language";
 import type { Drawing } from "../../../shared/ingredientArt/drawing";
 import { type Pictured, drawingOf } from "../../../shared/ingredientArt/drawingOf";
 import { cut, oval, pin, put, star, tape, tear } from "../../../shared/ingredientArt/shapes";
-import { BRICK, CHEESE, CREAM, KRAFT, SAGE } from "../../generation/bandit/art/papers";
+import { BRICK, CHEESE, CREAM, KRAFT, NIGHT, SAGE } from "../../generation/bandit/art/papers";
 import { filledPan } from "../../generation/stage/filledPan";
 import { FONTS, LOGO, WIDTH, fileName, shownName, writer, type ImageColors, type ImageLayout, type Measure, type Shape, type Translate } from "../imageKit";
 import { inOrder, isGolden, regularsOf } from "./chapters";
@@ -89,13 +89,13 @@ const note = (top: number): Drawing => [
     cut(star(244, top + 14, 7, 3.2, 5, 12), CHEESE, { lift: 1.4 }),
 ];
 
-/** A pan on a wheel of cheese, on a grid of 100. */
+/** A pan on a wheel of cheese, on a grid of 100; a golden one on dark paper, as gold on cheese doesn't show. */
 function wheel(lies: Pictured[], golden: boolean): Drawing {
     const hole = (x: number, y: number, r: number) => oval(50 + x, 48 + y, r, r * 0.88);
     return [
         cut(oval(50, 48, 49, 46), "#DE9F27", { lift: 1.6 }),
         cut(oval(49.5, 47, 46, 43), CHEESE, { lift: 0.5, holes: [hole(-34, -21, 4.5), hole(32, -24, 5.5), hole(-32, 20, 5), hole(34, 16, 3.5)].join("") }),
-        ...put(put(filledPan(lies, golden), -50, -50), 50, 50, 0.82, -8),
+        ...put(put([...(golden ? [cut("4,4! 95,1! 98,60! 2,63!", NIGHT, { lift: 1.6 })] : []), ...filledPan(lies, golden)], -50, -50), 50, 50, 0.82, -8),
     ];
 }
 

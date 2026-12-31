@@ -2,6 +2,7 @@ import type { PersonalRecapDto } from "../../../api/generated/model";
 import { personalRecap as recorded } from "../../../lib/api/__fixtures__/backendResponses";
 import de from "../../../locales/de/translation.json";
 import { melt } from "../../../palette";
+import { NIGHT } from "../../generation/bandit/art/papers";
 import type { Font, ImageLayout, Shape } from "../imageKit";
 import { layOutPersonal, personalImageContent } from "./personalImageLayout";
 
@@ -86,6 +87,10 @@ it("shows a golden pan as one, but only with its ingredients", () => {
     const golden: PersonalRecapDto = { ...recap, first_pan: { ...recap.first_pan!, highlights: ["golden_pan"] } };
     const plain: PersonalRecapDto = { ...recap, first_pan: { ...recap.first_pan!, highlights: [] } };
     expect(imageOf(golden, true)).not.toEqual(imageOf(plain, true));
+    // On the cheese itself nobody would see the gold.
+    const papers = (image: ImageLayout) => image.shapes.flatMap((shape) => (shape.kind === "paper" ? shape.drawing.map(({ fill }) => fill) : []));
+    expect(papers(imageOf(golden, true))).toContain(NIGHT);
+    expect(papers(imageOf(plain, true))).not.toContain(NIGHT);
     expect(imageOf(golden, false)).toEqual(imageOf(plain, false));
 });
 
