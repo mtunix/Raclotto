@@ -8,7 +8,8 @@ test("a TV shows a code, then the dashboard of who typed it, and a code again wh
   const tv = await browser.newPage({ storageState: { cookies: [], origins: [] } });
   await tv.goto("/tv");
   const code = tv.locator(".tv-code");
-  await expect(code).toHaveText(/^\w{3} \w{3}$/);
+  // A browser of its own has nothing cached yet.
+  await expect(code).toHaveText(/^\w{3} \w{3}$/, { timeout: 20_000 });
   const first = (await code.textContent()) ?? "";
 
   await page.goto(`/${session.id}/dashboard`);
