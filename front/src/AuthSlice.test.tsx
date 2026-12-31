@@ -221,6 +221,26 @@ describe("a user who couldn't be loaded", () => {
   });
 });
 
+it("isn't asked for again when somebody known couldn't be refreshed, which would take what they are editing", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    useAuthStore.getState().login(loginResult.token, loginResult.user);
+    fake.on("GET", "/auth/me", () => {
+      throw new Error("offline");
+    });
+    await useAuthStore.getState().fetchUser();
+    fake.on("GET", "/auth/me", { ...loginResult.user });
+
+    await vi.advanceTimersByTimeAsync(300_000);
+
+    expect(fake.requests.filter(({ path }) => path === "/auth/me")).toHaveLength(1);
+    expect(useAuthStore.getState().user).toBe(loginResult.user);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 describe("a token that is refused", () => {
   it("is taken out of the storage", () => {
     useAuthStore.getState().login(loginResult.token, loginResult.user);

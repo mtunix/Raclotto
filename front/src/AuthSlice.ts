@@ -114,7 +114,7 @@ let nextTry: ReturnType<typeof setTimeout> | undefined;
 /** Loads the user; when that fails, again after `pause`, and then after pauses twice as long. */
 async function loadUser(pause: number): Promise<void> {
   const { getState: get, setState: set } = useAuthStore;
-  const { token, isLoadingUser, user: before } = get();
+  const { token, isLoadingUser } = get();
   if (!token || isLoadingUser) {
     return;
   }
@@ -135,8 +135,8 @@ async function loadUser(pause: number): Promise<void> {
   } catch (error) {
     console.error("Failed to fetch user data:", error);
     set({ isLoadingUser: false });
-    // Signed out, also by the transport on a 401, or known from another answer.
-    const stillWanted = () => get().token !== null && get().user === before;
+    // Not once signed out, also by the transport on a 401. Nor for somebody known: a form would lose what they are editing.
+    const stillWanted = () => get().token !== null && get().user === null;
     if (!stillWanted()) return;
     set({ userLoadFailed: true });
     nextTry = setTimeout(() => {
