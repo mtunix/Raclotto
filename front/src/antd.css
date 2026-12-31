@@ -37,9 +37,10 @@ body:has(.ant-modal-wrap:not([style*="display: none"])) .new-year:not(.new-year-
     --new-year-top: calc(100dvh - 72px - env(safe-area-inset-bottom));
 }
 
-/* On a phone it lies over the dialog there, whose last button can be scrolled out from under it. */
+/* On a phone it lies over the dialog there, whose last button can be scrolled out from under it. The room is the dialog's
+   own: antd moves one that isn't centered down by `top`, over any padding of the wrap. */
 @media (width <= 991px) {
-    body:has(.new-year:not(.new-year-big)) .ant-modal-wrap {
+    body:has(.new-year:not(.new-year-big)) .ant-modal {
         padding-bottom: calc(76px + env(safe-area-inset-bottom));
     }
 }
