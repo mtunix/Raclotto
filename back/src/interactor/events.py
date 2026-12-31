@@ -142,7 +142,7 @@ class Events:
         ready = {each: pause for each, pause in cooldowns.items() if quiet.get(each.event_type, pause) >= pause}
         announced: list[Event] = []
         for evaluator in ready:
-            if not evaluator.waits(evaluator.event_type in quiet):
+            if not evaluator.waits:
                 announced += self._ask(evaluator, fact, now)
         if not announced:
             for evaluator in self._drawn(ready, quiet):
@@ -170,7 +170,7 @@ class Events:
 
     def _drawn(self, ready: Mapping[EventEvaluator, timedelta], quiet: Mapping[str, timedelta]) -> list[EventEvaluator]:
         """Those that may surprise the table now, the first that can does: the one the lot fell on."""
-        waiting = [evaluator for evaluator in ready if evaluator.waits(evaluator.event_type in quiet)]
+        waiting = [evaluator for evaluator in ready if evaluator.waits]
         last = min(quiet, key=quiet.__getitem__, default=None)
         if last is not None:
             # Likelier the longer it has been quiet, and certain after twice the pause.

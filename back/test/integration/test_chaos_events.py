@@ -472,12 +472,10 @@ class SauceRouletteTest(ChaosTest):
         self.make_pan(cleo, self.session, [self.salsa])
 
         class SwapAtOnce(PanSwapEvaluator):
-            def waits(self, fired_before: bool) -> bool:
-                return False
+            waits = False
 
         class RouletteAtOnce(SauceRouletteEvaluator):
-            def waits(self, fired_before: bool) -> bool:
-                return False
+            waits = False
 
         for order in ([SwapAtOnce(), RouletteAtOnce()], [RouletteAtOnce(), SwapAtOnce()]):
             with self.subTest(order[0].event_type):

@@ -1,6 +1,6 @@
 # Give surprises a rhythm
 
-- Status: accepted
+- Status: accepted; the wait for the next ingredient of the hour superseded by [0037](0037-change-the-ingredient-of-the-hour-on-the-hour.md)
 - Date: 2026-12-29
 
 ## Context

@@ -55,8 +55,7 @@ class Lively(Fires):
 class AtOnce(Fires):
     event_type = "at_once"
 
-    def waits(self, fired_before: bool) -> bool:
-        return False
+    waits = False
 
 
 class RhythmTest(AppTest):
@@ -153,6 +152,19 @@ class RhythmTest(AppTest):
                 events = Events(clock=lambda: self.now, rng=random.Random(seed))
 
                 self.assertEqual([self.roll(events), self.roll(events)], [["ingredient_of_the_hour"], []])
+                db.session.query(Event).delete()
+
+    def test_the_next_ingredient_of_the_hour_comes_once_its_hour_is_up_whatever_else_has_just_happened(self):
+        self.make_ingredient(self.session, "Leek")
+        for seed in range(5):
+            with self.subTest(seed):
+                self.happened("ingredient_of_the_hour", minutes_ago=59)
+                self.happened("golden_pan", minutes_ago=1)
+                events = Events(clock=lambda: self.now, rng=random.Random(seed))
+
+                before = self.roll(events)
+                self.now += timedelta(minutes=1)
+                self.assertEqual([before, self.roll(events), self.roll(events)], [[], ["ingredient_of_the_hour"], []])
                 db.session.query(Event).delete()
 
     def test_the_hour_the_clock_goes_back_is_no_hour_without_surprises(self):

@@ -419,7 +419,7 @@ Code: `ChanceEvaluator`.
 **Surprise**:
 Any event of a type an evaluator fires, unlike what another module announces (a round, a bingo, a label warning). After one the
 table has a pause of 8 minutes; then the next comes with one of the following rolls, likelier the longer it has been
-quiet, and the lot says of which type. Two don't wait for it: a session's first ingredient of the hour and a twin pan.
+quiet, and the lot says of which type. Two don't wait for it: the ingredient of the hour and a twin pan.
 Code: `Events.record`, `PAUSE`, `EventEvaluator.waits`, `weight`.
 
 **Golden pan**:
@@ -463,8 +463,8 @@ A shared event: two places of a party rolled pans with the same fills, matched b
 Code: `twin_pan`, `TwinPanEvaluator`.
 
 **Ingredient of the hour**:
-An event and what it picks: one available fill of the session, chosen by its first roll and again once
-its cooldown is over and the lot falls on it. In a party it is shared: one name drawable in every active place, each place announcing
+An event and what it picks: one available fill of the session, chosen by its first roll and again by the first
+once its cooldown is over. In a party it is shared: one name drawable in every active place, each place announcing
 its own ingredient of that name; with no fill common to all, the rolling session picks its own. A rolled (not hand-picked) pan with it earns bonus XP; users who opt in get it in every
 rolled pan their diet allows, in place of a drawn fill.
 Code: `ingredient_of_the_hour`, `IngredientOfTheHour`, `IngredientOfTheHourEvaluator`,

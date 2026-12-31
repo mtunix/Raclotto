@@ -30,8 +30,7 @@ class Always(EventEvaluator):
 class Broken(EventEvaluator):
     event_type = "broken"
 
-    def waits(self, fired_before: bool) -> bool:
-        return False
+    waits = False
 
     def evaluate(self, fact: Fact) -> Triggered | None:
         raise RuntimeError("boom")

@@ -27,6 +27,7 @@ class EventEvaluator(ABC):
 
     ``event_type`` names it in configs and stored events. ``cooldown`` is the least time a session
     waits before the event can fire again, unless the event's config sets ``frequency_minutes``.
+    One that ``waits`` comes by lot after the table's pause, any other with the first roll that brings it about.
     When a surprise is due, ``weight`` is its share in the lot of which one comes; asked by ``Events``,
     ``evaluate`` leaves it to the next with a None.
     An event shared across a party may announce itself in several of its sessions at once.
@@ -36,13 +37,7 @@ class EventEvaluator(ABC):
     reacts_to: ClassVar[tuple[type[Fact], ...]] = (PanRolled,)
     cooldown: ClassVar[timedelta] = timedelta(hours=1)
     weight: ClassVar[float] = 1
-
-    def waits(self, fired_before: bool) -> bool:
-        """Whether it comes by lot after the table's pause; else it comes with the first roll that brings it about.
-
-        ``fired_before`` says whether the session ever had one.
-        """
-        return True
+    waits: ClassVar[bool] = True
 
     @abstractmethod
     def evaluate(self, fact: Fact) -> Triggered | Sequence[Triggered] | None:
