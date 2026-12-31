@@ -699,6 +699,7 @@
     "showStory": "Als Geschichte zeigen",
     "play": "Weiterlaufen lassen",
     "pause": "Anhalten",
+    "card": "Karte {{number}} von {{of}}",
     "previous": "Zurück",
     "next": "Weiter",
     "close": "Zum Rückblick",

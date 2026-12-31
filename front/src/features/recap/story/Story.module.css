@@ -397,6 +397,17 @@
 .paperButton { height: 50px; padding: 0 16px; font-size: var(--rc-font-size-lg); }
 .main { background: var(--rc-color-cheese); rotate: -1.2deg; }
 
+/* Above the card, which would cover the scroller's own outline. */
+.scroller:focus-visible { outline: none; }
+
+.stage:has(> .scroller:focus-visible)::after {
+    position: absolute;
+    border: 3px solid currentcolor;
+    content: "";
+    inset: 0;
+    pointer-events: none;
+}
+
 .iconButton:focus-visible,
 .textButton:focus-visible,
 .paperButton:focus-visible { outline: 3px solid var(--rc-color-ink); outline-offset: 2px; }

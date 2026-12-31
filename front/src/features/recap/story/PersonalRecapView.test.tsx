@@ -346,6 +346,11 @@ it.each([
     expect(shown()).toBe(then);
 });
 
+it("names what the card is scrolled in, where the keyboard may stop", async () => {
+    await open();
+    expect(screen.getByRole("group", { name: "myRecap.card" })).toContainElement(card());
+});
+
 it("starts again from the last card", async () => {
     await open();
     for (let turn = 0; turn < 12; turn++) press("ArrowRight");

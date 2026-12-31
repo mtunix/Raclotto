@@ -699,6 +699,7 @@
     "showStory": "Show as a story",
     "play": "Keep going",
     "pause": "Pause",
+    "card": "Card {{number}} of {{of}}",
     "previous": "Back",
     "next": "Next",
     "close": "To the recap",

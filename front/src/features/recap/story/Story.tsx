@@ -62,7 +62,8 @@ export function Story({ recap, chapters, covered, cameBack, onShowAll, onImage, 
     return (
         <div className={styles.story} {...stage}>
             <div className={styles.stage} data-dark={DARK.has(chapter.kind) || undefined}>
-                <div ref={scrollerRef} className={styles.scroller}>
+                {/* Where the card is higher than its place, some browsers let the keyboard stop here to scroll it. */}
+                <div ref={scrollerRef} className={styles.scroller} role="group" aria-label={t("myRecap.card", { number: at + 1, of: chapters.length })}>
                     <div ref={sheetRef} className={styles.sheet}>
                         <div key={chapter.kind} className={styles.card} data-kind={chapter.kind} data-odd={at % 2 === 1 || undefined} style={sceneryFor(chapter)} aria-hidden>
                             <CardContent chapter={chapter} recap={recap} />
