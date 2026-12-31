@@ -871,7 +871,8 @@
       "round_already_rolled": "This round was rolled already. The pans are in the history.",
       "guest_known": "There is somebody without a phone of this name already.",
       "bingo_too_few_labels": "Bingo needs 24 different ingredients that somebody at the table can draw. Add a few more or refill what ran out.",
-      "bingo_already_started": "Somebody has just started a new bingo. It is running now."
+      "bingo_already_started": "Somebody has just started a new bingo. It is running now.",
+      "pairing_code_unknown": "This code isn't valid, or not any more. Enter the one that is on the screen now."
     }
   },
   "join": {

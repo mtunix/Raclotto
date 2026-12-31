@@ -38,13 +38,22 @@ class SessionDto(ResponseDto):
     # Null for sessions created without a signed-in creator.
     created_by_user_id: int | None
     # What the session's join link carries; anyone with it may join as a guest while the session is active.
-    # Null unless the viewer is a member of the session or an admin.
+    # Null unless the viewer is a member of the session, an admin or a display paired with it.
     join_code: str | None
     # The sessions it is followed together with, itself among them; null outside a party.
     party: PartyDto | None
 
     @classmethod
     def of(cls, session: RaclottoSession, viewer: User) -> SessionDto:
+        return cls._of(session, shows_join_code=Permissions(viewer).may_share_join_link(session))
+
+    @classmethod
+    def on_display(cls, session: RaclottoSession) -> SessionDto:
+        """As a paired display gets it, for everybody at the table to join."""
+        return cls._of(session, shows_join_code=True)
+
+    @classmethod
+    def _of(cls, session: RaclottoSession, shows_join_code: bool) -> SessionDto:
         return cls(
             id=session.id,
             key=session.key,
@@ -52,7 +61,7 @@ class SessionDto(ResponseDto):
             timestamp=session.timestamp,
             active=session.active,
             created_by_user_id=session.created_by_user_id,
-            join_code=session.join_code if Permissions(viewer).may_share_join_link(session) else None,
+            join_code=session.join_code if shows_join_code else None,
             party=PartyDto.of(session.party) if session.party is not None else None,
         )
 

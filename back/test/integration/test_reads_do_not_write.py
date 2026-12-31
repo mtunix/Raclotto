@@ -12,6 +12,7 @@ from back.src.entity.ingredient import IngredientType
 from back.src.entity.preparation_type import PreparationType
 from back.src.entity.profile_picture_history import ProfilePictureHistory
 from back.src.entity.rating import Rating
+from back.src.interactor.displays import Displays
 from back.src.interactor.pan_photos import PanPhotos
 from back.src.interactor.parties import Parties
 from back.test.integration.probe_api import ProbeApi
@@ -46,6 +47,11 @@ class EveryGetTest(AppTest):
         db.session.add(EventConfig(event_type="ingredient_of_the_hour", party=party, enabled=True))
         db.session.commit()
         invite = self.make_invite(self.ana)
+        display, token = Displays().open()
+        assert display.code is not None
+        Displays().pair(self.ana, s1, display.code)
+        db.session.commit()
+        self.as_display = {"Authorization": f"Bearer {token}"}
         [achievement, *_] = self.ok("/achievements")
         [level, *_] = self.ok("/levels")
         self.addresses = [
@@ -56,6 +62,8 @@ class EveryGetTest(AppTest):
             f"/auth/join/{s1.join_code}",
             "/auth/me",
             "/auth/me/frames",
+            "/displays?session_key=s1",
+            "/displays/me",
             "/bingo?session_key=s1",
             "/bingo/cards?session_key=s1",
             "/events?session_key=s1",
@@ -104,7 +112,9 @@ class EveryGetTest(AppTest):
     def ok(self, address: str):
         # As in production, nothing is loaded yet when a request starts.
         db.session.expire_all()
-        response = self.call("GET", address, self.ana)
+        # The one address where a display asks, about itself.
+        headers = self.as_display if address == "/displays/me" else self.bearer(self.ana)
+        response = self._open("GET", address, headers, None, None)
         self.assertEqual(response.status_code, 200, address)
         return response.json
 

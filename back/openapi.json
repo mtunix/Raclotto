@@ -292,6 +292,7 @@
           "api_error_code.guest_known",
           "api_error_code.bingo_too_few_labels",
           "api_error_code.bingo_already_started",
+          "api_error_code.pairing_code_unknown",
           "api_error_code.party_conflict",
           "api_error_code.frame_locked",
           "api_error_code.too_many_requests",
@@ -326,6 +327,7 @@
           "guest_known",
           "bingo_too_few_labels",
           "bingo_already_started",
+          "pairing_code_unknown",
           "party_conflict",
           "frame_locked",
           "too_many_requests",
@@ -1055,6 +1057,68 @@
           "name"
         ],
         "title": "CreateSessionBody",
+        "type": "object"
+      },
+      "DisplayDto": {
+        "description": "A paired screen, for whoever manages its session.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "paired_at": {
+            "format": "date-time",
+            "title": "Paired At",
+            "type": "string"
+          },
+          "paired_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserSummaryDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "paired_at",
+          "paired_by"
+        ],
+        "title": "DisplayDto",
+        "type": "object"
+      },
+      "DisplayStateDto": {
+        "description": "How a display stands: exactly one of the two is set.",
+        "properties": {
+          "paired": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairedSessionDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PairingCodeDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "waiting",
+          "paired"
+        ],
+        "title": "DisplayStateDto",
         "type": "object"
       },
       "EarlierRoundDto": {
@@ -2807,6 +2871,114 @@
           "pan_count"
         ],
         "title": "NamedIngredientUsageDto",
+        "type": "object"
+      },
+      "NewDisplayDto": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/PairingCodeDto"
+          }
+        },
+        "required": [
+          "token",
+          "waiting"
+        ],
+        "title": "NewDisplayDto",
+        "type": "object"
+      },
+      "OpenDisplayBody": {
+        "additionalProperties": false,
+        "properties": {
+          "replaces": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Replaces"
+          }
+        },
+        "title": "OpenDisplayBody",
+        "type": "object"
+      },
+      "PairDisplayBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "session_key": {
+            "minLength": 1,
+            "title": "Session Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_key",
+          "code"
+        ],
+        "title": "PairDisplayBody",
+        "type": "object"
+      },
+      "PairedSessionDto": {
+        "description": "The session a display shows, with its party and the join code: the screen stands at the table.",
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "de",
+                  "en"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "session": {
+            "$ref": "#/components/schemas/SessionDto"
+          }
+        },
+        "required": [
+          "session",
+          "language"
+        ],
+        "title": "PairedSessionDto",
+        "type": "object"
+      },
+      "PairingCodeDto": {
+        "description": "What a waiting screen shows, for whoever manages a session to type.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "PairingCodeDto",
         "type": "object"
       },
       "PanDto": {
@@ -4571,7 +4743,7 @@
         "type": "object"
       },
       "StatsDto": {
-        "description": "The dashboard of one session, a party or all time; the leaderboard is always all time's.",
+        "description": "The dashboard of one session, a party or all time.\n\nThe leaderboard is always all time's, and empty for a display.",
         "properties": {
           "counters": {
             "$ref": "#/components/schemas/StatsCountersDto"
@@ -6343,6 +6515,16 @@
             },
             "description": "Unauthorized"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -6359,7 +6541,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Get the session's bingo game with its winners and the signed-in user's card.",
+        "summary": "Get the session's bingo game with its winners and the signed-in user's card; a display gets no card.",
         "tags": [
           "bingo"
         ]
@@ -6603,6 +6785,327 @@
         "summary": "List everybody's card by name, for whoever runs the game; none without one.",
         "tags": [
           "bingo"
+        ]
+      }
+    },
+    "/displays": {
+      "get": {
+        "operationId": "listDisplays",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "session_key",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Session Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DisplayDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "List the screens paired with a session, the first one first, for whoever manages it.",
+        "tags": [
+          "displays"
+        ]
+      },
+      "post": {
+        "operationId": "openDisplay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenDisplayBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewDisplayDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "summary": "Make a display that waits to be paired: its token, told only now, and a code valid for five minutes.",
+        "tags": [
+          "displays"
+        ]
+      }
+    },
+    "/displays/me": {
+      "get": {
+        "operationId": "getDisplayState",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayStateDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Whether the asking display waits, with its code, or is paired, with its session; 401 once it is neither.",
+        "tags": [
+          "displays"
+        ]
+      }
+    },
+    "/displays/pair": {
+      "post": {
+        "operationId": "pairDisplay",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairDisplayBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayDto"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Show a session on the screen that has this code; too many wrong ones pause the user and the address.",
+        "tags": [
+          "displays"
+        ]
+      }
+    },
+    "/displays/{display_id}": {
+      "delete": {
+        "operationId": "unpairDisplay",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "display_id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Take a screen away from its session; it shows a new code.",
+        "tags": [
+          "displays"
         ]
       }
     },
@@ -6951,6 +7454,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
           },
           "404": {
             "content": {
@@ -11224,6 +11737,16 @@
               }
             },
             "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            },
+            "description": "Forbidden"
           }
         },
         "security": [

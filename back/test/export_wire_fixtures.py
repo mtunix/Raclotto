@@ -220,6 +220,14 @@ class _Recorder(AppTest):
         bingo_cards = self.ok(self.call("GET", "/bingo/cards", ana, query=bingo_query))
         bingo_event = self.ok(self.call("GET", "/events", ana, query=bingo_query))[0]
 
+        opened = self.ok(self.call("POST", "/displays", body={}))
+        as_display = {"Authorization": f"Bearer {opened['token']}"}
+        code = {**query, "code": opened["waiting"]["code"]}
+        waiting_display = self.ok(self._open("GET", "/displays/me", as_display, None, None))
+        self.ok(self.call("POST", "/displays/pair", ana, body=code))
+        paired_display = self.ok(self._open("GET", "/displays/me", as_display, None, None))
+        displays = self.ok(self.call("GET", "/displays", ana, query=query))
+
         assert roll["reward"]["leveled_up"] and roll["events"] and roll["achievements"], roll
         assert clone["reward"]["xp_gained"] == 0 and not clone["reward"]["leveled_up"], clone
         assert {a["unlocked"] for a in achievements} == {True, False}, achievements
@@ -303,6 +311,10 @@ class _Recorder(AppTest):
             "bingoCards": ("NamedBingoCardDto[]", bingo_cards),
             "bingoEvent": ("EventDto", bingo_event),
             "grantedAdmin": ("UserAccountDto", granted),
+            "newDisplay": ("NewDisplayDto", opened),
+            "waitingDisplay": ("DisplayStateDto", waiting_display),
+            "pairedDisplay": ("DisplayStateDto", paired_display),
+            "displays": ("DisplayDto[]", displays),
         }
 
 

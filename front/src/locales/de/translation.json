@@ -871,7 +871,8 @@
       "round_already_rolled": "Diese Runde war schon gezogen. Die Pfannen stehen im Verlauf.",
       "guest_known": "Es gibt schon jemanden ohne Handy mit diesem Namen.",
       "bingo_too_few_labels": "Für ein Bingo braucht es 24 verschiedene Zutaten, die am Tisch jemand ziehen kann. Trag noch ein paar ein oder füll auf, was leer ist.",
-      "bingo_already_started": "Gerade hat schon jemand ein neues Bingo gestartet. Es läuft jetzt."
+      "bingo_already_started": "Gerade hat schon jemand ein neues Bingo gestartet. Es läuft jetzt.",
+      "pairing_code_unknown": "Dieser Code gilt nicht oder nicht mehr. Gib den ein, der jetzt auf dem Bildschirm steht."
     }
   },
   "join": {

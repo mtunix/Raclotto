@@ -1,6 +1,6 @@
 from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
 from back.src.api.guard import guarded, permissions
-from back.src.auth.middleware import get_current_user, require_auth
+from back.src.auth.middleware import get_current_display, get_current_user, require_auth, require_auth_or_display
 from back.src.dto.bingo import BingoDto, BingoGameDto, NamedBingoCardDto, StartBingoBody, TakeBingoCardBody
 from back.src.dto.session import SessionKeyQuery
 from back.src.entity.raclotto_session import RaclottoSession
@@ -32,14 +32,15 @@ class BingoApi(BaseApi):
         query=SessionKeyQuery,
         response=BingoDto,
         operation_id="getBingo",
-        errors=(404,),
+        errors=(403, 404),
         revalidated=True,
     )
-    @require_auth
+    @require_auth_or_display
     def get_bingo(self, query: SessionKeyQuery) -> BingoDto:
-        """Get the session's bingo game with its winners and the signed-in user's card."""
+        """Get the session's bingo game with its winners and the signed-in user's card; a display gets no card."""
         game = self._session(query.session_key).bingo_game
-        return BingoDto(game=BingoGameDto.of(game, get_current_user()) if game is not None else None)
+        viewer = get_current_user() if get_current_display() is None else None
+        return BingoDto(game=BingoGameDto.of(game, viewer) if game is not None else None)
 
     @BaseApi.endpoint(
         "",

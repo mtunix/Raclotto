@@ -3,6 +3,7 @@
     Permissions(user).manage_session(session)   # rename, close, reactivate, delete, unlink from its party
     Permissions(user).roll_round(session)       # roll a pan for each member they tick
     Permissions(user).run_bingo(session)        # start a bingo game, see and print everybody's card
+    Permissions(user).manage_displays(session)  # pair a screen, see and unpair the paired ones
     Permissions(user).seat_guest(session)       # add somebody without a phone
     Permissions(user).may_change_guest(guest)   # state the diet of one of them anew
     Permissions(user).link_sessions(session, other)
@@ -30,6 +31,7 @@ a guest, so only its members (its creator joins as they create it) and admins se
 revokes admin for anyone but themselves, so whoever revokes stays an admin and the last admin can't be lost. A
 guest may not invite anyone or generate pictures until they claim their account. Everything else, rolling,
 rating and a session's ingredients and preparation types, is open to every signed-in user.
+Whoever manages a session pairs the screens that show its dashboard, too (ADR 0026).
 Each check raises ``Forbidden``; the ``may_*`` twins answer without raising.
 """
 
@@ -59,6 +61,9 @@ class Permissions:
         return self.may_manage_session(session)
 
     def may_run_bingo(self, session: RaclottoSession) -> bool:
+        return self.may_manage_session(session)
+
+    def may_manage_displays(self, session: RaclottoSession) -> bool:
         return self.may_manage_session(session)
 
     def may_change_guest(self, guest: User) -> bool:
@@ -115,6 +120,10 @@ class Permissions:
     def run_bingo(self, session: RaclottoSession) -> None:
         if not self.may_run_bingo(session):
             raise Forbidden("Only the session's creator or an admin may run its bingo game")
+
+    def manage_displays(self, session: RaclottoSession) -> None:
+        if not self.may_manage_displays(session):
+            raise Forbidden("Only the session's creator or an admin may pair its screens")
 
     def link_sessions(self, session: RaclottoSession, other: RaclottoSession) -> None:
         if not self.may_link_sessions(session, other):

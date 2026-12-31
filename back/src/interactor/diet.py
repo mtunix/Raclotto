@@ -72,6 +72,11 @@ class Diet:
         """The normalized diet stored on a user (or any object with the same flags)."""
         return cls(**{f.name: bool(getattr(user, f.name)) for f in fields(cls)}).normalized()
 
+    @classmethod
+    def of_nobody(cls) -> Diet:
+        """It refuses nothing: for an answer that is about no one, and must not look like somebody's."""
+        return cls(meat=True, fish=True)
+
     def normalized(self) -> Diet:
         """Apply the hierarchy: meat ⇒ vegetarian ⇒ vegan; an empty diet becomes vegetarian."""
         vegetarian = self.meat or self.vegetarian or not self.vegan
