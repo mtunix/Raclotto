@@ -36,6 +36,9 @@
     display: flex;
     align-items: center;
     min-height: var(--ant-control-height-lg);
+
+    /* Between rows whose text takes several lines. */
+    padding-block: 4px;
 }
 
 .starter-row-content {
