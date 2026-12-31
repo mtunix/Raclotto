@@ -40,5 +40,5 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0031](0031-suggest-the-likely-allergens-in-the-starter-list.md) | Suggest the likely allergens in the starter list | accepted; who is told that they arrive unchecked narrowed by 0034 | 2026-12-31 |
 | [0032](0032-count-failed-logins-by-the-name-they-mean.md) | Count failed logins by the name they mean | accepted | 2026-12-31 |
 | [0033](0033-rebuild-the-database-after-cleaning-pictures.md) | Rebuild the database after cleaning pictures | accepted | 2026-12-31 |
-| [0035](0035-let-a-bingo-game-choose-its-size.md) | Let a bingo game choose its size | accepted | 2026-12-31 |
 | [0034](0034-take-what-the-form-says-for-a-check.md) | Take what the form says for a check | accepted; ingredients nobody has checked by now still open | 2026-12-31 |
+| [0035](0035-let-a-bingo-game-choose-its-size.md) | Let a bingo game choose its size | accepted | 2026-12-31 |
