@@ -92,6 +92,13 @@ reimported (listed ones updated, new ones created, unlisted ones made unavailabl
 an ingredient or takes an allergen away from one.
 Code: `IngredientCatalog`, `IngredientExportDto`. Changes report `IngredientAdded` or `CatalogChanged`.
 
+**Starter list**:
+The usual things on a raclette table, built into the app, to tick when filling a catalog. A starter is a
+suggestion: once added it is an ordinary, unchecked ingredient. It names only the allergens such a thing
+obviously contains; that it names none says nothing.
+Code: `STARTERS` (`starterList.ts`), its names under `starter.*` in the translations. UI: "Suggestions".
+_Avoid_: preset, template, default ingredients
+
 **Available**:
 Whether rolls may draw an ingredient. Deleting an ingredient makes it unavailable; it stays in the
 catalog and in its pans. Refilling makes it available again, unchecked.

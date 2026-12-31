@@ -1,0 +1,66 @@
+/**
+ * A pasted or typed list of names, one per line, and what of it goes into the kitchen.
+ *
+ *     const list = readNameList(text, ingredients)          // what each line is, with what speaks against adding it
+ *     const chosen = list.filter((line) => isChosen(line, choices))
+ *     ingredientsNamed(chosen, type, category)              // what the import takes; it says nothing about allergens
+ *
+ * A name the kitchen already has or the list repeats is left out unless the user chooses it; one that is too long can't
+ * be chosen, since the backend would refuse the whole list.
+ */
+import type { ImportedIngredient, IngredientType } from "../../api/generated/model";
+import type { Category } from "../../model/diet";
+import { MAX_NAME_LENGTH } from "../../model/limits";
+import { namesake, sameName } from "../../model/names";
+import { categoryFlags } from "./ingredientDraft";
+
+/** Most names one list may have: more is hardly a kitchen, and nobody would read through it. */
+export const MAX_LISTED = 200;
+
+export type NameProblem = "there" | "unavailable" | "repeated" | "tooLong";
+
+export interface ListedName {
+  /** Stays with the name while lines around it change. */
+  key: string;
+  name: string;
+  problem: NameProblem | null;
+}
+
+/** What the user ticked or unticked, by the names' keys. */
+export type Choices = ReadonlyMap<string, boolean>;
+
+// "- Mais", "• Mais", "[x] Mais", "3. Mais" and "3) Mais", but neither "3 Käse" nor "1.5 % Milch".
+const MARKERS = /^(?:(?:[-*+•‣▪●◦·–—]|\[[ xX]?\]|\d{1,3}[.)](?=\s|\p{L}|$))\s*)+/u;
+const TRAILING = /[\s,;]+$/;
+
+/** The names of a text with one per line, without bullets, numbers and commas around them. */
+export function namesIn(text: string): string[] {
+  return text
+    .split(/\r\n|[\r\n\u2028\u2029]/)
+    .map((line) => line.trim().replace(MARKERS, "").replace(TRAILING, "").replace(/\s+/g, " ").normalize("NFC"))
+    .filter((name) => sameName(name) !== null);
+}
+
+export function readNameList(text: string, kitchen: readonly { name: string | null; available: boolean }[]): ListedName[] {
+  const listed = new Map<string, number>();
+  return namesIn(text).map((name) => {
+    const same = sameName(name) ?? "";
+    const before = listed.get(same) ?? 0;
+    listed.set(same, before + 1);
+    return { key: `${same} ${before}`, name, problem: problemOf(name, before > 0, namesake(name, kitchen)) };
+  });
+}
+
+function problemOf(name: string, repeated: boolean, there: { available: boolean } | null): NameProblem | null {
+  if (name.length > MAX_NAME_LENGTH) return "tooLong";
+  if (there) return there.available ? "there" : "unavailable";
+  return repeated ? "repeated" : null;
+}
+
+export function isChosen({ key, problem }: ListedName, choices: Choices): boolean {
+  return problem !== "tooLong" && (choices.get(key) ?? problem === null);
+}
+
+export function ingredientsNamed(names: readonly ListedName[], type: IngredientType, category: Category): ImportedIngredient[] {
+  return names.map(({ name }) => ({ name, type, ...categoryFlags(category) }));
+}

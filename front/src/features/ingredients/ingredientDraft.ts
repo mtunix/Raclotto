@@ -61,7 +61,7 @@ export function traitPatch(draft: IngredientDraft, trait: IngredientTrait, on: b
   return { traits, allergens: { ...draft.allergens, ...Object.fromEntries(missing.map((allergen) => [allergen, true])) } };
 }
 
-function categoryFlags(category: Category | null): Record<Category, boolean> {
+export function categoryFlags(category: Category | null): Record<Category, boolean> {
   return {
     meat: category === "meat",
     vegetarian: category === "vegetarian",
