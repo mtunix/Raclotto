@@ -44,6 +44,8 @@ Two routes; keep both working.
   release, installs, builds the frontend into `static/` (`npm run build:static`) and restarts.
 
 `static/` is build output and ignored by git. Never commit a frontend build.
+On either route the app sends its own security headers (`back/src/driver/security_headers.py`); the proxy adds none.
+
 
 `.env.example` documents every variable. `RACLOTTO_DOMAIN` and `RACLOTTO_IMAGE` are read only by
 `compose.yaml`. Production refuses to start without its own `RACLOTTO_JWT_SECRET`.

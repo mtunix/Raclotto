@@ -177,6 +177,7 @@ class LayerTest(RuleTest):
         "driver.config": ("driver.clock",),
         "driver.database": ("driver.revision",),
         "driver.revision": (),
+        "driver.security_headers": (),
         "driver.slow_requests": (),
     }
 

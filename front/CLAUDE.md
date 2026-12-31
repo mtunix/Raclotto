@@ -36,6 +36,8 @@ of a module say the rest. Paths here are below `front/src/`, or start at `front/
 ## Code
 
 - `shared/` never imports `features/`.
+- The page loads and calls nothing but its own server, and runs no inline script (`back/src/driver/security_headers.py`).
+  `npm start` doesn't send that policy; only the end-to-end tests notice a violation.
 - Domain rules live in modules without a view: `model/`, and beside their feature. Those the backend enforces too
   (`model/permissions.ts`, `model/diet.ts`) only hide what it would refuse; what an ingredient is to somebody the
   backend says.
