@@ -226,6 +226,16 @@
     min-width: 0;
 }
 
+.settings-pairing-code {
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.settings-pairing-refused {
+    display: block;
+    margin-top: 8px;
+}
+
 .settings-import-card {
     border-radius: var(--ant-border-radius);
     box-shadow: var(--rc-shadow-1);

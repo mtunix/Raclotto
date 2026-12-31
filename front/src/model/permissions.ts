@@ -1,8 +1,8 @@
 import type { MeDto, PanDto, PartyDto, SessionDto } from "../api/generated/model";
 
 /**
- * Rename, close, reactivate, delete, configure events, take out of its party, roll a round, seat a guest, start a bingo game and print
- * its cards: the session's creator or an admin, as the backend decides (interactor/permissions.py); views only hide what it would refuse.
+ * Rename, close, reactivate, delete, configure events, take out of its party, roll a round, seat a guest, start a bingo game, print
+ * its cards and pair a screen: the session's creator or an admin, as the backend decides (interactor/permissions.py); views only hide what it would refuse.
  * Linking two sessions into a party takes managing both.
  */
 export function canManageSession(user: MeDto | null, session: Pick<SessionDto, "created_by_user_id"> | null): boolean {

@@ -2,6 +2,7 @@ import { mutate } from "swr";
 import { getListAchievementsKey } from "../../api/generated/endpoints/achievements/achievements";
 import { getListCardFramesKey } from "../../api/generated/endpoints/auth/auth";
 import { getGetBingoKey } from "../../api/generated/endpoints/bingo/bingo";
+import { getListDisplaysKey } from "../../api/generated/endpoints/displays/displays";
 import {
     getGetIngredientOfTheHourKey,
     getListEventConfigsKey,
@@ -63,6 +64,8 @@ export type Change =
     | { type: "sessionClosed"; sessionKey: string }
     /** Sessions linked into a party or taken out of one; every session of the party before and after. */
     | { type: "partyChanged"; sessionKeys: string[] }
+    /** A screen paired with the session, or unpaired. */
+    | { type: "displaysChanged"; sessionKey: string }
     /** A guest set a password; generating pictures is theirs now. */
     | { type: "accountClaimed" };
 
@@ -184,6 +187,8 @@ function refetches(change: Change): Promise<unknown>[] {
                 byPath(getListSessionsKey()[0]),
                 sessionFigures(),
             ];
+        case "displaysChanged":
+            return [swr(getListDisplaysKey({ session_key: change.sessionKey }))];
         case "accountClaimed":
             return [swr(getGetImageGenerationKey())];
     }

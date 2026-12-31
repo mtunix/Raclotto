@@ -12,6 +12,7 @@ import { INGREDIENT_PROMPT } from "../ingredientPrompt";
 import { ExportIngredientsButton } from "./ExportIngredientsButton";
 import { ImportIngredientsModal } from "./ImportIngredientsModal";
 import { PartySettingsCard } from "./PartySettingsCard";
+import { ScreensCard } from "./ScreensCard";
 import { SettingsAction } from "./SettingsField";
 import { MAX_NAME_LENGTH } from "../../../model/limits";
 import "../SettingsView.css";
@@ -116,6 +117,8 @@ export function SessionSettingsSection() {
             </Card>
 
             <PartySettingsCard session={session} />
+
+            {canManage && <ScreensCard session={session} />}
 
             <Card title={t("settings.evening")} className="settings-card">
                 <SettingsAction label={t("recap.title")} help={t("recap.description")}>

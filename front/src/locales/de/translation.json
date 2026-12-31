@@ -1128,5 +1128,32 @@
   },
   "connection": {
     "lostSince": "Keine Verbindung seit {{time}}"
+  },
+  "display": {
+    "thisIsAScreen": "Das hier ist ein Fernseher am Tisch? Koppeln",
+    "screens": "Bildschirme",
+    "description": "Zeig das Dashboard auf einem Fernseher, ohne dass sich dort jemand anmeldet. Öffne dort {{address}} und gib hier den Code ein, der erscheint.",
+    "code": "Code vom Bildschirm",
+    "pair": "Koppeln",
+    "paired": "Bildschirm gekoppelt",
+    "pairFailed": "Der Bildschirm ließ sich nicht koppeln.",
+    "none": "Noch ist kein Bildschirm gekoppelt.",
+    "screen": "Bildschirm",
+    "pairedBy": "Gekoppelt von {{name}} · {{when}}",
+    "pairedAt": "Gekoppelt · {{when}}",
+    "unpair": "Bildschirm entkoppeln",
+    "unpaired": "Bildschirm entkoppelt",
+    "unpairFailed": "Der Bildschirm ließ sich nicht entkoppeln.",
+    "loadFailed": "Die gekoppelten Bildschirme ließen sich nicht laden.",
+    "onTv": "Auf den Fernseher",
+    "hint": "Öffne {{address}} auf dem Fernseher. Den Code, der dort erscheint, gibst du in den Einstellungen der Session ein.",
+    "enterCode": "Code eingeben",
+    "waitingTitle": "Bildschirm koppeln",
+    "whereToType": "Gib diesen Code auf deinem Handy in den Einstellungen der Session unter „Bildschirme“ ein.",
+    "opening": "Der Code kommt gleich.",
+    "openFailed": "Gerade gibt es keinen Code. Gleich wird es noch einmal versucht.",
+    "noScreen": "Doch kein Bildschirm? Zur App",
+    "ended": "Diese Session ist beendet. Das ist der Endstand.",
+    "newCode": "Neuer Code"
   }
 }
