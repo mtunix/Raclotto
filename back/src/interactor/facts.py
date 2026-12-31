@@ -89,6 +89,18 @@ class SessionDeleted:
     actor: User | None = None
 
 
+@dataclass(frozen=True)
+class BingoWon:
+    """A card has its first full line; one fact for each winner of the same pan."""
+
+    winner: User
+    session: RaclottoSession
+
+    @property
+    def actor(self) -> User | None:
+        return self.winner
+
+
 Fact = (
     PanRolled
     | PanRated
@@ -98,4 +110,5 @@ Fact = (
     | SessionOpened
     | SessionClosed
     | SessionDeleted
+    | BingoWon
 )

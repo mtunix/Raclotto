@@ -39,7 +39,7 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.entity.user import User
 from back.src.interactor.cheese_strike import DURATION as STRIKE_LASTS
 from back.src.interactor.cheese_strike import CheeseStrike
-from back.src.interactor.event_data import EventData
+from back.src.interactor.event_data import BingoData, EventData, read
 from back.src.interactor.event_evaluator import EventEvaluator, Triggered
 from back.src.interactor.event_evaluators.cheese_strike_evaluator import CheeseStrikeEvaluator
 from back.src.interactor.event_evaluators.golden_pan_evaluator import GoldenPanEvaluator
@@ -60,6 +60,9 @@ SHARED_EVENT_TYPES = frozenset({IngredientOfTheHourEvaluator.event_type, TwinPan
 LASTING_EVENT_TYPES = frozenset({GoldenPanEvaluator.event_type, CheeseStrikeEvaluator.event_type})
 
 
+# `bingo.py`, which imports this module, announces it.
+_BINGO = "bingo"
+
 # How long what only tells of something is news: later it would come upon people as if it had just happened.
 _NEWS = timedelta(minutes=15)
 _LASTS = {
@@ -68,6 +71,7 @@ _LASTS = {
     TwinPanEvaluator.event_type: _NEWS,
     # `rounds.py`, which imports this module, announces it.
     "round": _NEWS,
+    _BINGO: _NEWS,
 }
 
 
@@ -79,6 +83,11 @@ def ends_at(event: Event) -> datetime | None:
     lasts = _LASTS.get(event.event_type)
     # In UTC, or one just before the clock goes back would last an hour longer.
     return event.created_at.astimezone(UTC) + lasts if lasts is not None else None
+
+
+def _in_running_game(event: Event, session: RaclottoSession) -> bool:
+    data, game = read(event, BingoData), session.bingo_game
+    return data is not None and game is not None and data["game"] == game.key
 
 
 class NotSharedError(ValueError):
@@ -217,13 +226,15 @@ class Events:
     def pending(self, session: RaclottoSession, user: User) -> list[Event]:
         """The session's events ``user`` has not dismissed, newest first.
 
-        None whose effect was switched off, and no trade that can't be made any more (``standing``).
+        None whose effect was switched off, no trade that can't be made any more (``standing``) and no win in a bingo
+        game that another has replaced.
         """
         pending = self._events.pending(session.id, user.id)
         lasting = {event.event_type for event in pending} & LASTING_EVENT_TYPES
         ended = {event_type for event_type in lasting if not self.enabled(session, event_type)}
         trades = {event.id for event in pending if event.event_type in TRADES}
         over = trades - {event.id for event in standing(event for event in pending if event.id in trades)}
+        over |= {event.id for event in pending if event.event_type == _BINGO and not _in_running_game(event, session)}
         return [event for event in pending if event.event_type not in ended and event.id not in over]
 
     def enabled(self, session: RaclottoSession, event_type: str) -> bool:

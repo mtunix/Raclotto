@@ -31,6 +31,7 @@ instead of rewriting it. The domain's vocabulary is in [`GLOSSARY.md`](../../GLO
 | [0022](0022-declare-each-events-data-once.md) | Declare each event's data once | accepted | 2026-12-24 |
 | [0023](0023-play-a-roll-on-a-small-webgl-stage-of-our-own.md) | Play a roll on a small WebGL stage of our own | accepted | 2026-12-29 |
 | [0024](0024-give-surprises-a-rhythm.md) | Give surprises a rhythm | accepted | 2026-12-29 |
+| [0025](0025-let-bingo-marks-belong-to-the-game.md) | Let bingo marks belong to the game | accepted | 2026-12-31 |
 | [0028](0028-keep-an-unanswered-roll-across-a-reload.md) | Keep an unanswered roll across a reload | accepted | 2026-12-31 |
 | [0032](0032-count-failed-logins-by-the-name-they-mean.md) | Count failed logins by the name they mean | accepted | 2026-12-31 |
 | [0033](0033-rebuild-the-database-after-cleaning-pictures.md) | Rebuild the database after cleaning pictures | accepted | 2026-12-31 |

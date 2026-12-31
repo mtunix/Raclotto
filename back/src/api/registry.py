@@ -1,5 +1,6 @@
 from back.src.api.achievement_api import AchievementApi
 from back.src.api.auth_api import AuthApi
+from back.src.api.bingo_api import BingoApi
 from back.src.api.event_api import EventApi
 from back.src.api.health_api import HealthApi
 from back.src.api.image_api import ImageApi
@@ -22,6 +23,7 @@ APIS = [
     PreparationTypeApi,
     StatsApi,
     EventApi,
+    BingoApi,
     UserApi,
     LevelApi,
     ImageApi,

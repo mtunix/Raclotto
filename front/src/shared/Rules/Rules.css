@@ -82,6 +82,7 @@
 .rules-step-levels { --rules-accent: var(--ant-cyan-6); }
 .rules-step-achievements { --rules-accent: var(--ant-blue-6); }
 .rules-step-events { --rules-accent: var(--ant-magenta-6); }
+.rules-step-bingo { --rules-accent: var(--ant-green-6); }
 .rules-step-end { --rules-accent: var(--ant-purple-6); }
 
 .rules-step-mark {

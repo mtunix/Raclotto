@@ -15,7 +15,8 @@ from back.test.support import AppTest
 STATS = "/stats?session_key=s1"
 EVENTS = "/events?session_key=s1"
 HOUR = "/events/ingredient-of-the-hour?session_key=s1"
-POLLED = (STATS, "/stats", EVENTS, HOUR)
+BINGO = "/bingo?session_key=s1"
+POLLED = (STATS, "/stats", EVENTS, HOUR, BINGO)
 
 
 class RevalidationTest(AppTest):

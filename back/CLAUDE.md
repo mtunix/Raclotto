@@ -120,6 +120,7 @@ never what should come of it. To add one, follow the skill `add-achievement` or 
 | `drawable.py` | Which ingredients of a session can a roll draw, and how many? |
 | `pan_roll.py`, `pan_names.py` | What happens when somebody rolls a pan? What is it called? |
 | `rounds.py` | How does one person roll for the whole table, at most once? |
+| `bingo.py` | Whose card does a rolled pan mark, and who wins with it? |
 | `pans.py`, `pan_ratings.py`, `pan_photos.py` | Rename, delete, rate, photograph a pan |
 | `pan_history.py`, `pan_highlights.py` | Which pans, sorted and paged in SQL? What stands out about them? |
 | `levels.py`, `card_frames.py` | What XP does a pan earn, which level is that, what does it unlock? |

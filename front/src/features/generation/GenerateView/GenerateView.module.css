@@ -18,6 +18,12 @@
   min-width: 0;
 }
 
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .side:empty {
   display: none;
 }

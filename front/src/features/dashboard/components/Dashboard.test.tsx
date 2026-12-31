@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Dropdown, Drawer, Modal, Select, Tooltip } from "antd";
+import { MemoryRouter } from "react-router";
 import { SWRConfig } from "swr";
 import { useAuthStore } from "../../../AuthSlice";
 import {
+  bingo,
   ingredientOfTheHour,
   partySession,
   partyStats,
@@ -15,6 +17,7 @@ import type { GetStatsParams, PanDto, SessionDto, StatsDto } from "../../../api/
 import { FakeTransport } from "../../../lib/api/fakeTransport";
 import { setViewportWidth } from "../../../testUtils";
 import { setTransport, type Transport } from "../../../lib/api/transport";
+import { BingoContext } from "../../../shared/bingo/useBingo";
 import { CurrentSessionProvider } from "../../../shared/currentSession";
 import { displayName } from "../../../shared/displayName";
 import { Dashboard } from "./Dashboard";
@@ -72,6 +75,18 @@ const tile = (title: string) =>
   [...document.querySelectorAll<HTMLElement>(".key-figure")].find((tile) => within(tile).queryByText(title)) as HTMLElement;
 
 describe("the session's live view", () => {
+  it("shows how the session's bingo stands, which the party has none of", async () => {
+    current = partySession;
+    render(<MemoryRouter><BingoContext value={bingo.game}>{inSession(current)}</BingoContext></MemoryRouter>);
+
+    const bingoCard = within(card("bingo.title"));
+    expect(bingoCard.getByRole("link", { name: "bingo.toGame" })).toHaveAttribute("href", `/${partySession.id}/bingo`);
+    expect(bingoCard.getByRole("list", { name: "bingo.winners" })).toHaveTextContent(bingo.game!.winners[0].user.name);
+
+    fireEvent.click(await screen.findByText("dashboard.party"));
+    await waitFor(() => expect(screen.queryByText("bingo.title")).not.toBeInTheDocument());
+  });
+
   it("is where it starts, from one request for the session's stats", async () => {
     renderDashboard();
 

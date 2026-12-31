@@ -9,6 +9,7 @@ from back.src.entity.profile_picture_history import ProfilePictureHistory
 
 if TYPE_CHECKING:
     from back.src.entity.achievement import Achievement
+    from back.src.entity.bingo_card import BingoCard
     from back.src.entity.event import Event
     from back.src.entity.level import Level
     from back.src.entity.raclotto_session import RaclottoSession
@@ -107,6 +108,8 @@ class User(Base):
 
     # Deleted with the user: without one, an event is everybody's.
     private_events: Mapped[list[Event]] = relationship(back_populates="only_for", cascade="all, delete-orphan")
+
+    bingo_cards: Mapped[list[BingoCard]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
     # The key of the picture they show, their newest; null while they show none.
     picture_key: Mapped[str | None] = column_property(

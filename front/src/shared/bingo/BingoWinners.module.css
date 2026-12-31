@@ -1,0 +1,34 @@
+.state {
+  margin: 0 0 12px;
+  color: var(--ant-color-text-secondary);
+}
+
+.none {
+  margin: 0;
+}
+
+.winners {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.winner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+}
+
+.pan {
+  flex: none;
+  font-size: var(--rc-font-size-xs);
+  color: var(--ant-color-text-secondary);
+}
