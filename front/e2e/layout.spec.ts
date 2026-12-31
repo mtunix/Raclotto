@@ -145,6 +145,13 @@ test.describe("on a phone", () => {
     expect(third.y).toBeGreaterThan(button.y);
     expect(third.y).toBeLessThan(button.y + button.height);
 
+    const lines = await page.locator(".pan-card-title").evaluate((title) => {
+      const text = document.createRange();
+      text.selectNodeContents(title);
+      return text.getClientRects().length;
+    });
+    expect(lines).toBe(1);
+
     // A finger's width above the star still gives it.
     await page.touchscreen.tap(third.x + third.width * 0.75, third.y - 8);
     await expect(page.locator(".pan-card-score")).toContainText("3");

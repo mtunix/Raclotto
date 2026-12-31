@@ -5,11 +5,21 @@
     white-space: nowrap;
 }
 
-/* A finger hits more than the star shows. */
+/* A finger hits more than the star shows, and either half of it. */
 .history-rate [role="radio"]::after {
     content: "";
     position: absolute;
     inset: -12px -4px;
+}
+
+@media (pointer: coarse) and (width >= 350px) {
+    .history-rate li:not(:last-child) {
+        margin-inline-end: 14px;
+    }
+
+    .history-rate [role="radio"]::after {
+        inset-inline: -7px;
+    }
 }
 
 /* At the end of the footer, also when a phone wraps it below the stars. */
