@@ -72,12 +72,37 @@ async function addMarked(read: IngredientDto, marked: Marked): Promise<MarkedOut
   }
 }
 
-// By session. Kept here, since an import goes on when the view that sent it is gone.
-const importing = new Map<string, Promise<IngredientImportDto>>();
+/** What came of an import: `unclear` when no answer says whether it arrived. */
+export type ImportOutcome = "arrived" | "unclear" | "refused";
 
-/** The import of the session this tab still waits for: until it settles, the kitchen may lack what it adds. */
-export function importUnderway(sessionKey: string): Promise<IngredientImportDto> | undefined {
-  return importing.get(sessionKey);
+/** What a failed import came to. A refusal is an answer; a proxy's error says as little about it as none at all. */
+export function outcomeOf(error: unknown): ImportOutcome {
+  const status = failedStatus(error);
+  return status === undefined || status >= 500 ? "unclear" : "refused";
+}
+
+// By session, whoever sent them. Kept here, since an import goes on when the view that sent it is gone; only the
+// outcome is, since the next one to sign in may wait for it too.
+const importing = new Map<string, Set<Promise<ImportOutcome>>>();
+
+function remembered<T>(sessionKey: string, sent: Promise<T>): Promise<T> {
+  const running = importing.get(sessionKey) ?? new Set();
+  importing.set(sessionKey, running);
+  const outcome = sent.then((): ImportOutcome => "arrived", outcomeOf);
+  running.add(outcome);
+  return sent.finally(() => running.delete(outcome));
+}
+
+/**
+ * The imports and reimports of the session this tab still waits for: until all of them settle, the kitchen may lack what
+ * they add. Undefined when there are none, else what the least certain of them came to.
+ */
+export function importsUnderway(sessionKey: string): Promise<ImportOutcome> | undefined {
+  const running = importing.get(sessionKey);
+  if (!running?.size) return undefined;
+  return Promise.all(running).then(
+    (outcomes) => (["unclear", "arrived"] as const).find((outcome) => outcomes.includes(outcome)) ?? "refused",
+  );
 }
 
 /** Every change to a session's ingredients, each reported as a catalog change. */
@@ -113,14 +138,10 @@ export const ingredientCatalog = {
   },
 
   import(sessionKey: string, ingredients: ImportedIngredient[]): Promise<IngredientImportDto> {
-    const sent = thenRefetch(sessionKey, importIngredients({ ingredients }, { session_key: sessionKey })).finally(() => {
-      if (importing.get(sessionKey) === sent) importing.delete(sessionKey);
-    });
-    importing.set(sessionKey, sent);
-    return sent;
+    return remembered(sessionKey, thenRefetch(sessionKey, importIngredients({ ingredients }, { session_key: sessionKey })));
   },
 
   reimport(sessionKey: string, ingredients: ImportedIngredient[]): Promise<IngredientReimportDto> {
-    return thenRefetch(sessionKey, reimportIngredients({ ingredients }, { session_key: sessionKey }));
+    return remembered(sessionKey, thenRefetch(sessionKey, reimportIngredients({ ingredients }, { session_key: sessionKey })));
   },
 };

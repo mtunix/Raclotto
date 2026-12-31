@@ -3,7 +3,7 @@ import { type Change, onChange } from "../../lib/api/changes";
 import { FakeTransport, type RecordedRequest } from "../../lib/api/fakeTransport";
 import { setTransport, type Transport } from "../../lib/api/transport";
 import { ApiErrorCode, type IngredientForUserDto, type UpdateIngredientBody } from "../../api/generated/model";
-import { importUnderway, ingredientCatalog, StaleCheck } from "./ingredientCatalog";
+import { importsUnderway, ingredientCatalog, StaleCheck } from "./ingredientCatalog";
 
 let fake: FakeTransport;
 let previous: Transport;
@@ -167,18 +167,53 @@ describe("a check that comes after someone else's change", () => {
   });
 });
 
-it.each([
-  ["arrives", () => ingredientImport],
-  ["fails", () => { throw new Error("offline"); }],
-])("tells which session an import is under way for until it %s", async (_, answer) => {
-  let send: () => void = () => {};
-  const waiting = new Promise<void>((resolve) => { send = resolve; });
-  fake.on("POST", "/ingredients/import", () => waiting.then(answer));
+describe("the imports under way", () => {
+  const list = [{ name: "Corn", type: 1 as const, vegan: true }];
 
-  const sent = ingredientCatalog.import("slow", []).catch(() => undefined);
-  expect(importUnderway("slow")).toBeDefined();
-  expect(importUnderway("another")).toBeUndefined();
-  send();
-  await sent;
-  expect(importUnderway("slow")).toBeUndefined();
+  /** Requests to `path` wait; the result settles the one at `index` with what `answer` gives or throws. */
+  function hold(path: string) {
+    const settle: ((answer: () => unknown) => void)[] = [];
+    fake.on("POST", path, () => new Promise((resolve) => settle.push((answer) => resolve(Promise.resolve().then(answer)))));
+    return settle;
+  }
+  const fail = (failure: object) => () => { throw Object.assign(new Error("failed"), failure); };
+
+  it.each([
+    ["import", "/ingredients/import", () => ingredientImport, "arrived"],
+    ["import", "/ingredients/import", fail({}), "unclear"],
+    ["import", "/ingredients/import", fail({ status: 502 }), "unclear"],
+    ["import", "/ingredients/import", fail({ status: 422 }), "refused"],
+    ["reimport", "/ingredients/reimport", () => ingredientReimport, "arrived"],
+  ] as const)("knows for its session alone that an %s to %s is sent, and what came of it", async (kind, path, answer, outcome) => {
+    const settle = hold(path);
+    const sent = ingredientCatalog[kind]("slow", list).catch(() => undefined);
+    const underway = importsUnderway("slow");
+
+    expect(underway).toBeDefined();
+    expect(importsUnderway("another")).toBeUndefined();
+    settle[0](answer);
+    await sent;
+    expect(importsUnderway("slow")).toBeUndefined();
+    expect(await underway).toBe(outcome);
+  });
+
+  it.each([
+    ["the last sent", [1, 0]],
+    ["the first sent", [0, 1]],
+  ])("waits for all of them when %s settles first, and says the least certain outcome", async (_, order) => {
+    const settle = hold("/ingredients/import");
+    const answers = [fail({}), () => ingredientImport];
+    const sent = [1, 2].map(() => ingredientCatalog.import("several", list).catch(() => undefined));
+    const told = vi.fn();
+    void importsUnderway("several")?.then(told);
+
+    settle[order[0]](answers[order[0]]);
+    await sent[order[0]];
+    expect(importsUnderway("several")).toBeDefined();
+    expect(told).not.toHaveBeenCalled();
+    settle[order[1]](answers[order[1]]);
+    await sent[order[1]];
+    await vi.waitFor(() => expect(told).toHaveBeenCalledExactlyOnceWith("unclear"));
+    expect(importsUnderway("several")).toBeUndefined();
+  });
 });

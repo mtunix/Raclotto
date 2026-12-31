@@ -15,16 +15,16 @@ import type { ImportedIngredient, IngredientForUserDto } from "../../api/generat
 import { latestIngredients, NoAnswer, report } from "../../lib/api/changes";
 import { failedStatus } from "../../lib/api/failedRequest";
 import { useChange } from "../../lib/api/useChange";
-import { importUnderway, ingredientCatalog } from "./ingredientCatalog";
+import { type ImportOutcome, importsUnderway, ingredientCatalog, outcomeOf } from "./ingredientCatalog";
 
 /**
- * `changed`: nothing was sent, since the kitchen has some of it by now; `unclear`: it may have arrived; `earlier`: what a
- * dialog closed meanwhile had sent has arrived.
+ * `changed`: nothing was sent, since the kitchen has some of it by now; `unclear`: it may have arrived; `earlier`: an
+ * import still under way when the dialog was opened has arrived.
  */
 export type AddNotice = "changed" | "unclear" | "earlier";
 
 /**
- * Why nothing can be sent yet. `sending`: an import of a dialog closed meanwhile is under way. `reloading`: the kitchen is
+ * Why nothing can be sent yet. `sending`: an import sent before the dialog was opened is under way. `reloading`: the kitchen is
  * fetched again; that goes on by itself when no answer comes (`noAnswer`) or the server fails (`failing`), but not when it
  * refuses (`refused`).
  */
@@ -40,8 +40,7 @@ function whyNotFetched(error: unknown): AddBlock {
   return status >= 500 ? "failing" : "refused";
 }
 
-/** Whether what was sent may have arrived. A refusal is an answer; a proxy's error says as little about it as none at all. */
-const mayHaveArrived = (error: unknown) => whyNotFetched(error) !== "refused";
+const NOTICE_OF: Record<ImportOutcome, AddNotice | null> = { arrived: "earlier", unclear: "unclear", refused: null };
 
 /**
  * `choose` picks what to add to a given kitchen. `onUnclear` hears that the kitchen may have more than the user saw:
@@ -55,7 +54,7 @@ export function useAddSeveral(
 ) {
   const { t } = useTranslation();
   const { pending, run } = useChange();
-  const [earlier] = useState(() => importUnderway(sessionKey));
+  const [earlier] = useState(() => importsUnderway(sessionKey));
   const [added, setAdded] = useState<number[] | null>(null);
   const [notice, setNotice] = useState<AddNotice | null>(null);
   const [block, setBlock] = useState<AddBlock | null>(earlier ? "sending" : null);
@@ -73,16 +72,12 @@ export function useAddSeveral(
 
   useEffect(() => {
     let over = false;
-    const settled = (outcome: AddNotice | null) => {
+    void earlier?.then((outcome) => {
       if (over) return;
-      setNotice(outcome);
-      if (outcome) heardUnclear();
+      setNotice(NOTICE_OF[outcome]);
+      if (outcome !== "refused") heardUnclear();
       setBlock("reloading");
-    };
-    earlier?.then(
-      () => settled("earlier"),
-      (error: unknown) => settled(mayHaveArrived(error) ? "unclear" : null),
-    );
+    });
     return () => {
       over = true;
     };
@@ -125,7 +120,7 @@ export function useAddSeveral(
       ingredientCatalog.import(sessionKey, ingredients).then(
         (result) => setAdded(result.ingredients.map(({ id }) => id)),
         (error: unknown) => {
-          unclear = mayHaveArrived(error);
+          unclear = outcomeOf(error) === "unclear";
           if (unclear) {
             setNotice("unclear");
             onUnclear();
