@@ -134,6 +134,9 @@
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+
+    /* The dots of a shortened name stand a little outside its line. */
+    padding-inline: 0.25em;
 }
 
 .panPicture { width: min(76cqw, 36cqh); }
