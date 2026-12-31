@@ -62,10 +62,10 @@ class Ingredient(DomainMixin, Base):
     nuts: Mapped[bool] = mapped_column(default=False, server_default=false())
     egg: Mapped[bool] = mapped_column(default=False, server_default=false())
     shellfish: Mapped[bool] = mapped_column(default=False, server_default=false())
-    # Someone read this product's label for every allergen.
+    # Someone said of every allergen whether it contains it.
     allergens_checked: Mapped[bool] = mapped_column(default=False, server_default=false())
-    # Since when name, allergens and package are these ones, in UTC; whatever voids a check moves it
-    # (settle_check in interactor/diet.py). Unique enough to tell two ingredients with a reused id apart.
+    # Since when name, allergens and package are these ones, in UTC; whatever voids a check moves it, and so does a
+    # refill (settle_check in interactor/diet.py). Unique enough to tell two ingredients with a reused id apart.
     label_since: Mapped[datetime] = mapped_column(default=utc_now, server_default=text("'1970-01-01 00:00:00'"))
 
     # Additional ingredient properties for XP calculation
