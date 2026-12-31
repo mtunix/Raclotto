@@ -6,7 +6,7 @@ import { cut, oval, pin, put, star, tape, tear } from "../../../shared/ingredien
 import { BRICK, CHEESE, CREAM, KRAFT, SAGE } from "../../generation/bandit/art/papers";
 import { filledPan } from "../../generation/stage/filledPan";
 import { FONTS, LOGO, WIDTH, fileName, shownName, writer, type ImageColors, type ImageLayout, type Measure, type Shape, type Translate } from "../imageKit";
-import { regularsOf, inOrder } from "./chapters";
+import { inOrder, isGolden, regularsOf } from "./chapters";
 
 /**
  * Somebody's own evening as an image for a phone's whole screen, without a canvas: `personalImageContent` picks the
@@ -24,7 +24,7 @@ export interface PersonalImageContent {
     place: string | null;
     /** Only if they are to be shown. */
     ingredients: {
-        pan: { name: string; lies: Pictured[] };
+        pan: { name: string; lies: Pictured[]; golden: boolean };
         top: { name: string; count: string; picture: Pictured }[];
     } | null;
 }
@@ -60,7 +60,7 @@ export function personalImageContent(recap: PersonalRecapDto, withIngredients: b
             : null,
         ingredients: withIngredients && pan
             ? {
-                  pan: { name: shownName(pan.name, t), lies: inOrder(pan) },
+                  pan: { name: shownName(pan.name, t), lies: inOrder(pan), golden: isGolden(pan) },
                   top: regularsOf(recap).slice(0, MOST_NAMED).map(({ ingredient, pan_count }) => ({
                       name: shownName(ingredient.name, t),
                       count: t("myRecap.times", { count: pan_count }),
@@ -90,12 +90,12 @@ const note = (top: number): Drawing => [
 ];
 
 /** A pan on a wheel of cheese, on a grid of 100. */
-function wheel(lies: Pictured[]): Drawing {
+function wheel(lies: Pictured[], golden: boolean): Drawing {
     const hole = (x: number, y: number, r: number) => oval(50 + x, 48 + y, r, r * 0.88);
     return [
         cut(oval(50, 48, 49, 46), "#DE9F27", { lift: 1.6 }),
         cut(oval(49.5, 47, 46, 43), CHEESE, { lift: 0.5, holes: [hole(-34, -21, 4.5), hole(32, -24, 5.5), hole(-32, 20, 5), hole(34, 16, 3.5)].join("") }),
-        ...put(put(filledPan(lies), -50, -50), 50, 50, 0.82, -8),
+        ...put(put(filledPan(lies, golden), -50, -50), 50, 50, 0.82, -8),
     ];
 }
 
@@ -115,7 +115,7 @@ export function layOutPersonal(content: PersonalImageContent, measure: Measure, 
     const wheelAt = { x: (WIDTH - size) / 2, y: HEADER_END + (room - size) / 2 - (ingredients ? 24 : 0) };
     const whole = { x: 0, y: 0, width: WIDTH, height: HEIGHT };
     const shapes: Shape[] = [{ kind: "paper", drawing: ground(noteTop / SCALE), scale: SCALE, ...whole }];
-    shapes.push({ kind: "paper", drawing: wheel(ingredients?.pan.lies ?? []), scale: size / 100, ...wheelAt, width: size, height: size });
+    shapes.push({ kind: "paper", drawing: wheel(ingredients?.pan.lies ?? [], ingredients?.pan.golden ?? false), scale: size / 100, ...wheelAt, width: size, height: size });
     shapes.push({ kind: "paper", drawing: note(noteTop / SCALE), scale: SCALE, ...whole });
     const write = writer(shapes, measure);
     const inner = WIDTH - 2 * NOTE_PADDING;

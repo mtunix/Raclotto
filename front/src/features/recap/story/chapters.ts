@@ -55,3 +55,5 @@ export function chaptersOf(recap: PersonalRecapDto): Chapter[] {
 /** A pan's ingredients as everywhere else: fills, then sauces. */
 export const inOrder = ({ ingredients }: PanDto): IngredientDto[] =>
     [IngredientType.FILL, IngredientType.SAUCE].flatMap((type) => ingredients.filter((ingredient) => ingredient.type === type));
+
+export const isGolden = ({ highlights }: PanDto): boolean => highlights.includes("golden_pan");

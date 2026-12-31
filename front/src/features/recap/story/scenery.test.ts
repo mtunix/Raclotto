@@ -1,5 +1,7 @@
 import { type StrictBrush, StrictCanvas, stubCanvas } from "../../../shared/ingredientArt/__fixtures__/strictCanvas";
 import { paint } from "../../../shared/ingredientArt/paper";
+import { boundsOf } from "../../../shared/ingredientArt/path";
+import { CHEESE } from "../../generation/bandit/art/papers";
 import type { Chapter } from "./chapters";
 import { sceneryOf } from "./scenery";
 
@@ -32,6 +34,15 @@ it("has another key for whatever looks different", () => {
     }));
     expect(pictures.size).toBe(chapters.length);
     expect(new Set(pictures.values()).size).toBe(chapters.length);
+});
+
+it("cuts out a star for each given, and the left half of one for half a star", () => {
+    const cheese = (stars: number) => sceneryOf(favorite(stars), PHONE).draw().filter(({ fill }) => fill === CHEESE);
+    expect([0.5, 1, 3, 3.5, 5].map((stars) => cheese(stars).length)).toEqual([1, 1, 3, 4, 5]);
+    // The fourth of five stands right of the middle; its half reaches to its own middle and no further.
+    const [half, whole] = [cheese(3.5)[3], cheese(4)[3]].map((piece) => boundsOf([piece]));
+    expect(half.left).toBeCloseTo(whole.left, -1);
+    expect(half.right - half.left).toBeLessThan((whole.right - whole.left) * 0.75);
 });
 
 it("tallies every pan", () => {

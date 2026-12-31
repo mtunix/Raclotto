@@ -6,7 +6,7 @@ import { displayName } from "../../../shared/displayName";
 import { IngredientArt } from "../../../shared/ingredientArt/IngredientArt";
 import { PaperPicture } from "../../../shared/ingredientArt/PaperPicture";
 import { filledPan } from "../../generation/stage/filledPan";
-import { type Chapter, inOrder } from "./chapters";
+import { type Chapter, inOrder, isGolden } from "./chapters";
 import styles from "./Story.module.css";
 
 /** What stands on each card, where its scenery leaves room (`scenery.ts`). Screen readers get the same from `EveningText`. */
@@ -16,7 +16,7 @@ const Label = ({ children, tilt = -1.5, className = "" }: { children: ReactNode;
 );
 
 const PanPicture = ({ pan }: { pan: PanDto }) => (
-    <PaperPicture drawing={filledPan(inOrder(pan), pan.highlights.includes("golden_pan"))} className={styles.panPicture} />
+    <PaperPicture drawing={filledPan(inOrder(pan), isGolden(pan))} className={styles.panPicture} />
 );
 
 const MOST_NAMED = 6;

@@ -82,6 +82,13 @@ it("names and shows them once asked to", () => {
     expect(imageOf({ ...recap, first_pan: { ...recap.first_pan!, ingredients: [] } }, true)).not.toEqual(imageOf(recap, true));
 });
 
+it("shows a golden pan as one, but only with its ingredients", () => {
+    const golden: PersonalRecapDto = { ...recap, first_pan: { ...recap.first_pan!, highlights: ["golden_pan"] } };
+    const plain: PersonalRecapDto = { ...recap, first_pan: { ...recap.first_pan!, highlights: [] } };
+    expect(imageOf(golden, true)).not.toEqual(imageOf(plain, true));
+    expect(imageOf(golden, false)).toEqual(imageOf(plain, false));
+});
+
 it("leaves out what is 0, and the place of somebody who was alone", () => {
     const content = personalImageContent(single, false, german, "de");
     expect(content.figures).toEqual([{ value: "1", label: "Pfanne" }]);
