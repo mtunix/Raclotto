@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { addIngredients, api, createSession, expect, PANTRY, t, test } from "./support";
+import { addIngredients, api, createSession, expect, PANTRY, signInAsSomebodyNew, t, test } from "./support";
 
 // Only a browser decodes and scales a picture, and loads it from its address without a token.
 test("a large photo is shrunk, saved and shown from its own address", async ({ page }) => {
@@ -72,6 +72,8 @@ async function phonePhoto(page: Page): Promise<Buffer> {
 test("a phone's photo of a pan is shrunk, upright and without its place, in the history and the recap's image", async ({ page }) => {
   // It encodes and shrinks a picture of twelve megapixels.
   test.slow();
+  // It removes the photo in the end, which other tests may be showing on the admin's profile just then.
+  await signInAsSomebodyNew(page);
   const session = await createSession(page);
   await addIngredients(page, session, PANTRY);
   const client = await api(page);

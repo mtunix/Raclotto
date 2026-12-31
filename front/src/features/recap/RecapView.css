@@ -4,6 +4,11 @@
     padding: var(--rc-page-top) var(--rc-page-gutter) var(--rc-page-bottom);
 }
 
+.recap-mine {
+    display: flex;
+    margin-bottom: 16px;
+}
+
 .recap-highlight {
     height: 100%;
     border-radius: var(--ant-border-radius-lg);

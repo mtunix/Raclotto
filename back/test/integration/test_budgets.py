@@ -248,6 +248,7 @@ class ReadBudgetTest(BudgetTest):
         "/events/ingredient-of-the-hour": 9,
         "/ingredients": 7,
         "/ingredients/available-counts": 7,
+        "/sessions/recap/me": 20,
     }
 
     def read(self, path: str, evening: Evening, viewer: int | None = None) -> Cost:

@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
 import { UserAvatar } from "../../shared/UserAvatar/UserAvatar";
 import { Button, Card, Col, Flex, Grid, Rate, Row, Table, Tag, Typography } from "antd";
-import { ArrowLeftOutlined, FireOutlined, FrownOutlined, StarOutlined, TrophyOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined, FireOutlined, FrownOutlined, PlayCircleOutlined, StarOutlined, TrophyOutlined } from "@ant-design/icons";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router";
+import { useAuthStore } from "../../AuthSlice";
 import { getSessionRecap, useGetSessionRecap } from "../../api/generated/endpoints/sessions/sessions";
 import type { PanDto, ParticipantRecapDto } from "../../api/generated/model";
 import { onErrorRetry } from "../../lib/api/swrHooks";
@@ -19,6 +20,7 @@ import { PanCardPhoto } from "../../shared/PanCard/PanCardPhoto";
 import { PanPhotoButton } from "../history/components/PanPhotoButton";
 import { RecapBingo } from "./RecapBingo";
 import { RecapImageButtons } from "./RecapImageButtons";
+import { FROM_RECAP } from "./story/openedFrom";
 import "./RecapView.css";
 import { EmptyState } from "../../shared/EmptyState/EmptyState";
 import { PanIcon } from "../../shared/icons/DomainIcons";
@@ -68,6 +70,7 @@ export function RecapView() {
     const { t } = useTranslation();
     const language = useLanguage();
     const navigate = useNavigate();
+    const me = useAuthStore((state) => state.user?.id);
     const phone = !Grid.useBreakpoint().sm;
     const { sessionKey = "" } = useParams<{ sessionKey: string }>();
     const { data: recap, isLoading, mutate } = useGetSessionRecap(
@@ -169,6 +172,12 @@ export function RecapView() {
                     { key: "participants", title: t("recap.participants"), value: recap.participants.length },
                 ]}
             />
+
+            {recap.participants.some(({ user, pan_count }) => user.id === me && pan_count > 0) && (
+                <Button type="primary" size="large" icon={<PlayCircleOutlined />} className="recap-mine" onClick={() => navigate(`/recap/${sessionKey}/me`, { state: FROM_RECAP })}>
+                    {t("myRecap.open")}
+                </Button>
+            )}
 
             <RecapImageButtons recap={recap} refetch={refetch} />
 

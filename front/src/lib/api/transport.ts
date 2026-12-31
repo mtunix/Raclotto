@@ -24,6 +24,8 @@ export interface RequestOptions {
   query?: Record<string, QueryParam>;
   /** Request body, serialized as JSON. */
   body?: unknown;
+  /** Aborts the request, which then rejects. */
+  signal?: AbortSignal;
 }
 
 export interface Transport {
@@ -115,6 +117,7 @@ export const axiosTransport: Transport = {
     try {
       const response = await axios.request<unknown>({
         method,
+        signal: options.signal,
         url: `${API_BASE}${path}`,
         params: dropEmpty(options.query),
         // Repeat keys for arrays (`tags=a&tags=b`), which is what Flask's `getlist` reads.
@@ -131,7 +134,7 @@ export const axiosTransport: Transport = {
         if (token !== null && token === auth.token()) auth.onUnauthorized();
         throw new UnauthorizedError();
       }
-      console.error("Error:", error);
+      if (!options.signal?.aborted) console.error("Error:", error);
       throw error;
     }
   },

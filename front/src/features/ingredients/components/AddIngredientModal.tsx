@@ -1,5 +1,5 @@
 import { IngredientModal } from "./IngredientModal";
-import type { IngredientType } from "../../../api/generated/model";
+import type { IngredientForUserDto, IngredientType } from "../../../api/generated/model";
 
 interface AddIngredientModalProps {
     visible: boolean;
@@ -7,10 +7,11 @@ interface AddIngredientModalProps {
     onSuccess?: () => void;
     initialType?: IngredientType;
     context?: 'ingredients' | 'sauces';
+    kitchen?: IngredientForUserDto[];
 }
 
 export function AddIngredientModal(props: AddIngredientModalProps) {
-    const { visible, onCancel, onSuccess, initialType, context } = props;
+    const { visible, onCancel, onSuccess, initialType, context, kitchen } = props;
 
     return (
         <IngredientModal
@@ -20,6 +21,7 @@ export function AddIngredientModal(props: AddIngredientModalProps) {
             onSuccess={onSuccess}
             initialType={initialType}
             context={context}
+            kitchen={kitchen}
         />
     );
 }

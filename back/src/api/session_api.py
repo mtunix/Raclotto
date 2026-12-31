@@ -2,6 +2,7 @@ from back.src.api.base_api import ApiErrorCode, BaseApi, ErrorSpec, found
 from back.src.api.guard import guarded, permissions, within
 from back.src.auth.middleware import get_current_user, require_auth
 from back.src.auth.throttle import cheer_limit
+from back.src.dto.personal_recap import PersonalRecapDto
 from back.src.dto.session import (
     CheerBody,
     CreateSessionBody,
@@ -20,6 +21,7 @@ from back.src.entity.raclotto_session import RaclottoSession
 from back.src.interactor.accounts import AccountError, Accounts
 from back.src.interactor.cheers import CheerError, Cheers
 from back.src.interactor.parties import Parties, PartyConflictError
+from back.src.interactor.personal_recap import PersonalRecaps
 from back.src.interactor.session_recap import SessionRecaps
 from back.src.interactor.sessions import CoHostError, Sessions
 from back.src.repository.session_repository import SessionRepository
@@ -97,6 +99,20 @@ class SessionApi(BaseApi):
         """Sum up a session: best, worst and boldest pan, favorite ingredient, and each participant."""
         session = found(self.repository.by_key(query.session_key), "Session")
         return SessionRecapDto.of(SessionRecaps().of(session), permissions())
+
+    @BaseApi.endpoint(
+        "/recap/me",
+        ["GET"],
+        query=SessionKeyQuery,
+        response=PersonalRecapDto,
+        operation_id="getMyRecap",
+        errors=(404,),
+    )
+    @require_auth
+    def get_my_recap(self, query: SessionKeyQuery) -> PersonalRecapDto:
+        """Sum up a session for the signed-in user; 0 pans when they have none there. Nobody can ask for another's."""
+        session = found(self.repository.by_key(query.session_key), "Session")
+        return PersonalRecapDto.of(PersonalRecaps().of(session, get_current_user()), permissions())
 
     @BaseApi.endpoint(
         "/<int:session_id>",

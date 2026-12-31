@@ -20,10 +20,12 @@ import type {
   CheerBody,
   CreateSessionBody,
   ErrorResponseDto,
+  GetMyRecapParams,
   GetSessionByKeyParams,
   GetSessionRecapParams,
   LinkSessionBody,
   ListSessionsParams,
+  PersonalRecapDto,
   SeatGuestBody,
   SessionDto,
   SessionKeyBody,
@@ -278,6 +280,44 @@ export const useGetSessionRecap = <TError = ErrorType<ErrorResponseDto>>(
   const isEnabled = swrOptions?.enabled !== false
   const swrKey = swrOptions?.swrKey ?? (() => isEnabled ? getGetSessionRecapKey(params) : null);
   const swrFn = () => getSessionRecap(params)
+
+  const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
+
+  return {
+    swrKey,
+    ...query
+  }
+}
+/**
+ * @summary Sum up a session for the signed-in user; 0 pans when they have none there. Nobody can ask for another's.
+ */
+export const getMyRecap = (
+    params: GetMyRecapParams,
+ ) => {
+    return orvalMutator<PersonalRecapDto>(
+    {url: `/sessions/recap/me`, method: 'GET',
+        params
+    },
+    );
+  }
+
+
+
+export const getGetMyRecapKey = (params: GetMyRecapParams,) => [`/sessions/recap/me`, ...(params ? [params]: [])] as const;
+
+export type GetMyRecapQueryResult = NonNullable<Awaited<ReturnType<typeof getMyRecap>>>
+
+/**
+ * @summary Sum up a session for the signed-in user; 0 pans when they have none there. Nobody can ask for another's.
+ */
+export const useGetMyRecap = <TError = ErrorType<ErrorResponseDto>>(
+  params: GetMyRecapParams, options?: { swr?:SWRConfiguration<Awaited<ReturnType<typeof getMyRecap>>, TError> & { swrKey?: Key, enabled?: boolean },  }
+) => {
+  const {swr: swrOptions} = options ?? {}
+
+  const isEnabled = swrOptions?.enabled !== false
+  const swrKey = swrOptions?.swrKey ?? (() => isEnabled ? getGetMyRecapKey(params) : null);
+  const swrFn = () => getMyRecap(params)
 
   const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(swrKey, swrFn, swrOptions)
 

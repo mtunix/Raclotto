@@ -1,11 +1,8 @@
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import type { IngredientDto } from "../../../api/generated/model";
-import type { Drawing } from "../../../shared/ingredientArt/drawing";
-import { drawingOf } from "../../../shared/ingredientArt/drawingOf";
 import { PaperPicture } from "../../../shared/ingredientArt/PaperPicture";
-import { put } from "../../../shared/ingredientArt/shapes";
-import { PAN, PAN_UNIT, PIECE, seat } from "../stage/panArt";
+import { filledPan } from "../stage/filledPan";
 import type { RollStage as Stage } from "./useRollStage";
 import styles from "./RollStage.module.css";
 
@@ -36,22 +33,7 @@ export function RollStage({ stage: { up, fading, skip }, drawn }: RollStageProps
 function Still({ drawn }: { drawn: IngredientDto[] }) {
   return (
     <div className={styles.still} aria-hidden>
-      <PaperPicture drawing={filled(drawn)} className={styles.pan} />
+      <PaperPicture drawing={filledPan(drawn)} className={styles.pan} />
     </div>
   );
-}
-
-/** The pan's middle in the picture, and how much smaller it is than drawn, so that it fits with its handle. */
-const [MIDDLE_X, MIDDLE_Y, SMALLER] = [50, 31.5, 0.38];
-
-/** The pan with what lies in it as one drawing. */
-function filled(drawn: IngredientDto[]): Drawing {
-  const toPan = SMALLER / PAN_UNIT;
-  return [
-    ...put(PAN(), MIDDLE_X, MIDDLE_Y, SMALLER),
-    ...drawn.flatMap((ingredient, index) => {
-      const { x, y, scale, turn } = seat(index, drawn.length);
-      return put(put(drawingOf(ingredient), -50, -50), MIDDLE_X + x * toPan, MIDDLE_Y + y * toPan, (scale * PIECE * toPan) / 100, (turn * 180) / Math.PI);
-    }),
-  ];
 }

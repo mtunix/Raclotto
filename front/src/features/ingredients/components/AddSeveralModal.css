@@ -1,0 +1,125 @@
+.add-several,
+.name-list,
+.name-list-all {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.name-list-all {
+    gap: 12px;
+}
+
+.starter-rows,
+.name-list-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.starter-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0 16px;
+}
+
+.starter-group {
+    width: 100%;
+    padding-block: 8px;
+    border-bottom: 1px solid var(--ant-color-split);
+    font-size: var(--rc-font-size-md);
+    font-weight: 600;
+}
+
+.starter-row,
+.name-list-row {
+    display: flex;
+    align-items: center;
+    min-height: var(--ant-control-height-lg);
+
+    /* Between rows whose text takes several lines. */
+    padding-block: 4px;
+}
+
+.starter-row-content {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.starter-row-art {
+    flex: none;
+    width: 36px;
+}
+
+.starter-row-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.starter-row-allergens,
+.name-list-problem {
+    display: block;
+    font-size: var(--rc-font-size-sm);
+}
+
+.starter-there:focus-visible {
+    outline: none;
+}
+
+.starter-there {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.starter-there p {
+    margin: 0;
+}
+
+/* Nothing there takes no gap of the dialog's either. */
+.starter-there:empty {
+    display: none;
+}
+
+.add-several-status:not(:empty) {
+    margin-bottom: 12px;
+    text-align: start;
+}
+
+.name-list-title {
+    margin: 0 0 4px;
+    font-family: inherit;
+    font-size: var(--rc-font-size-md);
+    font-weight: 600;
+}
+
+.name-list-row {
+    overflow-wrap: anywhere;
+}
+
+.add-several-done:focus-visible {
+    outline: none;
+}
+
+.add-several-done-title {
+    font-size: var(--rc-font-size-lg);
+    font-weight: 600;
+}
+
+/* Either list is several screens long; adding shouldn't take scrolling past all of it.
+   On a low screen the footer would cover too much of it. */
+@media (height >= 500px) {
+    /* Keeps what gets the focus clear of the footer. */
+    .add-several-scroll {
+        scroll-padding-bottom: calc(var(--add-several-footer) + var(--new-year-room, 0px) + 8px);
+    }
+
+    .add-several-footer {
+        position: sticky;
+        bottom: var(--new-year-room, 0);
+        z-index: 1;
+        padding-block: 12px;
+        background-color: var(--ant-color-bg-elevated);
+    }
+}
