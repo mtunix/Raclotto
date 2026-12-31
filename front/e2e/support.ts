@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Page, type Request } from "@playwright/test";
 import de from "../src/locales/de/translation.json" with { type: "json" };
 
 export { expect };
@@ -107,3 +107,17 @@ export const PANTRY: NewIngredient[] = [
   { name: "Aioli", type: 2 },
   { name: "Salsa", type: 2 },
 ];
+
+/**
+ * Moves the page's clock on, but never while a request is open: the page gives one up after some seconds, which on a clock
+ * that runs ahead are over before a busy server answers. Call it before the page asks for anything.
+ */
+export function clockThatWaits(page: Page): (ms: number) => Promise<void> {
+  const open = new Set<Request>();
+  page.on("request", (request) => open.add(request));
+  page.on("requestfinished", (request) => open.delete(request));
+  page.on("requestfailed", (request) => open.delete(request));
+  return async (ms) => {
+    if (open.size === 0) await page.clock.runFor(ms);
+  };
+}

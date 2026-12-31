@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { PANTRY, addIngredients, api, createSession, expect, t, test, type NewIngredient } from "./support";
+import { PANTRY, addIngredients, api, clockThatWaits, createSession, expect, t, test, type NewIngredient } from "./support";
 
 // Only a browser shows what fullscreen leaves out, what is stacked above what, and what fits.
 
@@ -21,6 +21,7 @@ async function openFullscreen(page: Page, pantry: NewIngredient[]) {
     client.post<{ pan: { name: string } }>("/pans/generate", options, { session_key: session.key }).then(({ pan }) => pan.name);
   const before = await roll();
   await page.clock.install();
+  const runFor = clockThatWaits(page);
   await page.goto(`/${session.id}/dashboard`);
   await expect(page.getByText(before).first()).toBeVisible();
   await page.getByRole("button", { name: t("dashboard.fullscreen") }).click();
@@ -30,7 +31,7 @@ async function openFullscreen(page: Page, pantry: NewIngredient[]) {
   /** Until the card is there: a poll, and as long as the dashboard holds the roll back. */
   const poll = () =>
     expect(async () => {
-      await page.clock.runFor(1_000);
+      await runFor(1_000);
       expect(await card(page).count()).toBe(1);
     }).toPass({ intervals: [50] });
   return { roll, poll };

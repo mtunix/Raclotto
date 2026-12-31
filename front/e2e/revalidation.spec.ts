@@ -1,4 +1,4 @@
-import { PANTRY, addIngredients, api, createSession, expect, test } from "./support";
+import { PANTRY, addIngredients, api, clockThatWaits, createSession, expect, test } from "./support";
 
 // Only a browser asks again with the tag of the answer it kept, and hands the page that answer when nothing is new.
 test("a dashboard poll that finds nothing new is a 304, and a new pan still appears", async ({ page }) => {
@@ -24,11 +24,12 @@ test("a dashboard poll that finds nothing new is a 304, and a new pan still appe
 
   // Other tests' changes make full answers too: polls in quick succession find a moment without one.
   await page.clock.install();
+  const runFor = clockThatWaits(page);
   const untilPolled = (found: () => Promise<boolean>) =>
     expect
       .poll(
         async () => {
-          await page.clock.runFor(5_000);
+          await runFor(5_000);
           return found();
         },
         { intervals: [100], timeout: 20_000 },
