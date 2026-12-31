@@ -39,13 +39,17 @@ export function IngredientListView(props: IngredientListViewProps) {
 
     const listRef = useRef<HTMLDivElement>(null);
     /** The ingredient whose group is about to change, and the others of its group, the nearest first. */
-    const movingRef = useRef<{ id: number; leaveOut: boolean; group: string; beside: number[] } | null>(null);
+    const movingRef = useRef<{ id: number; leaveOut: boolean; group: string; beside: number[]; byKeyboard: boolean } | null>(null);
+
+    const tasteOf = (id: number | undefined) => listRef.current?.querySelector<HTMLElement>(`[data-taste="${id}"]`);
 
     const move = (ingredient: IngredientForUserDto, leaveOut: boolean) => {
         const group = groupOf(ingredient);
         const rows = ingredients.filter((other) => other.type === type && groupOf(other) === group).map((other) => other.id);
         const at = rows.indexOf(ingredient.id);
-        const moving = { id: ingredient.id, leaveOut, group, beside: [...rows.slice(at + 1), ...rows.slice(0, at).reverse()] };
+        const beside = [...rows.slice(at + 1), ...rows.slice(0, at).reverse()];
+        const byKeyboard = tasteOf(ingredient.id)?.matches(":focus-visible") ?? false;
+        const moving = { id: ingredient.id, leaveOut, group, beside, byKeyboard };
         movingRef.current = moving;
         void onLeaveOut(ingredient, leaveOut).then((worked) => {
             if (!worked && movingRef.current === moving) movingRef.current = null;
@@ -59,11 +63,11 @@ export function IngredientListView(props: IngredientListViewProps) {
         movingRef.current = null;
         // Its button is gone with the row; whoever has gone on to something else meanwhile stays there.
         if (document.activeElement !== document.body) return;
-        const tasteOf = (id: number | undefined) => listRef.current?.querySelector<HTMLElement>(`[data-taste="${id}"]`);
         const next = moving.beside.find((id) => ingredients.some((other) => other.id === id && groupOf(other) === moving.group));
         const header = listRef.current?.querySelector(`[data-group="${groupOf(moved)}"]`)?.closest<HTMLElement>('[role="button"]');
         const target = tasteOf(next) ?? header ?? tasteOf(moving.id);
-        if (target) target.focus();
+        // Whoever taps may have scrolled on while the list was loading.
+        if (target) target.focus({ preventScroll: !moving.byKeyboard });
         else onFocusLost();
     });
 

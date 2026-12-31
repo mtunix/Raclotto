@@ -162,6 +162,21 @@ describe('ingredients and sauces', () => {
             await waitFor(() => expect(tasteOf('Birnen')).toHaveFocus());
         });
 
+        it.each([
+            ['scrolls there for a keyboard', true],
+            ['leaves the page where a finger or a mouse has scrolled it', false],
+        ])('%s', async (_, byKeyboard) => {
+            await renderFills();
+            const button = tasteOf('Birnen');
+            const matches = button.matches.bind(button);
+            vi.spyOn(button, 'matches').mockImplementation((selector) => (selector === ':focus-visible' ? byKeyboard : matches(selector)));
+            const focus = vi.spyOn(tasteOf('Oliven'), 'focus');
+
+            press(button);
+
+            await waitFor(() => expect(focus).toHaveBeenCalledWith({ preventScroll: !byKeyboard }));
+        });
+
         it('stays with whoever has gone on to something else meanwhile', async () => {
             await renderFills();
             press(tasteOf('Birnen'));
