@@ -25,7 +25,8 @@ count? And which names go on the cards, when the whole table can compare them an
   taken back.
 - **The labels are what somebody at the table can get:** what `Drawable` offers and the `Diet` of at least one member
   allows. Whoever compares enough cards can see that something on the shelf is on none of them, and so that nobody at
-  the table gets it. They never see who, nor why. That is accepted: the alternative is a cell no pan can ever mark.
+  the table gets it. They never see why, nor whom it is about, except at a table of two: there it is the other one.
+  That is accepted: the alternative is a cell no pan can ever mark.
 - **A label is shown as run out by the shelf alone.** One that only a changed diet put out of reach stays open, since
   showing it would tell of that person.
 - **One game for a session.** Starting anew names the game it replaces, so two people can't start two; it throws the
