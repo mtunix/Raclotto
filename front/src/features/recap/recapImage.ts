@@ -1,7 +1,7 @@
 // Inline, so a phone that lost its connection still draws it.
 import wordmark from "../../assets/logo/raclotto-wordmark.svg?inline";
 import { melt } from "../../palette";
-import { paint as pasteUp } from "../../shared/ingredientArt/paper";
+import { paint as paintPaper } from "../../shared/ingredientArt/paper";
 import { FONTS, type Font, type ImageColors, type ImageLayout, type Measure, type Shape } from "./imageKit";
 import { layOut, type RecapImageContent } from "./recapImageLayout";
 
@@ -116,7 +116,7 @@ function paint(context: CanvasRenderingContext2D, shape: Shape, logo: HTMLImageE
         }
         case "paper":
             context.save();
-            pasteUp(context, shape.drawing, shape.scale, x, y);
+            paintPaper(context, shape.drawing, shape.scale, x, y);
             context.restore();
             break;
         case "text": {
