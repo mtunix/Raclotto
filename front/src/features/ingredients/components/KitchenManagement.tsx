@@ -43,6 +43,8 @@ export function KitchenManagement() {
     const [addIngredientModalType, setAddIngredientModalType] = useState<IngredientType>(IngredientType.FILL);
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const [typedSearch, setTypedSearch] = useState("");
+    // Kept here, since the panel that shows it goes with every other tab and search.
+    const [newPrepType, setNewPrepType] = useState<string | null>(null);
     const reviewButtonRef = useRef<HTMLButtonElement>(null);
     const openerRef = useRef<Element | null>(null);
     const hadDialogRef = useRef(false);
@@ -152,7 +154,16 @@ export function KitchenManagement() {
             key: "prepTypes" as const,
             label: t("ingredient.preparationTypes"),
             matches: foundPrepTypes.length,
-            content: <PreparationTypePanel sessionKey={sessionKey} prepTypes={prepTypes} shown={foundPrepTypes} loading={loadingPrepTypes} />,
+            content: (
+                <PreparationTypePanel
+                    sessionKey={sessionKey}
+                    prepTypes={prepTypes}
+                    shown={foundPrepTypes}
+                    loading={loadingPrepTypes}
+                    name={newPrepType}
+                    onName={setNewPrepType}
+                />
+            ),
         },
     ];
 

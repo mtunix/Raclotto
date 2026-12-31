@@ -5,6 +5,7 @@ import { FakeTransport, type RecordedRequest } from '../../../lib/api/fakeTransp
 import { report } from '../../../lib/api/changes';
 import { setTransport, type Transport } from '../../../lib/api/transport';
 import { renderInSession, setViewportWidth } from '../../../testUtils';
+import { SEARCHABLE_FROM } from '../kitchenSearch';
 import { KitchenManagement } from './KitchenManagement';
 
 const [potato, , aioli, leek] = ingredientsForUser;
@@ -451,6 +452,30 @@ describe('preparation types', () => {
         expect(await screen.findByText(prepType.name)).toBeInTheDocument();
         expect(screen.queryByPlaceholderText('ingredient.preparationTypeName')).not.toBeInTheDocument();
         expect(buttonWith('ingredient.addPreparationType')).toBeInTheDocument();
+    });
+
+    it('keeps a half-typed preparation type while another list or a search is open', async () => {
+        stock = Array.from({ length: SEARCHABLE_FROM }, (_, i) => ({ ...potato, id: i + 1, name: i === 0 ? potato.name : `Nr ${i}` }));
+        await renderKitchen();
+        await openTab('ingredient.preparationTypes');
+        const field = () => screen.queryByPlaceholderText('ingredient.preparationTypeName');
+        fireEvent.click(buttonWith('ingredient.addPreparationType'));
+        expect(field()).toHaveFocus();
+        fireEvent.change(field() as HTMLElement, { target: { value: 'Gri' } });
+
+        await openTab('ingredient.sauces');
+        expect(field()).not.toBeInTheDocument();
+        await openTab('ingredient.preparationTypes');
+        expect(field()).toHaveValue('Gri');
+
+        const search = screen.getByRole('textbox', { name: 'kitchen.search' });
+        act(() => search.focus());
+        fireEvent.change(search, { target: { value: defaultPrepType.name } });
+        // The panel comes back with the search, and leaves it the keyboard.
+        expect(search).toHaveFocus();
+        fireEvent.change(search, { target: { value: '' } });
+        expect(field()).toHaveValue('Gri');
+        expect(search).toHaveFocus();
     });
 
     it('drops an unsaved preparation type on cancel', async () => {
