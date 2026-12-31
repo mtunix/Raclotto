@@ -148,6 +148,19 @@ it("doesn't give a guest's account to whoever joins under their name in another 
   expect(await (await newPage(null)).ask(join, answered)).toBe(second);
 });
 
+it("still answers a user's own roll in their tab after somebody signed out in another", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const page = await newPage();
+  const first = await page.ask(["roll", 3], lost);
+  const own = turnTo([]);
+  vi.setSystemTime(Date.now() + MINUTE);
+  (await newPage({ ...user, id: user.id + 1 })).signOut();
+
+  turnTo(own);
+
+  expect(await page.ask(["roll", 3], answered)).toBe(first);
+});
+
 it("still keeps a join after the clock of a phone somebody signed out on was put back", async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   const page = await newPage();
